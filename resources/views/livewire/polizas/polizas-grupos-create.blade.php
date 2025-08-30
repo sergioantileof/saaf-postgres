@@ -1,0 +1,87 @@
+<div>
+    <button type="button" class="btn btn-primary m-1" data-bs-toggle="modal" data-bs-target="#crearModal">Nuevo Grupo Póliza</button>
+    <a href="{{route('configuraciones.polizas')}}" class="btn btn-secondary-light m-1">Listado Pólizas</a>
+
+    <div wire:ignore.self class="modal fade" id="crearModal" tabindex="-1" aria-labelledby="crearModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="crearModalLabel">
+                        Crear Nueva Póliza
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form wire:submit.prevent="create">
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-xl-6 my-2">
+                                <label for="codigo" class="form-label">Código</label>
+                                <input type="text" class="form-control" wire:model="codigo" {{$disabled}}>
+                                @error('codigo')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>                        
+                            <div class="col-xl-6 my-2">
+                                <label for="grupo" class="form-label">Grupo</label>
+                                <input type="text" class="form-control" wire:model="grupo" {{$disabled}}>
+                                @error('grupo')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="cobertura_codigo" class="form-label">Cobertura Código</label>
+                                <input type="text" class="form-control" wire:model="cobertura_codigo" {{$disabled}}>
+                                @error('cobertura_codigo')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="cobertura_titulo" class="form-label">Cobertura Título</label>
+                                <input type="text" class="form-control" wire:model="cobertura_titulo" {{$disabled}}>
+                                @error('cobertura_titulo')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="capital" class="form-label">Capital</label>
+                                <input type="text" class="form-control" wire:model="capital" {{$disabled}}>
+                                @error('capital')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="prorrateo" class="form-label">Prorrateo</label>
+                                <input type="text" class="form-control" wire:model="prorrateo" {{$disabled}}>
+                                @error('prorrateo')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="edad_hijo_maxima" class="form-label">Edad Máxima</label>
+                                <input type="text" class="form-control" wire:model="edad_hijo_maxima" {{$disabled}}>
+                                @error('edad_hijo_maxima')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary" wire:click="create" wire:loading.attr="disabled" wire:target="create" >Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@push('js')
+<script>
+    Livewire.on('cerrar-modal', function(msj){
+        $('#crearModal').modal('hide');
+    });
+
+    Livewire.on('alerta', function(msj){
+        Swal.fire('Mensaje', msj.titulo, 'info')
+    });
+</script>
+@endpush
+</div>

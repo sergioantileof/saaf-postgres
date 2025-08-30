@@ -1,0 +1,398 @@
+<x-app-layout>
+    <x-slot name="header">
+        <!-- Page Header -->
+        <div class="container-fluid">
+            <div class="d-md-flex d-block align-items-center justify-content-between page-header-breadcrumb">
+                <h1 class="page-title fw-semibold fs-18 mb-0">Actualización de preferencias</h1>
+                <div class="ms-md-1 ms-0">
+                    <nav>
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="#">Configuración</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">Parámetros</li>
+                        </ol>
+                    </nav>
+                </div>
+            </div>
+        </div>
+        <!-- Page Header Close -->
+    </x-slot>
+
+    <!-- Start::row-1 -->
+    <div class="row mb-5">
+        <div class="col-xl-12">
+            <div class="card custom-card">
+                <div class="card-header d-sm-flex d-block">
+                    <ul class="nav nav-tabs nav-tabs-header mb-0 d-sm-flex d-block" role="tablist">
+                        <li class="nav-item m-1">
+                            <a class="nav-link active" data-bs-toggle="tab" role="tab" aria-current="page" href="#personal-info" aria-selected="true">Crear Configuración de Columna</a>
+                        </li>
+                    </ul>
+                </div>
+                <form method="POST" action="{{ route('configuracion.columna.nomina.create.store') }}">
+                @csrf
+                <input type="hidden" name="cobro_id" value="{{$cobroId}}" />
+                <input type="hidden" name="url" value="{{$url}}" />
+                <input type="hidden" name="tipo" value="{{$tipo}}" />
+                    <div class="card-body">
+                        <div class="tab-content">
+                            <div class="tab-pane show active" id="personal-info"
+                                role="tabpanel">
+                                <div class="p-sm-3 p-0">
+                                    <div class="row my-3">
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="columna_id" class="form-label">Columna</label>
+                                            <select name="columna_id" class="select-basico columna_id">
+                                                <option value="">Elegir</option>
+                                                @foreach ($columnas as $columnaBase)
+                                                    <option value="{{$columnaBase->id}}" @selected(old('columna_id') == $columnaBase->id)>{{$columnaBase->titulo}} &nbsp;&nbsp;&nbsp; ( Nulo: {{$columnaBase->nulo}}, Tipo: {{$columnaBase->tipo_dato}} )</option>
+                                                @endforeach
+                                                @if(in_array(1, $columnaIds))
+                                                    <option value="1">Valor Fijo &nbsp;&nbsp;&nbsp; ( Nulo: si, Tipo: texto )</option>
+                                                @endif
+                                            </select>
+                                            @error('columna_id')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror                                            
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="last-name" class="form-label">Indice</label>
+                                            <input type="number" class="form-control" size="2" name="indice" value="{{old('indice')}}"/>
+                                            @error('indice')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror                                            
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="titulo" class="form-label">Título</label>
+                                            <input type="text" class="form-control" id="titulo" name="titulo" value="{{old('titulo')}}">
+                                            @error('titulo')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="origen" class="form-label">Origen</label>
+                                            <select name="origen" class="form-select select-basico">
+                                                <option value="">Elegir</option>
+                                                <option value="base" @selected(old('origen') == 'base')>Base</option>
+                                                <option value="fijo" @selected(old('origen') == 'fijo')>Fijo</option>
+                                                <option value="actualizar" @selected(old('origen') == 'actualizar')>Actualizar</option>
+                                                <option value="autollenado" @selected(old('origen') == 'autollenado')>Autollenado</option>
+                                                <option value="digitacion" @selected(old('origen') == 'digitacion')>Digitación</option>
+                                                <option value="visualizacion" @selected(old('origen') == 'visualizacion')>Visualización</option>
+                                                <option value="base-poliza" @selected(old('origen') == 'base-poliza')>Base Póliza</option>
+                                                <option value="base-cliente" @selected(old('origen') == 'base-cliente')>Base Cliente</option>
+                                                <option value="base-recaudador" @selected(old('origen') == 'base-recaudador')>Base Recaudador</option>
+                                                <option value="tabla-auxiliar" @selected(old('origen') == 'tabla-auxiliar')>Tabla Auxiliar</option>
+                                                @if($tipo == 'entrada')
+                                                    <option value="tabla-auxiliar-actualiza" @selected(old('origen') == 'tabla-auxiliar-actualiza')>Tabla Auxiliar Actualiza</option>
+                                                @endif
+                                            </select>
+                                            @error('origen')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="valor_fijo" class="form-label">Valor Fijo</label>
+                                            <input class="form-control" size="6" name="valor_fijo" value="{{old('valor_fijo')}}"/>
+                                            @error('valor_fijo')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="ancho" class="form-label">Ancho</label>
+                                            <input class="form-control" type="number" size="4" name="ancho" value="{{old('ancho')}}">
+                                            @error('ancho')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        @if($tipo == 'entrada')
+                                            <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                                <label for="formato" class="form-label">Agrega caracteres que deseas eliminar en la entrada</label>
+                                                <input class="form-control" type="text" size="4" name="formato" value="{{old('formato')}}">
+                                                @error('formato')
+                                                    <span class="text-danger">{{$message}}</span>
+                                                @enderror
+                                            </div>
+                                        @else
+                                            <input type="hidden" name="formato" value="">
+                                        @endif
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="estado_id" class="form-label">Estado</label>
+                                            <select name="estado_id" class="form-select select-basico">
+                                                <option value="">Elegir...</option>
+                                                <option value="1" @selected(old('estado_id') == '1')>Activo</option>
+                                                <option value="2" @selected(old('estado_id') == '2')>Inactivo</option>
+                                            </select>
+                                            @error('estado_id')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror                                            
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="grilla" class="form-label">Grilla</label>
+                                            <select name="grilla" class="form-select select-basico">
+                                                <option value="">Elegir...</option>
+                                                <option value="no" @selected(old('grilla') == 'no')>No</option>
+                                                <option value="si" @selected(old('grilla') == 'si')>Si</option>
+                                            </select>
+                                            @error('grilla')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror                                            
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="key" class="form-label">Key</label>
+                                            <select name="key" class="form-select select-basico">
+                                                <option value="">Elegir...</option>
+                                                <option value="no" @selected(old('key') == 'no')>No</option>
+                                                <option value="si" @selected(old('key') == 'si')>Si</option>
+                                            </select>
+                                            @error('key')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="nulo" class="form-label">Nulo</label>
+                                            <select name="nulo" class="form-select select-basico">
+                                                <option value="no" @selected(old('nulo') == 'no')>No</option>
+                                                <option value="si" @selected(old('nulo') == 'si')>Si</option>
+                                            </select>
+                                            @error('nulo')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="tipo_input" class="form-label">Tipo Input</label>
+                                            <select name="tipo_input"  class="form-select select-basico">
+                                                <option value="">Elegir...</option>
+                                                <option value="text" @selected(old('tipo_input') == 'text')>Text</option>
+                                                <option value="number" @selected(old('tipo_input') == 'number')>Número</option>
+                                                <option value="date" @selected(old('tipo_input') == 'date')>Fecha</option>
+                                                <option value="time" @selected(old('tipo_input') == 'time')>Hora</option>
+                                                <option value="email" @selected(old('tipo_input') == 'email')>Email</option>
+                                                <option value="select" @selected(old('tipo_input') == 'select')>Select</option>
+                                                <option value="select_multiple" @selected(old('tipo_input') == 'select_multiple')>Select Múltiple</option>
+                                                <option value="radio" @selected(old('tipo_input') == 'radio')>Radio</option>
+                                            </select>
+                                            @error('tipo_input')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="editable" class="form-label">Editable</label>
+                                            <select name="editable"  class="form-select select-basico">
+                                                <option value="">Elegir...</option>
+                                                <option value="0" @selected(old('editable') == '0')>No</option>
+                                                <option value="1" @selected(old('editable') == '1')>Si</option>
+                                            </select>
+                                            @error('editable')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="formateo_entrada" class="form-label">Formateo Entrada</label>
+                                            <select name="formateo_entrada"  class="form-select select-basico">
+                                                <option value="">Elegir...</option>
+                                                <optgroup label="Fecha">
+                                                    <option value="Excel" @selected(old('formateo_entrada') == 'Excel')>Excel</option>
+                                                    <option value="FechaHora" @selected(old('formateo_entrada') == "FechaHora")>Fecha y Hora</option>
+                                                    <option value="FechaHora2" @selected(old('formateo_entrada') == "FechaHora2")>DD-MM-AAA y Hora</option>
+                                                    <option value="DDMMAAAA" @selected(old('formateo_entrada') == 'DDMMAAAA')>DDMMAAAA</option>
+                                                    <option value="AAAAMMDD" @selected(old('formateo_entrada') == 'AAAAMMDD')>AAAAMMDD</option>
+                                                    <option value="AAAA-MM-DD" @selected(old('formateo_entrada') == 'AAAA-MM-DD')>AAAA-MM-DD</option>
+                                                    <option value="AAAA/MM/DD" @selected(old('formateo_entrada') == 'AAAA/MM/DD')>AAAA/MM/DD</option>
+                                                    <option value="DD-MM-AAAA" @selected(old('formateo_entrada') == 'DD-MM-AAAA')>DD-MM-AAAA</option>
+                                                    <option value="DD/MM/AAAA" @selected(old('formateo_entrada') == 'DD/MM/AAAA')>DD/MM/AAAA</option>
+                                                </optgroup>
+                                                <optgroup label="Rut">
+                                                    <option value="9999999" @selected(old('formateo_entrada') == '9999999')>9999999</option>
+                                                    <option value="9999999-0" @selected(old('formateo_entrada') == '9999999-0')>9999999-0</option>
+                                                    <option value="99999990" @selected(old('formateo_entrada') == '99999990')>99999990</option>
+                                                </optgroup>
+                                                <optgroup label="Texto">
+                                                    <option value="Separar-Nombre" @selected(old('formateo_entrada') == 'Separar-Nombre')>Separar Nombre</option>
+                                                    <option value="General" @selected(old('formateo_entrada') == 'General')>General</option>
+                                                </optgroup>
+                                                <optgroup label="Números">
+                                                    <option value="AutoIncremento" @selected(old('formateo_entrada') == 'AutoIncremento')>Auto Incremento</option>
+                                                    <option value="Decinal-4" @selected(old('formateo_entrada') == 'Decinal-4')>Decimal 4</option>
+                                                    <option value="Entero" @selected(old('formateo_entrada') == 'Entero')>Entero</option>
+                                                    <option value="Division100" @selected(old('formateo_entrada') == 'Division100')>Eliminar Decimal</option>
+                                                    <option value="ConvertirUF" @selected(old('formateo_entrada') == 'ConvertirUF')>Convertir UF</option>
+                                                </optgroup>
+                                            </select>
+                                            @error('formateo_entrada')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="formateo_salida" class="form-label">Formateo Salida</label>
+                                            <select name="formateo_salida"  class="form-select select-basico">
+                                                <option value="">Elegir...</option>
+                                                <optgroup label="Fecha">
+                                                    <option value="DDMMAAAA" @selected(old('formateo_salida') == 'DDMMAAAA')>DDMMAAAA</option>
+                                                    <option value="AAAAMMDD" @selected(old('formateo_salida') == 'AAAAMMDD')>AAAAMMDD</option>
+                                                    <option value="AAAA-MM-DD" @selected(old('formateo_salida') == 'AAAA-MM-DD')>AAAA-MM-DD</option>
+                                                    <option value="AAAA/MM/DD" @selected(old('formateo_salida') == 'AAAA/MM/DD')>AAAA/MM/DD</option>
+                                                    <option value="DD-MM-AAAA" @selected(old('formateo_salida') == 'DD-MM-AAAA')>DD-MM-AAAA</option>
+                                                    <option value="DD/MM/AAAA" @selected(old('formateo_salida') == 'DD/MM/AAAA')>DD/MM/AAAA</option>
+                                                </optgroup>
+                                                <optgroup label="Rut">
+                                                    <option value="9999999" @selected(old('formateo_salida') == '9999999')>9999999</option>
+                                                    <option value="9999999-0" @selected(old('formateo_salida') == '9999999-0')>9999999-0</option>
+                                                    <option value="99999990" @selected(old('formateo_salida') == '99999990')>99999990</option>
+                                                </optgroup>
+                                                <optgroup label="Texto">
+                                                    <option value="Mayúscula" @selected(old('formateo_salida') == 'Mayúscula')>Mayúscula</option>
+                                                    <option value="Minúscula" @selected(old('formateo_salida') == 'Minúscula')>Minúscula</option>
+                                                    <option value="Primera-Mayúscula" @selected(old('formateo_salida') == 'Primera-Mayúscula')>Primera Mayúscula</option>
+                                                    <option value="Primeras-Mayúsculas" @selected(old('formateo_salida') == 'Primeras-Mayúsculas')>Primeras Mayúsculas</option>
+                                                </optgroup>
+                                                <optgroup label="Rellenos">
+                                                    <option value="0-Izquierda" @selected(old('formateo_salida') == '0-Izquierda')>0 Izquierda</option>
+                                                    <option value="0-Derecha" @selected(old('formateo_salida') == '0-Derecha')>0 Derecha</option>
+                                                </optgroup>
+                                                <optgroup label="Números">
+                                                    <option value="AutoIncremento" @selected(old('formateo_salida') == 'AutoIncremento')>Auto Incremento</option>
+                                                    <option value="99.999.999" @selected(old('formateo_salida') == '99.999.999')>99.999.999</option>
+                                                    <option value="99,999,999" @selected(old('formateo_salida') == '99,999,999')>99,999,999</option>
+                                                    <option value="Decinal-4" @selected(old('formateo_salida') == 'Decinal-4')>Decimal 4</option>
+                                                    <option value="Entero" @selected(old('formateo_salida') == 'Entero')>Entero</option>
+                                                    <option value="Division100" @selected(old('formateo_salida') == 'Division100')>Eliminar Decimal</option>
+                                                    <option value="ConvertirUF" @selected(old('formateo_salida') == 'ConvertirUF')>Convertir UF</option>
+                                                </optgroup>
+                                            </select>
+                                            @error('formateo_salida')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                            <label for="base_campo" class="form-label">Campo a Actualizar</label>
+                                            <select name="base_campo"  class="form-select select-basico">
+                                                <option value="">Elegir...</option>
+                                                <optgroup label="Base Póliza">
+                                                    <option value='codigo' @selected(old('base_campo') == 'codigo')>Código => [Texto(25) - No Nulo]</option>
+                                                    <option value='contratante_dv' @selected(old('base_campo') == 'contratante_dv')>Contratante Dv => [Texto(1) - No Nulo]</option>
+                                                    <option value='contratante_holding' @selected(old('base_campo') == 'contratante_holding')>Contratante Holding => [Texto(150) - Nulo]</option>
+                                                    <option value='contratante_nombre' @selected(old('base_campo') == 'contratante_nombre')>Contratante Nombre => [Texto(150) - No Nulo]</option>
+                                                    <option value='contratante_rut' @selected(old('base_campo') == 'contratante_rut')>Contratante Rut => [Número(11) - No Nulo]</option>
+                                                    <option value='dia_frontera' @selected(old('base_campo') == 'dia_frontera')>Dia Frontera => [Número(11) - Nulo]</option>
+                                                    <option value='estado' @selected(old('base_campo') == 'estado')>Estado => [Texto(50) - Nulo]</option>
+                                                    <option value='forma_pago' @selected(old('base_campo') == 'forma_pago')>Forma Pago => [Texto(50) - Nulo]</option>
+                                                    <option value='intermediario_dv' @selected(old('base_campo') == 'intermediario_dv')>Intermediario Ddv => [Texto(1) - Nulo]</option>
+                                                    <option value='intermediario_nombre' @selected(old('base_campo') == 'intermediario_nombre')>Intermediario Nombre => [Texto(150) - Nulo]</option>
+                                                    <option value='intermediario_rut' @selected(old('base_campo') == 'intermediario_rut')>Intermediario Rut => [Número(11) - Nulo]</option>
+                                                    <option value='medio_pago' @selected(old('base_campo') == 'medio_pago')>Medio Pago => [Texto(50) - Nulo]</option>
+                                                    <option value='orden_compra' @selected(old('base_campo') == 'orden_compra')>Orden Compra => [Texto(25) - Nulo]</option>
+                                                    <option value='periodicidad' @selected(old('base_campo') == 'periodicidad')>Periodicidad => [Texto(25) - Nulo]</option>
+                                                    <option value='poliza_origen' @selected(old('base_campo') == 'poliza_origen')>Poliza Origen => [Texto(25) - No Nulo]</option>
+                                                    <option value='segmento_1' @selected(old('base_campo') == 'segmento_1')>Segmento 1 => [Texto(25) - Nulo]</option>
+                                                    <option value='segmento_2' @selected(old('base_campo') == 'segmento_2')>Segmento 2 => [Texto(25) - Nulo]</option>
+                                                    <option value='tipo' @selected(old('base_campo') == 'tipo')>Tipo => [Texto(1) - Nulo]</option>
+                                                    <option value='tipo_cobro' @selected(old('base_campo') == 'tipo_cobro')>Tipo Cobro => [Texto(25) - No Nulo]</option>
+                                                    <option value='tipo_facturacion' @selected(old('base_campo') == 'tipo_facturacion')>Tipo Facturacion => [Texto(25) - No Nulo]</option>
+                                                    <option value='vigente' @selected(old('base_campo') == 'vigente')>Vigente => [Texto(10) - Nulo]</option>
+                                               </optgroup>
+                                                <optgroup label="Base Recaudador">
+                                                    <option value='rut' @selected(old('base_campo') == 'rut')>Rut => [Número(11) - No Nulo]</option>
+                                                    <option value='dv' @selected(old('base_campo') == 'dv')>Dv => [Texto(1) - No Nulo]</option>
+                                                    <option value='razon_social' @selected(old('base_campo') == 'razon_social')>Razón Social => [Texto(150) - No Nulo]</option>
+                                                    <option value='tamaño' @selected(old('base_campo') == 'tamaño')>Tamaño => [Matriz(pequeña, mediana,grande) - Nulo]</option>
+                                                    <option value='region' @selected(old('base_campo') == 'region')>Región => [Texto(80) - Nulo]</option>
+                                                    <option value='ciudad' @selected(old('base_campo') == 'ciudad')>Ciudad => [Texto(80) - Nulo]</option>
+                                                    <option value='comuna' @selected(old('base_campo') == 'comuna')>Comuna => [Texto(80) - Nulo]</option>
+                                                    <option value='calle' @selected(old('base_campo') == 'calle')>Calle => [Texto(150) - Nulo]</option>
+                                                    <option value='numero' @selected(old('base_campo') == 'numero')>Número => [Texto(20) - Nulo]</option>
+                                                </optgroup>
+                                                <optgroup label="Base Cliente">
+                                                    <option value='nombres' @selected(old('base_campo') == 'nombres')>Nombres => [Texto(255) - No Nulo]</option>
+                                                    <option value='apellidos' @selected(old('base_campo') == 'apellidos')>Apellidos => [Texto(255) - Nulo]</option>
+                                                    <option value='rut' @selected(old('base_campo') == 'rut')>Rut => [Número(11) - Nulo]</option>
+                                                    <option value='dv' @selected(old('base_campo') == 'dv')>Dv => [Texto(1) - Nulo]</option>
+                                                    <option value='codigo' @selected(old('base_campo') == 'codigo')>Código => [Texto(50) - Nulo]</option>
+                                                    <option value='tipo_persona' @selected(old('base_campo') == 'tipo_persona')>Tipo Persona => [Matriz(natural,juridica) - No Nulo]</option>
+                                                </optgroup>
+                                                @if($tipo == 'entrada')
+                                                    <optgroup label="Tabla Auxiliar">
+                                                        <option value='valor_1' @selected(old('base_campo') == 'valor_1')>Valor 1 => [Texto(60) - Nulo]</option>
+                                                        <option value='valor_2' @selected(old('base_campo') == 'valor_2')>Valor 2 => [Texto(60) - Nulo]</option>
+                                                        <option value='valor_3' @selected(old('base_campo') == 'valor_3')>Valor 3 => [Texto(60) - Nulo]</option>
+                                                        <option value='valor_4' @selected(old('base_campo') == 'valor_4')>Valor 4 => [Texto(60) - Nulo]</option>
+                                                    </optgroup>
+                                                @endif                                                
+                                            </select>
+                                            @error('base_campo')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-12 col-lg-12 my-4">
+                                            <h6>Uso para Tabla Auxiliar</h6>
+                                        </div>
+                                        <div class="col-sm-12 col-md-3 col-lg-3 my-2">
+                                            <label for="auxiliar_nombre" class="form-label">Matriz Base Auxiliar</label>
+                                            <select name="auxiliar_nombre" class="select-basico">
+                                                <option value="">Elegir</option>
+                                                @foreach ($columnaNominas as $columnaNomina)
+                                                    <option value="{{$columnaNomina->nombre}}" @selected(old('auxiliar_nombre') == $columnaNomina->nombre)>{{$columnaNomina->titulo_nomina}} => {{$columnaNomina->nombre}} - {{$columnaNomina->titulo}}</option>
+                                                @endforeach
+                                            </select>
+                                            @error('auxiliar_nombre')
+                                                <span class="text-danger">{!!$message!!}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-3 col-lg-3 my-2">
+                                            <label for="auxiliar_campo" class="form-label">Matriz Base Auxiliar</label>
+                                            <select name="auxiliar_campo" class="select-basico">
+                                                <option value="">Elegir</option>
+                                                <option value="valor_1" @selected(old('auxiliar_campo') == 'valor_1')>Valor 1</option>
+                                                <option value="valor_2" @selected(old('auxiliar_campo') == 'valor_2')>Valor 2</option>
+                                                <option value="valor_3" @selected(old('auxiliar_campo') == 'valor_3')>Valor 3</option>
+                                                <option value="valor_4" @selected(old('auxiliar_campo') == 'valor_4')>Valor 4</option>
+                                            </select>
+                                            @error('auxiliar_campo')
+                                                <span class="text-danger">{!!$message!!}</span>
+                                            @enderror
+                                        </div>                                        
+                                        <br>
+                                        <br>
+                                        <div class="col-sm-12 col-md-12 col-lg-12 my-2">
+                                            <label for="valor_matriz" class="form-label">Valor Matriz</label>
+                                            <input class="form-control" size="6" name="valor_matriz" value="{{old('valor_matriz')}}">
+                                            @error('valor_matriz')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-12 col-lg-12 my-2">
+                                            <label for="enlace_sql" class="form-label">Enlase SQL</label>
+                                            <textarea name="enlace_sql" rows="5" class="form-control">{{old('enlace_sql')}}</textarea>
+                                            @error('enlace_sql')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-footer">
+                        <div class="float-end">
+                            <a href="{{ route('configuracion.columna.nomina', [$tipo, $cobroId]) }}"  class="btn btn-danger-light m-3">Volver a Configuraciones</a>
+                            <button type="submit" class="btn btn-primary-light m-3">Guardar</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@push('js')
+    <script>
+        $(document).ready(function(){
+            $('.select-basico-multiple').select2({
+                placeholder: "Elegir...",
+            });
+
+            $('.select-basico').select2({});
+        });
+        
+    </script>
+@endpush
+    <!--End::row-1 -->    
+</x-app-layout>

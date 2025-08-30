@@ -1,0 +1,201 @@
+<div>
+    <!-- Start:: row-4 -->
+    <div class="row">
+        <div class="col-xl-12">
+            <div class="card custom-card">
+                <div class="card-header">
+                    <div class="card-title">
+                            <a href="{{ route('cobros', [$empresa_id]) }}" class="btn  btn-primary">Nóminas</a>
+                    </div>
+                </div>
+                @if ($errors->any())
+                    <div class="row">
+                        <div class="alert alert-danger">
+                            <ul>
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                @endif
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="file-export" class="table table-bordered text-nowrap" style="width:100%">
+                            <thead>
+                                <tr>
+                                    <th>Período</th>
+                                    <th>Archivo</th>
+                                    <th>Cantidad</th>
+                                    <th>Total</th>
+                                    <th>Asegurados</th>
+                                    <th>Pólizas</th>
+                                    <th>Empresas</th>
+                                    <th>Estado</th>
+                                    <th>Detalle</th>
+                                    <th>Comparaciones</th>
+                                    <th>Acciones</th>
+                                    <th>Procesar Archivos</th>
+                                    <th>Procesar Emails</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach( $subnominas as $subnomina )
+                                <tr>
+                                    <td>{{$subnomina->periodo}}</td>
+                                    <td>{{$subnomina->archivo}}</td>
+                                    <td>{{number_format($subnomina->cantidad, 0, ',', '.')}}</td>
+                                    <td>{{number_format($subnomina->total, 0, ',', '.')}}</td>
+                                    <td>{{number_format($subnomina->asegurados, 0, ',', '.')}}</td>
+                                    <td>{{number_format($subnomina->polizas, 0, ',', '.')}}</td>
+                                    <td>{{number_format($subnomina->empresas, 0, ',', '.')}}</td>
+                                    <td>{{ucwords($subnomina->estado->titulo)}}</td>
+                                    <td>
+                                        @can('nominas.subnominas.ver.debitos')
+                                            @if($subnomina->nomina->recauda == 1)
+                                                <a href="{{ route('subnominas.debitos', [$subnomina->id]) }}" class="btn btn-primary-light">Ver Detalle</a>
+                                            @elseif($subnomina->nomina->recauda == 0)
+                                                <a href="{{ route('deudas', [$subnomina->nomina->id]) }}" class="btn btn-primary-light">Ver Detalle</a>
+                                            @endif
+                                        @endcan
+                                    </td>
+                                    <td>
+                                        @can('nominas.subnominas.detalle.comparacion')
+                                            <a href="{{ route('subnominas.comparacion', [$subnomina->id]) }}" class="btn btn-success-light">Ver Comparación</a>
+                                        @endcan
+                                    </td>
+                                    <td>
+                                        @can('nominas.subnominas.editar')
+                                            <button type="button" class="btn btn-secondary-light" wire:click="formEditar({{$subnomina->id}})">Editar</button>
+                                        @endcan
+                                    </td>                                    
+                                    <td>
+                                        @can('nominas.subnominas.generar.archivos')
+                                        @if($nomina->categoria == 'empresa')
+                                            @if( $periodoActual === $subnomina->periodo)
+                                                <form method="POST" id="formularioGenerarArchivos_{{$subnomina->id}}" action="{{ route('deudas.archivo.generar') }}">
+                                                    @csrf
+                                                    <input type="hidden" name="subnomina_id" value="{{ $subnomina->id }}" />
+                                                    <input type="hidden" name="cobro_id" value="{{ $subnomina->cobro_id }}" />
+                                                    <input type="hidden" name="periodo" value="{{ $subnomina->periodo }}" />
+                                                    <button type="submit" id="{{$subnomina->id}}"  class="btn btn-warning-light generarArchivos">Generar Archivos</button>
+                                                </form>
+                                            @endif
+                                        @endif                                            
+                                        @endcan
+                                    </td>
+                                    <td>
+                                        @can('nominas.subnominas.generar.envio.emails')
+                                            
+                                            @if($nomina->categoria == 'empresa' && $nomina->email_empresa == 1)
+
+                                                @if( $periodoActual === $subnomina->periodo)
+                                                    <form method="POST" id="formularioEnviarEmails_{{$subnomina->id}}" action="{{route('agenda.envio.emails.empleador.proceso', [true, $subnomina->cobro_id, $subnomina->periodo]) }}">
+                                                        @csrf
+                                                        <input type="hidden" name="subnomina_id" value="{{$subnomina->id}}">
+                                                        <input type="hidden" name="cobro_id" value="{{$subnomina->cobro_id}}">
+                                                        <input type="hidden" name="periodo" value="{{$subnomina->periodo}}">
+                                                        <button type="submit" id="{{$subnomina->id}}" class="btn btn-teal-light m-2 enviarEmails">Enviar Emails</button>
+                                                    </form>
+                                                @endif
+
+                                            @elseif($nomina->categoria == 'campaña' && $nomina->email_cliente == 1 && $nomina->email_cliente_tipo == 'template único')
+
+                                                @if( $periodoActual === $subnomina->periodo)
+                                                    <form method="POST" id="formularioEnviarEmails_{{$subnomina->id}}" action="{{ route('comunicaciones.email.procesar.campana') }}">
+                                                        @csrf
+                                                        <input type="hidden" name="categoria" value="{{ $subnomina->nomina->categoria }}" />
+                                                        <input type="hidden" name="email_cliente_tipo" value="{{ $subnomina->nomina->email_cliente_tipo }}" />
+                                                        <input type="hidden" name="subnomina_id" value="{{ $subnomina->id }}" />
+                                                        <input type="hidden" name="cobro_id" value="{{ $subnomina->cobro_id }}" />
+                                                        <input type="hidden" name="periodo" value="{{ $subnomina->periodo }}" />
+                                                        <button type="submit" id="{{$subnomina->id}}" class="btn btn-teal-light m-2 enviarEmails">Enviar Emails (Único)</button>
+                                                    </form>
+                                                @endif
+
+                                            @elseif($nomina->categoria == 'campaña' && $nomina->email_cliente == 1 && $nomina->email_cliente_tipo == 'template dinámico')
+
+                                                @if( $periodoActual === $subnomina->periodo)
+                                                    <form method="POST" id="formularioEnviarEmails_{{$subnomina->id}}" action="{{ route('comunicaciones.email.procesar.campana') }}">
+                                                        @csrf
+                                                        <input type="hidden" name="categoria" value="{{ $subnomina->nomina->categoria }}" />
+                                                        <input type="hidden" name="email_cliente_tipo" value="{{ $subnomina->nomina->email_cliente_tipo }}" />
+                                                        <input type="hidden" name="subnomina_id" value="{{ $subnomina->id }}" />
+                                                        <input type="hidden" name="cobro_id" value="{{ $subnomina->cobro_id }}" />
+                                                        <input type="hidden" name="periodo" value="{{ $subnomina->periodo }}" />
+                                                        <button type="submit" id="{{$subnomina->id}}" class="btn btn-success-light m-2 enviarEmails">Enviar Emails (Dinámico)</button>
+                                                    </form>
+                                                @endif
+
+                                                @if( $periodoActual === $subnomina->periodo)
+                                                    <form method="POST" id="formularioEnviarSMS_{{$subnomina->id}}" action="{{ route('comunicaciones.sms.procesar.campana') }}">
+                                                        @csrf
+                                                        <input type="hidden" name="categoria" value="{{ $subnomina->nomina->categoria }}" />
+                                                        <input type="hidden" name="email_cliente_tipo" value="{{ $subnomina->nomina->email_cliente_tipo }}" />
+                                                        <input type="hidden" name="subnomina_id" value="{{ $subnomina->id }}" />
+                                                        <input type="hidden" name="cobro_id" value="{{ $subnomina->cobro_id }}" />
+                                                        <input type="hidden" name="periodo" value="{{ $subnomina->periodo }}" />
+                                                        <button type="submit" id="{{$subnomina->id}}" class="btn btn-success-light m-2 enviarSMS">Enviar SMS (Dinámico)</button>
+                                                    </form>
+                                                @endif
+
+                                            @endif 
+                                        @endcan
+                                    </td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div wire:ignore.self class="modal fade" id="formActualizarModal" tabindex="-1" aria-labelledby="formActualizarModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="formActualizarModalLabel">
+                        Actualizar Estado Subnómina
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form wire:submit.prevent="actualizar">
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-xl-12 mb-2">
+                                <label for="estado_id" class="form-label">Estado</label>
+                                <select class="form-select" wire:model="estado_id">
+                                    <option value="1">Activo</option>
+                                    <option value="7">Finzalizado</option>
+                                </select>
+                                @error('estado_id')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary" wire:click="actualizar" wire:loading.attr="disabled" wire:target="actualizar" >Actualizar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+@push('js')
+    <script>
+        Livewire.on('abrir-modal', function(msj){
+            $('#formActualizarModal').modal('show');
+        });
+        Livewire.on('cerrar-modal', function(msj){
+            $('#formActualizarModal').modal('hide');
+        });
+        Livewire.on('alerta', function(msj){
+            Swal.fire('Mensaje', msj.titulo, 'info')
+        });
+    </script>
+@endpush 
+</div>

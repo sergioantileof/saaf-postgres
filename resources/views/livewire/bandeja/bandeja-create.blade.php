@@ -1,0 +1,234 @@
+<div>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#crearBandejaModal">Nueva Bandeja Email</button>
+
+    <div wire:ignore.self class="modal fade" id="crearBandejaModal" tabindex="-1" aria-labelledby="crearBandejaModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <!-- Scrollable modal -->
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <form wire:submit.prevent="create">
+                    <div class="modal-header">
+                        <h6 class="modal-title" id="crearBandejaModalLabel">
+                            Crear Nueva Bandeja Email
+                        </h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-xl-3 mb-2">
+                                <label for="titulo" class="form-label">Título</label>
+                                <input type="text" class="form-control" wire:model="titulo">
+                                @error('titulo')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="usuario" class="form-label">Email</label>
+                                <input type="text" class="form-control" wire:model="usuario">
+                                @error('usuario')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="password" class="form-label">Password</label>
+                                <input type="password" autocomplete="new-password" class="form-control" wire:model="password">
+                                @error('password')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="servidor" class="form-label">Servidor</label>
+                                <input type="text" class="form-control" wire:model="servidor">
+                                @error('servidor')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="bandeja" class="form-label">Bandeja</label>
+                                <input type="text" class="form-control" wire:model="bandeja">
+                                @error('bandeja')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="protocolo" class="form-label">Protocolo</label>
+                                <input type="text" class="form-control" wire:model="protocolo">
+                                @error('protocolo')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="encriptacion" class="form-label">Encriptación</label>
+                                <input type="text" class="form-control" wire:model="encriptacion">
+                                @error('encriptacion')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="puerto" class="form-label">Puerto</label>
+                                <input type="text" class="form-control" wire:model="puerto">
+                                @error('puerto')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="smtp" class="form-label">Smtp</label>
+                                <input type="text" class="form-control" wire:model="smtp">
+                                @error('smtp')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="visible" class="form-label">Visible</label>
+                                <select class="form-select" wire:model="visible">
+                                    <option value="">Elegir...</option>
+                                    <option value="1">Si</option>
+                                    <option value="0">No</option>
+                                </select>
+                                @error('visible')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="sla_tipo" class="form-label">SLA Tipo</label>
+                                <select class="form-select" wire:model="sla_tipo">
+                                    <option value="">Elegir...</option>
+                                    <option value="días">Días</option>
+                                    <option value="horas">Horas</option>
+                                </select>
+                                @error('sla_tipo')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="sla_valor" class="form-label">SLA Valor</label>
+                                <input type="text" class="form-control" wire:model="sla_valor">
+                                @error('sla_valor')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="cobro_id" class="form-label">Nómina</label>
+                                <select class="form-select" wire:model="cobro_id">
+                                    <option value="">Elegir...</option>
+                                    @foreach($nominas as $nomina)
+                                        <option value="{{$nomina->id}}">{{ucwords($nomina->titulo)}}</option>
+                                    @endforeach
+                                </select>
+                                @error('cobro_id')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+
+                            <div class="col-xl-12">&nbsp;</div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-xl-3 mb-2">
+                                <label for="label_parametro_1" class="form-label">Label Parámetro 1</label>
+                                <input type="text" class="form-control" wire:model="label_parametro_1">
+                                <div class="form-check form-check-md form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="switch-md-1" value="si" wire:model="valida_parametro_1">
+                                    <label class="form-check-label" for="switch-md-1">Requerido</label>
+                                </div>
+                                @error('label_parametro_1')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="label_parametro_2" class="form-label">Label Parámetro 2</label>
+                                <input type="text" class="form-control" wire:model="label_parametro_2">
+                                <div class="form-check form-check-md form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="switch-md-2" value="si" wire:model="valida_parametro_2">
+                                    <label class="form-check-label" for="switch-md-2">Requerido</label>
+                                </div>
+                                @error('label_parametro_2')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="label_parametro_3" class="form-label">Label Parámetro 3</label>
+                                <input type="text" class="form-control" wire:model="label_parametro_3">
+                                <div class="form-check form-check-md form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="switch-md-3" value="si" wire:model="valida_parametro_3">
+                                    <label class="form-check-label" for="switch-md-3">Requerido</label>
+                                </div>
+                                @error('label_parametro_3')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="label_parametro_4" class="form-label">Label Parámetro 4</label>
+                                <input type="text" class="form-control" wire:model="label_parametro_4">
+                                <div class="form-check form-check-md form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="switch-md-4" value="si" wire:model="valida_parametro_4">
+                                    <label class="form-check-label" for="switch-md-4">Requerido</label>
+                                </div>
+                                @error('label_parametro_4')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="label_parametro_5" class="form-label">Label Parámetro 5</label>
+                                <input type="text" class="form-control" wire:model="label_parametro_5">
+                                <div class="form-check form-check-md form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="switch-md-5" value="si" wire:model="valida_parametro_5">
+                                    <label class="form-check-label" for="switch-md-1">Requerido</label>
+                                </div>
+                                @error('label_parametro_5')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="label_parametro_6" class="form-label">Label Parámetro 6</label>
+                                <input type="text" class="form-control" wire:model="label_parametro_6">
+                                <div class="form-check form-check-md form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="switch-md-6" value="si" wire:model="valida_parametro_6">
+                                    <label class="form-check-label" for="switch-md-6">Requerido</label>
+                                </div>
+                                @error('label_parametro_6')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="label_parametro_7" class="form-label">Label Parámetro 7</label>
+                                <input type="text" class="form-control" wire:model="label_parametro_7">
+                                <div class="form-check form-check-md form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="switch-md-7" value="si" wire:model="valida_parametro_7">
+                                    <label class="form-check-label" for="switch-md-7">Requerido</label>
+                                </div>
+                                @error('label_parametro_7')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-3 mb-2">
+                                <label for="label_parametro_8" class="form-label">Label Parámetro 8</label>
+                                <input type="text" class="form-control" wire:model="label_parametro_8">
+                                <div class="form-check form-check-md form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="switch-md-8" value="si" wire:model="valida_parametro_8">
+                                    <label class="form-check-label" for="switch-md-8">Requerido</label>
+                                </div>
+                                @error('label_parametro_8')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary" wire:click="create" wire:loading.attr="disabled" wire:target="create" >Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@push('js')
+<script>
+    Livewire.on('cerrar-modal', function(msj){
+        $('#crearBandejaModal').modal('hide');
+    });
+    Livewire.on('alerta', function(msj){
+        Swal.fire('Mensaje', msj.titulo, 'info')
+    });
+</script>
+@endpush
+</div>

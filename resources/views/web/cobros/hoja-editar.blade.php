@@ -1,0 +1,100 @@
+<x-app-layout>
+    <x-slot name="header">
+        <!-- Page Header -->
+        <div class="container-fluid">
+            <div class="d-md-flex d-block align-items-center justify-content-between page-header-breadcrumb">
+                <h1 class="page-title fw-semibold fs-18 mb-0">Crear Hoja Reporte</h1>
+                <div class="ms-md-1 ms-0">
+                    <nav>
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item"><a href="#">Hojas</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">Crear</li>
+                        </ol>
+                    </nav>
+                </div>
+            </div>
+        </div>
+        <!-- Page Header Close -->
+    </x-slot>
+
+    <!-- Start::row-1 -->
+    <div class="row mb-5">
+        <div class="col-xl-12">
+            <div class="card custom-card">
+                <div class="card-header d-sm-flex d-block">
+                    <ul class="nav nav-tabs nav-tabs-header mb-0 d-sm-flex d-block" role="tablist">
+                        <li class="nav-item m-1">
+                            <a class="nav-link active">{{$informe->titulo}}</a>
+                        </li>
+                    </ul>
+                </div>
+                <form method="POST" action="{{route('cobros.configuracion.hoja.editar.update')}}">
+                @csrf
+                <input type="hidden" name="informeId" value="{{$informe->id}}" />
+                <input type="hidden" name="hojaId" value="{{$hoja->id}}" />
+                <input type="hidden" name="urlRedireccion" value="{{URL::previous()}}" />
+                <input type="hidden" name="union_variables" value="">
+                <div class="card-body">
+                        <div class="tab-content">
+                            <div class="tab-pane show active">
+                                <div class="p-sm-3 p-0">
+                                    <div class="row gy-4 mb-4">
+                                        <div class="col-sm-12 col-md-6 col-lg-3">
+                                            <label for="titulo" class="form-label">Título</label>
+                                            <input type="text" class="form-control" name="titulo" value="{{old('titulo', $hoja->titulo)}}">
+                                            @error('titulo')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3">
+                                            <label for="fila_inicio" class="form-label">Fila Inicio</label>
+                                            <input type="text" class="form-control" name="fila_inicio" value="{{old('fila_inicio', $hoja->fila_inicio)}}">
+                                            @error('fila_inicio')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3">
+                                            <label for="logo" class="form-label">Logo</label>
+                                            <input type="text" class="form-control" name="logo" value="{{old('logo', $hoja->logo)}}">
+                                            @error('logo')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3">
+                                            <label for="estado_id" class="form-label">Estado</label>
+                                            <select class="form-select" name="estado_id">
+                                                <option value="1" @selected($hoja->estado_id == '1')>Activo</option> 
+                                                <option value="2" @selected($hoja->estado_id == '2')>Inactivo</option>
+                                            </select>
+                                            @error('estado_id')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3">
+                                            <label for="union" class="form-label">Unión Cobertura</label>
+                                            <select class="form-select" name="union">
+                                                <option value="0" @selected($hoja->union == '0')>No</option> 
+                                                <option value="1" @selected($hoja->union == '1')>Si</option>
+                                            </select>                                            
+                                            @error('union')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="float-start my-4">
+                            <a href="{{route('cobros.configuracion', $informe->cobro_id)}}" class="btn btn-danger-light m-2">Configuraciones</a>
+                            <a href="{{ route('cobros.configuracion.hoja', $informe->id) }}" class="btn btn-success-light m-2">Listado Hojas</a>
+                            <button type="submit" class="btn btn-primary-light m-2">Actualizar</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!--End::row-1 -->    
+</x-app-layout>
