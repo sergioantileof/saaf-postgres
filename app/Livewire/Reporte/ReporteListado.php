@@ -1,0 +1,348 @@
+<?php
+
+namespace App\Livewire\Reporte;
+
+use App\Exports\GenericoExport;
+use App\Models\Cobro;
+use App\Models\Reporte;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Maatwebsite\Excel\Facades\Excel;
+
+class ReporteListado extends Component
+{
+
+    //Variables para las búsquedas de la tabla
+    #[Url(as: 'e', except: '')]
+    public $estadoId = 1;
+    #[Url(as: 't', except: '')]
+    public $tituloReporte = '';
+
+    //public $reportes;
+    public $reporteEjec;
+    public $idReporte;
+
+    public $nominas;
+
+    public $modulo;
+    public $titulo;
+    public $tabla;
+    public $campos;
+    public $parametro1;
+    public $operador1;
+    public $tipo_dato1;
+    public $parametro2;
+    public $operador2;
+    public $tipo_dato2;
+    public $parametro3;
+    public $operador3;
+    public $tipo_dato3;
+    public $parametro4;
+    public $operador4;
+    public $tipo_dato4;
+    public $parametro5;
+    public $operador5;
+    public $tipo_dato5;
+    public $sql;
+    public $variables;
+    public $estado_id;
+    public $cobro_id;
+
+    public $modulos = [
+                        [
+                            'key' => 'apps',
+                            'titulo' => 'Apps'
+                        ],
+                        [
+                            'key' => 'usuarios',
+                            'titulo' => 'Usuarios'
+                        ],
+                        [
+                            'key' => 'nóminas',
+                            'titulo' => 'Nóminas'
+                        ],
+                        [
+                            'key' => 'notificaciones',
+                            'titulo' => 'Notificaciones'
+                        ],
+                        [
+                            'key' => 'clientes',
+                            'titulo' => 'Clientes'
+                        ],
+                        [
+                            'key' => 'contactos',
+                            'titulo' => 'Contactos'
+                        ],
+                        [
+                            'key' => 'bitacora',
+                            'titulo' => 'Bitacora'
+                        ],
+                        [
+                            'key' => 'creditos',
+                            'titulo' => 'Créditos'
+                        ],
+                        [
+                            'key' => 'cajas',
+                            'titulo' => 'Cajas'
+                        ],
+                        [
+                            'key' => 'glosas',
+                            'titulo' =>  'Glosas'
+                        ]
+                    ];
+
+    protected $rules = [
+            'modulo' => 'required',
+            'titulo' => 'required',
+            'tabla' => 'required',
+            //'parametro1' => 'required',
+            'operador1' => 'required_with_all:parametro1',
+            'tipo_dato1' => 'required_with_all:parametro1,operador1',
+            //'parametro2' => 'required',
+            'operador2' => 'required_with_all:parametro2',
+            'tipo_dato2' => 'required_with_all:parametro2,operador2',
+            //'parametro3' => 'required',
+            'operador3' => 'required_with_all:parametro3',
+            'tipo_dato3' => 'required_with_all:parametro3,operador3',
+            //'parametro4' => 'required',
+            'operador4' => 'required_with_all:parametro4',
+            'tipo_dato4' => 'required_with_all:parametro4,operador4',
+            //'parametro5' => 'required',
+            'operador5' => 'required_with_all:parametro5',
+            'tipo_dato5' => 'required_with_all:parametro5,operador5',
+            'sql' => 'required',
+            'campos' => 'required_if:sql,""',
+            'cobro_id' => 'required',
+        ];
+
+    protected $listeners = [
+        'actualizaTable' => 'mount'
+    ];
+
+    public function mount()
+    {
+        $this->nominas = Cobro::all();
+    }
+
+    public function prepararQuery($idReporte)
+    {
+        $this->idReporte = $idReporte;
+        $this->reset(['parametro1', 'parametro2', 'parametro3', 'parametro4', 'parametro5']);
+        $this->reporteEjec = Reporte::find($idReporte);
+        $this->dispatch('abrirModal', modal: "modalPrepararQuery");
+    }
+
+    public function ejecutarQuery()
+    {
+
+        $reporteEjec = Reporte::find($this->idReporte);
+
+        $valor1 = $this->parametro1;
+        $valor2 = $this->parametro2;
+        $valor3 = $this->parametro3;
+        $valor4 = $this->parametro4;
+        $valor5 = $this->parametro5;
+        $select = [];
+
+        $modulo = $reporteEjec->modulo;
+        $tabla = $reporteEjec->tabla;
+        $campos = $reporteEjec->campos;
+
+        $sql = $reporteEjec->sql;
+        $variables = $reporteEjec->variables;
+
+        $parametro1 = $reporteEjec->parametro1;
+        $operador1 = $reporteEjec->operador1;
+        $tipo_dato1 = $reporteEjec->tipo_dato1;
+        
+        $parametro2 = $reporteEjec->parametro2;
+        $operador2 = $reporteEjec->operador2;
+        $tipo_dato2 = $reporteEjec->tipo_dato2;
+
+        $parametro3 = $reporteEjec->parametro3;
+        $operador3 = $reporteEjec->operador3;
+        $tipo_dato3 = $reporteEjec->tipo_dato3;
+
+        $parametro4 = $reporteEjec->parametro4;
+        $operador4 = $reporteEjec->operador4;
+        $tipo_dato4 = $reporteEjec->tipo_dato4;
+
+        $parametro5 = $reporteEjec->parametro5;
+        $operador5 = $reporteEjec->operador5;
+        $tipo_dato5 = $reporteEjec->tipo_dato5;
+
+        $camposTodos = ($campos == "*") ? true : false; 
+
+        if( $camposTodos == false){
+            $camposMatriz = explode(",", $campos);
+            foreach($camposMatriz as $campo)
+            {
+                array_push($select, trim($campo));
+            }
+        }else{
+            $select = "*";
+        }
+       
+        if(!empty($sql))
+        {
+
+            $sql = str_replace($variables, $valor1, $sql);
+            $queryEjec = DB::select($sql);
+
+            $queryEjec = DB::select($sql);
+            $db = DB::connection()->getPdo();
+            $sqlQuery = $db->query($sql);
+            $columnas = [];
+            for ($i = 0; $i < $sqlQuery->columnCount(); $i++) {
+                $col = $sqlQuery->getColumnMeta($i);
+                $columnas[] = $col['name'];
+            }
+
+            $select = $columnas;
+        
+        }else{
+
+            $queryEjec = DB::table($tabla)->select($select)
+                ->when(!empty($parametro1), fn ($query) => 
+                    $query->where($parametro1, $operador1, $valor1)
+                )
+                ->when(!empty($parametro2), fn ($query) => 
+                    $query->where($parametro2, $operador2, $valor2)
+                )
+                ->when(!empty($parametro3), fn ($query) => 
+                    $query->where($parametro3, $operador3, $valor3)
+                )
+                ->when(!empty($parametro4), fn ($query) => 
+                    $query->where($parametro4, $operador4, $valor4)
+                )
+                ->when(!empty($parametro5), fn ($query) => 
+                    $query->where($parametro5, $operador5, $valor5)
+                )
+                ->get();
+
+        }
+
+        if( count($queryEjec) == 0 )
+        {
+            $this->dispatch('cerrarModal', modal: "modalPrepararQuery");
+            $this->dispatch('alerta', titulo: "No existen registros para la consulta ejecutada, favor confirma los parámetros de entrada");
+
+        }elseif( count($queryEjec) > 0 ){
+            
+            $this->reset(['parametro1', 'parametro2', 'parametro3', 'parametro4', 'parametro5']);
+            $this->dispatch('cerrarModal', modal: "modalPrepararQuery");
+            return $this->exportar($modulo, $select, $queryEjec);
+            
+        }
+    }
+    
+    public function exportar($modulo, $campos, $query)
+    {
+        return Excel::download(new GenericoExport($campos, $query), ucwords($modulo).'_'.date("Ymd_His").'.xlsx');
+    }
+
+    public function verDetalle($idReporte)
+    {
+        $this->idReporte = $idReporte;
+        $this->reporteEjec = Reporte::find($idReporte);
+
+        $this->cobro_id = $this->reporteEjec->cobro_id;
+        $this->modulo = $this->reporteEjec->modulo;
+        $this->titulo = $this->reporteEjec->titulo;
+        $this->tabla = $this->reporteEjec->tabla;
+        $this->campos = $this->reporteEjec->campos;
+        $this->parametro1 = $this->reporteEjec->parametro1;
+        $this->operador1 = $this->reporteEjec->operador1;
+        $this->tipo_dato1 = $this->reporteEjec->tipo_dato1;
+        $this->parametro2 = $this->reporteEjec->parametro2;
+        $this->operador2 = $this->reporteEjec->operador2;
+        $this->tipo_dato2 = $this->reporteEjec->tipo_dato2;
+        $this->parametro3 = $this->reporteEjec->parametro3;
+        $this->operador3 = $this->reporteEjec->operador3;
+        $this->tipo_dato3 = $this->reporteEjec->tipo_dato3;
+        $this->parametro4 = $this->reporteEjec->parametro4;
+        $this->operador4 = $this->reporteEjec->operador4;
+        $this->tipo_dato4 = $this->reporteEjec->tipo_dato4;
+        $this->parametro5 = $this->reporteEjec->parametro5;
+        $this->operador5 = $this->reporteEjec->operador5;
+        $this->tipo_dato5 = $this->reporteEjec->tipo_dato5;
+        $this->sql = $this->reporteEjec->sql;
+        $this->variables = $this->reporteEjec->variables;
+        $this->dispatch('abrirModal', modal: "formUpdateReporteModal");
+
+    }
+
+    public function updateReporte()
+    {
+
+        $this->validate($this->rules);
+
+        Reporte::where("id", "=", $this->idReporte)
+            ->update([
+                'modulo' => $this->modulo,
+                'titulo' => $this->titulo,
+                'tabla' => $this->tabla,
+                'campos' => $this->campos,
+                'parametro1' => $this->parametro1,
+                'operador1' => $this->operador1,
+                'tipo_dato1' => $this->tipo_dato1,
+                'parametro2' => $this->parametro2,
+                'operador2' => $this->operador2,
+                'tipo_dato2' => $this->tipo_dato2,
+                'parametro3' => $this->parametro3,
+                'operador3' => $this->operador3,
+                'tipo_dato3' => $this->tipo_dato3,
+                'parametro4' => $this->parametro4,
+                'operador4' => $this->operador4,
+                'tipo_dato4' => $this->tipo_dato4,
+                'parametro5' => $this->parametro5,
+                'operador5' => $this->operador5,
+                'tipo_dato5' => $this->tipo_dato5,
+                'sql' => $this->sql,
+                'variables' => $this->variables,
+                'updated_at' => now()
+            ]);
+        
+        $this->reset([
+                'modulo',
+                'titulo',
+                'tabla',
+                'campos',
+                'parametro1',
+                'operador1',
+                'tipo_dato1',
+                'parametro2',
+                'operador2',
+                'tipo_dato2',
+                'parametro3',
+                'operador3',
+                'tipo_dato3',
+                'parametro4',
+                'operador4',
+                'tipo_dato4',
+                'parametro5',
+                'operador5',
+                'tipo_dato5',
+                'sql',
+                'variables',
+                'cobro_id'
+        ]);
+
+        $this->dispatch('cerrarModal', modal: "formUpdateReporteModal");
+        $this->dispatch('alerta', titulo: 'El reporte se modificó correctamente.');
+        $this->render();
+    }
+
+    public function render()
+    {
+        $reportes = Reporte::where("reportes.estado_id", "=", $this->estadoId)
+                        ->when(!empty($this->tituloReporte), fn ($query) => 
+                            $query->where('reportes.titulo', 'LIKE', '%' . $this->tituloReporte . '%')
+                        )
+                        ->get();
+
+        return view('livewire.reporte.reporte-listado')->with('reportes', $reportes);
+    }
+}

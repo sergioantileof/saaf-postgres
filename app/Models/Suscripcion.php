@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Suscripcion extends Model
+{
+    use HasFactory;
+
+    protected $table = 'suscripciones'; 
+
+    protected $fillable = [
+        'proveedor',
+        'cliente_medio_pago_id',
+        'codigo_autorizacion',
+        'tipo_tarjeta',
+        'numero_tarjeta',
+        'codigo_respuesta',
+        'usuario',
+        'usuario_proveedor',
+        'token',
+        'user_id',
+        'estado_id',
+        'created_at',
+        'updated_at',
+    ];
+
+    public function user(){
+        return $this->hasOne(User::class, "id", "user_id");
+    }
+
+    public function medio_pago(){
+        return $this->hasOne(MedioPago::class, "id", "medio_pago_id");
+    }
+
+    public function nomina(){
+        return $this->hasOne(Cobro::class, "id", "cobro_id");
+    }
+
+    public function empresa(){
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }
+
+    public function estado(){
+        return $this->hasOne(Estado::class, "id", "estado_id");
+    }
+}

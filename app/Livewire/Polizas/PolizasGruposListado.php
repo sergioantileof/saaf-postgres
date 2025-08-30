@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Livewire\Polizas;
+
+use App\Models\PolizaGrupo;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Component;
+
+class PolizasGruposListado extends Component
+{
+
+    public $idPol;
+
+    public $polizasGrupos;
+    public $user;
+
+    public $id;
+    public $codigo;
+	public $grupo;
+	public $cobertura_codigo;
+	public $cobertura_titulo;
+	public $capital;
+	public $prorrateo;
+	public $edad_hijo_maxima;
+    public $disabled;
+
+    protected $rules = [
+	    'codigo' => 'required',
+	    'grupo' => 'required',
+	    'cobertura_codigo' => 'required',
+	    'cobertura_titulo' => 'required',
+	    'capital' => 'required',
+	    'prorrateo' => 'required',
+	    'edad_hijo_maxima' => 'required',
+    ];
+
+    protected $listeners = [
+        'actualizaTable' => 'mount'
+    ];
+    
+    public function mount()
+    {
+        $this->user = Auth::user();
+        $this->polizasGrupos = PolizaGrupo::where("poliza_grupos.poliza_id", "=", $this->idPol)->get();
+    }
+
+    public function updated()
+    {
+        $this->mount();        
+    }
+
+    public function formActualizar($ide)
+    {
+
+        $this->disabled = "";
+        $polizaGrupoSelect = PolizaGrupo::find($ide);
+        
+        $this->id = $polizaGrupoSelect->id;
+        $this->codigo = $polizaGrupoSelect->codigo;
+        $this->grupo = $polizaGrupoSelect->grupo;
+        $this->cobertura_codigo = $polizaGrupoSelect->cobertura_codigo;
+        $this->cobertura_titulo = $polizaGrupoSelect->cobertura_titulo;
+        $this->capital = $polizaGrupoSelect->capital;
+        $this->prorrateo = $polizaGrupoSelect->prorrateo;
+        $this->edad_hijo_maxima = $polizaGrupoSelect->edad_hijo_maxima;
+
+        $this->dispatch('abrir-modal');
+
+    }
+
+    public function formVisualizar($ide)
+    {
+
+        $this->disabled = "disabled";
+        $polizaGrupoSelect = PolizaGrupo::find($ide);
+        
+        $this->id = $polizaGrupoSelect->id;
+        $this->codigo = $polizaGrupoSelect->codigo;
+        $this->grupo = $polizaGrupoSelect->grupo;
+        $this->cobertura_codigo = $polizaGrupoSelect->cobertura_codigo;
+        $this->cobertura_titulo = $polizaGrupoSelect->cobertura_titulo;
+        $this->capital = $polizaGrupoSelect->capital;
+        $this->prorrateo = $polizaGrupoSelect->prorrateo;
+        $this->edad_hijo_maxima = $polizaGrupoSelect->edad_hijo_maxima;
+
+        $this->dispatch('abrir-modal');
+
+    }
+
+    public function actualizar()
+    {
+        
+        $this->validate($this->rules);
+
+        PolizaGrupo::where("id", "=", $this->id)
+            ->update([
+            'codigo' => $this->codigo,
+            'grupo' => $this->grupo,
+            'cobertura_codigo' => $this->cobertura_codigo,
+            'cobertura_titulo' => $this->cobertura_titulo,
+            'capital' => $this->capital,
+            'prorrateo' => $this->prorrateo,
+            'edad_hijo_maxima' => $this->edad_hijo_maxima,
+            'updated_at' => NOW()
+        ]);
+
+        $this->reset([
+            'codigo',
+            'grupo',
+            'cobertura_codigo',
+            'cobertura_titulo',
+            'capital',
+            'prorrateo',
+            'edad_hijo_maxima',
+        ]);
+
+        $this->dispatch('cerrar-modal');
+        $this->dispatch('alerta', titulo: 'El Grupo de Póliza se actualizó correctamente');
+        $this->dispatch('actualizaTable');
+
+    }
+
+    public function render()
+    {
+        return view('livewire.polizas.polizas-grupos-listado');
+    }
+}

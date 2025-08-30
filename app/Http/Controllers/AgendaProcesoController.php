@@ -1,0 +1,392 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AgendaProceso;
+use App\Models\ColumnaInforme;
+use App\Models\ColumnaInformeFiltro;
+use App\Models\Deuda;
+use App\Models\ProcesoSeleccionado;
+use App\Models\RendicionRecaudador;
+use App\Rules\ValidaArchivoRendicion;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+
+class AgendaProcesoController extends Controller
+{
+
+    public function agendaReportesForm($informeId)
+    {
+        $informe = ColumnaInforme::find($informeId);
+        $informeFiltros = ColumnaInformeFiltro::leftJoin('columnas', 'columnas.id', '=', 'columna_informe_filtros.columna_id')
+                                                ->select(
+                                                    'columna_informe_filtros.id',
+                                                    'columna_informe_filtros.columna_id',
+                                                    'columna_informe_filtros.titulo',
+                                                    'columna_informe_filtros.operador',
+                                                    'columna_informe_filtros.tipo',
+                                                    'columna_informe_filtros.requerido',
+                                                    'columnas.nombre'
+                                                )
+                                                ->where('columna_informe_filtros.columna_informe_id', '=', $informeId)
+                                                ->where('columna_informe_filtros.estado_id', '=', 1)
+                                                ->get();
+
+        return view('web.agenda-procesos.agenda-reportes', compact('informe', 'informeFiltros'));
+    }
+
+    public function agendaReportesProceso(Request $request)
+    {
+
+        $informeId = $request->input('informeId');
+        $matrizWhere = [];
+        $informe = ColumnaInforme::find($informeId);
+        $informeFiltros = ColumnaInformeFiltro::leftJoin('columnas', 'columnas.id', '=', 'columna_informe_filtros.columna_id')
+                                        ->select(
+                                            'columna_informe_filtros.id',
+                                            'columna_informe_filtros.columna_id',
+                                            'columna_informe_filtros.titulo',
+                                            'columna_informe_filtros.operador',
+                                            'columna_informe_filtros.tipo',
+                                            'columna_informe_filtros.requerido',
+                                            'columnas.nombre'
+                                        )
+                                        ->where('columna_informe_filtros.columna_informe_id', '=', $informeId)
+                                        ->where('columna_informe_filtros.estado_id', '=', 1)
+                                        ->get();
+
+        foreach($informeFiltros as $key => $DatosInput)
+        {
+            $matrizWhere[$key][] = $DatosInput->nombre;
+            $matrizWhere[$key][] = $DatosInput->operador;
+            $matrizWhere[$key][] = $request->input($DatosInput->nombre);
+        }
+
+        $user = Auth::user();
+        $Proceso = "generar-reporte-informe-deudas";
+        $UserId = $user->id;
+        $EmpresaId = 1;
+        $CobroId = $informe->cobro_id;
+        $SubnominaId = NULL;
+        $Fecha = date("Y-m-d");
+        $Archivo = NULL;
+        $Periodo = date("Y-m-d");
+        $FechaEntrega = NULL;
+        $Matriz = $matrizWhere;
+
+        AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, NULL, NULL, NULL, NULL, NULL, $Matriz);
+
+        $msj = 'Se agendó el proceso para exportar el informe configurado.';
+        return redirect()->route('monitor.index')->with('mensaje', $msj);
+
+    }
+
+    public function agendaUpdateNominaForm()
+    {
+        return view('web.agenda-procesos.agenda-reportes');
+    }
+
+    public function agendaUpdateNominaProceso(Request $request)
+    {
+
+        $informeId = $request->input('informeId');
+        $matrizWhere = [];
+        $informe = ColumnaInforme::find($informeId);
+        $informeFiltros = ColumnaInformeFiltro::leftJoin('columnas', 'columnas.id', '=', 'columna_informe_filtros.columna_id')
+                                        ->select(
+                                            'columna_informe_filtros.id',
+                                            'columna_informe_filtros.columna_id',
+                                            'columna_informe_filtros.titulo',
+                                            'columna_informe_filtros.operador',
+                                            'columna_informe_filtros.tipo',
+                                            'columna_informe_filtros.requerido',
+                                            'columnas.nombre'
+                                        )
+                                        ->where('columna_informe_filtros.columna_informe_id', '=', $informeId)
+                                        ->where('columna_informe_filtros.estado_id', '=', 1)
+                                        ->get();
+
+        foreach($informeFiltros as $key => $DatosInput)
+        {
+            $matrizWhere[$key][] = $DatosInput->nombre;
+            $matrizWhere[$key][] = $DatosInput->operador;
+            $matrizWhere[$key][] = $request->input($DatosInput->nombre);
+        }
+
+        $user = Auth::user();
+        $Proceso = "generar-reporte-informe-deudas";
+        $UserId = $user->id;
+        $EmpresaId = 1;
+        $CobroId = $informe->cobro_id;
+        $SubnominaId = NULL;
+        $Fecha = date("Y-m-d");
+        $Archivo = NULL;
+        $Periodo = date("Y-m-d");
+        $FechaEntrega = NULL;
+        $Matriz = $matrizWhere;
+
+        AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, NULL, NULL, NULL, NULL, NULL, $Matriz);
+
+        $msj = 'Se agendó el proceso para exportar el informe configurado.';
+        return redirect()->route('monitor.index')->with('mensaje', $msj);
+
+    }
+
+    public function agendaRendicionesForm($idRendicionrecaudador)
+    {
+        $cobro_id = 1;
+        $procesoImportarRendicion = ProcesoSeleccionado::select('titulo', 'estado_id')->where('proceso_id', '=', 27)->where('cobro_id', '=', $cobro_id)->first();
+        $generaImportarRendicionEstado = $procesoImportarRendicion->estado_id;// 1 o 2
+        $generaImportarRendicionTitulo = $procesoImportarRendicion->titulo;
+        $rendicionRecaudador = RendicionRecaudador::find($idRendicionrecaudador);
+        $proceso = $rendicionRecaudador->key_agenda_proceso;
+        $agendasProcesos = AgendaProceso::with(['user', 'estado'])->where("proceso", "=", $proceso)->where("parametro1", "=", $idRendicionrecaudador)->get();
+
+        return view('web.agenda-procesos.agenda-rendiciones', compact('rendicionRecaudador', 'generaImportarRendicionEstado', 'generaImportarRendicionTitulo', 'agendasProcesos'));
+    }    
+
+    public function agendaRendicionesProceso(Request $request)
+    {
+        $reglas = [
+            'fecha_entrega' => ['required'],
+            'archivo' => ["required_if:archivo_default,null"],
+            'validacion' => new ValidaArchivoRendicion($request->input('archivo_default'), $request->input('archivo'))
+        ];
+        $mensajes = [
+            'fecha_entrega.required' => 'Fecha del proceso es obligatoria',
+            'archivo.required_if' => 'Debes especificar el nombre del archivo',
+        ];
+
+        $request->validate($reglas, $mensajes);
+
+
+
+        $fecha_entrega = $request->input('fecha_entrega');
+        $archivo = $request->input('archivo');
+        $rendicionRecaudadorId = $request->input('rendicionRecaudadorId');
+        $proceso = $request->input('proceso');
+        $archivoDefault = $request->input('archivo_default');
+        $fechaEjecucion = $request->input('fecha_ejecucion');
+        $horaEjecucion = $request->input('hora_ejecucion');
+        $forzarImportacion = $request->input('forzar_importacion');
+        
+        $user = Auth::user();
+        $Proceso = $proceso;
+        $UserId = $user->id;
+        $EmpresaId = 1;
+        $CobroId = 1;
+        $SubnominaId = NULL;
+        $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;
+        $Archivo = (empty($archivo)) ? $archivoDefault : $archivo;
+        $Periodo = $fecha_entrega;
+        $FechaEntrega = $fecha_entrega;
+        $Matriz = NULL;
+        $Accion = 'ejecutar';
+        $UserAsignaId = $UserId;
+        $Parametro1 = $rendicionRecaudadorId;
+        $Parametro2 = NULL;
+        $Parametro3 = NULL;
+        $Observacion = NULL;
+        $Hora = $horaEjecucion;
+        
+        list($aaaa, $mm, $dd) = explode("-", $Periodo);
+        $aa = substr($aaaa, 2, 2);
+        $ArchivoFinal = str_replace(["[AA]", "[AAAA]", "[MM]", "[DD]"], [$aa, $aaaa, $mm, $dd], $Archivo);
+
+        $existe = AgendaProceso::where("proceso", "=", $Proceso)
+                                            ->where("archivo", "=", $ArchivoFinal)
+                                            ->where("periodo", "=", $Periodo)
+                                            ->where("estado_id", "=", 7)
+                                            ->count();
+
+        if( (($existe == 0) && ($forzarImportacion == null)) || (($existe == 1) && ($forzarImportacion == 1)))
+        {
+
+            AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $ArchivoFinal, $Periodo, $FechaEntrega, $UserAsignaId, $Parametro1, $Parametro2, $Parametro3, $Observacion, $Matriz, $Accion, $Hora);
+            $msj = 'Se agendó el proceso para importar la rendición.';
+            return redirect()->route('monitor.index')->with('mensaje', $msj);
+
+        }elseif( $existe == 1)
+        {
+
+            $msj = "Ya existe una agenda ejecutada para los parámetros: <ul><li>Proceso: $Proceso</li><li>Período: $Periodo</li><li>Archivo: $Archivo</li></ul>";
+            return redirect()->back()->with('mensaje', $msj)->with('alerta', 'danger');
+
+        }
+
+    }
+
+    public function agendaRendicionesManualesForm($idRendicionrecaudador)
+    {
+        $cobro_id = 1;
+        $procesoImportarRendicion = ProcesoSeleccionado::select('titulo', 'estado_id')->where('proceso_id', '=', 27)->where('cobro_id', '=', $cobro_id)->first();
+        $generaImportarRendicionEstado = $procesoImportarRendicion->estado_id;// 1 o 2
+        $generaImportarRendicionTitulo = $procesoImportarRendicion->titulo;
+        $rendicionRecaudador = RendicionRecaudador::find($idRendicionrecaudador);
+        $proceso = $rendicionRecaudador->key_agenda_proceso;
+        $agendasProcesos = AgendaProceso::with(['user', 'estado'])->where("proceso", "=", $proceso)->where("parametro1", "=", $idRendicionrecaudador)->get();
+
+        return view('web.agenda-procesos.agenda-rendiciones-manuales', compact('rendicionRecaudador', 'generaImportarRendicionEstado', 'generaImportarRendicionTitulo', 'agendasProcesos'));
+    }    
+
+    public function agendaRendicionesManualesProceso(Request $request)
+    {
+        $reglas = [
+            'fecha_entrega' => ['required']
+        ];
+        $mensajes = [
+            'fecha_entrega.required' => 'Fecha del proceso es obligatoria'
+        ];
+
+        $request->validate($reglas, $mensajes);
+
+        $fecha_entrega = $request->input('fecha_entrega');
+        $archivo = NULL;
+        $rendicionRecaudadorId = $request->input('rendicionRecaudadorId');
+        $proceso = $request->input('proceso');
+        $archivoDefault = $request->input('archivo_default');
+        $fechaEjecucion = $request->input('fecha_ejecucion');
+        $horaEjecucion = $request->input('hora_ejecucion');
+        $forzarImportacion = $request->input('forzar_importacion');
+        
+        $user = Auth::user();
+        $Proceso = $proceso;
+        $UserId = $user->id;
+        $EmpresaId = 1;
+        $CobroId = 1;
+        $SubnominaId = NULL;
+        $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;
+        $Archivo = (empty($archivo)) ? $archivoDefault : $archivo;
+        $Periodo = $fecha_entrega;
+        $FechaEntrega = $fecha_entrega;
+        $Matriz = NULL;
+        $Accion = 'ejecutar';
+        $UserAsignaId = $UserId;
+        $Parametro1 = $rendicionRecaudadorId;
+        $Parametro2 = NULL;
+        $Parametro3 = NULL;
+        $Observacion = NULL;
+        $Hora = $horaEjecucion;
+        
+        list($aaaa, $mm, $dd) = explode("-", $Periodo);
+        $aa = substr($aaaa, 2, 2);
+        $ArchivoFinal = str_replace(["[AA]", "[AAAA]", "[MM]", "[DD]"], [$aa, $aaaa, $mm, $dd], $Archivo);
+
+        $existe = AgendaProceso::where("proceso", "=", $Proceso)
+                                            ->where("archivo", "=", $ArchivoFinal)
+                                            ->where("periodo", "=", $Periodo)
+                                            ->where("estado_id", "=", 7)
+                                            ->count();
+
+        if( (($existe == 0) && ($forzarImportacion == null)) || (($existe == 1) && ($forzarImportacion == 1)))
+        {
+
+            AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $ArchivoFinal, $Periodo, $FechaEntrega, $UserAsignaId, $Parametro1, $Parametro2, $Parametro3, $Observacion, $Matriz, $Accion, $Hora);
+            $msj = 'Se agendó el proceso para importar la rendición.';
+            return redirect()->route('monitor.index')->with('mensaje', $msj);
+
+        }elseif( $existe == 1)
+        {
+
+            $msj = "Ya existe una agenda ejecutada para los parámetros: <ul><li>Proceso: $Proceso</li><li>Período: $Periodo</li><li>Archivo: $Archivo</li></ul>";
+            return redirect()->back()->with('mensaje', $msj)->with('alerta', 'danger');
+
+        }
+
+    }
+
+    public function agendaEnvioEmailsEmpleadorProceso(Request $request)
+    {
+        $reglas = [
+            'periodo' => ['required'],
+            'cobro_id' => ['required'],
+            'subnomina_id' => ['required']
+        ];
+        $mensajes = [
+            'periodo.required' => 'El período obligatorio',
+            'cobro_id.required' => 'La nómina es obligatoria',
+            'subnomina_id.required' => 'La Subnómina es obligatorio'
+        ];
+
+        $request->validate($reglas, $mensajes);
+
+        $fecha_entrega = $request->input('periodo');
+        $cobro_id = $request->input('cobro_id');
+        $subnomina_id = $request->input('subnomina_id');
+        
+        $user = Auth::user();
+        $Proceso = "envio-emails-empleadores";
+        $UserId = $user->id;
+        $EmpresaId = 1;
+        $CobroId = $cobro_id;
+        $SubnominaId = $subnomina_id;
+        $Fecha = date("Y-m-d");
+        $Archivo = NULL;
+        $Periodo = $fecha_entrega;
+        $FechaEntrega = $fecha_entrega;
+        $Matriz = NULL;
+        $Accion = 'ejecutar';
+        $UserAsignaId = $UserId;
+        $Parametro1 = NULL;
+        $Parametro2 = NULL;
+        $Parametro3 = NULL;
+        $Observacion = NULL;
+        $Hora = NULL;
+        $ArchivoFinal = $Archivo;
+        
+        AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $ArchivoFinal, $Periodo, $FechaEntrega, $UserAsignaId, $Parametro1, $Parametro2, $Parametro3, $Observacion, $Matriz, $Accion, $Hora);
+        $msj = 'Se agendó el proceso para enviar los emails de Empeadores.';
+        return redirect()->route('monitor.index')->with('mensaje', $msj);
+    }    
+
+    public function agendaCartolaDiaForm()
+    {
+        return view('web.agenda-procesos.agenda-cartola-dia');
+    }
+
+    public function agendaCartolaDiaProceso(Request $request)
+    {
+        $reglas = [
+            'fecha_entrega' => ['required']
+        ];
+        $mensajes = [
+            'fecha_entrega.required' => 'Fecha del proceso es obligatoria'
+        ];
+
+        $request->validate($reglas, $mensajes);
+
+        $fecha_entrega = $request->input('fecha_entrega');
+        $archivo = NULL;
+        $proceso = $request->input('proceso');
+        $fechaEjecucion = $request->input('fecha_ejecucion');
+        $horaEjecucion = $request->input('hora_ejecucion');
+        $forzarImportacion = $request->input('forzar_importacion');
+        
+        $user = Auth::user();
+        $Proceso = $proceso;
+        $UserId = $user->id;
+        $EmpresaId = 1;
+        $CobroId = 1;
+        $SubnominaId = NULL;
+        $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;
+        $Archivo = $archivo;
+        $Periodo = $fecha_entrega;
+        $FechaEntrega = $fecha_entrega;
+        $Matriz = NULL;
+        $Accion = 'ejecutar';
+        $UserAsignaId = $UserId;
+        $Parametro1 = NULL;
+        $Parametro2 = NULL;
+        $Parametro3 = NULL;
+        $Observacion = NULL;
+        $Hora = $horaEjecucion;
+        $ArchivoFinal = NULL;
+
+        AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $ArchivoFinal, $Periodo, $FechaEntrega, $UserAsignaId, $Parametro1, $Parametro2, $Parametro3, $Observacion, $Matriz, $Accion, $Hora);
+        $msj = 'Se agendó el proceso para exportar las Cartolas del Día.';
+        return redirect()->route('monitor.index')->with('mensaje', $msj);
+
+    }
+
+}

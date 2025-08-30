@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Livewire\Procesos;
+
+use App\Models\EmailBandeja;
+use App\Models\Proceso;
+use App\Models\ProcesoUser;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Component;
+use Livewire\Attributes\Url;
+
+class ProcesosUsersListado extends Component
+{
+
+    #[Url(as: 'p', except: '')]
+    public $procesoIdFiltro = '';
+    #[Url(as: 'e', except: '')]
+    public $emailBandejaIdFiltro = '';
+    #[Url(as: 'u', except: '')]
+    public $userIdFiltro = '';
+    #[Url(as: 'e', except: '')]
+    public $estadoIdFiltro = '';
+
+    public $procesoId = '';
+    public $emailBandejaId = '';
+    public $userId = '';
+    public $estadoId = '';
+
+    public $id;
+    public $disabled;
+
+    public $procesosUsers;
+    public $user;
+
+    public $procesos;
+    public $users;
+    public $emailsBandejas;
+
+    protected $rules = [
+        'procesoId' => 'required',
+        //'emailBandejaId' => 'required',
+        'userId' => 'required',
+        'estadoId' => 'required'
+    ];
+
+    protected $listeners = [
+        'actualizaTable' => 'mount'
+    ];
+    
+    public function mount()
+    {
+        $this->user = Auth::user();
+
+        $this->procesos = Proceso::all();
+        $this->users = User::all();
+        $this->emailsBandejas = EmailBandeja::all();
+
+        $this->procesosUsers = ProcesoUser::with(['estado', 'user', 'proceso', 'email_bandeja'])
+                    ->when(!empty($this->procesoIdFiltro), fn ($query) => 
+                        $query->where("proceso_users.proceso_id", "=", $this->procesoIdFiltro)
+                    )
+                    ->when(!empty($this->emailBandejaIdFiltro), fn ($query) => 
+                        $query->where("proceso_users.email_bandeja_id", "=", $this->emailBandejaIdFiltro)
+                    )
+                    ->when(!empty($this->userIdFiltro), fn ($query) => 
+                        $query->where("proceso_users.user_id", "=", $this->userIdFiltro)
+                    )
+                    ->when(!empty($this->estadoIdFiltro), fn ($query) => 
+                        $query->where("proceso_users.estado_id", "=", $this->estadoIdFiltro)
+                    )                    
+                    ->get();
+    }
+
+    public function filtrar()
+    {
+        $this->procesoIdFiltro = $this->procesoIdFiltro;
+        $this->emailBandejaIdFiltro = $this->emailBandejaIdFiltro;
+        $this->userIdFiltro = $this->userIdFiltro;
+        $this->estadoIdFiltro = $this->estadoIdFiltro;
+        $this->mount();        
+    }
+
+    public function filtrarReset()
+    {
+        $this->procesoIdFiltro = '';
+        $this->emailBandejaIdFiltro = '';
+        $this->userIdFiltro = '';
+        $this->estadoIdFiltro = '';
+        $this->mount();        
+    }    
+
+    public function formActualizar($ide)
+    {
+
+        $this->disabled = "";
+        $procesoUserSelect = ProcesoUser::find($ide);
+        
+        $this->id = $procesoUserSelect->id;
+        $this->procesoId = $procesoUserSelect->proceso_id;
+        $this->emailBandejaId = $procesoUserSelect->email_bandeja_id;
+        $this->userId = $procesoUserSelect->user_id;
+        $this->estadoId = $procesoUserSelect->estado_id;
+
+        $this->dispatch('abrir-modal');
+
+    }
+
+    public function formVisualizar($ide)
+    {
+
+        $this->disabled = "disabled";
+        $procesoUserSelect = ProcesoUser::find($ide);
+        
+        $this->id = $procesoUserSelect->id;
+        $this->procesoId = $procesoUserSelect->proceso_id;
+        $this->emailBandejaId = $procesoUserSelect->email_bandeja_id;
+        $this->userId = $procesoUserSelect->user_id;
+        $this->estadoId = $procesoUserSelect->estado_id;
+
+        $this->dispatch('abrir-modal');
+
+    }
+
+    public function actualizar()
+    {
+        
+        $this->validate($this->rules);
+
+        ProcesoUser::where("id", "=", $this->id)
+            ->update([
+                'proceso_id' => $this->procesoId,
+                'email_bandeja_id' => $this->emailBandejaId,
+                'user_id' => $this->userId,
+                'estado_id' => $this->estadoId,
+                'updated_at' => NOW()
+        ]);
+
+        $this->reset([
+            'id',
+            'procesoId',
+            'emailBandejaId',
+            'userId', 
+            'estadoId'
+        ]);
+
+        $this->dispatch('cerrar-modal');
+        $this->dispatch('alerta', titulo: 'La modificación se realizó con éxito');
+        $this->mount();
+
+    }
+
+    public function render()
+    {
+        return view('livewire.procesos.procesos-users-listado');
+    }
+}

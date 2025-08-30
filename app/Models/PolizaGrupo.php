@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class PolizaGrupo extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'poliza_id',
+        'codigo',
+        'grupo',
+        'cobertura_codigo',
+        'cobertura_titulo',
+        'capital',
+        'prorrateo',
+        'edad_hijo_maxima',
+        'estado_id',
+        'cobro_id',
+        'created_at',
+        'updated_at',
+    ];
+
+    public function estado(){
+        return $this->hasOne(Estado::class, "id", "estado_id");
+    }
+
+    public function nomina(){
+        return $this->hasOne(Cobro::class, "id", "cobro_id");
+    }
+}

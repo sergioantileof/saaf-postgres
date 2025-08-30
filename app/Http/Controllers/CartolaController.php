@@ -1,0 +1,212 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Banco;
+use Illuminate\Http\Request;
+use App\Models\Cartola;
+use App\Models\CartolaUser;
+use App\Models\Cobro;
+use App\Models\User;
+use Exception;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+
+class CartolaController extends Controller
+{
+    public function index()
+    {
+        $user = Auth::user();
+        return view('web.cartolas.index')
+                        ->with('user_id', $user->id)
+                        ->with('empresa_id', $user->empresa_id);
+    }
+
+    public function exportar()
+    {
+        return view('web.cartolas.exportar');
+    }
+
+    public function resumen()
+    {
+        $user = Auth::user();
+        return view('web.cartolas.resumen')
+                        ->with('user_id', $user->id)
+                        ->with('empresa_id', $user->empresa_id);
+    }
+
+    public function resumenTipo()
+    {
+        $user = Auth::user();
+        return view('web.cartolas.resumen-tipo')
+                        ->with('user_id', $user->id)
+                        ->with('empresa_id', $user->empresa_id);
+    }
+
+    public function resumenEstados()
+    {
+        $user = Auth::user();
+        return view('web.cartolas.resumen-estados')
+                        ->with('user_id', $user->id)
+                        ->with('empresa_id', $user->empresa_id);
+    }
+
+    public function resumenCtacte()
+    {
+        $user = Auth::user();
+        return view('web.cartolas.resumen-ctacte')
+                        ->with('user_id', $user->id)
+                        ->with('empresa_id', $user->empresa_id);
+    }
+
+    public function show($cartola_id)
+    {
+        $cartola = Cartola::find($cartola_id);
+        $cartolaUsuarios = CartolaUser::where("cartola_id", $cartola_id)->get();
+        $matrizUsuarios = [];
+        foreach($cartolaUsuarios as $cartolaUsuario)
+        {
+            array_push($matrizUsuarios, $cartolaUsuario->user_id);
+        }
+        $users = User::where("empresa_id", $cartola->empresa_id)->get();
+        $bancos = Banco::all();
+        $cobros = Cobro::where("empresa_id", $cartola->empresa_id)->get();
+
+        return view('web.cartolas.show')
+                        ->with('cartola', $cartola)
+                        ->with('matrizUsuarios', $matrizUsuarios)
+                        ->with('users', $users)
+                        ->with('bancos', $bancos)
+                        ->with('cobros', $cobros);
+    }
+
+    public function edit($cartola_id)
+    {
+        $cartola = Cartola::find($cartola_id);
+        $cartolaUsuarios = CartolaUser::where("cartola_id", $cartola_id)->get();
+        $matrizUsuarios = [];
+        foreach($cartolaUsuarios as $cartolaUsuario)
+        {
+            array_push($matrizUsuarios, $cartolaUsuario->user_id);
+        }
+        $users = User::where("empresa_id", $cartola->empresa_id)->get();
+        $bancos = Banco::all();
+        $cobros = Cobro::where("empresa_id", $cartola->empresa_id)->get();
+
+        return view('web.cartolas.edit')
+                        ->with('cartola', $cartola)
+                        ->with('matrizUsuarios', $matrizUsuarios)
+                        ->with('users', $users)
+                        ->with('bancos', $bancos)
+                        ->with('cobros', $cobros)
+                        ->with('cobros', $cobros);
+
+    }
+
+    public function update(Request $request)
+    {
+        
+        $request = $request->all();
+        $id = $request['id'];
+        $banco_id = $request['banco_id'];
+        $cta_cte = $request['cta_cte'];
+        $cargo_abono = $request['cargo_abono'];
+        $frecuencia = $request['frecuencia'];
+        $moneda = $request['moneda'];
+        $ejecucion = $request['ejecucion'];
+        $formato = $request['formato'];
+        $descripcion = $request['descripcion'];
+        $tolerancia_porcentaje = $request['tolerancia_porcentaje'];
+        $tolerancia_pesos = $request['tolerancia_pesos'];
+        $retroactivo = $request['retroactivo'];
+        $user_cajero_id = $request['user_cajero_id']; 
+        $estado_id = $request['estado_id']; 
+        $empresa_id = $request['empresa_id'];
+        $cobro_id = $request['cobro_id'];
+        $usersCartola = $request['usersCartola'];
+        $frecuenciaString = NULL;
+
+        if( count($frecuencia) > 0 )
+        {
+            $frecuenciaString = $frecuencia[0];
+            for($i = 0 ; count($frecuencia) < 0 ; $i++)
+            {
+                $frecuenciaString .= ",".intval($frecuencia[$i]);
+            }
+        }else{
+            $frecuenciaString = "1,2,3,4,5";
+        }
+
+        $cartolaUsuarios = CartolaUser::where("cartola_id", $id)->get();
+        $matrizUsuarios = [];
+        foreach($cartolaUsuarios as $cartolaUsuario)
+        {
+            array_push($matrizUsuarios, $cartolaUsuario->id);
+        }
+        
+        try{
+
+            Cartola::where('id', $id)
+                    ->update([		
+                        'banco_id' => $banco_id,
+                        'cta_cte' => $cta_cte,
+                        'cargo_abono' => $cargo_abono,
+                        'frecuencia' => json_encode($frecuencia),
+                        'moneda' => $moneda,
+                        'ejecucion' => $ejecucion,
+                        'formato' => $formato,
+                        'descripcion' => $descripcion,
+                        'tolerancia_porcentaje' => $tolerancia_porcentaje,
+                        'tolerancia_pesos' => $tolerancia_pesos,
+                        'retroactivo' => $retroactivo,
+                        'estado_id' => $estado_id,
+                        'user_cajero_id' => $user_cajero_id,
+                        'cobro_id' => $cobro_id,
+                        'updated_at' => NOW()              
+            ]);
+
+            if( !empty($usersCartola) )
+            {
+                for($i = 0 ; $i < count($usersCartola) ; $i++)
+                {
+                    if( !in_array($usersCartola[$i], $matrizUsuarios) )
+                    {
+                        CartolaUser::create([
+                            'metodo' => NULL,
+                            'cartola_id' => $id,
+                            'user_id' => $usersCartola[$i],
+                            'empresa_id' => $empresa_id,
+                            'created_at' => NOW(),
+                            'updated_at' => NOW()
+                        ]);
+                    }
+                }
+            }
+
+            $cartolaUsuarios = CartolaUser::where("cartola_id", $id)->get();
+            foreach($cartolaUsuarios as $cartolaUsuario)
+            {
+                if(in_array($cartolaUsuario->id, $usersCartola))
+                {
+                        CartolaUser::where("id", $cartolaUsuario->id)
+                            ->update([
+                                'estado_id' => 2,
+                                'updated_at' => NOW()
+                        ]);
+                }
+           
+            }
+
+            $msj = 'Cartola actualizada con éxito';
+        
+        }catch(Exception $e) {
+
+            $msj = 'ERROR: ' . $e->getMessage();
+
+        }
+
+        session()->flash('mensaje', $msj);
+        return redirect()->route('cartolas');
+
+    }
+}

@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Livewire\Graficos\Suscripcion;
+
+use App\Models\CampaignRequirement;
+use Illuminate\Support\Facades\DB;
+use Livewire\Component;
+
+class Grafico2 extends Component
+{
+    public $idContenedor;
+    public $titulo;
+    public $espacio;
+    public $alto;
+    public $apilar;
+    public $msjY;
+    public $msjX;
+
+    public $cobroId;
+    public $fecha;
+    public $colores = [];
+
+    public $tituloX;
+    public $tituloY;
+    public $tipografico;
+
+    public $arrayGrafico;
+
+    public function mount()
+    {
+        $this->msjY = "Clientes";
+        $this->msjX = "Fecha";
+        $this->idContenedor = "grafico2";
+        $this->colores = ["#845adf", "#23b7e5", "#f5b849", "#9ee69dff", "#e6533c"];
+        $this->titulo = '% Procesamiento de Solicitudes de Suscripción por Día';
+        $this->espacio = 12;
+        $this->alto = 500;
+        $this->apilar = false;
+        $this->tituloX = "Fecha";
+        $this->tituloY = "Cantidad";
+        $this->tipografico = "bar";
+
+        $periodoAnterior = date("Y-m-d 00:00:00", strtotime(date("Y-m-d") . "-10 day")); 
+
+        $Querys = CampaignRequirement::select(
+                                        DB::Raw("DATE_FORMAT(campaign_requirements.createdAt, '%Y-%m-%d') AS periodo"),
+                                        DB::Raw("COUNT(*) AS cantidad"),
+                                        DB::Raw("SUM(CASE WHEN campaign_requirements.isSigned = 1 THEN 1 ELSE 0 END) AS firmado"),
+                                        DB::Raw("SUM(CASE WHEN campaign_requirements.isSigned = 0 THEN 1 ELSE 0 END) AS nofirmado"),
+                                        DB::Raw("SUM(CASE WHEN campaign_requirements.isSent = 1 THEN 1 ELSE 0 END) AS enviadoconsorcio")
+                                    )
+                                    ->where("campaign_requirements.createdAt", ">=", $periodoAnterior)
+                                    ->groupBy(DB::Raw("DATE_FORMAT(campaign_requirements.createdAt, '%Y-%m-%d')"))
+                                    ->orderBy("campaign_requirements.createdAt", "ASC")
+                                    ->get();
+
+        if($Querys->count() > 0)
+        {
+            $matrizTiempo = [];
+
+            $matrizTotales = [];
+            $matrizFirmados = [];
+            $matrizNoFirmados = [];
+            $matrizEnviadoConsorcio = [];
+            
+            foreach($Querys as $Query)
+            {
+                $Periodo = $Query->periodo;
+                $Cantidad = $Query->cantidad;
+                $Firmado = $Query->firmado;
+                $Nofirmado = $Query->nofirmado;
+                $Enviadoconsorcio = $Query->enviadoconsorcio;
+
+                $matrizTotales[] = (int)$Cantidad;
+                $matrizFirmados[] = (int)$Firmado;
+                $matrizNoFirmados[] = (int)$Nofirmado;
+                $matrizEnviadoConsorcio[] = (int)$Enviadoconsorcio;
+
+                if( !in_array($Periodo, $matrizTiempo) )
+                {
+                    $matrizTiempo[] =  $Periodo;
+                }
+            }
+
+            $this->arrayGrafico['categorias'] = $matrizTiempo;
+            $this->arrayGrafico['datos'][] = ["type" => "bar", "name" => "Total", "data" => $matrizTotales];
+            $this->arrayGrafico['datos'][] = ["type" => "bar", "name" => "Firmados", "data" => $matrizFirmados];
+            $this->arrayGrafico['datos'][] = ["type" => "bar", "name" => "Enviado Consorcio", "data" => $matrizEnviadoConsorcio];
+            $this->arrayGrafico['datos'][] = ["type" => "bar", "name" => "No Firmados", "data" => $matrizNoFirmados];
+
+        }else
+        {
+            $this->arrayGrafico = [];
+        }
+    }
+
+    public function render()
+    {
+        return view('livewire.graficos.suscripcion.grafico2');
+    }
+}

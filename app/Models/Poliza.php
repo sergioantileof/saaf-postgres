@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Poliza extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'codigo',
+        'contratante_rut',
+        'contratante_dv', 
+        'contratante_nombre',
+        'contratante_apellido',
+        'contratante_holding',
+        'intermediario_rut',
+        'intermediario_dv', 
+        'intermediario_nombre',
+        'tipo', 
+        'poliza_origen', 
+        'segmento_1',
+	    'segmento_2',
+	    'tipo_cobro',
+	    'tipo_facturacion',
+        'periodicidad',
+        'orden_compra',
+        'dia_frontera',
+        'medio_pago',
+        'forma_pago',
+        'vigente',
+        'estado',
+        'fecha_inicio',
+        'fecha_activacion',
+        'fecha_termino',
+        'fecha_cambio_estado',
+        'hora_cambio_estado',
+        'estado_id',
+        'cobro_id',
+        'created_at',
+        'updated_at',
+    ];
+
+    public function estado(){
+        return $this->hasOne(Estado::class, "id", "estado_id");
+    }
+
+    public function nomina(){
+        return $this->hasOne(Cobro::class, "id", "cobro_id");
+    }
+
+    public function empresa(){
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }
+}

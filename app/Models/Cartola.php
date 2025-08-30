@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
+
+class Cartola extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'banco_id',
+        'cta_cte',
+        'cargo_abono',
+        'frecuencia',
+        'moneda',
+        'ejecucion',
+        'formato',
+        'descripcion',
+        'tolerancia_porcentaje',
+        'tolerancia_pesos',
+        'retroactivo',
+        'estado_id',
+        'user_id',
+        'cobro_id',
+        'user_cajero_id',
+        'empresa_id',
+        'created_at',
+        'updated_at'
+    ];
+
+    //Relación uno a muchos
+    public function bancos(){
+        return $this->hasMany(Banco::class, 'id', 'banco_id');
+    }
+
+    public function banco(){
+        return $this->hasOne(Banco::class, 'id', 'banco_id');
+    }
+
+    public function estado(){
+        return $this->hasOne(Estado::class, 'id', 'estado_id');
+    }
+
+    protected static function booted()
+    {
+        $user = Auth::user();
+        static::addGlobalScope('filtroUsers', function($query) use ($user){
+            if(!empty($user))
+            {
+                $userCartolas = $user->cartolas;
+                if(!empty($userCartolas) && $user->tipo_persona_id != 1)
+                {
+                    $cartolasFiltros = [];
+                    foreach ($userCartolas as $userCartola) {
+                        $cartolasFiltros[] = $userCartola->cartola_id;
+                    }
+                    $query->whereIn('cartolas.id', $cartolasFiltros);
+                }
+            }
+        });
+    }
+}

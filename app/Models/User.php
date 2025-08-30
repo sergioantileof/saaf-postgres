@@ -1,0 +1,244 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Fortify\TwoFactorAuthenticatable;
+use Laravel\Jetstream\HasProfilePhoto;
+use Spatie\Permission\Traits\HasRoles;
+use App\Models\Empresa;
+use App\Models\Auditoria;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Laravel\Passport\HasApiTokens;
+
+class User extends Authenticatable
+{
+    use HasApiTokens;
+    use HasFactory;
+    use HasProfilePhoto;
+    use Notifiable;
+    use TwoFactorAuthenticatable;
+    use HasRoles;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'name',
+        'lastname',
+        'email',
+        'celular',
+        'tipo_persona_id',
+        'cargo_id',
+        'empresa_id',
+        'password',
+        'requiere_filtro',
+        'google2fa_secret'
+    ];
+
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var array<int, string>
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+        'two_factor_recovery_codes',
+        'two_factor_secret',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+    ];
+
+    /**
+     * The accessors to append to the model's array form.
+     *
+     * @var array<int, string>
+     */
+    protected $appends = [
+        'profile_photo_url',
+    ];
+    /*
+    protected function google2faSecret(): Attribute
+    {
+
+        return new Attribute(
+            get: fn() =>  decrypt($this->google2fa_secret),
+            set: fn() =>  encrypt($this->google2fa_secret)
+        );
+
+    }
+    */
+
+    protected function fullName(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => ucwords($this->name) . ' ' . ucwords($this->lastname)
+        );
+    }
+
+    public function tipo_persona()
+    {
+        return $this->hasOne(TipoPersona::class, "id", "tipo_persona_id");
+    }
+
+    public function cargo()
+    {
+        return $this->hasOne(Cargo::class, "id", "cargo_id");
+    }
+
+    public function empresa()
+    {
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }
+
+    public function estado()
+    {
+        return $this->hasOne(Estado::class, "id", "estado_id");
+    }
+
+    public function acceso()
+    {
+        return $this->hasOne(UserAcceso::class);
+    }
+
+    //Relación uno a muchos
+    public function nominas()
+    {
+        return $this->hasMany(UserCobro::class, "user_id", "id");
+    }
+
+    public function cartolas()
+    {
+        return $this->hasMany(UserCartola::class, "user_id", "id");
+    }
+
+    public function bandejas()
+    {
+        return $this->hasMany(UserBandeja::class, "user_id", "id");
+    }
+
+    public function clientes()
+    {
+        return $this->hasMany(UserCliente::class, "user_id", "id");
+    }
+
+    public function importadores()
+    {
+        return $this->hasMany(UserImportador::class, "user_id", "id");
+    }    
+
+    //Relación uno a muchos
+    public function codigos()
+    {
+        return $this->hasMany(UserCodigo::class);
+    }
+
+    public function alertas()
+    {
+        return $this->hasMany(BitacoraAlerta::class);
+    }
+
+    public function empresas()
+    {
+        return $this->belongsTo(Empresa::class, "empresa_id");
+    }
+
+    static public function actualizar($id, $name, $lastname, $celular, $rut, $dv)
+    {
+        $est = User::where('id', $id)
+                    ->update([		
+                        'name' => $name,
+                        'lastname' => $lastname,
+                        'celular' => $celular,
+                        'rut' => $rut,
+                        'dv' => $dv,
+                        'updated_at' => now()               
+                    ]);
+        
+        return $est;
+    }
+
+    static public function actualizarDobleFactor($id, $doble_factor, $metodo_doble_factor)
+    {
+        $est = User::where('id', $id)
+                    ->update([		
+                        'doble_factor' => $doble_factor,
+                        'metodo_doble_factor' => $metodo_doble_factor,
+                        'updated_at' => NOW()
+                    ]);
+        
+        return $est;
+    }    
+
+    static public function actualizarPassword($id, $nueva)
+    {
+        $est = User::where('id', $id)
+                    ->update([		
+                        'password' => bcrypt($nueva),
+                        'updated_at' => now()               
+                    ]);
+        
+        return $est;
+    }
+
+    static public function actualizarForzarPassword($id, $nueva, $formar = '0')
+    {
+        $est = User::where('id', $id)
+                    ->update([		
+                        'password' => bcrypt($nueva),
+                        'forzar_password' => $formar,
+                        'updated_at' => NOW()
+                    ]);
+        
+        return $est;
+    }    
+
+    static public function actualizarImagen($id, $ruta)
+    {
+        $est = User::where('id', $id)
+                    ->update([		
+                        'profile_photo_path' => $ruta,
+                        'updated_at' => now()               
+                    ]);
+        
+        return $est;
+    }
+
+    static public function getNominasUser()
+    {
+        $user = Auth::user();
+        $userNominas = $user->nominas;
+        $nominasFiltro = [];
+        foreach ($userNominas as $userNomina) {
+            $nominasFiltro[] = $userNomina->cobro_id;
+        }
+        $sql = Cobro::whereIn("cobros.id", $nominasFiltro)->get();
+        return $sql;
+    }
+
+    static public function getAuditoriasNominasUser()
+    {
+        $user = Auth::user();
+        $userNominas = $user->nominas;
+        $nominasFiltro = [];
+        foreach ($userNominas as $userNomina) {
+            $nominasFiltro[] = $userNomina->cobro_id;
+        }
+        $sql = Auditoria::whereIn("auditorias.cobro_id", $nominasFiltro)->get();
+        return $sql;
+    }    
+}

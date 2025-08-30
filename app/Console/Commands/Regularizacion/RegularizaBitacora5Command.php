@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Console\Commands\Regularizacion;
+
+use App\Mail\NotificacionCargaDebitoFtpMailable;
+use App\Models\Bitacora;
+use Exception;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+
+class RegularizaBitacora5Command extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'regulariza:bitacora5-command';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Carga los emails que llegan a la bandeja especificada';
+
+    /**
+     * Execute the console command.
+     */
+    public function handle()
+    {
+
+        $msj = 'Ha iniciado el proceso de actualización HDC Código 5';
+        Mail::mailer('smtp2')->to("s.antileofuentes@gmail.com")->send(new NotificacionCargaDebitoFtpMailable("2024-01-01", NULL, NULL, $msj, date("Y-m-d H:i:s")));
+        try {
+            $limit = 10000;
+            $bitacoras = Bitacora::where("bitacora_tipo_id", "=", 5)->where("cambio", "=", 0)->limit($limit)->get();
+            $contador = 0;
+            foreach($bitacoras as $bitacora)
+            {
+                $id = $bitacora->id;
+                $rut = $bitacora->rut;
+                $glosa = $bitacora->glosa;
+                $created_at = $bitacora->created_at;
+        
+                $glosaResto = substr($glosa, 14);
+                list($parte1, $parte2) = explode("|", $glosaResto);
+                $matriz = explode(" ", $parte2);
+                $glosaNueva = trim($parte1) . ' '.$matriz[1].' '.$matriz[2].' '.$matriz[3].': $'.number_format(trim($matriz[4]), 0, ',', '.').' '.$matriz[5].' '.$matriz[6];
+        
+                Bitacora::where("id", $id)->update(['cambio' => 1, 'glosa' => $glosaNueva, 'fecha' => $created_at]);
+                $contador++;
+            }
+
+            $msj = 'Ha finalizado el proceso de actualización HDC Código 5, registros: '.$contador;
+            Mail::mailer('smtp2')->to("s.antileofuentes@gmail.com")->send(new NotificacionCargaDebitoFtpMailable("2024-01-01", NULL, NULL, $msj, date("Y-m-d H:i:s")));
+        } catch (Exception $e) {
+
+            Log::info($e->getMessage());
+            $msj = 'ERROR HDC Código 5: ' . $e->getMessage();
+            Mail::mailer('smtp2')->to("s.antileofuentes@gmail.com")->send(new NotificacionCargaDebitoFtpMailable("2024-01-01", NULL, NULL, $msj, date("Y-m-d H:i:s")));
+        }
+
+    }
+}
