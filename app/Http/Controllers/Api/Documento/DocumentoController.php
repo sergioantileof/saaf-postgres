@@ -13,9 +13,12 @@ class DocumentoController extends Controller
         $this->middleware('auth:api');
     }
 
-    public function show(string $rut)
+    public function show(string $rut, Request $request)
     {
         try{
+
+            $order = empty($request->input('order')) ? "desc" : $request->input('order');
+            $limit = empty($request->input('limit')) ? 20 : $request->input('limit');
 
             if(empty($rut) || ($rut == "0"))
             {
@@ -30,8 +33,20 @@ class DocumentoController extends Controller
             }else
             {
             
-                $datos = Documento::select("parametro1 as codigo", "parametro3 as periodo", "titulo", "extension", "rut")->where("rut", "=", $rut)->get();
-                return response()->json(['data' => $datos, 'status' => true, 'message' => 'Proceso exitoso', 'error' => NULL], 200);
+                $datos = Documento::select("id", "parametro1 as codigo", "parametro3 as periodo", "titulo", "extension", "rut")
+                                    ->where("rut", "=", $rut)
+                                    ->orderBy("id", $order)
+                                    ->limit($limit)
+                                    ->get();
+                
+                if(!empty($datos))
+                {
+                    return response()->json(['data' => $datos, 'status' => true, 'message' => 'Proceso exitoso', 'error' => NULL], 200);
+                }else
+                {
+                    return response()->json(['data' => $datos, 'status' => true, 'message' => 'No existen registros', 'error' => NULL], 200);
+                }
+
 
             }
 
@@ -74,7 +89,7 @@ class DocumentoController extends Controller
 
                 }else
                 {
-                    return response()->json(['data' => [], 'status' => false, 'message' => 'Proceso no encontrado', 'error' => 'El archivo que intentas descargar no está disponile.', 'file' => NULL], 404);
+                    return response()->json(['data' => [], 'status' => false, 'message' => 'Archivo no encontrado', 'error' => 'El archivo que intentas descargar no está disponile.', 'file' => NULL], 404);
                 }
 
             }
