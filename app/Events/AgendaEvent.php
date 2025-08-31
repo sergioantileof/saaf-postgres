@@ -2,26 +2,27 @@
 
 namespace App\Events;
 
-use App\Models\AgendaProceso;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Broadcasting\PrivateChannel;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class AgendaEvent
+class AgendaEvent implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public $agendaProceso;
+    public $userId;
+
     /**
      * Create a new event instance.
      */
-    public function __construct($agendaProceso)
+    public function __construct($userId)
     {
-        $this->agendaProceso = $agendaProceso;
+        $this->userId = $userId;
     }
 
     /**
@@ -29,8 +30,11 @@ class AgendaEvent
      *
      * @return array<int, \Illuminate\Broadcasting\Channel>
      */
-    public function broadcastOn()
+    public function broadcastOn(): array
     {
-        return $this->agendaProceso;
+        return [
+            new Channel('chat'),
+            new PrivateChannel('chat.' . $this->userId)
+        ];
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Requerimientos;
 
+use App\Events\AgendaEvent;
+use App\Events\Requerimiento\NuevoRequerimientoEvent;
 use App\Exports\RequerimientosExportar;
 use App\Helpers\Fechas;
 use App\Models\AgendaProceso;
@@ -20,6 +22,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use Livewire\Component;
@@ -164,6 +167,7 @@ class RequerimientosListado extends Component
 
     public function mount()
     {
+        $this->f = now();
         $this->users = User::where("requerimientos", "=", "1")->where("estado_id", "=", "1")->get();
         $this->categoriasFiltros = RequerimientoCategoria::where("bandeja_email_id", "=", $this->bandejaId)->get();
 
@@ -260,6 +264,7 @@ class RequerimientosListado extends Component
         }
     }
 
+    #[On('echo:RequerimientoNuevo,Requerimiento\NuevoRequerimientoEvent')]
     public function actualizar()
     {
         $this->render();

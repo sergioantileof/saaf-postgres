@@ -30,12 +30,8 @@ Route::get('/sftpSura', function(){
 
 
 Route::get('/vault', function(){
-
-
-    
     
 });
-
 
 Route::get('/saml/login', [App\Http\Controllers\SAMLController::class, 'login']);
 Route::post('/saml/acs', [App\Http\Controllers\SAMLController::class, 'acs']);

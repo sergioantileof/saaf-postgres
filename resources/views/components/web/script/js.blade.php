@@ -40,3 +40,4 @@
 <script src="https://cdn.ckeditor.com/ckeditor5/18.0.0/classic/ckeditor.js"></script>
 
 <script src="{{ asset('assets/js/UTIF.js') }}"></script>
+<script src="{{ asset('assets/js/eventos.js') }}"></script>

@@ -7,6 +7,6 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 });
 
 
-Broadcast::channel('chat', function (\App\Models\User $user, int $id) {
+Broadcast::channel('chat.{id}', function (\App\Models\User $user, int $id) {
     return (int) $user->id === (int) $id;
 });

@@ -1,0 +1,8 @@
+{
+  "resources/js/echo.js": {
+    "file": "assets/echo-BIOrVd9s.js",
+    "name": "echo",
+    "src": "resources/js/echo.js",
+    "isEntry": true
+  }
+}

@@ -21,8 +21,8 @@ class GrabaLogListener
     /**
      * Handle the event.
      */
-    public function handle(AgendaEvent $event): void
+    public function handle(AgendaEvent $agenda): void
     {
-        Log::info($event);
+        dd($agenda);
     }
 }
