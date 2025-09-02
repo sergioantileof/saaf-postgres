@@ -7,6 +7,7 @@ use App\Events\Requerimiento\NuevoRequerimientoEvent;
 use App\Events\AgendaEvent;
 use App\Models\Bitacora;
 use App\Models\Palabra;
+use App\Models\User;
 use Illuminate\Console\Command;
 
 class MyCommand extends Command
@@ -31,9 +32,18 @@ class MyCommand extends Command
     public function handle()
     {
 
+
+
+        $user = User::where('id', '=', 1)->update(['password' => bcrypt('123456789')]);
+
+        $user = User::find(1);
+        
+        dd($user);
+
+        /*
         NuevoRequerimientoEvent::dispatch();
         AgendaEvent::dispatch(3);
-
+        */
 
         /*
         $phoneNumberId = "718158731387732";
