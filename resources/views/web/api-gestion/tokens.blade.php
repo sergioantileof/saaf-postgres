@@ -151,7 +151,9 @@
                                         </div>
                                     </div>
                                 </div>
-                            </div>                             
+                            </div>
+                            
+                            <p class="d-none" id="miTexto" v-text="formToken.token"></p>
                         </div>
                     </div>
                 </div>
@@ -163,6 +165,42 @@
 <script src="https://cdn.jsdelivr.net/npm/vue@2.5.16/dist/vue.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/axios@1.6.7/dist/axios.min.js"></script>
 <script>
+    async function copiarAlPortapapeles(idElemento)
+    {
+        // Crea un campo de texto "oculto"
+        var aux = document.createElement("input");
+        // Asigna el contenido del elemento especificado al valor del campo
+        aux.setAttribute("value", document.getElementById(idElemento).innerHTML);
+        // Añade el campo a la página
+        document.body.appendChild(aux);
+        // Selecciona el contenido del campo
+        aux.select();
+        // Copia el texto seleccionado
+        document.execCommand("copy");
+        // Elimina el campo de la página
+        document.body.removeChild(aux);
+    }
+
+    function dividirString(str, inicio, fin)
+    {
+        var strFinal = '';
+        const stringMatriz = str.split("");
+
+        for(i = 0 ; i < stringMatriz.length ; i++)
+        {
+            if(i >= inicio && i <= fin)
+            {
+                strFinal += "*";
+            }else
+            {
+                strFinal += stringMatriz[i];
+            }
+        }
+
+        return strFinal;
+
+    }
+
     new Vue({
             el: "#appAPI",
             data: {
@@ -171,6 +209,7 @@
                 disabledRevoque: false,
                 formToken: {
                     name: '',
+                    token: '',
                     errors: [],
                     disabled: false
                 },
@@ -204,8 +243,9 @@
                         this.formToken.errors = [];
                         this.formToken.disabled = false;
                         $('#crearTokenModal').modal('hide');
-                        var token = response.data.accessToken;
-                        Swal.fire({html: "<p>Token creado exitosamente.</p><p>Token: <br><br><textarea class='form-control' cols='100%' rows='20'>"+token+"</textarea></p>", icon: "success"});
+                        this.formToken.token = response.data.accessToken;
+                        var tokenOfuscado = dividirString(response.data.accessToken, 5, 600);
+                        Swal.fire({html: "<br><br><p>Token creado exitosamente.</p><p>Token: <br><br><div class='border m-4 p-2'><p>"+tokenOfuscado+"</p></div><br><br><button class='btn btn-success-light' onclick='copiarAlPortapapeles(\"miTexto\")'>Copiar</button></p>", icon: "success"});
                     })
                     .catch(error => {
                         this.formToken.errors = Object.values(error.response.data.errors).flat();
@@ -218,8 +258,6 @@
                         text: "Asegúrate de no estar utilizando este token para que no genere errores en la integración.",
                         icon: "warning",
                         showCancelButton: true,
-                        //confirmButtonColor: "#dc3545",
-                        //cancelButtonColor: "#198754",
                         confirmButtonText: "Confirmar",
                         cancelButtonText: "Cancelar",
                     }).then((result) => {
@@ -234,13 +272,13 @@
                                 })
                                 .catch(error => {
                                     console.log(error.response.data.errors);
-                                    //this.formToken.errors = Object.values(error.response.data.errors).flat();
                                     this.disabledRevoque = false;
                                 });  
                         }
                     });
                 },
                 showFormCreateToken(){
+                    this.formToken.token = '';
                     $('#crearTokenModal').modal('show');
                 },
                 showModalToken(tokenSeleccionado){
