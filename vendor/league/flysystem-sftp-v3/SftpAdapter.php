@@ -31,21 +31,36 @@ use function rtrim;
 
 class SftpAdapter implements FilesystemAdapter
 {
-    private VisibilityConverter $visibilityConverter;
-    private PathPrefixer $prefixer;
-    private MimeTypeDetector $mimeTypeDetector;
+    /**
+     * @var ConnectionProvider
+     */
+    private $connectionProvider;
+
+    /**
+     * @var VisibilityConverter
+     */
+    private $visibilityConverter;
+
+    /**
+     * @var PathPrefixer
+     */
+    private $prefixer;
+
+    /**
+     * @var MimeTypeDetector
+     */
+    private $mimeTypeDetector;
 
     public function __construct(
-        private ConnectionProvider $connectionProvider,
+        ConnectionProvider $connectionProvider,
         string $root,
-        ?VisibilityConverter $visibilityConverter = null,
-        ?MimeTypeDetector $mimeTypeDetector = null,
-        private bool $detectMimeTypeUsingPath = false,
-        private bool $disconnectOnDestruct = false,
+        VisibilityConverter $visibilityConverter = null,
+        MimeTypeDetector $mimeTypeDetector = null
     ) {
+        $this->connectionProvider = $connectionProvider;
         $this->prefixer = new PathPrefixer($root);
-        $this->visibilityConverter = $visibilityConverter ?? new PortableVisibilityConverter();
-        $this->mimeTypeDetector = $mimeTypeDetector ?? new FinfoMimeTypeDetector();
+        $this->visibilityConverter = $visibilityConverter ?: new PortableVisibilityConverter();
+        $this->mimeTypeDetector = $mimeTypeDetector ?: new FinfoMimeTypeDetector();
     }
 
     public function fileExists(string $path): bool
@@ -57,11 +72,6 @@ class SftpAdapter implements FilesystemAdapter
         } catch (Throwable $exception) {
             throw UnableToCheckFileExistence::forLocation($path, $exception);
         }
-    }
-
-    public function disconnect(): void
-    {
-        $this->connectionProvider->disconnect();
     }
 
     public function directoryExists(string $path): bool
@@ -233,9 +243,8 @@ class SftpAdapter implements FilesystemAdapter
     public function mimeType(string $path): FileAttributes
     {
         try {
-            $mimetype = $this->detectMimeTypeUsingPath
-                ? $this->mimeTypeDetector->detectMimeTypeFromPath($path)
-                : $this->mimeTypeDetector->detectMimeType($path, $this->read($path));
+            $contents = $this->read($path);
+            $mimetype = $this->mimeTypeDetector->detectMimeType($path, $contents);
         } catch (Throwable $exception) {
             throw UnableToRetrieveMetadata::mimeType($path, $exception->getMessage(), $exception);
         }
@@ -324,48 +333,22 @@ class SftpAdapter implements FilesystemAdapter
             throw UnableToMoveFile::fromLocationTo($source, $destination, $exception);
         }
 
-        if ($sourceLocation === $destinationLocation) {
-            return;
+        if ( ! $connection->rename($sourceLocation, $destinationLocation)) {
+            throw UnableToMoveFile::fromLocationTo($source, $destination);
         }
-
-        if ($connection->rename($sourceLocation, $destinationLocation)) {
-            return;
-        }
-
-        // Overwrite existing file / dir
-        if ($connection->is_file($destinationLocation)) {
-            $this->delete($destination);
-            if ($connection->rename($sourceLocation, $destinationLocation)) {
-                return;
-            }
-        }
-
-        throw UnableToMoveFile::fromLocationTo($source, $destination);
     }
 
     public function copy(string $source, string $destination, Config $config): void
     {
         try {
             $readStream = $this->readStream($source);
-            $visibility = $config->get(Config::OPTION_VISIBILITY);
-
-            if ($visibility === null && $config->get(Config::OPTION_RETAIN_VISIBILITY, true)) {
-                $config = $config->withSetting(Config::OPTION_VISIBILITY, $this->visibility($source)->visibility());
-            }
-
-            $this->writeStream($destination, $readStream, $config);
+            $visibility = $this->visibility($source)->visibility();
+            $this->writeStream($destination, $readStream, new Config(compact('visibility')));
         } catch (Throwable $exception) {
             if (isset($readStream) && is_resource($readStream)) {
                 @fclose($readStream);
             }
             throw UnableToCopyFile::fromLocationTo($source, $destination, $exception);
-        }
-    }
-
-    public function __destruct()
-    {
-        if ($this->disconnectOnDestruct) {
-            $this->connectionProvider->disconnect();
         }
     }
 }

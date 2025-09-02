@@ -10,7 +10,7 @@ Route::get('/sftpSura', function(){
     $discoClave = "1nnlYQ3afE9y/JQxqIsWNW669fOsR2YX";
     $discoRegion = "";
     $discoNombre = "sasegurossurasftpdev.digitalbankvida";
-    $discoUrl = "sasegurossurasftpdev.digitalbankvida@sasegurossurasftpdev.blob.core.windows.net";
+    $discoUrl = "sasegurossurasftpdev.blob.core.windows.net";
     $discoPuerto = 22;
     $discoTiempo = 30;
 
