@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filters\TextFilter;
 
-class GlosaTable2 extends DataTableComponent
+class GlosaTableDos extends DataTableComponent
 {
     public $user_id, $empresa_id;
 
