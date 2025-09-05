@@ -641,11 +641,14 @@ class DeudaController extends Controller
     public function emailProcesar($IdAgenda, $masivo, $cobroId, $periodo)
     {
 
+        $agendaProceso = AgendaProceso::find($IdAgenda);
+
         $Categoria = 'envío email empleador';
 
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Proceso iniciado', 'inicio', $Categoria);
 
-        $user = Auth::user();
+        $user = $agendaProceso->user;
+        $userId = $user->id; 
 
         $cobro_id = $cobroId;
         $periodo = $periodo;
@@ -671,23 +674,28 @@ class DeudaController extends Controller
 
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Validaciones de configuración de email remitente', 'remitente', $Categoria);
 
-        if(empty($senderEmail)){
+        if(empty($senderEmail))
+        {
 
-            return redirect()->route('subnominas', $cobro_id)->with('mensaje', 'Falta configurar el Email del Remitente');
+            return AgendaProceso::updateAgenda($IdAgenda, 17, 'Falta configurar el Email del Remitente', 'termino', $Categoria);
 
-        }elseif(empty($senderName)){
+        }elseif(empty($senderName))
+        {
 
-            return redirect()->route('subnominas', $cobro_id)->with('mensaje', 'Falta configurar el Nombre del Remitente');
+            return AgendaProceso::updateAgenda($IdAgenda, 17, 'Falta configurar el Nombre del Remitente', 'termino', $Categoria);
 
-        }elseif(empty($replyToEmail)){
+        }elseif(empty($replyToEmail))
+        {
 
-            return redirect()->route('subnominas', $cobro_id)->with('mensaje', 'Falta configurar el Email para responder');
+            return AgendaProceso::updateAgenda($IdAgenda, 17, 'Falta configurar el Email para responder', 'termino', $Categoria);
 
-        }elseif(empty($replyToName)){
+        }elseif(empty($replyToName))
+        {
 
-            return redirect()->route('subnominas', $cobro_id)->with('mensaje', 'Falta configurar el Nombre del Email para responder');
+            return AgendaProceso::updateAgenda($IdAgenda, 17, 'Falta configurar el Nombre del Email para responder', 'termino', $Categoria);
 
-        }else{
+        }else
+        {
 
             try{
 
@@ -843,7 +851,7 @@ class DeudaController extends Controller
                                         'modulo' => 'deuda',
                                         'modulo_id' => $cobro_id,
                                         'modulo_type' => 'App\Models\Deuda',
-                                        'user_id' => $user->id,
+                                        'user_id' => $userId,
                                         'cobro_id' => $cobro_id,
                                         'empresa_id' => $empresa_id,
                                         'deuda_id' => 1,
