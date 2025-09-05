@@ -110,7 +110,7 @@ class CobroNominasListado extends Component
         $user = Auth::user();
         $acceso = UserAcceso::where("user_id", "=", $user->id)->first();
         $codigos = UserCodigo::select("codigo")->where("user_id", "=", $user->id)->get();
-        $acceso_tipo = $acceso->tipo;
+        $acceso_tipo = (!isset($acceso->tipo) || empty($acceso->tipo)) ? 'rut' : $acceso->tipo;
         $nominas = [];
 
         if($codigos->count() > 0)
