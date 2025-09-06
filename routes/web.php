@@ -33,8 +33,11 @@ Route::get('/vault', function(){
     
 });
 
+Route::get('/saml/metadata', [App\Http\Controllers\SAMLController::class, 'metadata']);
 Route::get('/saml/login', [App\Http\Controllers\SAMLController::class, 'login']);
 Route::post('/saml/acs', [App\Http\Controllers\SAMLController::class, 'acs']);
+Route::post('/saml/sls', [App\Http\Controllers\SAMLController::class, 'sls']);
+Route::post('/saml/logout', [App\Http\Controllers\SAMLController::class, 'logout']);
 
 Route::get('/', function(){ return view('web.login.index');})->name('login');
 Route::middleware(['auth:sanctum'])->get('dropzone', [App\Http\Controllers\MainController::class, 'index']);
@@ -45,6 +48,11 @@ Route::post('brevoRespuestas', [App\Http\Controllers\EmailEnvioController::class
 Route::get('enviaEmailApi', [App\Http\Controllers\EmailApiController::class, 'enviaEmailApi'])->name('envia.email.api');
 Route::post('estadosEmailApi', [App\Http\Controllers\EmailApiController::class, 'estadosEmailApi'])->name('estados.email.api');
 Route::get('carga', [App\Http\Controllers\ImportadorController::class, 'importarCartolaAutomatica'])->name('carga');
+
+Route::middleware(['auth:sanctum'])->prefix('soporte')->group(function(){
+    Route::get('/chat/administrador', [\App\Http\Controllers\SoporteController::class, 'chatAdministrador'])->name('soporte.chat.bandeja.administrador');
+    Route::get('/chat/usuario', [\App\Http\Controllers\SoporteController::class, 'chatUsuario'])->name('soporte.chat.bandeja.usuario');
+});
 
 Route::middleware(['auth:sanctum'])->prefix('google2fa')->group(function(){
     Route::get('/setup', [\App\Http\Controllers\TwoFactorController::class, 'setup'])->name('google2fa.2fa.setup');
