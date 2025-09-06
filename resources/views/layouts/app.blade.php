@@ -5,7 +5,7 @@
     <x-web.script.meta />
     <x-web.script.css />
     @livewireStyles
-    <!--vite(['resources/js/echo.js'])-->
+    @vite(['resources/js/echo.js'])
 </head>
 
 <body onload="UTIF.replaceIMG()">
@@ -83,17 +83,21 @@
     <script>
     /*
     window.onload = function(){
+
         Echo.private('chat.' + {{ auth()->id() }})
         .listen('AgendaEvent', (e) => {
             console.log('Evento Ejecutando Para User: ' + {{ auth()->id() }});
         });
-    
         Echo.channel('chat')
         .listen('AgendaEvent', (e) => {
             console.log('Evento Público Ejecutando');
         });
+        Echo.channel('ChatNuevoSoporte')
+        .listen('ChatNuevo', (e) => {
+            console.log('Evento Público Ejecutando');
+        });
     } 
-    */   
+    */
     </script>
     @stack('js')
     <!--<x-web.graficos.grafico-envio-correo />-->

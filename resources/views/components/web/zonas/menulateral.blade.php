@@ -730,7 +730,32 @@
                         @endcan 
                     </ul>
                 </li>
-            @endcan            
+            @endcan     
+
+            @can('soporte.lateral')
+                <li class="slide has-sub">
+                    <a href="javascript:void(0);" class="side-menu__item">
+                        <i class="bx bxs-report side-menu__icon"></i>
+                        <span class="side-menu__label">Soporte</span>
+                        <i class="fe fe-chevron-right side-menu__angle"></i>
+                    </a>
+                    <ul class="slide-menu child1 {{App\Helpers\RutaHelpers::activo('soporte')}}">
+                        <li class="slide side-menu__label1">
+                            <a href="javascript:void(0)">Soporte</a>
+                        </li>
+                        @can('soporte.lateral.chat.bandeja.administrador')
+                            <li class="slide">
+                                <a href="{{ route('soporte.chat.bandeja.administrador') }}" class="side-menu__item">Bandeja Chats</a>
+                            </li>
+                        @endcan
+                        @can('soporte.lateral.chat.bandeja.usuario')
+                            <li class="slide">
+                                <a href="{{ route('soporte.chat.bandeja.usuario') }}" class="side-menu__item">Mis Chats</a>
+                            </li>
+                        @endcan 
+                    </ul>
+                </li>
+            @endcan                 
 
             <li class="slide">
                 <a href="javascript: void(0)" onclick="document.formSalir.submit()" class="side-menu__item"><i class="ti ti-logout fs-18 me-2 op-7"></i> 

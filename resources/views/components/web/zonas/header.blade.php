@@ -1,74 +1,32 @@
 <header class="app-header">
-
-    <!-- Start::main-header-container -->
     <div class="main-header-container container-fluid">
-
-        <!-- Start::header-content-left -->
         <div class="header-content-left">
-
-            <!-- Start::header-element -->
             <div class="header-element">
-                <div class="horizontal-logo">
-                    <a href="index.html" class="header-logo">
-                        <img src="{{ asset('assets/images/brand-logos/desktop-logo.png') }}" alt="logo" class="desktop-logo">
-                        <img src="{{ asset('assets/images/brand-logos/toggle-logo.png') }}" alt="logo" class="toggle-logo">
-                        <img src="{{ asset('assets/images/brand-logos/desktop-dark.png') }}" alt="logo" class="desktop-dark">
-                        <img src="{{ asset('assets/images/brand-logos/toggle-dark.png') }}" alt="logo" class="toggle-dark">
-                        <img src="{{ asset('assets/images/brand-logos/desktop-white.png') }}" alt="logo" class="desktop-white">
-                        <img src="{{ asset('assets/images/brand-logos/toggle-white.png') }}" alt="logo" class="toggle-white">
-                    </a>
-                </div>
-            </div>
-            <!-- End::header-element -->
-
-            <!-- Start::header-element -->
-            <div class="header-element">
-                <!-- Start::header-link -->
                 <a aria-label="Hide Sidebar" class="sidemenu-toggle header-link animated-arrow hor-toggle horizontal-navtoggle" data-bs-toggle="sidebar" href="javascript:void(0);"><span></span></a>
-                <!-- End::header-link -->
             </div>
-            <!-- End::header-element -->
-
         </div>
-        <!-- End::header-content-left -->
-
-        <!-- Start::header-content-right -->
         <div class="header-content-right">
-
-            <!-- Start::header-element -->
-            <!--
-            <div class="header-element header-search">
-                <a href="javascript:void(0);" class="header-link" data-bs-toggle="modal" data-bs-target="#searchModal">
-                    <i class="bx bx-search-alt-2 header-link-icon"></i>
-                </a>
+            <div class="header-element">
+                @livewire('chat.chat-header')
             </div>
-            -->
-            <!-- End::header-element -->
-
-            @php
-                $user = Auth::user();
-                $userId = $user->id;
-                $userAlertas = \App\Models\BitacoraAlerta::where("user_id", "=", $userId)
-                                                ->where("fecha", "<=", date("Y-m-d 23:59:59"))
-                                                ->where("estado_id", "=", "4")
-                                                ->limit(3)
-                                                ->get();
-                $userAlertasTodas = \App\Models\BitacoraAlerta::where("user_id", "=", $userId)
-                                                ->where("fecha", "<=", date("Y-m-d 23:59:59"))
-                                                ->where("estado_id", "=", "4")
-                                                ->count();
-            @endphp
-
-            <!-- Start::header-element -->
             <div class="header-element notifications-dropdown">
-                <!-- Start::header-link|dropdown-toggle -->
+                @php
+                    $user = Auth::user();
+                    $userId = $user->id;
+                    $userAlertas = \App\Models\BitacoraAlerta::where("user_id", "=", $userId)
+                                                    ->where("fecha", "<=", date("Y-m-d 23:59:59"))
+                                                    ->where("estado_id", "=", "4")
+                                                    ->limit(3)
+                                                    ->get();
+                    $userAlertasTodas = \App\Models\BitacoraAlerta::where("user_id", "=", $userId)
+                                                    ->where("fecha", "<=", date("Y-m-d 23:59:59"))
+                                                    ->where("estado_id", "=", "4")
+                                                    ->count();
+                @endphp
                 <a href="javascript:void(0);" class="header-link dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" id="messageDropdown" aria-expanded="false">
                     <i class="bx bx-bell header-link-icon"></i>
                         <span class="badge bg-secondary rounded-pill header-icon-badge pulse pulse-secondary" id="notification-icon-badge">{{$userAlertasTodas}}</span>
                 </a>
-                <!-- End::header-link|dropdown-toggle -->
-                <!-- Start::main-header-dropdown -->
-
                 <div class="main-header-dropdown dropdown-menu dropdown-menu-end" data-popper-placement="none">
                     <div class="p-3">
                         <div class="d-flex align-items-center justify-content-between">
@@ -127,9 +85,6 @@
                 </div>
                 <!-- End::main-header-dropdown -->
             </div>
-            <!-- End::header-element -->
-
-            <!-- Start::header-element -->
             <div class="header-element">
                 @php
                     $user = \Auth::user();
@@ -168,22 +123,6 @@
                     </li>
                 </ul>
             </div>  
-            <!-- End::header-element -->
-
-            <!-- Start::header-element -->
-            <!--
-            <div class="header-element">
-                <a href="#" class="header-link switcher-icon" data-bs-toggle="offcanvas" data-bs-target="#switcher-canvas">
-                    <i class="bx bx-cog header-link-icon"></i>
-                </a>
-            </div>
-            -->
-            <!-- End::header-element -->
-
         </div>
-        <!-- End::header-content-right -->
-
     </div>
-    <!-- End::main-header-container -->
-
 </header>

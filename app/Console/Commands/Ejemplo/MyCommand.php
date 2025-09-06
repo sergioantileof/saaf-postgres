@@ -5,7 +5,10 @@ namespace App\Console\Commands\Ejemplo;
 use App\Class\ClienteClass;
 use App\Events\Requerimiento\NuevoRequerimientoEvent;
 use App\Events\AgendaEvent;
+use App\Events\Chat\ChatNuevo;
 use App\Models\Bitacora;
+use App\Models\Chat;
+use App\Models\ChatsMensaje;
 use App\Models\Palabra;
 use App\Models\User;
 use Illuminate\Console\Command;
@@ -32,13 +35,25 @@ class MyCommand extends Command
     public function handle()
     {
 
+        $user_id = 7;
+        $user_asigna_id = 1;
 
+        $texto = "nececsito que me contacten por favor";
 
-        $user = User::where('id', '=', 1)->update(['password' => bcrypt('123456789')]);
+        $chatExiste = Chat::where("user_id", "=", $user_id)->where("estado_id", "=", 1)->first();
 
-        $user = User::find(1);
-        
-        dd($user);
+        if(empty($chatExiste))
+        {
+            $chat = Chat::create(['origen' => 'web', 'user_id' => $user_id, 'user_asigna_id' => $user_asigna_id, 'estado_id' => 1, 'created_at' => NOW(), 'updated_at' => NOW()]);
+            $chatId = $chat->id;
+        }else
+        {
+            $chatId = $chatExiste->id;
+        }
+
+        ChatsMensaje::create(['texto' => $texto, 'chat_id' => $chatId, 'user_id' => $user_id, 'user_asigna_id' => $user_asigna_id, 'estado_id' => 1, 'created_at' => NOW(), 'updated_at' => NOW()]);
+
+        ChatNuevo::dispatch();
 
         /*
         NuevoRequerimientoEvent::dispatch();

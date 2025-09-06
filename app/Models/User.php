@@ -90,6 +90,11 @@ class User extends Authenticatable
         );
     }
 
+    public function chat()
+    {
+        return $this->hasOne(Chat::class, "user_id", "id")->orderBy("chats.id", "desc");
+    }
+
     public function tipo_persona()
     {
         return $this->hasOne(TipoPersona::class, "id", "tipo_persona_id");
@@ -120,6 +125,11 @@ class User extends Authenticatable
     {
         return $this->hasMany(UserCobro::class, "user_id", "id");
     }
+
+    public function chatsMensajes()
+    {
+        return $this->hasMany(ChatsMensaje::class, "user_id", "id")->orderBy("chats_mensajes.id", "desc")->limit(1);
+    }  
 
     public function cartolas()
     {
