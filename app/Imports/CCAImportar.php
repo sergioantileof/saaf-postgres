@@ -486,7 +486,7 @@ class CCAImportar
                 }catch(Exception $e)
                 {
 
-                    Log::info($e-->getMessage());
+                    Log::info($e->getMessage());
 
                 }
 
