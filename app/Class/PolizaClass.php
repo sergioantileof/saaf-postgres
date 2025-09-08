@@ -47,41 +47,48 @@ class PolizaClass
 
         $columnas = ColumnaNomina::getColunaNominaActivo($cobroId, $tipo, ['base-poliza']);
 
-        $CamposSelect = [];
-        $CamposDeuda = [];
-        $update = [];
-        $Campos = [];
-
-        foreach($columnas as $columna)
+        if($columnas->count() > 0)
         {
-            $NombreCampo = $columna->nombre;
-            $BaseCampo = $columna->base_campo;
-            $CamposDeuda[$BaseCampo] = $NombreCampo;
-            $CamposSelect[] = $BaseCampo;
-            $Campos[] = $BaseCampo;
-        }
+            $CamposSelect = [];
+            $CamposDeuda = [];
+            $update = [];
+            $Campos = [];
 
-        $CamposSelect[] = "codigo";
-
-        $polizasCargas = Deuda::select("poliza")->where("subnomina_id", "=", $subnominaId)->whereNull("rut_2")->groupBy("poliza")->get();
-
-        Poliza::select($CamposSelect)->whereIn("codigo", $polizasCargas)
-            ->chunk($chunk, function($polizas) use($Campos, $CamposDeuda, $subnominaId, $IdAgenda, $categoriaAgenda)
+            foreach($columnas as $columna)
             {
-                foreach($polizas as $q => $poliza)
-                {
-                    foreach($Campos as $Campo)
-                    {
-                        $update[$CamposDeuda[$Campo]] = $poliza->$Campo;
-                    }
-                    Deuda::where('poliza', '=', $poliza->codigo)->where('subnomina_id', '=', $subnominaId)->update($update);
-                }
-    
-                AgendaProceso::updateAgenda($IdAgenda, 16, 'Filas procesadas ' . ($q+1), 'actualización base póliza', $categoriaAgenda);
+                $NombreCampo = $columna->nombre;
+                $BaseCampo = $columna->base_campo;
+                $CamposDeuda[$BaseCampo] = $NombreCampo;
+                $CamposSelect[] = $BaseCampo;
+                $Campos[] = $BaseCampo;
             }
-         );
 
-        AgendaProceso::updateAgenda($IdAgenda, 16, 'Finalización actualización de cartera póliza.', 'actualización base póliza', $categoriaAgenda);
+            $CamposSelect[] = "codigo";
+
+            $polizasCargas = Deuda::select("poliza")->where("subnomina_id", "=", $subnominaId)->whereNull("rut_2")->groupBy("poliza")->get();
+
+            Poliza::select($CamposSelect)->whereIn("codigo", $polizasCargas)
+                ->chunk($chunk, function($polizas) use($Campos, $CamposDeuda, $subnominaId, $IdAgenda, $categoriaAgenda)
+                {
+                    foreach($polizas as $q => $poliza)
+                    {
+                        foreach($Campos as $Campo)
+                        {
+                            $update[$CamposDeuda[$Campo]] = $poliza->$Campo;
+                        }
+                        Deuda::where('poliza', '=', $poliza->codigo)->where('subnomina_id', '=', $subnominaId)->update($update);
+                    }
+        
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Filas procesadas ' . ($q+1), 'actualización base póliza', $categoriaAgenda);
+                }
+            );
+
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Finalización actualización de cartera póliza.', 'actualización base póliza', $categoriaAgenda);
+
+        }else
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Finaliza proceso sin datos para actualizar.', 'actualización base póliza', $categoriaAgenda);
+        }
 
         return true;
     }
