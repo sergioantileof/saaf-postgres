@@ -70,9 +70,9 @@ class TipoDato
                 if( is_numeric($valor) ){
                     $valorFinal = $valor;
                 }
-            }elseif($FormateoEntrada == '9999999-9')
+            }elseif($FormateoEntrada == '9999999-0')
             {
-                $valorFinal = substr($valor, 0, (strlen($valor)-1));
+                $valorFinal = substr($valor, 0, (strlen($valor)-2));
             }elseif($FormateoEntrada == '99999990')
             {
                 $valorFinal = substr($valor, 0, (strlen($valor)-1));                

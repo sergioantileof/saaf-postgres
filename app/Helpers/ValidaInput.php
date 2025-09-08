@@ -117,12 +117,12 @@ class ValidaInput
                 if($FormateoEntrada == '99999990')
                 {
                     $valor = substr($valor, 0, ($largoVal-1));
-                }elseif($FormateoEntrada == '99999990')
+                }elseif($FormateoEntrada == '9999999-0')
                 {
                     $valor = substr($valor, 0, ($largoVal-2));
                 }elseif($FormateoEntrada == '9999999')
                 {
-                    $valor = $valor;                    
+                    $valor = $valor;
                 }
 
                 //if( ($esnulo == 'no') && (is_numeric($valor) == true))

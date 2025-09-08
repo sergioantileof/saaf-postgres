@@ -169,7 +169,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     $LargoCampo = $matrizValidacion[$indice]['largo'];
                     $ValorFijo = $matrizValidacion[$indice]['valor_fijo'];
                 
-                    $resp = ValidaInput::Valida($valor, $TipoDato, $LargoCampo, $MatrizDato, $EsNulo, $NombreCampo, $TituloCampo);
+                    $resp = ValidaInput::Valida($valor, $TipoDato, $LargoCampo, $MatrizDato, $EsNulo, $NombreCampo, $TituloCampo, $FormateoEntrada);
                     $val = $resp['estado'];
                     $valMensaje = $resp['mensaje'];
 
