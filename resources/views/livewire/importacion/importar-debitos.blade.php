@@ -16,7 +16,7 @@
                         <select class="form-select" name="cobroId" wire:model.live="cobroId">
                             <option value="">Elegir...</option>
                             @foreach($nominas as $nomina)
-                            <option value="{{ $nomina->id }}">{{ ucwords($nomina->titulo) }}</option>
+                            <option value="{{$nomina->id}}">{{$nomina->id}} - {{ucwords($nomina->titulo)}}</option>
                             @endforeach
                         </select>
                     </div>

@@ -30,26 +30,6 @@ class ImportarDebitos extends Component
     public function mount()
     {
         $this->nominas = Cobro::all();
-        $this->agendas = AgendaProceso::select(
-                                    "agenda_procesos.*",
-                                    DB::Raw("(
-                                        SELECT 
-                                            COUNT(deudas.id) 
-                                        FROM deudas 
-                                        WHERE deudas.cobro_id = agenda_procesos.cobro_id 
-                                        AND deudas.periodo = agenda_procesos.periodo
-                                        ) as total_detalle"
-                                    ),
-                                    DB::Raw("(
-                                        SELECT 
-                                            COUNT(debitos.id) 
-                                        FROM debitos
-                                        WHERE debitos.cobro_id = agenda_procesos.cobro_id 
-                                        AND debitos.periodo = agenda_procesos.periodo
-                                        ) as total_debito"
-                                    )
-                                    )
-                                    ->orderBy("agenda_procesos.id", "DESC")->limit(15)->get();
     }
 
     public function updatedCobroId($value)
