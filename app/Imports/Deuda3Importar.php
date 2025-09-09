@@ -54,9 +54,12 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
     public $stringArchivo;
     public $accion;
     public $generaBitacora;
+    public $filaRecorrida = 1;
+    public $chunk = 1;
     
     public function __construct($IdAgenda, $cobro_id, $user_id, $estado_id, $empresa_id, $periodo, $fecha_entrega, $plazo_sla, $categoriaNomina, $subnomina_id, $categoriaAgenda, $accion, $generaBitacora)
     {
+        $this->filaRecorrida = $this->startRow();
         $this->generaBitacora = $generaBitacora;
         $this->accion = $accion;
         $this->cobroId = $cobro_id;
@@ -128,8 +131,9 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
     {
         $f = 1;
 
-        foreach($filas as $row)
+        foreach($filas as $r => $row)
         {
+            $f = ($r+1);
             $this->rows++;
             $this->AutoIncrementar++;
 
@@ -189,7 +193,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     //Se completa la matriz de errores para mostrar
                     if( $val == false)
                     {
-                        $this->stringArchivo .= $f.';'.$indice.';'.$TituloCampo.';'.$valor.';'.$EsNulo.';'.$TipoDato.';'.$MatrizDato.';'.$valMensaje.PHP_EOL;
+                        $this->stringArchivo .= $this->filaRecorrida.';'.$indice.';'.$TituloCampo.';'.$valor.';'.$EsNulo.';'.$TipoDato.';'.$MatrizDato.';'.$valMensaje.PHP_EOL;
                         $errorDeFila++;
                         $this->errores[$e]['fila'] = $f;
                         $this->errores[$e]['indice'] = $indice;
@@ -424,8 +428,16 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                             }
                         
                         $this->rowsGuardados++;
+
+                    }elseif(($deuda == 0) && ($this->accion == 'validar'))
+                    {
+                        $this->rowsGuardados++;
+                        $this->stringArchivo .= $this->filaRecorrida.';0;Validación;'.$rut.';;;;registro válido'.PHP_EOL;
+
+                    }elseif(($deuda > 0) && (($this->accion == 'ejecutar') || ($this->accion == 'validar')))
+                    {
+                        $this->stringArchivo .= $this->filaRecorrida.';0;Control Duplicidad;'.$rut.';;;;registro repetido según la definición de Key'.PHP_EOL;                        
                     }
-    
                 }catch(\Exception $e){
 
                     $msj = 'Excepción 1: '.$e->getMessage() . ' Línea: ' . $e->getLine();
@@ -435,7 +447,20 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
             }
 
             $f++;
+            if($this->filaRecorrida < $this->chunkSize())
+            {
+                $this->filaRecorrida++;
+            }elseif($this->filaRecorrida == $this->chunkSize())
+            {
+                $this->filaRecorrida = $f;
+
+            }elseif($this->filaRecorrida > $this->chunkSize())
+            {
+                $this->filaRecorrida = ((($this->chunk-1)*$this->chunkSize())+$f);                
+            }
         }
+
+        $this->chunk++;
     }
 
     public function generaBitacora($rut, $rut2, $rut3, $deudaId)
