@@ -6,6 +6,7 @@ use App\Models\AgendaProceso;
 use App\Models\AgendaProcesoDetalle;
 use App\Models\Cobro;
 use App\Models\EstadoModulo;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -29,8 +30,11 @@ class MonitorTable extends Component
     public $detalles;
     public $estados;
 
+    public $user;
+
     public function mount()
     {
+        $this->user = Auth::user();
         $this->estados = EstadoModulo::getEstadosModulos('agenda_procesos');
         $this->nominas = Cobro::all();
         $this->procesos = AgendaProceso::select("agenda_procesos.proceso")->groupBy("agenda_procesos.proceso")->get();
@@ -79,6 +83,17 @@ class MonitorTable extends Component
         $this->detalles = AgendaProcesoDetalle::where('agenda_id', '=', $ide)->get();
         $this->dispatch('abrir-modal');
 
+    }
+
+    public function cambioEstadoProceso($ide, $estado)
+    {
+        $usuario = ucwords($this->user->name) . ' ' . ucwords($this->user->lastname);
+        $mensaje = ($estado == 1) ? 'Proceso aprobado por ' . $usuario : 'Proceso anulado por ' . $usuario ;
+        $categoriaAgenda = 'autorización';
+        
+        AgendaProceso::updateAgenda($ide, $estado, $mensaje, 'autorización', $categoriaAgenda);
+        $this->dispatch('alerta', titulo: $mensaje, icono:'success');
+        $this->mount();
     }
 
     public function render()

@@ -70,9 +70,27 @@
                             <td>{{ $agenda->archivo }}</td>
                             <td>{{ $agenda->periodo }}</td>
                             <td>{{ $agenda->fecha_entrega }}</td>
-                            <td>{{ ucwords($agenda->estado->titulo) }}</td>
-                            <td>{{ $agenda->created_at}}</td>
-                            <td>{{ $agenda->updated_at }}</td>
+                            <td class="text-center">
+                                {{ ucwords($agenda->estado->titulo) }}
+                                @can('monitor.procesos.aprobacion')
+                                    @if($agenda->estado->id == 4)
+                                        <br>
+                                        <br>
+                                        <button onclick="fn_cambioEstadoProceso({{$agenda->id}}, 1)" class="btn btn-teal-light m-2">Autorizar</button>
+                                        <button onclick="fn_cambioEstadoProceso({{$agenda->id}}, 12)" class="btn btn-danger-light m-2">Anular</button>
+                                    @endif
+                                @endcan
+                            </td>
+                            <td>
+                                {{$agenda->created_at->format('Y-m-d')}}
+                                <br><br>
+                                {{$agenda->created_at->format('H:i:s')}}
+                            </td>
+                            <td>
+                                {{$agenda->updated_at->format('Y-m-d')}}
+                                <br><br>
+                                {{$agenda->updated_at->format('H:i:s')}}
+                            </td>
                             <td>{{ ucwords($agenda->user->name.' '.$agenda->user->lastname) }}</td>
                             <td>
                                 @if(count($agenda->agenda_detalles) > 0)
@@ -137,9 +155,27 @@
         Livewire.on('cerrar-modal', function(msj){
             $('#formMostrarDetalleProcesoModal').modal('hide');
         });
+        function fn_cambioEstadoProceso(id, estado)
+        {
+            Swal.fire({
+                icon: "warning",
+                title: "Estás seguro que deseas cambiar el estado?",
+                showCancelButton: true,
+                confirmButtonText: "Si, confirmo",
+                customClass: {
+                    confirmButton: "btn btn-success-light m-2",
+                    cancelButton: "btn btn-danger-light m-2",
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    @this.cambioEstadoProceso(id, estado);
+                }
+            });
+        }
         Livewire.on('alerta', function(msj){
-            Swal.fire('Mensaje', msj.titulo, 'info')
+            Swal.fire('Mensaje', msj.titulo, msj.icono)
         });
+
     </script>
 @endpush
 </div>
