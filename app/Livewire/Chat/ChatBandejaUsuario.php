@@ -38,7 +38,7 @@ class ChatBandejaUsuario extends Component
         $this->seleccionarUser();
     }
 
-    #[On("echo-private:ChatUser.{userId},Chat\ChatRespuesta")]    
+    //#[On("echo-private:ChatUser.{userId},Chat\ChatRespuesta")]    
     public function actualizar()
     {
         $this->getUsersChats();

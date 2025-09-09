@@ -17,7 +17,7 @@ class ChatHeader extends Component
     public $chatsMensajes;
     public $cantidadMensajes;
 
-    #[On('echo:ChatTotalMensaje,Chat\ChatTotalMensajes')]
+    //#[On('echo:ChatTotalMensaje,Chat\ChatTotalMensajes')]
     public function mount()
     {
         $this->userOnline = Auth::user(); 

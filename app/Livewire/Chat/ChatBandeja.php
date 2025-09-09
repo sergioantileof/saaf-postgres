@@ -46,7 +46,7 @@ class ChatBandeja extends Component
         $this->getUsersChatsBusquedas();
     }
 
-    #[On('echo:ChatNuevoSoporte,Chat\ChatNuevo')]
+    //#[On('echo:ChatNuevoSoporte,Chat\ChatNuevo')]
     public function actualizar()
     {
         $this->getUsersChatsActivos();

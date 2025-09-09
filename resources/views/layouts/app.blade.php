@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-nav-layout="vertical" data-theme-mode="light" data-header-styles="light" data-menu-styles="dark" data-toggled="close">
+<html lang="es" dir="ltr" data-nav-layout="vertical" data-theme-mode="light" data-header-styles="light" data-menu-styles="dark" data-toggled="close">
 <head>
     <title>{{ config('app.name', 'Laravel') }}</title>
     <x-web.script.meta />
     <x-web.script.css />
     @livewireStyles
-    @vite(['resources/js/echo.js'])
+    <!--vite(['resources/js/echo.js'])-->
 </head>
 
 <body onload="UTIF.replaceIMG()">

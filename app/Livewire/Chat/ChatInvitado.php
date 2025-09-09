@@ -25,7 +25,7 @@ class ChatInvitado extends Component
     public $chatActivo;
     public $textoMensaje;
 
-    #[On("echo-private:ChatUser.{userId},Chat\ChatRespuesta")]
+    //#[On("echo-private:ChatUser.{userId},Chat\ChatRespuesta")]
     public function mount()
     {
         $this->userOnline = Auth::user();
