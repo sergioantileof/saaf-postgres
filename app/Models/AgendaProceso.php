@@ -48,7 +48,7 @@ class AgendaProceso extends Model
         return $this->hasMany(AgendaProcesoDetalle::class, "agenda_id", "id");
     }
 
-    public static function createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, $UserAsignaId = NULL, $Parametro1 = NULL, $Parametro2 = NULL, $Parametro3 = NULL, $observacion = NULL, $Matriz = NULL, $Accion = 'ejecutar', $Hora = NULL)
+    public static function createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, $UserAsignaId = NULL, $Parametro1 = NULL, $Parametro2 = NULL, $Parametro3 = NULL, $observacion = NULL, $Matriz = NULL, $Accion = 'ejecutar', $Hora = NULL, $Estado = 1)
     {
         $Matriz = (!empty($Matriz)) ? json_encode($Matriz) : NULL;
 
@@ -69,7 +69,7 @@ class AgendaProceso extends Model
                     'user_asigna_id' => $UserAsignaId,
                     'observacion' => $observacion,
                     'matriz' => $Matriz,
-                    'estado_id' => 1,
+                    'estado_id' => $Estado,
                     'user_id' => $UserId,
                     'created_at' => now(),
                     'updated_at' =>  now()

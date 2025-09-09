@@ -8,17 +8,6 @@
                             <a href="{{ route('cobros', [$empresa_id]) }}" class="btn  btn-primary">Nóminas</a>
                     </div>
                 </div>
-                @if ($errors->any())
-                    <div class="row">
-                        <div class="alert alert-danger">
-                            <ul>
-                                @foreach ($errors->all() as $error)
-                                    <li>{{ $error }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    </div>
-                @endif
                 <div class="card-body">
                     <div class="table-responsive">
                         <table id="file-export" class="table table-bordered text-nowrap" style="width:100%">
@@ -40,7 +29,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach( $subnominas as $subnomina )
+                                @foreach($subnominas as $subnomina)
                                 <tr>
                                     <td>{{$subnomina->periodo}}</td>
                                     <td>{{$subnomina->archivo}}</td>
@@ -66,8 +55,13 @@
                                     </td>
                                     <td>
                                         @can('nominas.subnominas.editar')
-                                            <button type="button" class="btn btn-secondary-light" wire:click="formEditar({{$subnomina->id}})">Editar</button>
+                                            <button type="button" class="btn btn-secondary-light m-2" wire:click="formEditar({{$subnomina->id}})">Editar</button>
                                         @endcan
+                                        @can('nominas.subnominas.eliminar')
+                                            @if($subnomina->estado->id == '1')
+                                                <button type="button" class="btn btn-danger-light m-2" wire:click="formEliminar({{$subnomina->id}})">Eliminar</button>
+                                            @endif
+                                        @endcan                                        
                                     </td>                                    
                                     <td>
                                         @can('nominas.subnominas.generar.archivos')
@@ -168,7 +162,7 @@
                                 <label for="estado_id" class="form-label">Estado</label>
                                 <select class="form-select" wire:model="estado_id">
                                     <option value="1">Activo</option>
-                                    <option value="7">Finzalizado</option>
+                                    <option value="7">Finalizado</option>
                                 </select>
                                 @error('estado_id')
                                     <span class="text-danger">{{$message}}</span>
@@ -185,16 +179,46 @@
         </div>
     </div>
 
+    <div wire:ignore.self class="modal fade" id="formEliminarModal" tabindex="-1" aria-labelledby="formEliminarModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="formEliminarModalLabel">
+                        Eliminar Subnómina
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form wire:submit.prevent="agendarEliminacion">
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-xl-12 mb-2">
+                                <label for="estado_id" class="form-label">Acción</label>
+                                <select class="form-select" wire:model="accionEliminacion">
+                                    <option value="">Elegir...</option>
+                                    <option value="1">Eliminar registros importados</option>
+                                    <option value="2">Eliminar registros importados y Subnómina</option>
+                                </select>
+                                @error('accionEliminacion')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary" wire:click="agendarEliminacion" wire:loading.attr="disabled" wire:target="agendarEliminacion" >Agendar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>    
 @push('js')
     <script>
-        Livewire.on('abrir-modal', function(msj){
-            $('#formActualizarModal').modal('show');
-        });
-        Livewire.on('cerrar-modal', function(msj){
-            $('#formActualizarModal').modal('hide');
-        });
+        Livewire.on('modal', function(msj){
+            $('#'+msj.id).modal(msj.estado);
+        });        
         Livewire.on('alerta', function(msj){
-            Swal.fire('Mensaje', msj.titulo, 'info')
+            Swal.fire('Mensaje', msj.titulo, msj.icono)
         });
     </script>
 @endpush 

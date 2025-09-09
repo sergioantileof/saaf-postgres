@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\ExcepcionHelpers;
 use App\Models\Subnomina;
 use App\Models\Cobro;
 use App\Models\DeudaAuditoria;
@@ -10,10 +11,12 @@ use App\Models\EnvioEmailSeguimiento;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Imports\DeudaImportar;
+use App\Models\AgendaProceso;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
 use App\Models\Contacto;
 use App\Models\Debito;
+use App\Models\Deuda;
 use App\Models\Documento;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -286,4 +289,72 @@ class SubnominaController extends Controller
         return redirect()->route('subnominas.archivos');
 
     }
+
+    public function eliminarSubnominaProceso($IdAgenda, $idSubnomina, $accion)
+    {
+        
+        try{
+            
+            $categoriaAgenda = "elimina subnómina";
+
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso de eliminación.', 'inicio proceso', $categoriaAgenda);
+
+            $idSubnomina = (int) $idSubnomina;
+            $subnomina = Subnomina::find($idSubnomina);
+
+            if(!empty($subnomina))
+            {
+
+                $totalNominasDetalles = $subnomina->nominasDetalles->count();
+
+                if(($totalNominasDetalles > 0) && ( ($accion == "1") || ($accion == "2") ) )
+                {
+
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Eliminando registros importados.', 'proceso', $categoriaAgenda);
+
+                    foreach($subnomina->nominasDetalles as $nominaDetalle)
+                    {
+                        $nominaDetalle->delete();
+                    }
+
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Se eliminan ' . number_format($totalNominasDetalles, 0, ',', '.') . ' registros.', 'proceso', $categoriaAgenda);
+
+                }else
+                {
+                
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'No existen registros importados para eliminar.', 'proceso', $categoriaAgenda);
+                
+                }
+
+                //Si está definido la eliminación de los 2 niveles
+                if($accion == "2")
+                {
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Eliminando subnómina.', 'proceso', $categoriaAgenda);
+                    $subnomina->delete();
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Se elimina subnómina.', 'proceso', $categoriaAgenda);
+                }else
+                {
+                    Subnomina::where("id", "=", $idSubnomina)->update(['cantidad' => NULL, 'total' => NULL, 'asegurados' => NULL, 'polizas' => NULL, 'empresas' => NULL, 'updated_at' => NOW()]);
+                }
+
+            }else
+            {
+                
+                AgendaProceso::updateAgenda($IdAgenda, 7, 'No existe subnómina para eliminar.', 'proceso', $categoriaAgenda);
+                return false;
+
+            }
+
+            AgendaProceso::updateAgenda($IdAgenda, 7, 'Proceso finalizado con éxito.', 'término', $categoriaAgenda);
+            return true;
+        
+        }catch(\Exception $e)
+        {
+            $msj = 'Excepción: ' . ExcepcionHelpers::getExcepcion($e);
+            AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
+            return false;
+
+        }
+        
+    }    
 }
