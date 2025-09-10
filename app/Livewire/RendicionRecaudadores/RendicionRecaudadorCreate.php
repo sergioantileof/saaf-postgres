@@ -2,6 +2,7 @@
 
 namespace App\Livewire\RendicionRecaudadores;
 
+use App\Models\Cobro;
 use App\Models\Disco;
 use App\Models\Recaudador;
 use App\Models\RendicionRecaudador;
@@ -15,6 +16,7 @@ class RendicionRecaudadorCreate extends Component
     public $user;
     public $recaudadores;
     public $discos;
+    public $nominas;
     
     public $recaudador_id;
     public $disco_id;
@@ -27,19 +29,30 @@ class RendicionRecaudadorCreate extends Component
     public $estado_id;
     public $user_id;
     public $key_agenda_proceso;
+    public $union;
+    public $validacion;
+    public $genera_rendicion;
+    public $cobro_id;
 
     protected $rules = [
-        'recaudador_id' => 'required',
-        'disco_id' => 'required',
-        'titulo' => 'required',
-        'archivo' => 'required',
-        'formato' => 'required',
-        'delimitador' => 'required',
-        'fila_inicio' => 'required',
+        'recaudador_id' => ['required'],
+        'disco_id' => ['required'],
+        'titulo' => ['required', 'max:100'],
+        'observacion' => ['max:100'],
+        'archivo' => ['required'],
+        'formato' => ['required'],
+        'delimitador' => ['required'],
+        'fila_inicio' => ['required'],
+        'cobro_id' => ['required'],
+        'union' =>  ['required'],
+        'validacion' =>  ['required'],
+        'genera_rendicion' =>  ['required'],
+        'key_agenda_proceso' =>  ['required'],
         ];
 
     public function mount()
     {
+        $this->nominas = Cobro::where("estado_id", "=", 1)->orderBy("titulo", "asc")->get();
         $this->user = Auth::user();
         $this->recaudadores = Recaudador::all();
         $this->discos = Disco::all();
@@ -64,6 +77,7 @@ class RendicionRecaudadorCreate extends Component
         $this->validate($this->rules);
 
         RendicionRecaudador::create([
+
             'recaudador_id' => $this->recaudador_id,
             'disco_id' => $this->disco_id,
             'titulo' => $this->titulo,
@@ -73,15 +87,19 @@ class RendicionRecaudadorCreate extends Component
             'fila_inicio' => $this->fila_inicio,
             'observacion' => $this->observacion,
             'key_agenda_proceso' => $this->key_agenda_proceso,
+            'union' => $this->union,
+            'validacion' => $this->validacion,
+            'genera_rendicion' => $this->genera_rendicion,
+            'cobro_id' => $this->cobro_id,
             'estado_id' => $this->estado_id,
             'user_id' => $this->user_id,
             'created_at' => NOW(),
             'updated_at' => NOW(),
         ]);
 
-        $this->reset(['recaudador_id', 'disco_id', 'titulo', 'archivo', 'formato', 'delimitador', 'fila_inicio', 'observacion', 'key_agenda_proceso']);
+        $this->reset(['recaudador_id', 'disco_id', 'titulo', 'archivo', 'formato', 'delimitador', 'fila_inicio', 'observacion', 'key_agenda_proceso', 'union', 'validacion', 'genera_rendicion', 'cobro_id']);
         $this->dispatch('actualizaCobroTable');
         $this->dispatch('cerrar-modal', 'mensaje');
-        $this->dispatch('alert', ['titulo' => 'La rendición para el recaudador se agregó correctamente', 'icono' => 'success']);
+        $this->dispatch('alerta', titulo:'La rendición para el recaudador se agregó correctamente', icono:'success');
     }
 }

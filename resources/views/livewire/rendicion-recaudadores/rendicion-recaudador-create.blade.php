@@ -29,7 +29,7 @@
                                 </div>
                                 <div class="col-4 my-3">
                                     <label for="disco_id" class="form-label">Disco</label>
-                                    <select class="form-select" name="delimitador" wire:model="disco_id" required>
+                                    <select class="form-select" name="disco_id" wire:model="disco_id" required>
                                         <option value="">Elegir...</option>
                                         @foreach ($discos as $disco)
                                             <option value="{{$disco->id}}">{{ucwords($disco->id)}} - {{ucwords($disco->driver)}} - {{ucwords($disco->ruta)}}</option>                                            
@@ -46,6 +46,18 @@
                                         <span class="text-danger">{{$message}}</span>
                                     @enderror
                                 </div>
+                                <div class="col-12 my-3">
+                                    <label for="cobro_id" class="form-label">Nómina</label>
+                                    <select class="form-select" name="cobro_id" wire:model="cobro_id">
+                                        <option value="">Elegir...</option>
+                                        @foreach($nominas as $nomina)
+                                            <option value="{{$nomina->id}}">{{$nomina->id}} - {{ucwords($nomina->titulo)}}</option>                                            
+                                        @endforeach
+                                    </select>
+                                    @error('cobro_id')
+                                        <span class="text-danger">{{$message}}</span>
+                                    @enderror
+                                </div>                                
                                 <div class="col-12 my-3">
                                     <label for="archivo" class="form-label">Nombre del Archivo</label>
                                     <input type="text" class="form-control" placeholder="Nombre del Archivo" wire:model="archivo">
@@ -65,7 +77,7 @@
                                         <span class="text-danger">{{$message}}</span>
                                     @enderror
                                 </div>
-                                <div class="col-4 my-3">
+                                <div class="col-4 my-3">                                
                                     <label for="delimitador" class="form-label">Delimitador</label>
                                     <select class="form-select" name="delimitador" wire:model="delimitador" required>
                                         <option value="">Elegir...</option>
@@ -77,7 +89,40 @@
                                     @error('delimitador')
                                         <span class="text-danger">{{$message}}</span>
                                     @enderror
+                                </div>                                
+                                <div class="col-4 my-3">
+                                    <label for="union" class="form-label">Union</label>
+                                    <select class="form-select" name="union" wire:model="union" required>
+                                        <option value="">Elegir...</option>
+                                        <option value="rut">Rut</option>
+                                        <option value="cuenta">Cuenta</option>
+                                    </select>
+                                    @error('union')
+                                        <span class="text-danger">{{$message}}</span>
+                                    @enderror
+                                </div>                                
+                                <div class="col-4 my-3">
+                                    <label for="validacion" class="form-label">Validación</label>
+                                    <select class="form-select" name="validacion" wire:model="validacion" required>
+                                        <option value="">Elegir...</option>
+                                        <option value="inicio">Inicio del Archivo</option>
+                                        <option value="archivo">Archivo Completo</option>
+                                    </select>
+                                    @error('validacion')
+                                        <span class="text-danger">{{$message}}</span>
+                                    @enderror
                                 </div>
+                                <div class="col-4 my-3">
+                                    <label for="genera_rendicion" class="form-label">Genera Rendición</label>
+                                    <select class="form-select" name="genera_rendicion" wire:model="genera_rendicion" required>
+                                        <option value="">Elegir...</option>
+                                        <option value="manual">Manual</option>
+                                        <option value="automática">Automática</option>
+                                    </select>
+                                    @error('genera_rendicion')
+                                        <span class="text-danger">{{$message}}</span>
+                                    @enderror
+                                </div>                                
                                 <div class="col-4 my-3">
                                     <label for="fila_inicio" class="form-label">Fila Inicio</label>
                                     <input type="number" class="form-control" placeholder="Fila Inicio" wire:model="fila_inicio">
@@ -120,6 +165,9 @@
         Livewire.on('cerrar-modal', function(msj){
             $('#crearRendicionRecaudadorModal').modal('hide');
         });
+        Livewire.on('alerta', function(msj){
+            Swal.fire('Mensaje', msj.titulo, msj.icono)
+        });        
     </script>
 @endpush
 </div>
