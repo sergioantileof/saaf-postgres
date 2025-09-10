@@ -1670,7 +1670,7 @@ class GraficosController extends Controller
         $periodos = Subnomina::select(DB::Raw("subnominas.periodo"))
                                 ->where("subnominas.cobro_id", "=", $cobro_id)
                                 ->groupBy(DB::Raw("subnominas.periodo"))
-                                ->orderBy(DB::Raw("subnominas.id"), "DESC")
+                                ->orderBy(DB::Raw("subnominas.periodo"), "DESC")
                                 ->get();
 
         if( !empty($periodo) )
@@ -1692,7 +1692,7 @@ class GraficosController extends Controller
 
         $corredor = (!empty($corredor)) ? str_replace("-", " ", $corredor) : NULL;
         $periodoActual = $periodo;
-        $periodoAnterior = date("Y-m", strtotime($periodo . "- 1 month")); 
+        $periodoAnterior = date("Y-m-d", strtotime($periodo . "- 1 month")); 
 
         $nomina = Cobro::find($cobro_id);
 
