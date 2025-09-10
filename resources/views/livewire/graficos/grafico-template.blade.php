@@ -21,18 +21,20 @@
                 <div id="{{$labelId}}"></div>
             </div>
         </div>
-        @push('js')
-            <script>
-            $(document).ready(function(){
-                if( "{{$tipografico}}" == 'pie' )
-                {
-                    graficoPIE(@json($arrayGrafico), "{{'#'.$labelId}}", {{$alto}}, @json($colores), "{{$titulo}}", "{{$tituloX}}", "{{$tituloY}}", "{{$tipografico}}");
-                }else if( "{{$tipografico}}" == 'line' || "{{$tipografico}}" == 'bar' )
-                {
-                    graficoLINEBAR(@json($arrayGrafico), "{{'#'.$labelId}}", {{$alto}}, @json($colores), "{{$titulo}}", "{{$tituloX}}", "{{$tituloY}}", "{{$tipografico}}");
-                }
-            });
-            </script>
-        @endpush
+        @if(!empty($arrayGrafico))
+            @push('js')
+                <script>
+                $(document).ready(function(){
+                    if( "{{$tipografico}}" == 'pie' )
+                    {
+                        graficoPIE(@json($arrayGrafico), "{{'#'.$labelId}}", {{$alto}}, @json($colores), "{{$titulo}}", "{{$tituloX}}", "{{$tituloY}}", "{{$tipografico}}");
+                    }else if( "{{$tipografico}}" == 'line' || "{{$tipografico}}" == 'bar' )
+                    {
+                        graficoLINEBAR(@json($arrayGrafico), "{{'#'.$labelId}}", {{$alto}}, @json($colores), "{{$titulo}}", "{{$tituloX}}", "{{$tituloY}}", "{{$tipografico}}");
+                    }
+                });
+                </script>
+            @endpush
+        @endif
     @endif
 </div>
