@@ -1668,6 +1668,7 @@ class GraficosController extends Controller
         $periodo = request()->input('periodo');
 
         $periodos = Subnomina::select(DB::Raw("subnominas.periodo"))
+                                ->where("subnominas.cobro_id", "=", $cobro_id)
                                 ->groupBy(DB::Raw("subnominas.periodo"))
                                 ->orderBy(DB::Raw("subnominas.id"), "DESC")
                                 ->get();
