@@ -39,6 +39,7 @@ class ExportarReporteInformeCommand extends Command
         {
 
         $user_id = $proceso->user->id;
+        $cobro_id = $proceso->cobro_id;
         $email_user = $proceso->user->email;
         $agenda_id = $proceso->id;
         $archivo = $proceso->archivo   ;
@@ -54,7 +55,7 @@ class ExportarReporteInformeCommand extends Command
             if($diaLaboral)
             {
                 $importar = New ExportarExcel();
-                $importar->reporteInformeDeuda($agenda_id, $matriz, $informeId);
+                $importar->reporteInformeDeuda($agenda_id, $matriz, $cobro_id, $informeId);
             }
         }
 
