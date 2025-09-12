@@ -15,7 +15,7 @@ class ExportarCartolaDiaCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'exportar:exportar-reporte-informe-command';
+    protected $signature = 'exportar:exportar-cartola-dia-command';
 
     /**
      * The console command description.
