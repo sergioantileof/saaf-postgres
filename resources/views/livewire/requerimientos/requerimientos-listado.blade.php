@@ -158,7 +158,7 @@
                                                     <td class="text-wrap" style="width: 600px;">
                                                         <strong>{{$requerimiento->mail}}</strong>
                                                         <br /><br />
-                                                        {{$requerimiento->asunto}}</td>
+                                                        {{html_entity_decode(htmlentities($requerimiento->asunto, ENT_QUOTES, 'UTF-8'), ENT_QUOTES , 'ISO-8859-1')}}</td>
                                                     <td>
                                                         {{ $requerimiento->fecha->format("d-m-Y") }}
                                                         <br />
@@ -1001,13 +1001,7 @@
                                                 </div>
                                                 <div class="row">
                                                     <div class="col-12">
-                                                        <object 
-                                                            type="{{$type}}" 
-                                                            data="{{$urlImagen}}"
-                                                            width="100%"
-                                                            height="800"
-                                                            >
-                                                        </object>
+                                                        <object id="mostrarDocumento" type="{{$type}}" data="{{$urlImagen}}" width="100%" height="800"></object>
                                                     </div>
                                                 </div>
                                             </div>
@@ -1146,6 +1140,13 @@
                 }
             });
         });        
+    });
+
+    Livewire.on('actualizaDocumento', function(msj){
+        let objetoAntiguo = document.getElementById("mostrarDocumento");
+        let nuevoObjeto = document.createElement("object");
+        nuevoObjeto.data = msj.url;
+        objetoAntiguo.parentNode.replaceChild(nuevoObjeto, objetoAntiguo);
     });
 
     Livewire.on('abrirModal', function(msj){

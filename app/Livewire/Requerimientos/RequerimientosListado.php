@@ -167,7 +167,6 @@ class RequerimientosListado extends Component
 
     public function mount()
     {
-        $this->f = now();
         $this->users = User::where("requerimientos", "=", "1")->where("estado_id", "=", "1")->get();
         $this->categoriasFiltros = RequerimientoCategoria::where("bandeja_email_id", "=", $this->bandejaId)->get();
 
@@ -211,9 +210,6 @@ class RequerimientosListado extends Component
                 $this->userId = $this->userId;
             }
         }
-        //$this->userId = ($this->filtrarUsuario) ? $user->id : NULL;
-        //$this->userId = ($this->userId = '') ? $user->id : NULL;
-
         
         if($this->estadoIdEmail > 0){
             $estado = Estado::find($this->estadoIdEmail);
@@ -306,8 +302,8 @@ class RequerimientosListado extends Component
             $this->dispatch('cerrarModal', modal: "modalVistaDetalles");
             $this->dispatch('alerta', titulo: "Se realizó el cambio de estado a No Aplica");
 
-        }else{
-            //$this->dispatch('abrirModal', modal: "modalVistaDetalles");
+        }else
+        {
             $this->dispatch('eventoCambioEstado', titulo: "Estas seguro de cambiar el estado a No Aplica?", estadoId: $estadoId, idEmail: $idEmail);
 
         }
@@ -733,12 +729,13 @@ class RequerimientosListado extends Component
 
     public function verAdjuntoImagen($idEmail, $idArchivo)
     {
-
+        $this->reset(['urlImagen', 'type']);
         $disk = Storage::class;
         $discoId = 1;
         $disco = Disco::find($discoId);
     
-        if( $disco->driver == 'sftp'){
+        if( $disco->driver == 'sftp')
+        {
     
             $disk = Storage::build([
                 'driver' => $disco->driver,
@@ -750,7 +747,8 @@ class RequerimientosListado extends Component
                 'timeout' => $disco->tiempo,
             ]);
     
-        }elseif( $disco->driver == 's3'){
+        }elseif( $disco->driver == 's3')
+        {
     
             $disk = Storage::build([
                 'driver' => $disco->driver,
@@ -766,9 +764,11 @@ class RequerimientosListado extends Component
         $this->dispatch('cerrarModal', modal: "modalVistaArchivos");
         $this->idEmail = $idEmail;
         $archivo = EmailArchivo::where("email_archivos.id", "=", $idArchivo)->whereIn("email_archivos.extension", $this->extensiones)->first();
-
-        $this->urlImagen = $disk->temporaryUrl($disco->ruta.$archivo->nombre, now()->addHour());
+        $url = $disco->ruta.$archivo->nombre;
+        $this->urlImagen = $disk->temporaryUrl($url, now()->addHour());
         $this->type = $archivo->type;
+
+        $this->dispatch('actualizaDocumento', url:$this->urlImagen);
 
         $this->dispatch('abrirModal', modal: "modalVistaArchivoImagen");
     }
