@@ -1012,6 +1012,7 @@ class ExportarExcel extends Controller
     
         $discoId = 1;
         $disco = Disco::find($discoId);
+        $disk = Storage::class;
     
         if( $disco->driver == 'sftp'){
     
@@ -1246,9 +1247,9 @@ class ExportarExcel extends Controller
         return $contar;
     }
 
-    public function reporteInformeDeuda($IdAgenda, $MatrizWhere, $informeId)
+    public function reporteInformeDeuda($IdAgenda, $MatrizWhere, $cobro_id, $informeId)
     {
-        ini_set('memory_limit', '3024M');
+        ini_set('memory_limit', '5024M');
 
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso.');
 
@@ -1263,7 +1264,6 @@ class ExportarExcel extends Controller
         $informeTituloReporte = $informe->titulo_reporte;
         $metodoEntrega = $informe->metodo_entrega;
         $rutaDisco = $informe->ruta_disco;
-        $cobro_id = $informe->cobro_id;
         $cobro = Cobro::find($cobro_id);
         $Actual = date("Ymd_His");
         $storage = storage_path("app/public/");
@@ -1272,6 +1272,8 @@ class ExportarExcel extends Controller
         $matrizBusqueda = [" ", "  ", "á", "é", "í", "ó", "ú", "ñ", "/", "-"];
         $matrizReemplazo = ["_", "_", "a", "e", "i", "o", "u", "n", "", "_"];
         $MatrizWhere = json_decode($MatrizWhere);
+
+        $MatrizWhere[] = ["deudas.cobro_id", "=", $cobro_id];
 
         foreach($ufsSelects as $ufSelect)
         {
@@ -1664,6 +1666,7 @@ class ExportarExcel extends Controller
         $archivo = request()->input('archivo');
         $ruta = request()->input('ruta');
         $rutaDescarga = $ruta.$archivo;
+        $disk = Storage::class;
 
         $cobro = Cobro::find($cobroId);
 
