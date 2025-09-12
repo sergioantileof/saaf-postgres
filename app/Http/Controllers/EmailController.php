@@ -548,8 +548,6 @@ class EmailController extends Controller
                         $messages->each(function($message) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $disco, $directorio)
                         {
 
-                            //foreach($messages as $message){
-                
                             $header = $message->getAttributes();
                             $attachments = $message->getAttachments();
 
@@ -721,9 +719,6 @@ class EmailController extends Controller
                                 }
 
                             }
-
-                            //}
-
                         });
 
                     }, $chunk_size = 10, $start_chunk = 1);
