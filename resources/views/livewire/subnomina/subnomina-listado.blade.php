@@ -21,11 +21,7 @@
                                     <th>Pólizas</th>
                                     <th>Empresas</th>
                                     <th>Estado</th>
-                                    <th>Detalle</th>
-                                    <th>Comparaciones</th>
                                     <th>Acciones</th>
-                                    <th>Procesar Archivos</th>
-                                    <th>Procesar Emails</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -40,45 +36,46 @@
                                     <td>{{number_format($subnomina->empresas, 0, ',', '.')}}</td>
                                     <td>{{ucwords($subnomina->estado->titulo)}}</td>
                                     <td>
+                                        @can('nominas.subnominas.proceso.api.personas')
+                                            <button class="btn btn-warning-light m-2" wire:click="formPoblarDatos({{$subnomina->id}})">Poblar Datos</button>
+                                        @endcan
+
                                         @can('nominas.subnominas.ver.debitos')
                                             @if($subnomina->nomina->recauda == 1)
-                                                <a href="{{ route('subnominas.debitos', [$subnomina->id]) }}" class="btn btn-primary-light">Ver Detalle</a>
+                                                <a href="{{ route('subnominas.debitos', [$subnomina->id]) }}" class="btn btn-primary-light m-2">Ver Detalle</a>
                                             @elseif($subnomina->nomina->recauda == 0)
-                                                <a href="{{ route('deudas', [$subnomina->nomina->id]) }}" class="btn btn-primary-light">Ver Detalle</a>
+                                                <a href="{{ route('deudas', [$subnomina->nomina->id]) }}" class="btn btn-primary-light m-2">Ver Detalle</a>
                                             @endif
                                         @endcan
-                                    </td>
-                                    <td>
+
                                         @can('nominas.subnominas.detalle.comparacion')
-                                            <a href="{{ route('subnominas.comparacion', [$subnomina->id]) }}" class="btn btn-success-light">Ver Comparación</a>
+                                            <a href="{{ route('subnominas.comparacion', [$subnomina->id]) }}" class="btn btn-success-light m-2">Ver Comparación</a>
                                         @endcan
-                                    </td>
-                                    <td>
+
                                         @can('nominas.subnominas.editar')
                                             <button type="button" class="btn btn-secondary-light m-2" wire:click="formEditar({{$subnomina->id}})">Editar</button>
                                         @endcan
+
                                         @can('nominas.subnominas.eliminar')
                                             @if($subnomina->estado->id == '1')
                                                 <button type="button" class="btn btn-danger-light m-2" wire:click="formEliminar({{$subnomina->id}})">Eliminar</button>
                                             @endif
                                         @endcan                                        
-                                    </td>                                    
-                                    <td>
+
                                         @can('nominas.subnominas.generar.archivos')
-                                        @if($nomina->categoria == 'empresa')
-                                            @if( $periodoActual === $subnomina->periodo)
-                                                <form method="POST" id="formularioGenerarArchivos_{{$subnomina->id}}" action="{{ route('deudas.archivo.generar') }}">
-                                                    @csrf
-                                                    <input type="hidden" name="subnomina_id" value="{{ $subnomina->id }}" />
-                                                    <input type="hidden" name="cobro_id" value="{{ $subnomina->cobro_id }}" />
-                                                    <input type="hidden" name="periodo" value="{{ $subnomina->periodo }}" />
-                                                    <button type="submit" id="{{$subnomina->id}}"  class="btn btn-warning-light generarArchivos">Generar Archivos</button>
-                                                </form>
-                                            @endif
-                                        @endif                                            
+                                            @if($nomina->categoria == 'empresa')
+                                                @if( $periodoActual === $subnomina->periodo)
+                                                    <form method="POST" id="formularioGenerarArchivos_{{$subnomina->id}}" action="{{ route('deudas.archivo.generar') }}">
+                                                        @csrf
+                                                        <input type="hidden" name="subnomina_id" value="{{ $subnomina->id }}" />
+                                                        <input type="hidden" name="cobro_id" value="{{ $subnomina->cobro_id }}" />
+                                                        <input type="hidden" name="periodo" value="{{ $subnomina->periodo }}" />
+                                                        <button type="submit" id="{{$subnomina->id}}"  class="btn btn-warning-light m-2 generarArchivos">Generar Archivos</button>
+                                                    </form>
+                                                @endif
+                                            @endif                                            
                                         @endcan
-                                    </td>
-                                    <td>
+
                                         @can('nominas.subnominas.generar.envio.emails')
                                             
                                             @if($nomina->categoria == 'empresa' && $nomina->email_empresa == 1)
@@ -211,7 +208,46 @@
                 </form>
             </div>
         </div>
-    </div>    
+    </div>   
+
+    <div wire:ignore.self class="modal fade" id="formPoblarDatosModal" tabindex="-1" aria-labelledby="formPoblarDatosModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="formPoblarDatosModalLabel">
+                        Poblar Datos Subnómina
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form wire:submit.prevent="agendarPoblarDatos">
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-xl-12 mb-2">
+                                <p>Selecciona los datos que deseas actualizar.</p>
+                                <p>Se buscarán registros donde los campos seleccionados están vacíos para poblar con el proceso.</p>
+                            </div>
+                        </div>
+                        <div class="row border m-2 p-2">
+                            @empty(!$campos)
+                                @foreach($campos as $campo)
+                                    <div class="col-xl-12 mb-2">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" role="switch" id="camposSeleccionados" wire:model="camposSeleccionados" value="{{$campo->columna->id}}">
+                                            <label class="form-check-label" for="camposSeleccionados">{{$campo->titulo}}</label>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            @endempty
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary" wire:click="agendarPoblarDatos" wire:loading.attr="disabled" wire:target="agendarPoblarDatos" >Agendar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>       
 @push('js')
     <script>
         Livewire.on('modal', function(msj){

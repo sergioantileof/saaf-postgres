@@ -4,9 +4,12 @@ namespace App\Livewire\Subnomina;
 
 use App\Models\AgendaProceso;
 use App\Models\Cobro;
+use App\Models\ColumnaNomina;
 use App\Models\Subnomina;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+
+use function Laravel\Prompts\form;
 
 class SubnominaListado extends Component
 {
@@ -20,6 +23,17 @@ class SubnominaListado extends Component
     public $estado_id;
 
     public $accionEliminacion;
+
+    public $apellidoPaterno = false;
+    public $apellidoMaterno = false;
+    public $nombres = false;
+    public $sexo = false;
+    public $fechaNacimiento = false;
+    public $nacionalidad = false;
+
+    public $camposSeleccionados = [];
+    public $arrayCampos = [];
+    public $campos;
 
     protected $rules = [
             'estado_id' => 'required'
@@ -130,6 +144,94 @@ class SubnominaListado extends Component
 
         }
     }
+
+    public function formPoblarDatos($ide)
+    {
+        $this->reset(['arrayCampos']);
+        $this->resetValidation();
+
+        $Select = Subnomina::find($ide);
+        $this->id = $Select->id;
+        $this->cobro_id = $Select->cobro_id;
+        $this->campos = ColumnaNomina::with(['columna'])->where("cobro_id", "=", $this->cobro_id)->where("tipo", "=", "entrada")->where("actualizar", "=", "1")->get();
+
+        foreach($this->campos as $campo)
+        {
+            $campoId = $campo->columna->id;
+            $titulo = $campo->titulo;
+            $nombre = $campo->columna->nombre;
+            $actualizar_campo = $campo->actualizar_campo;
+            $this->arrayCampos[$campoId]['titulo'] = $titulo;
+            $this->arrayCampos[$campoId]['nombre'] = $nombre;
+            $this->arrayCampos[$campoId]['actualizar_campo'] = $actualizar_campo;
+        }
+
+        $this->dispatch('modal', id:'formPoblarDatosModal', estado:'show');
+    } 
+
+    public function agendarPoblarDatos()
+    {
+
+        $matrizCampos = [];
+
+        foreach($this->camposSeleccionados as $campoSeleccionado)
+        {
+
+            $campoId = $campoSeleccionado;
+            $titulo = $this->arrayCampos[$campoSeleccionado]['titulo'];
+            $nombre = $this->arrayCampos[$campoSeleccionado]['nombre'];
+            $actualizar_campo = $this->arrayCampos[$campoSeleccionado]['actualizar_campo'];
+
+            $matrizCampos[] = ['id' =>$campoId, 'titulo' =>$titulo, 'nombre' =>$nombre, 'actualizar_campo' => $actualizar_campo];
+        }
+
+        if(count($this->camposSeleccionados) == 0)
+        {
+
+            $this->dispatch('alerta', titulo: 'Debes elegir a lo menos un campo para actualizar', icono:'error');
+
+        }else
+        {
+
+            $fecha_entrega = date("Y-m-d");
+            $archivo = NULL;
+            $proceso = 'subnomina-api-actualizar';
+            $fechaEjecucion = NULL;
+            $horaEjecucion = NULL;
+            $forzarImportacion = NULL;
+            $archivoDefault = NULL;
+            
+            $user = Auth::user();
+            $Proceso = $proceso;
+            $UserId = $user->id;
+            $EmpresaId = 1;
+            $CobroId = $this->cobro_id;
+            $SubnominaId = $this->id;
+            $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;
+            $Archivo = (empty($archivo)) ? $archivoDefault : $archivo;
+            $Periodo = $fecha_entrega;
+            $FechaEntrega = $fecha_entrega;
+            $Matriz = $matrizCampos;
+            $Accion = 'ejecutar';
+            $UserAsignaId = $UserId;
+            $Parametro1 = $this->accionEliminacion;
+            $Parametro2 = NULL;
+            $Parametro3 = NULL;
+            $Observacion = NULL;
+            $Hora = $horaEjecucion;
+            $Estado = 1;
+            
+            list($aaaa, $mm, $dd) = explode("-", $Periodo);
+            $aa = substr($aaaa, 2, 2);
+            $ArchivoFinal = NULL;//str_replace(["[AA]", "[AAAA]", "[MM]", "[DD]"], [$aa, $aaaa, $mm, $dd], $Archivo);
+
+            $agenda = AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $ArchivoFinal, $Periodo, $FechaEntrega, $UserAsignaId, $Parametro1, $Parametro2, $Parametro3, $Observacion, $Matriz, $Accion, $Hora, $Estado);
+            $this->reset(['id', 'camposSeleccionados', 'arrayCampos', 'campos']);
+            $this->dispatch('actualizaTable');
+            $this->dispatch('modal', id:'formPoblarDatosModal', estado:'hide');
+            $this->dispatch('alerta', titulo: 'Fue agendado el proceso de actualización para la Subnómina, id de agenda: ' . $agenda->id, icono:'success');
+        }
+    }    
 
     public function render()
     {

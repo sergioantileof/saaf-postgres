@@ -38,6 +38,8 @@ class ColumnaNomina extends Model
         'base_campo',
         'auxiliar_nombre',
         'auxiliar_campo',
+        'actualizar',
+        'actualizar_campo',
         'proceso',
         'columnable_id',
         'columnable_type',
@@ -52,6 +54,10 @@ class ColumnaNomina extends Model
     public function nomina(){
         return $this->hasOne(Cobro::class, "id", "cobro_id");
     }
+
+    public function columna(){
+        return $this->hasOne(Columna::class, "id", "columna_id");
+    }    
 
     public static function getColunmaNominaTodoCobroId($cobro_id, $tipo = "entrada")
     {
