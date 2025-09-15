@@ -89,12 +89,15 @@ class ConfiguracionController extends Controller
             'auxiliar_campo' => ['required_if:origen,tabla-auxiliar'],
             'auxiliar_nombre' => ['required_if:origen,tabla-auxiliar-actualiza'],
             'auxiliar_campo' => ['required_if:origen,tabla-auxiliar-actualiza'],
-            ];
+            'actualizar' => ['required'],
+            'actualizar_campo' => ['required_if:actualizar,1'],
+        ];
 
         $mensajes = [
             'indice.required' => 'El número indice es obligatorio.',
             'auxiliar_nombre.required_if' => 'Debes seleccionar el campo de la tabla que necesitas interpretar o utilizar como key',
-            'auxiliar_campo.required_if' => 'Debes selecionar el campo de la tabla Auxiliar que necesitas mostrar o actualizar'
+            'auxiliar_campo.required_if' => 'Debes selecionar el campo de la tabla Auxiliar que necesitas mostrar o actualizar',
+            'actualizar_campo.required_if' => 'Debes ingresar el nombre del campo'
         ];
 
         $request->validate($reglas, $mensajes);
@@ -124,6 +127,8 @@ class ConfiguracionController extends Controller
         $base_campo = $request['base_campo'];
         $auxiliar_nombre = $request['auxiliar_nombre'];
         $auxiliar_campo = $request['auxiliar_campo'];
+        $actualizar = $request['actualizar'];
+        $actualizar_campo = $request['actualizar_campo'];
         $estado_id = $request['estado_id'];
 
         ColumnaNomina::where('id', $id)
@@ -149,14 +154,14 @@ class ConfiguracionController extends Controller
                     'base_campo' => $base_campo,
                     'auxiliar_nombre' => $auxiliar_nombre,
                     'auxiliar_campo' => $auxiliar_campo,
+                    'actualizar' => $actualizar,
+                    'actualizar_campo' => $actualizar_campo,
                     'proceso' => $proceso,
                     'estado_id' => $estado_id,
                     'updated_at' => now()
                 ]);
 
         return redirect()->route('configuracion.columna.nomina.listado', [$cobro_id, 'tipo='.$tipo])->with('mensaje', 'Preferencia creada, Título : '.$titulo.' - Origen : '.$origen.' - Tipo : '.$tipo);
-        //return redirect()->route('configuracion.columna.nomina', [$tipo, $cobro_id]);
-
     }
 
     public function columnaNominaCreate($tipo, $cobroId)
@@ -195,17 +200,22 @@ class ConfiguracionController extends Controller
             'formateo_entrada' => ['required_if:tipo,entrada', 'required_if:tipo,respuesta'],
             'formateo_salida' => ['required_if:tipo,salida'],
             'base_campo' => ['required_if:origen,base-poliza', 'required_if:origen,base-cliente', 'required_if:origen,base-recaudador'],
-            ]
+            'auxiliar_nombre' => ['required_if:origen,tabla-auxiliar'],
+            'auxiliar_campo' => ['required_if:origen,tabla-auxiliar'],
+            'auxiliar_nombre' => ['required_if:origen,tabla-auxiliar-actualiza'],
+            'auxiliar_campo' => ['required_if:origen,tabla-auxiliar-actualiza'],            
+            'actualizar_campo' => ['required_if:actualizar,1'],
+        ]
             ;
         
         $mensajes = [
             'indice.required' => 'El número indice es obligatorio.',
             'auxiliar_nombre.required_if' => 'Debes seleccionar el campo de la tabla que necesitas interpretar o utilizar como key',
-            'auxiliar_campo.required_if' => 'Debes selecionar el campo de la tabla Auxiliar que necesitas mostrar o actualizar'
+            'auxiliar_campo.required_if' => 'Debes selecionar el campo de la tabla Auxiliar que necesitas mostrar o actualizar',
+            'actualizar_campo.required_if' => 'Debes ingresar el nombre del campo'
         ];
 
         $request->validate($reglas, $mensajes);
-
 
         $request = $request->all();
         $tipo = $request['tipo'];
@@ -229,6 +239,8 @@ class ConfiguracionController extends Controller
         $base_campo = $request['base_campo'];
         $auxiliar_nombre = $request['auxiliar_nombre'];
         $auxiliar_campo = $request['auxiliar_campo'];
+        $actualizar = $request['actualizar'];
+        $actualizar_campo = $request['actualizar_campo'];        
         $estado_id = $request['estado_id'];
         $columnable_type = 'App\Models\Deuda';
         $modulo = 'deudas';
@@ -256,6 +268,8 @@ class ConfiguracionController extends Controller
                     'base_campo' => $base_campo,
                     'auxiliar_nombre' => $auxiliar_nombre,
                     'auxiliar_campo' => $auxiliar_campo,
+                    'actualizar' => $actualizar,
+                    'actualizar_campo' => $actualizar_campo,                    
                     'estado_id' => $estado_id,
                     'columnable_id' => $columna_id,
                     'columnable_type' => $columnable_type,
