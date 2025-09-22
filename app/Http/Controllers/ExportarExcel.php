@@ -34,7 +34,6 @@ use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
-
 use App\Traits\DiscoConexion;
 
 class ExportarExcel extends Controller
@@ -1146,13 +1145,13 @@ class ExportarExcel extends Controller
 
         if($diaLaboral)
         {
-            $this->generarCartolaDelDiaBancoChile();
+            $this->generarCartolaDelDiaBancoChile($fecha);
         }
 
         return $contar;
     }
 
-    public function generarCartolaDelDiaBancoChile()
+    public function generarCartolaDelDiaBancoChile($fecha = NULL)
     {
 
         $mensaje = 'Ha iniciado el proceso.';
@@ -1176,6 +1175,8 @@ class ExportarExcel extends Controller
         $emailProceso->setTo($email_user2);
         $emailProceso->enviarEmailBrevo();
 
+        $fecha_actual = (empty($fecha)) ? date("Y-m-d") : $fecha;
+
         if($diaLaboral)
         {
             $procesoId = 36;//importar cartolas bancarias
@@ -1186,10 +1187,15 @@ class ExportarExcel extends Controller
 
             foreach($cartolas as $cartola)
             {
-                $fecha_actual = date("Y-m-d");
-                $dia = date("N", strtotime($fecha_actual));
-                $resta = ($dia == 1) ? 3 : 1;
-                $fecha = date("Y-m-d", strtotime($fecha_actual."- $resta days"));
+                if(empty($fecha))
+                {
+                    $dia = date("N", strtotime($fecha_actual));
+                    $resta = ($dia == 1) ? 3 : 1;
+                    $fecha = date("Y-m-d", strtotime($fecha_actual."- $resta days"));
+                }else
+                {
+                    $fecha = $fecha;
+                }
                 $fechaDir = str_replace("-", "", $fecha);
                 $cargo_abono = "A";
                 $cta_cte =  $cartola->cta_cte;

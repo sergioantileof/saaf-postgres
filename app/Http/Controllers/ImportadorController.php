@@ -1502,7 +1502,7 @@ class ImportadorController extends Controller
                     'host' => $cobros->disco_url,
                     'username' => $cobros->disco_nombre,
                     'password' => $cobros->disco_clave,
-                    'port' => 9222,
+                    'port' => 22,
                     'root' => '',//$rutaS3
                     'timeout' => 30,
                 ]);
