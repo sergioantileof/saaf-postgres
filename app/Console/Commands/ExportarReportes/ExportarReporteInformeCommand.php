@@ -2,9 +2,7 @@
 
 namespace App\Console\Commands\ExportarReportes;
 
-use App\Helpers\Fechas;
 use App\Http\Controllers\ExportarExcel;
-use App\Http\Controllers\ImportadorController;
 use App\Models\AgendaProceso;
 use Illuminate\Console\Command;
 
@@ -30,11 +28,12 @@ class ExportarReporteInformeCommand extends Command
     public function handle()
     {
 
+        $fechaHoy = date("Y-m-d");
+        $horaHoy = date("H:i:00");
         $proceso = AgendaProceso::where("agenda_procesos.estado_id", "=", 1)
                                             ->where("agenda_procesos.fecha", "=", date("Y-m-d"))
                                             ->where("agenda_procesos.proceso", "=", "generar-reporte-informe-deudas")
                                             ->first();
-
         if( !empty($proceso) )
         {
 
@@ -48,11 +47,9 @@ class ExportarReporteInformeCommand extends Command
         $fecha_entrega = $proceso->fecha_entrega;
         $subnomina_id = $proceso->subnomina_id;
         $matriz = $proceso->matriz;
-        $informeId = 1;
+        $informeId = $proceso->parametro1;
 
-            $diaLaboral = Fechas::diasLaboral();
-
-            if($diaLaboral)
+            if( empty($hora) || ($hora == $horaHoy)  )
             {
                 $importar = New ExportarExcel();
                 $importar->reporteInformeDeuda($agenda_id, $matriz, $cobro_id, $informeId);
