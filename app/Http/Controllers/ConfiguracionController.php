@@ -412,7 +412,7 @@ class ConfiguracionController extends Controller
         $columna_id = $request['columna_id'];
         $indice = $request['indice'];
         $titulo = $request['titulo'];
-        $nulo = $request['nulo'];
+        $nulo = (!isset($request['nulo'])) ? '1' : $request['nulo'];
 
         if($tipo == 'reporte')
         {
