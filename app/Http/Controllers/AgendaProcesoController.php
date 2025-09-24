@@ -74,8 +74,9 @@ class AgendaProcesoController extends Controller
         $Periodo = date("Y-m-d");
         $FechaEntrega = NULL;
         $Matriz = $matrizWhere;
+        $Parametro1 = $informeId;
 
-        AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, NULL, NULL, NULL, NULL, NULL, $Matriz);
+        AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, NULL, $Parametro1, NULL, NULL, NULL, $Matriz);
 
         $msj = 'Se agendó el proceso para exportar el informe configurado.';
         return redirect()->route('monitor.index')->with('mensaje', $msj);
