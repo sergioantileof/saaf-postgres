@@ -158,7 +158,7 @@
                                                     <td class="text-wrap" style="width: 600px;">
                                                         <strong>{{$requerimiento->mail}}</strong>
                                                         <br /><br />
-                                                        {{html_entity_decode(htmlentities($requerimiento->asunto, ENT_QUOTES, 'UTF-8'), ENT_QUOTES , 'ISO-8859-1')}}</td>
+                                                        {{ \App\Support\Rfc2047::decode($requerimiento->asunto ?? '') }}
                                                     <td>
                                                         {{ $requerimiento->fecha->format("d-m-Y") }}
                                                         <br />

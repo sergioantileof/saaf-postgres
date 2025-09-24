@@ -55,7 +55,8 @@ class EmailController extends Controller
                     $body = $imap->message($index, "1.2");
                     $estructura = $imap->mensajeEstructura($index);
 
-                    $subject = $header->subject; 
+                    //$subject = $header->subject;
+                    $subject = Str::limit(\App\Support\Rfc2047::decode($header->subject ?? ''), 255, NULL); 
                     $in_reply_to = NULL;
 
                     if(isset($header->in_reply_to))
@@ -279,7 +280,8 @@ class EmailController extends Controller
                         $userId = $matrizUsers[$id_rand];
                         $msgn = $header['msgn'];
                         $mensajeId = ( isset($header['message_id']) ) ? $header['message_id'] : NULL; 
-                        $asunto = $message->getSubject(); 
+                        //$asunto = $message->getSubject();
+                        $asunto  = Str::limit(\App\Support\Rfc2047::decode($message->getSubject() ?? ''), 255, NULL); 
                         $cuerpoHTML = $message->getHTMLBody();
                         $cuerpoTEXT = $message->getTEXTBody(); 
                         if(!empty($cuerpoHTML))
@@ -555,7 +557,8 @@ class EmailController extends Controller
                             $userId = $matrizUsers[$id_rand];
                             $msgn = $header['msgn'];
                             $mensajeId = ( isset($header['message_id']) ) ? $header['message_id'] : NULL; 
-                            $asunto = Str::limit($message->getSubject(), 255, NULL);
+                            //$asunto = Str::limit($message->getSubject(), 255, NULL);
+                            $asunto = Str::limit(\App\Support\Rfc2047::decode($message->getSubject() ?? ''), 255, NULL);
                             $cuerpoHTML = $message->getHTMLBody();
                             $cuerpoTEXT = $message->getTEXTBody(); 
                             if(!empty($cuerpoHTML))
