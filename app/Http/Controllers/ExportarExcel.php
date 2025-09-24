@@ -35,6 +35,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use App\Traits\DiscoConexion;
+use Illuminate\Support\Facades\Log;
 
 class ExportarExcel extends Controller
 {
@@ -1261,7 +1262,8 @@ class ExportarExcel extends Controller
 
         $ufs = [];
         $fechaini = date("Y-m-01");
-        $ufsSelects = Indicadore::where("codigo", "=", "uf")->where("fecha", ">=", $fechaini)->get();
+        $fechaIniUf = date('Y-m-d', strtotime('-4 month', strtotime($fechaini)));
+        $ufsSelects = Indicadore::where("codigo", "=", "uf")->where("fecha", ">=", $fechaIniUf)->get();
         $informe = ColumnaInforme::find($informeId);
         $informeHojasExcel = ColumnaInformeHoja::where('columna_informe_id', '=', $informeId)->get();
         $TablasAuxiliares = Auxiliar::all();
@@ -1287,19 +1289,21 @@ class ExportarExcel extends Controller
             $ufs[$fecha] = round($ufSelect->valor, 2);
         }
 
-        if( $cobro->importar == 'sftp' ){
+        if( $cobro->importar == 'sftp' )
+        {
 
             $disk = Storage::build([
                 'driver' => $cobro->importar,
                 'host' => $cobro->disco_url,
                 'username' => $cobro->disco_nombre,
                 'password' => $cobro->disco_clave,
-                'port' => 9222,
+                'port' => 22,
                 'root' => '',//$rutaS3
                 'timeout' => 30,
             ]);
 
-        }elseif( $cobro->importar == 's3' ){
+        }elseif( $cobro->importar == 's3' )
+        {
 
             $disk = Storage::build([
                 'driver' => $cobro->importar,
@@ -1334,6 +1338,7 @@ class ExportarExcel extends Controller
                 $HojaFilaInicio = $HojasExcel->fila_inicio;
                 $HojaUnion = $HojasExcel->union;
                 $HojaUnionVariables = $HojasExcel->union_variables;
+                $HojaMatrizCeldasRellenos = (!empty($HojasExcel->relleno_celda)) ? json_decode($HojasExcel->relleno_celda) : NULL;
 
                 AgendaProceso::updateAgenda($IdAgenda, 16, 'Construyendo hoja: ' . $HojaTitulo);
 
@@ -1343,11 +1348,13 @@ class ExportarExcel extends Controller
                 if($totalColumnas > 0)
                 {
 
-                    if($key == 0){
+                    if($key == 0)
+                    {
 
                         $hoja = $excel->getActiveSheet();
                     
-                    }elseif($key > 0){
+                    }elseif($key > 0)
+                    {
                     
                         $excel->createSheet($key);
                         $hoja = $excel->setActiveSheetIndex($key);
@@ -1384,6 +1391,7 @@ class ExportarExcel extends Controller
                         {
                             $matrizValidacion[$indice]['formateo_salida'] = trim($columna->formateo_salida);
                         }
+
                         $matrizValidacion[$indice]['origen'] = trim($columna->origen);
                         $matrizValidacion[$indice]['valor_fijo'] = trim($columna->valor_fijo);
                         $matrizValidacion[$indice]['auxiliar_nombre'] = trim($columna->auxiliar_nombre);
@@ -1453,6 +1461,16 @@ class ExportarExcel extends Controller
                         $iSe++;
                     }
 
+                    if(!empty($HojaMatrizCeldasRellenos))
+                    {
+                        foreach($HojaMatrizCeldasRellenos as $celdaRelleno)
+                        {
+                            $celdaKey = $celdaRelleno->celda;
+                            $valorCelda = $celdaRelleno->valor;
+                            $hoja->setCellValue($celdaKey , $valorCelda);
+                        }
+                    }
+
                     $fila = $HojaFilaInicio;
                     //Se imprimen los títulos de la nómina
                     for($i = 0; $i < count($matrizValidacion) ; $i++)
@@ -1477,6 +1495,7 @@ class ExportarExcel extends Controller
                                                 ->rightJoin('poliza_grupos', 'poliza_grupos.poliza_id', '=', 'polizas.id')
                                                 ->where("deudas.cobro_id", "=", $cobro_id)
                                                 ->where($MatrizWhere)
+                                                ->orderBy("deudas.id", "asc")
                                                 ->get()
                                                 ->toArray();
                     }
@@ -1500,10 +1519,20 @@ class ExportarExcel extends Controller
                                 $dvNom = 'dv_3';
                             }
 
-                            if($FormateoSalida == '9999999-0'){
+                            if(array_key_exists($Nombre, $detalles[$d]) == 1)
+                            {
+                                $valor = $detalles[$d][$Nombre];
+                            }
+
+                            if(strtolower($valor) == "null" || strtolower($valor) == "nulo" || empty($valor))
+                            {
+
+                                $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), "", 's');
+
+                            }elseif($FormateoSalida == '9999999-0'){
 
                                 $valor = $detalles[$d][$Nombre] . '-' . ucwords($detalles[$d][$dvNom]);
-                                $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
 
                             }elseif($FormateoSalida == '99999990'){
 
@@ -1532,33 +1561,75 @@ class ExportarExcel extends Controller
 
                             }elseif($FormateoSalida == 'DDMMAAAA'){
 
-                                $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->format('dmY');
-                                $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                if($ValorFijo == '30-d')
+                                {
+                                    $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->endOfMonth()->format('d-m-Y');
+                                    $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                }else
+                                {                                
+                                    $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->format('dmY');
+                                    $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                }
 
                             }elseif($FormateoSalida == 'AAAAMMDD'){
 
-                                $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->format('Ymd');
-                                $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                if($ValorFijo == '30-d')
+                                {
+                                    $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->endOfMonth()->format('d-m-Y');
+                                    $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                }else
+                                {                                
+                                    $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->format('Ymd');
+                                    $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                }
 
                             }elseif($FormateoSalida == 'AAAA-MM-DD'){
 
-                                $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->format('Y-m-d');
-                                $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
-                                
+                                if($ValorFijo == '30-d')
+                                {
+                                    $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->endOfMonth()->format('d-m-Y');
+                                    $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                }else
+                                {                                
+                                    $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->format('Y-m-d');
+                                    $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                }
+
                             }elseif($FormateoSalida == 'AAAA/MM/DD'){
 
-                                $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->format('Y/m/d');
-                                $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                if($ValorFijo == '30-d')
+                                {
+                                    $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->endOfMonth()->format('d-m-Y');
+                                    $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                }else
+                                {
+                                    $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->format('Y/m/d');
+                                    $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                }
                                 
                             }elseif($FormateoSalida == 'DD-MM-AAAA'){
-
-                                $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->format('d-m-Y');
-                                $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                
+                                if($ValorFijo == '30-d')
+                                {
+                                    $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->endOfMonth()->format('d-m-Y');
+                                    $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                }else
+                                {
+                                    $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->format('d-m-Y');
+                                    $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                }
 
                             }elseif($FormateoSalida == 'DD/MM/AAAA'){
 
-                                $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->format('d/m/Y');
-                                $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                if($ValorFijo == '30-d')
+                                {
+                                    $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->endOfMonth()->format('d-m-Y');
+                                    $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                }else
+                                {                                
+                                    $valor = \Carbon\Carbon::parse($detalles[$d][$Nombre])->format('d/m/Y');
+                                    $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
+                                }
 
                             }elseif($FormateoSalida == 'AutoIncremento'){
 
@@ -1577,7 +1648,17 @@ class ExportarExcel extends Controller
 
                             }elseif($FormateoSalida == 'ConvertirUF'){
 
-                                $fecha = date("Y-m-".$ValorFijo);
+                                if(($ValorFijo*1) > 0)
+                                {
+                                    $fecha = date("Y-m-".$ValorFijo);
+                                
+                                }elseif(($ValorFijo*1) < 0)
+                                {
+                                    $fecha = date("Y-m-".abs($ValorFijo));
+                                    $fecha = date('Y-m-d', strtotime('-1 month', strtotime($fecha)));
+
+                                }
+
                                 $valorUF = (double)$ufs[$fecha];
                                 $valorActual = $detalles[$d][$Nombre];
                                 $valorFinal = number_format($valorActual / $valorUF, 4, '.', '');
@@ -1613,7 +1694,7 @@ class ExportarExcel extends Controller
                                 {
                                     $valor = $detalles[$d][$Nombre];
                                 }
-                                 if(strtolower($valor) == "null" || strtolower($valor) == "nulo" || empty($valor))
+                                if(strtolower($valor) == "null" || strtolower($valor) == "nulo" || empty($valor))
                                 {
                                     $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), "");
                                 }else{
