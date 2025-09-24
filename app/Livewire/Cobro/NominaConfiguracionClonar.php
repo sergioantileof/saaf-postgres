@@ -50,8 +50,6 @@ class NominaConfiguracionClonar extends Component
         }else
         {
 
-            //dd($valor, $tabla);
-
             if($tabla == 'nominas')
             {
             
@@ -118,6 +116,33 @@ class NominaConfiguracionClonar extends Component
                 $columnasInformesHojas = ColumnaInformeHoja::where("columna_informe_id", "=", $valor)->get();
                 $columnas = ColumnaNomina::where("cobro_id", "=", $this->nominaId)->where("tipo", "=", "reporte")->get();
 
+
+
+                $existeCN = ColumnaInforme::where("cobro_id", "=", $this->nomina_id)->where("tipo", "=", $columnaInforme->tipo)->where("titulo", "=", $columnaInforme->titulo)->first();
+                if(empty($existeCN))
+                {
+                    $informe = ColumnaInforme::create(
+                    [
+                        'cobro_id' => $this->nomina_id,
+                        'tipo' => $columnaInforme->tipo,
+                        'titulo' => $columnaInforme->titulo,
+                        'titulo_reporte' => $columnaInforme->titulo_reporte,
+                        'ruta_disco' => $columnaInforme->ruta_disco,
+                        'metodo_entrega' => $columnaInforme->metodo_entrega,
+                        'formato' => $columnaInforme->formato,
+                        'separador' => $columnaInforme->separador,
+                        'disco_id' => $columnaInforme->disco_id,
+                        'estado_id' => $columnaInforme->estado_id,
+                        'created_at' => $columnaInforme->created_at,
+                        'updated_at' => $columnaInforme->updated_at
+                    ]);
+
+                    $columnainforme_id = $informe->id;
+                }else
+                {
+                    $columnainforme_id = $existeCN->id;
+                }
+
                 foreach($columnas as $columna)
                 {
                     $existe = ColumnaNomina::where("cobro_id", "=", $this->nomina_id)->where("tipo", "=", $valor)->where("columna_id", "=", $columna->columna_id)->count();
@@ -152,7 +177,7 @@ class NominaConfiguracionClonar extends Component
                             'enlace_sql' => $columna->enlace_sql,
                             'base_campo' => $columna->base_campo,
                             'proceso' => $columna->proceso,
-                            'columnable_id' => $columna->columnable_id,
+                            'columnable_id' => $columnainforme_id,
                             'columnable_type' => $columna->columnable_type,
                             'categoria' => $columna->categoria,
                             'auxiliar_nombre' => $columna->auxiliar_nombre,
@@ -164,31 +189,6 @@ class NominaConfiguracionClonar extends Component
                         $guardados++;
 
                     }
-                }
-
-                $existeCN = ColumnaInforme::where("cobro_id", "=", $this->nomina_id)->where("tipo", "=", $columnaInforme->tipo)->where("titulo", "=", $columnaInforme->titulo)->first();
-                if(empty($existeCN))
-                {
-                    $informe = ColumnaInforme::create(
-                    [
-                        'cobro_id' => $this->nomina_id,
-                        'tipo' => $columnaInforme->tipo,
-                        'titulo' => $columnaInforme->titulo,
-                        'titulo_reporte' => $columnaInforme->titulo_reporte,
-                        'ruta_disco' => $columnaInforme->ruta_disco,
-                        'metodo_entrega' => $columnaInforme->metodo_entrega,
-                        'formato' => $columnaInforme->formato,
-                        'separador' => $columnaInforme->separador,
-                        'disco_id' => $columnaInforme->disco_id,
-                        'estado_id' => $columnaInforme->estado_id,
-                        'created_at' => $columnaInforme->created_at,
-                        'updated_at' => $columnaInforme->updated_at
-                    ]);
-
-                    $columnainforme_id = $informe->id;
-                }else
-                {
-                    $columnainforme_id = $existeCN->id;
                 }
 
                 foreach($columnasInformesDetalles as $columnaInformeDetalle)
