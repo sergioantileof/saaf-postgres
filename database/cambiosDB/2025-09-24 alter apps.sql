@@ -1,0 +1,4 @@
+
+ALTER TABLE `apps`
+	ADD COLUMN `appsable_id` BIGINT(20) UNSIGNED NULL DEFAULT NULL AFTER `url`,
+	ADD COLUMN `appsable_type` VARCHAR(150) NULL DEFAULT NULL AFTER `appsable_id`;
