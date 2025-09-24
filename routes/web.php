@@ -1,57 +1,5 @@
 <?php
-
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Storage;
-
-Route::get('/sftpSura', function(){
-
-    $discoDriver = "sftp";
-    $discoKey = "";
-    $discoClave = "1nnlYQ3afE9y/JQxqIsWNW669fOsR2YX";
-    $discoRegion = "";
-    $discoNombre = "sasegurossurasftpdev.digitalbankvida";
-    $discoUrl = "sasegurossurasftpdev.blob.core.windows.net";
-    $discoPuerto = 22;
-    $discoTiempo = 30;
-
-    $disk = Storage::build([
-        'driver' => $discoDriver,
-        'host' => $discoUrl,
-        'username' => $discoNombre,
-        'password' => $discoClave,
-        'port' => $discoPuerto,
-        'root' => '/',
-        'timeout' => $discoTiempo,
-    ]);
-
-    dd($disk->directories(), $disk->files());
-    
-});
-
-
-Route::get('/apiSura', function(){
-    $rut = 15427727;
-    $dv = "7";
-
-    $apiExternaUrl = "https://hub-qa.segurossura.cl/sura-transversales/persona/api/personas/$rut/$dv";
-
-    $response = Http::withHeaders([ // Incluye tus encabezados aquí
-        'Accept' => 'application/json',
-        'debug' => true,
-        'verifiy_host' => false,
-        'Api-Version' => '1.0',
-        'Cache-Control' => 'no-cache',
-        'Authorization' => 'Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6Ilg1ZVhrNHh5b2pORnVtMWtsMll0djhkbE5QNC1jNTdkTzZRR1RWQndhTmsiLCJ0eXAiOiJKV1QifQ.eyJhdWQiOiI0YThiYmFkZC0wMmM4LTRjNDMtYjQ1MS01OWIxNzQwY2NiZTUiLCJpc3MiOiJodHRwczovL3NlZ3Vyb3NzdXJhYjJjZGV2LmIyY2xvZ2luLmNvbS82MWE2MTRmZC03MGI3LTRlNTQtYmI1My0xMGRiOGUxMzhhODgvdjIuMC8iLCJleHAiOjE3NTc5Njc0MzcsIm5iZiI6MTc1Nzk2MzgzNywib2lkIjoiMDMxYWM0YWItMmM1Ny00MWYyLThjMDctZDU3M2UzMTAwZWYyIiwic3ViIjoiMDMxYWM0YWItMmM1Ny00MWYyLThjMDctZDU3M2UzMTAwZWYyIiwibmFtZSI6IlJhbcOzbiBSb21lcm8iLCJmYW1pbHlfbmFtZSI6IlJvbWVybyIsImdpdmVuX25hbWUiOiJSYW1vbiIsImpvYlRpdGxlIjoiUGFydG5lciIsImVtYWlscyI6WyJyYW1vbi5yb21lcm9AZ3J1cG9kaWdpdGFsYmFuay5jb20iXSwidGZwIjoiQjJDXzFfQVBJTV9FeHRlcm5hbCIsInNjcCI6IkFwaW0ucmVhZCIsImF6cCI6ImQzN2M4YmY2LTY5ZTktNGI4NC1hNWMyLWVhZmVkZjUwZjEzMyIsInZlciI6IjEuMCIsImlhdCI6MTc1Nzk2MzgzN30.Zxeu5VY-o4owPxQBB5CChBtQz906NxtjbHBBdaU4tyAC1WsLmicOVYOQsNQphGwPAn_YAJM8Ug8pzeJu-Pvly2YOPq8BfNHgmorZPWmwD-ySL4FoCSjL0Af5dQNkdK--2xev4IuTpRGTBROQgCIotI-PUgxKTd0O6Qc_SqgKTKTotcWo3lbtnb1l-rOo4pdY8e_PKo2jwbCkNDIWKcTl-TrDsLsFgXktLbAZvAuyfkHQW6o1wxvn75T1CmOCLPT8zS0VNPzIlwN3rGhCxaF3aXYkDo8nkLtqfzfWadKPynk32Q8b-V3ZtSQBoXxxK3gXCG-RYhc9KKX-EoLzhYxv3g',
-        'Ocp-Apim-Subscription-Key' => '0abfdce094274ebda641be5a387886f6'
-    ])->get($apiExternaUrl);
-
-    $datos = $response->json(); 
-
-    dd($datos);
-
-
-});
 
 Route::get('/saml/metadata', [App\Http\Controllers\SAMLController::class, 'metadata']);
 Route::get('/saml/login', [App\Http\Controllers\SAMLController::class, 'login']);
