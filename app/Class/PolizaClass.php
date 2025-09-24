@@ -65,7 +65,9 @@ class PolizaClass
 
             $CamposSelect[] = "codigo";
 
-            $polizasCargas = Deuda::select("poliza")->where("subnomina_id", "=", $subnominaId)->whereNull("rut_2")->groupBy("poliza")->get();
+            $polizasCargas = Deuda::select("poliza")->where("subnomina_id", "=", $subnominaId)
+                                                    ->groupBy("poliza")
+                                                    ->get();
 
             Poliza::select($CamposSelect)->whereIn("codigo", $polizasCargas)
                 ->chunk($chunk, function($polizas) use($Campos, $CamposDeuda, $subnominaId, $IdAgenda, $categoriaAgenda)
