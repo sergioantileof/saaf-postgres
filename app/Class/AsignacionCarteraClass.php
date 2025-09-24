@@ -31,7 +31,7 @@ class AsignacionCarteraClass
             AgendaProceso::updateAgenda($IdAgenda, 16, 'No existen información para determinar los usuarios, favor configura los usuarios del proceso', 'asignación cartera', $categoriaAgenda);
         }else
         {
-            $default_user_id = $ejecutiva->user_id;
+            $default_user_id = (!empty($ejecutiva)) ? $ejecutiva->user_id : 1;
 
             if($ejecutivas->count() == 0)
             {
