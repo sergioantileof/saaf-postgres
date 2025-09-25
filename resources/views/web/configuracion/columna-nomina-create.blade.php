@@ -296,6 +296,9 @@
                                                                         <option value="Division100" @selected($columnaNomina->formateo_salida == 'Division100')>Eliminar Decimal</option>
                                                                         <option value="ConvertirUF" @selected($columnaNomina->formateo_salida == 'ConvertirUF')>Convertir UF</option>
                                                                     </optgroup>
+                                                                    <optgroup label="Auxiliares">
+                                                                        <option value="Tabla-Auxiliar" @selected($columnaNomina->formateo_salida == "Tabla-Auxiliar")>Tabla-Auxiliar</option>
+                                                                    </optgroup>                                                                    
                                                                 </select>
                                                                 @error('formateo_salida.'.$pos)
                                                                     <span class="text-danger">{{$message}}</span>
@@ -505,6 +508,9 @@
                                                                         <option value="Entero">Entero</option>
                                                                         <option value="ConvertirUF">Convertir UF</option>                                                                  
                                                                     </optgroup>
+                                                                    <optgroup label="Auxiliares">
+                                                                        <option value="Tabla-Auxiliar">Tabla-Auxiliar</option>
+                                                                    </optgroup>                                                                    
                                                                 </select>
                                                                 @error('formateo_salida.'.$pos)
                                                                     <span class="text-danger">{{$message}}</span>

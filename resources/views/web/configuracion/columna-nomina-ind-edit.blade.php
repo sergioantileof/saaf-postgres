@@ -359,6 +359,9 @@
                                                         <option value="Division100" @selected(old('formateo_salida') == 'Division100' || $columna->formateo_salida == 'Division100')>Eliminar Decimal</option>
                                                         <option value="ConvertirUF" @selected(old('formateo_salida') == 'ConvertirUF' || $columna->formateo_salida == 'ConvertirUF')>Convertir UF</option>
                                                     </optgroup>
+                                                    <optgroup label="Auxiliares">
+                                                        <option value="Tabla-Auxiliar" @selected($columna->formateo_salida == "Tabla-Auxiliar")>Tabla-Auxiliar</option>
+                                                    </optgroup>                                                      
                                                 </select>
                                                 @error('formateo_salida')
                                                     <span class="text-danger">{{$message}}</span>
