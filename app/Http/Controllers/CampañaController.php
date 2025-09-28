@@ -27,8 +27,9 @@ class CampañaController extends Controller
 
     public $urlLogo;
 
-    public function __construct(){
-        $this->urlLogo = env('APP_URL') . 'assets/images/brand-logos/' . env('LOGO_COMPROBANTE');
+    public function __construct()
+    {
+        $this->urlLogo = config('app.url') . 'assets/images/brand-logos/' . env('LOGO_COMPROBANTE');
     }
     
     public function gestionCampaña(Request $request)
@@ -41,6 +42,7 @@ class CampañaController extends Controller
         $razonSocial = $request->input('razon_social');
         $usuario = $request->input('usuario');
         $nuevos = $request->input('nuevos');
+        $nomina = $request->input('nomina');
 
         $nominas = Cobro::where("categoria", "=", "campaña")->get();
         $columnaEstados = Agrupador::where("modulo", "=", "tabla_deuda_estados")->orderBy("titulo", "asc")->get();
@@ -63,28 +65,31 @@ class CampañaController extends Controller
                                 )
                                 ->where("categoria", "=", "campaña")
                                 ->where("subnominas.estado_id", "=", "1")
-                                ->when(!empty($rut), function($query) use ($rut){  
+                                ->when(!empty($rut), function($query) use($rut){  
                                     $query->where("deudas.rut", "=", $rut);
                                 })
-                                ->when(!empty($poliza), function($query) use ($poliza){  
+                                ->when(!empty($poliza), function($query) use($poliza){  
                                     $query->where("deudas.poliza", "=", $poliza);
                                 })
-                                ->when(!empty($estado), function($query) use ($estado){  
+                                ->when(!empty($estado), function($query) use($estado){  
                                     $query->where("deudas.estado", "=", $estado);
                                 })
-                                ->when(!empty($usuario), function($query) use ($usuario){  
+                                ->when(!empty($usuario), function($query) use($usuario){  
                                     $query->where("deudas.user_id", "=", $usuario);
                                 })
-                                ->when(!empty($razonSocial), function($query) use ($razonSocial){  
+                                ->when(!empty($nomina), function($query) use($nomina){  
+                                    $query->where("deudas.cobro_id", "=", $nomina);
+                                })                                
+                                ->when(!empty($razonSocial), function($query) use($razonSocial){  
                                     $query->where("deudas.razon_social", "LIKE", "%".$razonSocial."%");
                                 })
-                                ->when($nuevos == 1, function($query){  
+                                ->when($nuevos == 1, function($query){
                                     $query->having("cantidadContactos", ">=", 1);
                                 })
                                 ->orderBy("rut", "asc")
                                 ->paginate(20);
 
-        return view('web.campañas.gestion-listado', compact('nuevos', 'datos', 'nominas', 'rut', 'poliza', 'estado', 'razonSocial', 'usuario', 'columnaEstados', 'users'));
+        return view('web.campañas.gestion-listado', compact('nuevos', 'datos', 'nominas', 'rut', 'poliza', 'estado', 'razonSocial', 'usuario', 'columnaEstados', 'users', 'nomina'));
 
     }
 

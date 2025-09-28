@@ -28,7 +28,6 @@
                 <div class="card-body">
                     <form action="{{route('cobros.gestion.campaña')}}" method="GET">
                         <div class="row d-flex">
-
                             <div class="col-sm-12 col-md-3 col-xl-1">
                                 <input class="form-control m-2 @empty(!$rut) border-danger  @endempty" type="number" name="rut" placeholder="Ingresa un rut" value="{{$rut}}">
                             </div>
@@ -66,6 +65,16 @@
                                 <a href="{{route('cobros.gestion.campaña')}}" class="btn btn-secondary-light m-2">Borrar Filtros</a>
                             </div>
                         </div>
+                        <div class="row d-flex">
+                            <div class="col-sm-12 col-md-4 col-xl-2">
+                                <select class="form-select m-2 @empty(!$nomina) border-danger  @endempty" name="nomina">
+                                    <option value="">Elegir Estado...</option>
+                                    @foreach($nominas as $nom)
+                                        <option value="{{$nom->id}}" @selected($nom->id == $nomina)>{{ucwords($nom->titulo)}}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>                        
                     </form>
 
                     <x-jet.msj-sesion />
