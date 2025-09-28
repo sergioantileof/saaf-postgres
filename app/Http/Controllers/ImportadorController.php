@@ -1684,12 +1684,21 @@ class ImportadorController extends Controller
             }
 
             /*
-                31 = Crear cliente automáticamente con rut
+                37 = actualizar información clientes
+            */
+            if(in_array(37, $procesosEjecutar))
+            {
+                ClienteClass::generarProcesoActualizarClientes($IdAgenda, $subnomina_id, $categoriaAgenda);
+            }
+            
+            /*
+                32 = crear clientes secundarios en carga débitos
             */
             if(in_array(32, $procesosEjecutar))
             {
                 ClienteClass::generarProcesoCrearClienteSecundario($IdAgenda, $subnomina_id, $categoriaAgenda);
-            }            
+            }
+
             /*
                 33 = Asignar campaña a usuario dinámicamente
             */
@@ -3426,6 +3435,7 @@ class ImportadorController extends Controller
                         $DIAFRONTERA = $fila[13];	
                         $TIPOPROCESOCOBRANZA = $fila[14];
                         $FORMAPAGO_POLIZA = $fila[15];
+                        $GRUPO_PRINCIPAL = $fila[16];
 
                         if($CONTRAPAGO == 'Si')
                         {
@@ -3464,6 +3474,7 @@ class ImportadorController extends Controller
                         $insert['forma_pago'] = $FORMAPAGO_POLIZA;
                         $insert['vigente'] = $VIGENTE;
                         $insert['estado'] = $ESTADO;
+                        $insert['grupo_principal'] = $GRUPO_PRINCIPAL;
                         $insert['cobro_id'] = $cobro_id;
                         $insert['created_at'] = NOW();
                         $insert['updated_at'] = NOW();
