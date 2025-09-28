@@ -12,6 +12,7 @@ class Cliente extends Model
     protected $fillable = [
         'nombres',
         'apellidos',
+        'apellido_materno',
         'rut',
         'dv',
         'codigo' ,
@@ -21,6 +22,10 @@ class Cliente extends Model
         'contacto_sms',
         'contacto_wsp',
         'contacto_email',
+        'sexo_codigo',
+        'sexo',
+        'fecha_nacimiento',
+        'codigo_pais',
         'estado_id',
         'empresa_id',
         'cobro_id',
@@ -28,25 +33,30 @@ class Cliente extends Model
         'updated_at',
     ];
 
-    public function empresa(){
+    public function empresa()
+    {
         return $this->hasOne(Empresa::class, "id", "empresa_id");
     }
 
-    public function estado(){
+    public function estado()
+    {
         return $this->hasOne(Estado::class, "id", "estado_id");
     }
 
-    public function nomina(){
+    public function nomina()
+    {
         return $this->hasOne(Cobro::class, "id", "cobro_id");
     }
 
     //Relación uno a muchos
-    public function contactos(){
+    public function contactos()
+    {
         return $this->hasMany(Contacto::class, "id", "cliente_id");
     }
 
     //Relación uno a muchos
-    public function parametros(){
+    public function parametros()
+    {
         return $this->hasMany(ClienteParametro::class, "id", "cliente_id");
     }
 
@@ -80,4 +90,42 @@ class Cliente extends Model
 
     }
    
+    public static function createClienteFull($nombres, $apellidoPaterno, $apellidoMaterno, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId, $nuevosContactos = '0', $contactoCel = '1', $contactoSms = '1', $contactoWsp = '1', $contactoEmail = '1', $sexoCodigo = NULL, $sexo = NULL, $fechaNacimiento = NULL, $codigoPais = NULL)
+    {
+        $id = 0;
+        $existeCliente = Cliente::where("rut", "=", $rut)->first();
+
+        if(empty($existeCliente))
+        {
+            $cliente = Cliente::create([
+                    'nombres' => $nombres,
+                    'apellidos' => $apellidoPaterno,
+                    'apellido_materno' => $apellidoMaterno,
+                    'rut' => $rut,
+                    'dv' => $dv,
+                    'codigo' => $codigo,
+                    'tipo_persona' => $tipoPersona,
+                    'nuevos_contactos' => $nuevosContactos,
+                    'contacto_cel' => $contactoCel,
+                    'contacto_sms' => $contactoSms,
+                    'contacto_wsp' => $contactoWsp,
+                    'contacto_email' => $contactoEmail,
+                    'sexo_codigo' => $sexoCodigo,
+                    'sexo' => $sexo,
+                    'fecha_nacimiento' => $fechaNacimiento,
+                    'codigo_pais' => $codigoPais,
+                    'estado_id' => $estadoId,
+                    'empresa_id' => $empresaId,
+                    'cobro_id' => $cobroId,
+                    'created_at' => now(),
+                    'updated_at' => now()
+            ]);
+            $id = $cliente->id;
+        }else{
+            $id = $existeCliente->id;
+        }
+
+        return $id;
+
+    }    
 }
