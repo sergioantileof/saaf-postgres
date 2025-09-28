@@ -14,18 +14,18 @@ use App\Imports\DeudaImportar;
 use App\Models\AgendaProceso;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
-use App\Models\Contacto;
+use App\Models\Cliente;
+use App\Models\ConsumosApi;
 use App\Models\Debito;
 use App\Models\Deuda;
 use App\Models\Documento;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Log;
 
 class SubnominaController extends Controller
 {
@@ -352,6 +352,212 @@ class SubnominaController extends Controller
         {
             $msj = 'Excepción: ' . ExcepcionHelpers::getExcepcion($e);
             AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
+            return false;
+
+        }
+        
+    }
+
+    public function poblarDatosSubnominaProceso($idSubnomina = NULL, $matriz = NULL)
+    {
+        
+        try{
+        
+            $matriz = [
+                    ["id" => "35", "titulo" => "Sexo", "nombre"  => "disponible_1", "actualizar_campo" => "sexo"],
+                    ["id" => "44", "titulo" => "Nombres", "nombre"  => "nombres", "actualizar_campo" => "nombre"],
+                    ["id" => "45", "titulo" => "Apellido Paterno", "nombre"  => "apellidos_1", "actualizar_campo" => "apellidoPaterno"],
+                    ["id" => "46", "titulo" => "Apellido Materno", "nombre"  => "apellidos_2", "actualizar_campo" => "apellidoMaterno"],
+                    ["id"  => "49", "titulo" => "FecNacimiento", "nombre" => "fecha_1", "actualizar_campo" => "fechaNacimiento"]
+            ];
+
+            $limit = 32;
+            //$idSubnomina = (int) $idSubnomina;
+            //$subnomina = Subnomina::find($idSubnomina);
+            $subnomina = true;
+
+            //$matrizDatos = json_decode($matriz);
+            $matrizDatos = $matriz;
+
+            //$consumosApiTramo1 = ConsumosApi::where("");
+            //$consumosApiTramo2 = ConsumosApi::where("");
+            //$consumosApiTramo3 = ConsumosApi::where("");
+
+            //if(!empty($subnomina))
+            if($subnomina)                
+            {
+
+                $whereNull = [];
+
+                //Genero Matriz Or Where
+                foreach($matrizDatos as $dato)
+                {
+                    $whereNull[] = $dato['nombre'];
+                }
+
+                //Seleccionar Datos de tabla Deudas
+                $deudas = Deuda::where("deudas.estado_id", "=", "1")
+                                //->where("deudas.subnomina_id", "=", $idSubnomina)
+                                ->where(function($query) use ($whereNull){
+                                    $query->orWhereNull($whereNull);
+                                })
+                                ->limit($limit)
+                                ->get();
+
+                //dd($deudas->count());
+
+                //Recorre los registros del resultado de la Query y Consumo la API
+                foreach($deudas as $deuda)
+                {
+
+                    $deudaId = $deuda->id;
+                    $rut = $deuda->rut_2;
+                    $dv = $deuda->dv_2;
+                    $cobroId = $deuda->cobro_id;
+
+                    //Si el Rut y el  Dv no son vacíos continúa a consumir la API
+                    if(!empty($rut) && !empty($dv))
+                    {
+
+                        /*
+                        //Consumir API
+                        $ApiExternaUrl = "https://hub-qa.segurossura.cl/sura-transversales/persona/api/personas/$rut/$dv";
+                        $Token = "eyJhbGciOiJSUzI1NiIsImtpZCI6Ilg1ZVhrNHh5b2pORnVtMWtsMll0djhkbE5QNC1jNTdkTzZRR1RWQndhTmsiLCJ0eXAiOiJKV1QifQ.eyJhdWQiOiI0YThiYmFkZC0wMmM4LTRjNDMtYjQ1MS01OWIxNzQwY2NiZTUiLCJpc3MiOiJodHRwczovL3NlZ3Vyb3NzdXJhYjJjZGV2LmIyY2xvZ2luLmNvbS82MWE2MTRmZC03MGI3LTRlNTQtYmI1My0xMGRiOGUxMzhhODgvdjIuMC8iLCJleHAiOjE3NTc5NTIyNjgsIm5iZiI6MTc1Nzk0ODY2OCwib2lkIjoiMDMxYWM0YWItMmM1Ny00MWYyLThjMDctZDU3M2UzMTAwZWYyIiwic3ViIjoiMDMxYWM0YWItMmM1Ny00MWYyLThjMDctZDU3M2UzMTAwZWYyIiwibmFtZSI6IlJhbcOzbiBSb21lcm8iLCJmYW1pbHlfbmFtZSI6IlJvbWVybyIsImdpdmVuX25hbWUiOiJSYW1vbiIsImpvYlRpdGxlIjoiUGFydG5lciIsImVtYWlscyI6WyJyYW1vbi5yb21lcm9AZ3J1cG9kaWdpdGFsYmFuay5jb20iXSwidGZwIjoiQjJDXzFfQVBJTV9FeHRlcm5hbCIsInNjcCI6IkFwaW0ucmVhZCIsImF6cCI6ImQzN2M4YmY2LTY5ZTktNGI4NC1hNWMyLWVhZmVkZjUwZjEzMyIsInZlciI6IjEuMCIsImlhdCI6MTc1Nzk0ODY2OH0.b1o08nOm23M8bE6zGj-PwGb_RvDN_X9TYeQ8JhnMm53WYmOd0i_5IhLGn6JBG7MXG5DoynJTwDeYa4xqokXiEAtEfWoMRlJdiSvodA6BFM6zj7po7zIz8V6scQvd6o1FwxUAOIYF6cImCFi7VGi5g0_JRFLfinKtTkbmWzRqn7ANrUqQ8XFyUi52r9mO7Uiw4RJg3UVVR2bRSIwTMnDflADiDDkrFHIQWT997NC_9yOsL3mhGTTNJUEY6sakQP5_Ciu_dFOB-P14dR4JKV3CI1mn7J__5cqvcxIcsK7oSEL12-iwWmwvAYhyAFiV1TSv0KUcIbq8uVobiFiaM-bVQA";
+                        $SubscriptionKey = "0abfdce094274ebda641be5a387886f6";
+
+                        $response = Http::withHeaders(
+                        [
+                            'Accept' => 'application/json',
+                            'debug' => true,
+                            'verifiy_host' => false,
+                            'Api-Version' => '1.0',
+                            'Cache-Control' => 'no-cache',
+                            'Authorization' => 'Bearer ' . $Token,
+                            'Ocp-Apim-Subscription-Key' => $SubscriptionKey
+                        ])
+                        ->get($ApiExternaUrl);
+
+                        //Recibo resultado de la API
+                        $datos = $response->json();
+
+                        //Recibo el status de la petición
+                        $status = $response->status();                        
+                        */
+
+                        $ApiExternaUrl = "https://hub-qa.segurossura.cl/sura-transversales/persona/api/personas/$rut/$dv";
+                        $status = 200;
+                        $datos = [
+                                "rut" => 15427727,
+                                "dv" => "7",
+                                "nombre" => "SERGIO ANDRES",
+                                "apellidoPaterno" => "ANTILEO",
+                                "apellidoMaterno" => "FUENTES",
+                                "codigoComuna" => "247",
+                                "sexo" => "1",
+                                "email" => "s.antileofuentes@gmail.com",
+                                "fonoContactoPrimario" => "61598728",
+                                "fonoContactoSecundario" => "61598729",
+                                "direccion" => "PASAJE ESTERO CODEGUA 126 QUILICURA",
+                                "fechaNacimiento" => "1983-05-11T00:00:00",
+                                "nombreCompleto" => "SERGIO ANDRES ANTILEO FUENTES"
+                        ];
+                        //Convierto los resultados de Json a Matriz
+                        //$resultadosDatosApis = json_decode($datos);
+
+                        $resultadosDatosApis = $datos;
+
+                        //Si la respuesta es exitosa ejecuto los siguientes procesos
+                        if($status == 200)
+                        {
+                            //Registro el consumo de la API para control los volúmenes
+                            $cliente = 'sura';
+                            $nombre = 'api personas';
+                            $codigo_1 = $rut;
+                            $codigo_2 = $dv;
+                            $codigo_3 = NULL;
+                            $endpoint = $ApiExternaUrl;
+                            $fecha = NOW();
+                            $resultado_estado = $status;
+                            $resultado_texto = json_encode($datos);
+
+                            ConsumosApi::create([
+                                'cliente' => $cliente,
+                                'nombre' => $nombre,
+                                'codigo_1' => $codigo_1,
+                                'codigo_2' => $codigo_2,
+                                'codigo_3' => $codigo_3,
+                                'endpoint' => $endpoint,
+                                'fecha' => $fecha,
+                                'resultado_estado' => $resultado_estado,
+                                'resultado_texto' => $resultado_texto,
+                            ]);
+
+                            Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSura_'.date('Ymd').'.log')])->info($deudaId . ';' . $rut . ';' . $dv . ';' . $cobroId . ';' . NOW());
+
+                            //Recorro los campos para construir el array UPDATE para actualizar los valores
+                            $update = [];
+
+                            foreach($matrizDatos as $matrizDato)
+                            {
+                                $id = $matrizDato['id'];
+                                $titulo = $matrizDato['titulo'];
+                                $nombre = $matrizDato['nombre'];
+                                $actualizar_campo = $matrizDato['actualizar_campo'];
+
+                                $update[$nombre] = $resultadosDatosApis[$actualizar_campo];
+                            }
+
+                            //Genero la actualización
+                            if(!empty($update))
+                            {
+                                $update['estado_id'] = 7;//Finalizado
+
+                                Deuda::where("id", "=", $deudaId)->update($update);
+
+                                $nombres = $resultadosDatosApis['nombre'];
+                                $apellidoPaterno = $resultadosDatosApis['apellidoPaterno'];
+                                $apellidoMaterno = $resultadosDatosApis['apellidoMaterno'];
+                                $rut =  $rut;
+                                $dv =  $dv;
+                                $codigo =  NULL;
+                                $tipoPersona =  'natural';
+                                $estadoId =  1;
+                                $empresaId =  1;//Hacer que sea bariable
+                                $cobroId =  $cobroId;
+                                $nuevosContactos = '0';
+                                $contactoCel = '1';
+                                $contactoSms = '1';
+                                $contactoWsp = '1';
+                                $contactoEmail = '1';
+                                $sexoCodigo =  $resultadosDatosApis['sexo'];
+                                $sexo =  ($sexoCodigo == "1") ? "M" : "F";
+                                $fechaNacimiento =  $resultadosDatosApis['fechaNacimiento'];
+                                $codigoPais =  "CL";
+
+                                Cliente::createClienteFull($nombres, $apellidoPaterno, $apellidoMaterno, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId, $nuevosContactos, $contactoCel, $contactoSms, $contactoWsp, $contactoEmail, $sexoCodigo, $sexo, $fechaNacimiento, $codigoPais);
+
+                            }
+                        }
+
+                    }//FIN: Si el Rut y el  Dv no son vacíos continúa a consumir la API
+
+                }//Fin Foreach - Recorre los registros del resultado de la Query y Consumo la API
+                
+            }else
+            {
+                
+                Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info('poblarDatosSubnominaProceso: no existe Subnómina para procesar');
+                return false;
+
+            }
+
+            Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info('poblarDatosSubnominaProceso: fin de ejecución');
+            return true;
+        
+        }catch(\Exception $e)
+        {
+            $msj = 'Excepción: ' . ExcepcionHelpers::getExcepcion($e);
+            Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info('poblarDatosSubnominaProceso: ' . $msj);
             return false;
 
         }

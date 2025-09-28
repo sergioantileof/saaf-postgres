@@ -28,13 +28,15 @@ class SubnominaPoblarDatosCommand extends Command
     public function handle()
     {
 
+        /*
         $fechaHoy = date("Y-m-d");
         $horaHoy = date("H:i:00");
         $proceso = AgendaProceso::where("agenda_procesos.estado_id", "=", 1)
                                             ->where("agenda_procesos.fecha", "=", $fechaHoy)
                                             ->where("agenda_procesos.proceso", "=", "subnomina-api-actualizar")
                                             ->first();
-
+        */
+        /*
         if( !empty($proceso) )
         {
             $accion = $proceso->accion;
@@ -51,10 +53,11 @@ class SubnominaPoblarDatosCommand extends Command
 
             if( empty($hora) || ($hora == $horaHoy)  )
             {
+        */
                 $importar = new SubnominaController();
-                $importar->poblarDatosSubnominaProceso($agenda_id, $subnomina_id, $matriz);
-            }
-        }
+                $importar->poblarDatosSubnominaProceso();
+        //    }
+        //}
 
     }
 }
