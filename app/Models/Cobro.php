@@ -68,6 +68,11 @@ class Cobro extends Model
         return $this->hasMany(ColumnaNomina::class, "cobro_id", "id");
     }
 
+    public function cobro()
+    {
+        return $this->morphOne(App::class, 'appsable');
+    }
+
     protected static function booted()
     {
         $user = Auth::user();

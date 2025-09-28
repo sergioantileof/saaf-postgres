@@ -8,6 +8,7 @@
                             <th>Id</th>
                             <th>Título</th>
                             <th>Tipo</th>
+                            <th>Nómina</th>
                             <th>Valores</th>
                             <th>Estado</th>
                             <th>Acciones</th>
@@ -19,6 +20,7 @@
                                 <td>{{$appLabel->id}}</td>
                                 <td>{{ucwords($appLabel->titulo)}}</td>
                                 <td>{{$appLabel->tipo}}</td>
+                                <td>{{(isset($appLabel->appsable->titulo)) ? ucwords($appLabel->appsable->titulo) : NULL}}</td>
                                 <td>
                                     @if($appLabel->tipo == 'json-n-0' || $appLabel->tipo == 'json-n-1' || $appLabel->tipo == 'json-n-2')
                                     <pre>

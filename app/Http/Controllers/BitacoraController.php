@@ -297,7 +297,11 @@ class BitacoraController extends Controller
     public function show($id)
     {
 
-        $apps = App::where("key", "=", "estado-bloqueo-bitácoras")->first();
+        $deuda = Deuda::where('id', $id)->first();
+        $rut = $deuda->rut;
+        $cobroId = $deuda->cobro_id;
+
+        $apps = App::where("key", "=", "estado-bloqueo-bitácoras")->where("appsable_id", "=", $cobroId)->where("appsable_type", "=", "App\\Models\\Cobro")->first();
         $appBloqueoBitacoras = json_decode($apps->valor);
 
         $urlPrevia = rawurldecode(URL::previous());
@@ -310,7 +314,7 @@ class BitacoraController extends Controller
             $query = NULL;
         }
 
-        $apps = App::where("key", "=", "campaña-detalle-campos-bitacora")->first();
+        $apps = App::where("key", "=", "campaña-detalle-campos-bitacora")->where("appsable_id", "=", $cobroId)->where("appsable_type", "=", "App\\Models\\Cobro")->first();
         if(!empty($apps))
         {
             $matrizInfoAdicionales = json_decode($apps->valor);
@@ -318,7 +322,7 @@ class BitacoraController extends Controller
             $matrizInfoAdicionales = [];
         }
 
-        $apps2 = App::where("key", "=", "campaña-detalle-botones-rápidos-bitacora")->first();
+        $apps2 = App::where("key", "=", "campaña-detalle-botones-rápidos-bitacora")->where("appsable_id", "=", $cobroId)->where("appsable_type", "=", "App\\Models\\Cobro")->first();
         if(!empty($apps2))
         {
             $matrizBotonesDirectos = json_decode($apps2->valor);
@@ -326,8 +330,6 @@ class BitacoraController extends Controller
             $matrizBotonesDirectos = [];
         }
 
-        $deuda = Deuda::where('id', $id)->first();
-        $rut = $deuda->rut;
         $deudas = Deuda::leftJoin("subnominas", "subnominas.id", "=", "deudas.subnomina_id")
                                 ->select("deudas.*", "subnominas.archivo")
                                 ->where('rut', '=', $rut)
