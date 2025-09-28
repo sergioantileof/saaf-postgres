@@ -14,7 +14,9 @@ class ColumnaInformeHoja extends Model
         'columna_informe_id',
         'titulo',
         'fila_inicio',
+        'relleno_celda',
         'logo',
+        'union',
         'estado_id',
         'created_at',
         'updated_at'

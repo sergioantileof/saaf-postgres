@@ -224,7 +224,7 @@ class NominaConfiguracionClonar extends Component
 
                         ColumnaInformeFiltro::create(
                         [
-                            'columna_informe_id' => $columnaInformeFiltro->columna_informe_id,
+                            'columna_informe_id' => $columnainforme_id,
                             'rendicion_recaudador_id' => $columnaInformeFiltro->rendicion_recaudador_id,
                             'columna_id' => $columnainforme_id,
                             'titulo' => $columnaInformeFiltro->titulo,
@@ -254,7 +254,9 @@ class NominaConfiguracionClonar extends Component
                             'columna_informe_id' => $columnainforme_id,
                             'titulo' => $columnaInformeHoja->titulo,
                             'fila_inicio' => $columnaInformeHoja->fila_inicio,
+                            'relleno_celda' => $columnaInformeHoja->relleno_celda,
                             'logo' => $columnaInformeHoja->logo,
+                            'union' => $columnaInformeHoja->union,
                             'estado_id' => 1,
                             'created_at' => NOW(),
                             'updated_at' => NOW(),
