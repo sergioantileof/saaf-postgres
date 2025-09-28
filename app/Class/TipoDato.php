@@ -72,7 +72,7 @@ class TipoDato
                 }
             }elseif($FormateoEntrada == '9999999-0')
             {
-                $valorFinal = substr($valor, 0, (strlen($valor)-2));
+                $valorFinal = substr($valor, 0, (strlen($valor)-1));
             }elseif($FormateoEntrada == '99999990')
             {
                 $valorFinal = substr($valor, 0, (strlen($valor)-1));                
