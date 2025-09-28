@@ -39,6 +39,8 @@ class AgendaProcesoController extends Controller
     public function agendaReportesProceso(Request $request)
     {
 
+        $volumen = 75000;
+        $agendasMatriz = [];
         $informeId = $request->input('informeId');
         $matrizWhere = [];
         $informe = ColumnaInforme::find($informeId);
@@ -63,6 +65,21 @@ class AgendaProcesoController extends Controller
             $matrizWhere[$key][] = $request->input($DatosInput->nombre);
         }
 
+        $MatrizWhere = $matrizWhere;
+        $MatrizWhere[] = ["deudas.cobro_id", "=", $informe->cobro_id];
+
+        $query = Deuda::select(DB::Raw("COUNT(*) AS cantidad"))->where($MatrizWhere)->first();
+        $cantidad = $query->cantidad;
+        $agendas = ceil($cantidad/$volumen);
+        $volumenInicial = 0;
+
+        $agendasMatriz[] = 0;
+        for($a = 2 ; $a <= $agendas ; $a++)
+        {
+            $volumenInicial += $volumen;
+            $agendasMatriz[] = $volumenInicial; 
+        }
+
         $user = Auth::user();
         $Proceso = "generar-reporte-informe-deudas";
         $UserId = $user->id;
@@ -76,9 +93,19 @@ class AgendaProcesoController extends Controller
         $Matriz = $matrizWhere;
         $Parametro1 = $informeId;
 
-        AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, NULL, $Parametro1, NULL, NULL, NULL, $Matriz);
-
+        foreach($agendasMatriz as $agendaMatriz)
+        {
+            $Parametro2 = $agendaMatriz;
+            AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, NULL, $Parametro1, $Parametro2, NULL, NULL, $Matriz);
+        }
+            
         $msj = 'Se agendó el proceso para exportar el informe configurado.';
+
+        if($agendas > 1)
+        {
+            $msj = 'Se agendaron ' . $agendas . ' procesos para exportar el informe configurado.';
+        }
+
         return redirect()->route('monitor.index')->with('mensaje', $msj);
 
     }

@@ -48,11 +48,12 @@ class ExportarReporteInformeCommand extends Command
         $subnomina_id = $proceso->subnomina_id;
         $matriz = $proceso->matriz;
         $informeId = $proceso->parametro1;
+        $limitIninio = $proceso->parametro2;
 
             if( empty($hora) || ($hora == $horaHoy)  )
             {
                 $importar = New ExportarExcel();
-                $importar->reporteInformeDeuda($agenda_id, $matriz, $cobro_id, $informeId);
+                $importar->reporteInformeDeuda($agenda_id, $matriz, $cobro_id, $informeId, $limitIninio);
             }
         }
 
