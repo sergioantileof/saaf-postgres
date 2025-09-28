@@ -44,6 +44,7 @@ class PolizasListado extends Component
     public $forma_pago;
     public $vigente;
     public $estado;
+    public $grupo_principal;
     public $cobro_id;
     public $disabled;
 
@@ -64,6 +65,7 @@ class PolizasListado extends Component
 	    'tipo_facturacion' => 'required',
         'periodicidad' => 'required',
         'orden_compra' => 'required',
+        'grupo_principal' => 'nullable|max:50',
         //'dia_frontera' => 'required',
         //'medio_pago' => 'required',
         //'forma_pago' => 'required',
@@ -123,6 +125,7 @@ class PolizasListado extends Component
         $this->forma_pago = $polizaSelect->forma_pago;
         $this->vigente = $polizaSelect->vigente;
         $this->estado = $polizaSelect->estado;
+        $this->grupo_principal = $polizaSelect->grupo_principal;        
         $this->cobro_id = $polizaSelect->cobro_id;
 
         $this->dispatch('abrir-modal');
@@ -157,6 +160,7 @@ class PolizasListado extends Component
         $this->forma_pago = $polizaSelect->forma_pago;
         $this->vigente = $polizaSelect->vigente;
         $this->estado = $polizaSelect->estado;
+        $this->grupo_principal = $polizaSelect->grupo_principal;
         $this->cobro_id = $polizaSelect->cobro_id;
 
         $this->dispatch('abrir-modal');
@@ -191,6 +195,7 @@ class PolizasListado extends Component
                 'forma_pago' => $this->forma_pago,
                 'vigente' => $this->vigente,
                 'estado' => $this->estado,
+                'grupo_principal' => $this->grupo_principal,
                 'updated_at' => NOW()
         ]);
 
@@ -216,6 +221,7 @@ class PolizasListado extends Component
             'forma_pago',
             'vigente',
             'estado',
+            'grupo_principal',
         ]);
 
         $this->dispatch('cerrar-modal');

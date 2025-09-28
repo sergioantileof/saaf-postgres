@@ -19,7 +19,14 @@
                                 @error('codigo')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
-                            </div>                                
+                            </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="grupo_principal" class="form-label">Grupo Principal</label>
+                                <input type="text" class="form-control" wire:model="grupo_principal" {{$disabled}}>
+                                @error('grupo_principal')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>                                                    
                             <div class="col-xl-6 my-2">
                                 <label for="contratante_rut" class="form-label">Contratante Rut</label>
                                 <input type="number" class="form-control" wire:model="contratante_rut" {{$disabled}}>

@@ -34,6 +34,7 @@ class PolizasCreate extends Component
     public $forma_pago;
     public $vigente;
     public $estado;
+    public $grupo_principal;
     public $cobro_id;
     public $disabled;
 
@@ -58,7 +59,8 @@ class PolizasCreate extends Component
         'medio_pago' => 'nullable|max:50',
         'forma_pago' => 'nullable|max:50',
         'vigente' => 'nullable|max:10',
-        'estado' => 'nullable|max:50',        
+        'estado' => 'nullable|max:50',
+        'grupo_principal' => 'nullable|max:50',    
     ];
 
     public function mount()
@@ -93,6 +95,7 @@ class PolizasCreate extends Component
                 'forma_pago' => $this->forma_pago,
                 'vigente' => $this->vigente,
                 'estado' => $this->estado,
+                'grupo_principal' => $this->grupo_principal,
                 'estado_id' => 1,
                 'cobro_id' => 1,
                 'created_at' => NOW(),

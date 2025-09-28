@@ -32,6 +32,7 @@ class Poliza extends Model
         'forma_pago',
         'vigente',
         'estado',
+        'grupo_principal',
         'fecha_inicio',
         'fecha_activacion',
         'fecha_termino',

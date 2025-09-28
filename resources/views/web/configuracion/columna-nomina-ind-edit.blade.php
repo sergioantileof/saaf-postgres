@@ -105,6 +105,7 @@
                                                     <option value="">Elegir...</option>
                                                     <optgroup label="Base Póliza">
                                                         <option value='codigo' @selected(old('base_campo') == 'codigo' || $columna->base_campo == 'codigo')>Código => [Texto(25) - No Nulo]</option>
+                                                        <option value='grupo_principal' @selected(old('base_campo') == 'grupo_principal' || $columna->base_campo == 'grupo_principal')>Grupo Principal => [Texto(50) - Nulo]</option>                                                        
                                                         <option value='contratante_dv' @selected(old('base_campo') == 'contratante_dv' || $columna->base_campo == 'contratante_dv')>Contratante Dv => [Texto(1) - No Nulo]</option>
                                                         <option value='contratante_holding' @selected(old('base_campo') == 'contratante_holding' || $columna->base_campo == 'contratante_holding')>Contratante Holding => [Texto(150) - Nulo]</option>
                                                         <option value='contratante_nombre' @selected(old('base_campo') == 'contratante_nombre' || $columna->base_campo == 'contratante_nombre')>Contratante Nombre => [Texto(150) - No Nulo]</option>
@@ -352,9 +353,11 @@
                                                     </optgroup>
                                                     <optgroup label="Números">
                                                         <option value="AutoIncremento" @selected(old('formateo_salida') == 'AutoIncremento' || $columna->formateo_salida == 'AutoIncremento')>Auto Incremento</option>
+                                                        <option value="9999999999" @selected(old('formateo_salida') == '9999999999' || $columna->formateo_salida == '9999999999')>9999999999</option>
                                                         <option value="99.999.999" @selected(old('formateo_salida') == '99.999.999' || $columna->formateo_salida == '99.999.999')>99.999.999</option>
                                                         <option value="99,999,999" @selected(old('formateo_salida') == '99,999,999' || $columna->formateo_salida == '99,999,999')>99,999,999</option>
-                                                        <option value="Decinal-4" @selected(old('formateo_salida') == 'Decinal-4' || $columna->formateo_salida == 'Decinal-4')>Decimal 4</option>
+                                                        <option value="Decinal" @selected(old('formateo_salida') == 'Decinal' || $columna->formateo_salida == 'Decinal')>Decimal</option>
+                                                        <option value="Decinal-4" @selected(old('formateo_salida') == 'Decinal-4' || $columna->formateo_salida == 'Decinal-4')>Decimal 4</option>                                                        
                                                         <option value="Entero" @selected(old('formateo_salida') == 'Entero' || $columna->formateo_salida == 'Entero')>Entero</option>
                                                         <option value="Division100" @selected(old('formateo_salida') == 'Division100' || $columna->formateo_salida == 'Division100')>Eliminar Decimal</option>
                                                         <option value="ConvertirUF" @selected(old('formateo_salida') == 'ConvertirUF' || $columna->formateo_salida == 'ConvertirUF')>Convertir UF</option>
