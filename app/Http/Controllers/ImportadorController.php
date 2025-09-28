@@ -1707,6 +1707,43 @@ class ImportadorController extends Controller
                 AsignacionCarteraClass::generarProcesoAsignacion($IdAgenda, $subnomina_id, $categoriaAgenda);
             }
 
+
+            if(in_array(38, $procesosEjecutar))
+            {
+
+                $matriz = [
+                        ["id" => "35", "titulo" => "Sexo", "nombre"  => "disponible_1", "actualizar_campo" => "sexo"],
+                        ["id" => "44", "titulo" => "Nombres", "nombre"  => "nombres", "actualizar_campo" => "nombre"],
+                        ["id" => "45", "titulo" => "Apellido Paterno", "nombre"  => "apellidos_1", "actualizar_campo" => "apellidoPaterno"],
+                        ["id" => "46", "titulo" => "Apellido Materno", "nombre"  => "apellidos_2", "actualizar_campo" => "apellidoMaterno"],
+                        ["id"  => "49", "titulo" => "FecNacimiento", "nombre" => "fecha_1", "actualizar_campo" => "fechaNacimiento"]
+                ];
+                $matrizDatos = $matriz;
+                $whereNull = [];
+
+                //Genero Matriz Or Where
+                foreach($matrizDatos as $dato)
+                {
+                    $whereNull[] = $dato['nombre'];
+                }
+
+                //Seleccionar Datos de tabla Deudas
+                $deudas = Deuda::where("deudas.estado_id", "=", "1")
+                                //->where("deudas.subnomina_id", "=", $idSubnomina)
+                                ->where(function($query) use ($whereNull){
+                                    $query->orWhereNull($whereNull);
+                                })
+                                ->get();
+                                
+                foreach($deudas as $deuda)
+                {
+                    $deudaId = $deuda->id;
+                    $update['estado_id'] = 4;//Pendiente
+                    Deuda::where("id", "=", $deudaId)->update($update);   
+                }
+            }
+
+
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Generación bitácora de proceso.', 'bitácora proceso', $categoriaAgenda);
             $totalArchivo = $totalArchivo;
             $totalGuardado = $guardados;

@@ -395,8 +395,8 @@ class SubnominaController extends Controller
                     $whereNull[] = $dato['nombre'];
                 }
 
-                //Seleccionar Datos de tabla Deudas
-                $deudas = Deuda::where("deudas.estado_id", "=", "1")
+                //Seleccionar Datos de tabla Deudas en estado 4, estado cambiado en ImportadorController método importarDebito línea 1740
+                $deudas = Deuda::where("deudas.estado_id", "=", "4")
                                 //->where("deudas.subnomina_id", "=", $idSubnomina)
                                 ->where(function($query) use ($whereNull){
                                     $query->orWhereNull($whereNull);
