@@ -1,11 +1,50 @@
 <?php
 use Illuminate\Support\Facades\Route;
 
-Route::get('/saml/metadata', [App\Http\Controllers\SAMLController::class, 'metadata']);
-Route::get('/saml/login', [App\Http\Controllers\SAMLController::class, 'login']);
-Route::post('/saml/acs', [App\Http\Controllers\SAMLController::class, 'acs']);
-Route::post('/saml/sls', [App\Http\Controllers\SAMLController::class, 'sls']);
-Route::post('/saml/logout', [App\Http\Controllers\SAMLController::class, 'logout']);
+// ===== RUTAS SAML + DIAGNÓSTICO, TODAS CON MIDDLEWARE 'web' =====
+Route::middleware(['web'])->group(function () {
+
+    // ---- SAML SP endpoints ----
+    Route::get('/saml/metadata', [\App\Http\Controllers\SAMLController::class, 'metadata'])
+        ->name('saml.metadata');
+
+    Route::get('/saml/login', [\App\Http\Controllers\SAMLController::class, 'login'])
+        ->name('saml.login');
+
+    // ACS: POST desde Azure. Sin CSRF.
+    Route::post('/saml/acs', [\App\Http\Controllers\SAMLController::class, 'acs'])
+        ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class])
+        ->name('saml.acs');
+
+    Route::get('/saml/sls', [\App\Http\Controllers\SAMLController::class, 'sls'])
+        ->name('saml.sls');
+
+    // ---- Diagnóstico: ver si quedaste autenticado con la sesión web ----
+    Route::get('/saml/ping', function () {
+        return response()->json([
+            'auth' => auth()->check(),
+            'user' => optional(auth()->user())->email,
+            'session_id' => session()->getId(),
+        ]);
+    })->name('saml.ping');
+
+    // ---- Ruta interna mínima para aterrizar tras el SSO ----
+    // Requiere estar autenticado con el guard web (no sanctum).
+    Route::get('/intranet', function () {
+        return response()->json([
+            'ok'    => true,
+            'email' => optional(auth()->user())->email,
+            'guard' => auth()->getDefaultDriver(),
+            'sid'   => session()->getId(),
+        ]);
+    })->middleware('auth')->name('intranet');
+});
+
+//Route::get('/saml/metadata', [App\Http\Controllers\SAMLController::class, 'metadata']);
+//Route::get('/saml/login', [App\Http\Controllers\SAMLController::class, 'login']);
+//Route::post('/saml/acs', [App\Http\Controllers\SAMLController::class, 'acs']);
+//Route::post('/saml/sls', [App\Http\Controllers\SAMLController::class, 'sls']);
+//Route::post('/saml/logout', [App\Http\Controllers\SAMLController::class, 'logout']);
 
 Route::get('/', function(){ return view('web.login.index');})->name('login');
 Route::middleware(['auth:sanctum'])->get('dropzone', [App\Http\Controllers\MainController::class, 'index']);
