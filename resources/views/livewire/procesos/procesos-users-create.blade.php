@@ -24,7 +24,19 @@
                                 @error('userId')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
-                            </div>                            
+                            </div>         
+                            <div class="col-xl-12 my-2">
+                                <label for="nominaId" class="form-label">Nómina</label>
+                                <select class="form-select" wire:model="nominaId" {{$disabled}}>
+                                    <option value="">Elegir...</option>
+                                    @foreach($nominas as $nomina)
+                                        <option value="{{$nomina->id}}">{{Str::ucfirst($nomina->titulo)}}</option>
+                                    @endforeach
+                                </select>
+                                @error('nominaId')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
                             <div class="col-xl-12 my-2">
                                 <label for="procesoId" class="form-label">Proceso</label>
                                 <select class="form-select" wire:model="procesoId" {{$disabled}}>

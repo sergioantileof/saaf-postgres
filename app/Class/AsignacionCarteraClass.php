@@ -24,11 +24,15 @@ class AsignacionCarteraClass
         $ejecutiva = Deuda::select("deudas.user_id")->where("deudas.subnomina_id", "<", $subnominaId)->where("deudas.cobro_id", "=", $cobroId)->where("deudas.created_at", ">=", $fechaMes)->distinct("deudas.user_id")->first();
 
         /* 33 = Asignar campaña a usuario dinámicamente */
-        $ejecutivas = ProcesoUser::where("proceso_id", "=", 33)->where("estado_id", "=", 1)->get();
+        $ejecutivas = ProcesoUser::where("proceso_id", "=", 33)->where("estado_id", "=", 1)
+                                    ->where("procesousersable_id", "=", $cobroId)
+                                    ->where("procesousersable_type", "=", "App\Models\Cobro")
+                                    ->get();
+
 
         if((empty($ejecutiva)) && ($ejecutivas->count() == 0))
         {
-            AgendaProceso::updateAgenda($IdAgenda, 16, 'No existen información para determinar los usuarios, favor configura los usuarios del proceso', 'asignación cartera', $categoriaAgenda);
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'No existe información para determinar los usuarios, favor configura los usuarios del proceso', 'asignación cartera', $categoriaAgenda);
         }else
         {
             $default_user_id = (!empty($ejecutiva)) ? $ejecutiva->user_id : 1;

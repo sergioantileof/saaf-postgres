@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Procesos;
 
+use App\Models\Cobro;
 use App\Models\EmailBandeja;
 use App\Models\Proceso;
 use App\Models\ProcesoUser;
@@ -21,6 +22,8 @@ class ProcesosUsersListado extends Component
     public $userIdFiltro = '';
     #[Url(as: 'e', except: '')]
     public $estadoIdFiltro = '';
+    #[Url(as: 'n', except: '')]
+    public $nominaIdFiltro = '';
 
     public $procesoId = '';
     public $emailBandejaId = '';
@@ -29,6 +32,10 @@ class ProcesosUsersListado extends Component
 
     public $id;
     public $disabled;
+
+    public $nominaId;
+    public $nominas;
+    public $nominasFiltros;
 
     public $procesosUsers;
     public $user;
@@ -51,7 +58,8 @@ class ProcesosUsersListado extends Component
     public function mount()
     {
         $this->user = Auth::user();
-
+        $this->nominas = Cobro::all();
+        $this->nominasFiltros = $this->nominas;
         $this->procesos = Proceso::all();
         $this->users = User::all();
         $this->emailsBandejas = EmailBandeja::all();
@@ -66,6 +74,9 @@ class ProcesosUsersListado extends Component
                     ->when(!empty($this->userIdFiltro), fn ($query) => 
                         $query->where("proceso_users.user_id", "=", $this->userIdFiltro)
                     )
+                    ->when(!empty($this->nominaId), fn ($query) => 
+                        $query->where("proceso_users.procesousersable_id", "=", $this->nominaId)
+                    )                    
                     ->when(!empty($this->estadoIdFiltro), fn ($query) => 
                         $query->where("proceso_users.estado_id", "=", $this->estadoIdFiltro)
                     )                    
@@ -83,6 +94,7 @@ class ProcesosUsersListado extends Component
 
     public function filtrarReset()
     {
+        $this->nominaIdFiltro = '';
         $this->procesoIdFiltro = '';
         $this->emailBandejaIdFiltro = '';
         $this->userIdFiltro = '';
@@ -100,6 +112,7 @@ class ProcesosUsersListado extends Component
         $this->procesoId = $procesoUserSelect->proceso_id;
         $this->emailBandejaId = $procesoUserSelect->email_bandeja_id;
         $this->userId = $procesoUserSelect->user_id;
+        $this->nominaId = $procesoUserSelect->procesousersable_id;
         $this->estadoId = $procesoUserSelect->estado_id;
 
         $this->dispatch('abrir-modal');
@@ -116,6 +129,7 @@ class ProcesosUsersListado extends Component
         $this->procesoId = $procesoUserSelect->proceso_id;
         $this->emailBandejaId = $procesoUserSelect->email_bandeja_id;
         $this->userId = $procesoUserSelect->user_id;
+        $this->nominaId = $procesoUserSelect->procesousersable_id;
         $this->estadoId = $procesoUserSelect->estado_id;
 
         $this->dispatch('abrir-modal');
@@ -132,6 +146,7 @@ class ProcesosUsersListado extends Component
                 'proceso_id' => $this->procesoId,
                 'email_bandeja_id' => $this->emailBandejaId,
                 'user_id' => $this->userId,
+                'procesousersable_id' => $this->nominaId,
                 'estado_id' => $this->estadoId,
                 'updated_at' => NOW()
         ]);
@@ -141,6 +156,7 @@ class ProcesosUsersListado extends Component
             'procesoId',
             'emailBandejaId',
             'userId', 
+            'nominaId',
             'estadoId'
         ]);
 

@@ -13,6 +13,8 @@ class ProcesoUser extends Model
         'proceso_id',
         'email_bandeja_id',
         'user_id',
+        'procesousersable_id',
+        'procesousersable_type',
         'estado_id',
         'created_at',
         'updated_at',

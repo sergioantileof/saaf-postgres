@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Procesos;
 
+use App\Models\Cobro;
 use App\Models\EmailBandeja;
 use App\Models\Proceso;
 use App\Models\ProcesoUser;
@@ -20,6 +21,9 @@ class ProcesosUsersCreate extends Component
     public $userId;
     public $estadoId;
     public $disabled;
+
+    public $nominaId;
+    public $nominas;
     
     public $procesos;
     public $users;
@@ -36,6 +40,7 @@ class ProcesosUsersCreate extends Component
         $this->user = Auth::user();
         $this->resetValidation();
         $this->procesos = Proceso::all();
+        $this->nominas = Cobro::all();
         $this->users = User::all();
         $this->emailsBandejas = EmailBandeja::all();
 
@@ -51,6 +56,8 @@ class ProcesosUsersCreate extends Component
                 'proceso_id' => $this->procesoId,
                 'email_bandeja_id' => $this->emailBandejaId,
                 'user_id' => $this->userId,
+                'procesousersable_id' => $this->nominaId,
+                'procesousersable_type' => 'App\\Models\\Cobro',
                 'estado_id' => $this->estadoId,
                 'created_at' => NOW(),
                 'updated_at' => NOW()
@@ -59,6 +66,7 @@ class ProcesosUsersCreate extends Component
         $this->reset([
             'procesoId',
             'emailBandejaId',
+            'nominaId',
             'userId'
         ]);
 
