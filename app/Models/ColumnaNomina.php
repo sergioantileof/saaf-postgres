@@ -707,6 +707,51 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
+    public static function getColumnaNominaActivoActualizarIndice($cobro_id, $tipo, $modulo = 'deudas', $origen = ['actualizar-indice'])
+    {
+        $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
+                                ->select(
+                                    'columna_nominas.id',
+                                    'columna_nominas.columna_id',
+                                    'columna_nominas.indice',
+                                    'columna_nominas.titulo',
+                                    'columna_nominas.formato',
+                                    'columna_nominas.origen',
+                                    'columna_nominas.valor_fijo',
+                                    'columna_nominas.valor_matriz',
+                                    'columna_nominas.ancho',
+                                    'columna_nominas.grilla',
+                                    'columna_nominas.key',
+                                    'columna_nominas.key_cuadratura',
+                                    'columna_nominas.estado_id',
+                                    'columna_nominas.formateo_entrada',
+                                    'columna_nominas.formateo_salida',
+                                    'columna_nominas.formateo_matriz',
+                                    'columna_nominas.auxiliar_nombre',
+                                    'columna_nominas.auxiliar_campo',                                    
+                                    'columnas.nombre as nombre',
+                                    'columnas.posicion as posicion',
+                                    'columnas.nulo',
+                                    'columnas.tipo_dato',
+                                    'columnas.largo',
+                                    'columnas.matriz',
+                                )
+                                ->when($modulo == 'deudas', fn ($query) => 
+                                    $query->where('columna_nominas.cobro_id', $cobro_id)
+                                )
+                                ->when($modulo == 'rendiciones', fn ($query) => 
+                                    $query->where('columna_nominas.rendicion_recaudador_id', $cobro_id)
+                                )
+                                ->where('columna_nominas.tipo', $tipo)
+                                ->where('columna_nominas.modulo', $modulo)
+                                ->where('columna_nominas.origen', $origen)
+                                ->where('columna_nominas.estado_id', 1)//1=activo
+                                ->orderBy('columna_nominas.estado_id', 'asc')
+                                ->orderBy('columna_nominas.indice', 'asc')
+                                ->get();
+        return $sql;
+    }    
+
     public static function getColunaNominaPoliza($cobro_id, $tipo)
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')

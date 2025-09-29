@@ -53,6 +53,7 @@
                                     <option value="base" @selected($origen == 'base')>Base</option>
                                     <option value="fijo" @selected($origen == 'fijo')>Fijo</option>
                                     <option value="actualizar" @selected($origen == 'actualizar')>Actualizar</option>
+                                    <option value="actualizar-indice" @selected($origen == 'actualizar-indice')>Actualizar Índice</option>
                                     <option value="autollenado" @selected($origen == 'autollenado')>Autollenado</option>
                                     <option value="digitacion" @selected($origen == 'digitacion')>Digitación</option>
                                     <option value="visualizacion" @selected($origen == 'visualizacion')>Visualización</option>
@@ -312,6 +313,7 @@
                                                                         <option value="base" @selected($columnaNomina->origen == "base")>Base</option>
                                                                         <option value="fijo" @selected($columnaNomina->origen == "fijo")>Fijo</option>
                                                                         <option value="actualizar" @selected($columnaNomina->origen == "actualizar")>Actualizar</option>
+                                                                        <option value="actualizar-indice" @selected($columnaNomina->origen == "actualizar-indice")>Actualizar Índice</option>
                                                                         <option value="autollenado" @selected($columnaNomina->origen == "autollenado")>Autollenado</option>
                                                                         <option value="digitacion" @selected($columnaNomina->origen == "digitacion")>Digitación</option>
                                                                         <option value="visualizacion" @selected($columnaNomina->origen == "visualizacion")>Visualización</option>

@@ -77,6 +77,7 @@
                                                     <option value="base" @selected(old('origen') == 'base')>Base</option>
                                                     <option value="fijo" @selected(old('origen') == 'fijo')>Fijo</option>
                                                     <option value="actualizar" @selected(old('origen') == 'actualizar')>Actualizar</option>
+                                                    <option value="actualizar-indice" @selected(old('origen') == 'actualizar-indice')>Actualizar Índice</option>
                                                     <option value="autollenado" @selected(old('origen') == 'autollenado')>Autollenado</option>
                                                     <option value="digitacion" @selected(old('origen') == 'digitacion')>Digitación</option>
                                                     <option value="visualizacion" @selected(old('origen') == 'visualizacion')>Visualización</option>

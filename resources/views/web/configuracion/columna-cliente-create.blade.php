@@ -148,6 +148,7 @@
                                                                     <option value="base" @if($columnaNomina->origen == "base") selected @endif>Base</option>
                                                                     <option value="fijo" @if($columnaNomina->origen == "fijo") selected @endif>Fijo</option>
                                                                     <option value="actualizar" @if($columnaNomina->origen == "actualizar") selected @endif>Actualizar</option>
+                                                                    <option value="actualizar-indice" @selected($columnaNomina->origen == "actualizar-indice")>Actualizar Índice</option>
                                                                     <option value="autollenado" @if($columnaNomina->origen == "autollenado") selected @endif>Autollenado</option>
                                                                     <option value="digitacion" @if($columnaNomina->origen == "digitacion") selected @endif>Digitación</option>
                                                                     <option value="visualizacion" @if($columnaNomina->origen == "visualizacion") selected @endif>Visualización</option>

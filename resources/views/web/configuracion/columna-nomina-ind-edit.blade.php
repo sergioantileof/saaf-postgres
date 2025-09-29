@@ -77,6 +77,7 @@
                                                     <option value="base" @selected(old('origen') == 'base' || $columna->origen == "base")>Base</option>
                                                     <option value="fijo" @selected(old('origen') == 'fijo' || $columna->origen == "fijo")>Fijo</option>
                                                     <option value="actualizar" @selected(old('origen') == 'actualizar' || $columna->origen == "actualizar")>Actualizar</option>
+                                                    <option value="actualizar-indice" @selected(old('origen') == 'actualizar-indice' || $columna->origen == "actualizar-indice")>Actualizar Índice</option>
                                                     <option value="autollenado" @selected(old('origen') == 'autollenado' || $columna->origen == "autollenado")>Autollenado</option>
                                                     <option value="digitacion" @selected(old('origen') == 'digitacion' || $columna->origen == "digitacion")>Digitación</option>
                                                     <option value="visualizacion" @selected(old('origen') == 'visualizacion' || $columna->origen == "visualizacion")>Visualización</option>

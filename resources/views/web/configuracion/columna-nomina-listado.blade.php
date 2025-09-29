@@ -52,6 +52,7 @@
                                                 <option value="base" @selected($origen == 'base')>Base</option>
                                                 <option value="fijo" @selected($origen == 'fijo')>Fijo</option>
                                                 <option value="actualizar" @selected($origen == 'actualizar')>Actualizar</option>
+                                                <option value="actualizar-indice" @selected($origen == 'actualizar-indice')>Actualizar Índice</option>                                                
                                                 <option value="autollenado" @selected($origen == 'autollenado')>Autollenado</option>
                                                 <option value="digitacion" @selected($origen == 'digitacion')>Digitación</option>
                                                 <option value="visualizacion" @selected($origen == 'visualizacion')>Visualización</option>
@@ -61,7 +62,7 @@
                                                 <option value="tabla-auxiliar" @selected($origen == 'tabla-auxiliar')>Tabla Auxiliar</option>
                                                 @if($tipo == 'entrada')
                                                     <option value="tabla-auxiliar-actualiza" @selected($origen == 'tabla-auxiliar-actualiza')>Tabla Auxiliar Actualiza</option>
-                                                @endif                                                
+                                                @endif
                                             </select>
                                         </div>
                                         @if($tipo == 'reporte')

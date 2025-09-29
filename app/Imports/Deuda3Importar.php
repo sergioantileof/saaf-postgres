@@ -56,6 +56,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
     public $generaBitacora;
     public $filaRecorrida = 1;
     public $chunk = 1;
+    public $columnaActualizarIndices;
     
     public function __construct($IdAgenda, $cobro_id, $user_id, $estado_id, $empresa_id, $periodo, $fecha_entrega, $plazo_sla, $categoriaNomina, $subnomina_id, $categoriaAgenda, $accion, $generaBitacora)
     {
@@ -86,6 +87,8 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
         //Obtiene las columnas definidas con valores Fijos
         $this->columnaFijos = ColumnaNomina::getColumnaNominaActivoValorFijo($cobro_id, "entrada");
         $this->columnaAutos = ColumnaNomina::getColumnaNominaActivoAutoIncrementar($cobro_id, "entrada");
+        $this->columnaActualizarIndices =  ColumnaNomina::getColumnaNominaActivoActualizarIndice($cobro_id, "entrada", "deudas", "actualizar-indice");
+
         $columnas = ColumnaNomina::getColunaNominaActivo($cobro_id, "entrada");
         $ufsSelects = Indicadore::where("codigo", "=", "uf")->where("fecha", ">=", $fechaini)->get();
 
@@ -364,22 +367,11 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
 
             foreach($this->columnaAutos as $columnaAuto)
             {
-                //$Iindice = $columnaAuto->indice;
-                //$Titulo = $columnaAuto->titulo;
-                //$Formato = $columnaAuto->formato;
-                //$Origen = $columnaAuto->origen;
-                //$ValorFijo = $columnaAuto->valor_fijo;
-                //$Ancho = $columnaAuto->ancho;
-                //$Grilla = $columnaAuto->grilla;
-                //$Key = $columnaAuto->key;
                 $NombreCampo = $columnaAuto->nombre;
                 $TipoDato = $columnaAuto->tipo_dato;
                 $Nulo = $columnaAuto->nulo;
                 $LargoCampo = $columnaAuto->largo;
-                //$Matriz = $columnaAuto->matriz;
                 $FormateoEntrada = $columnaAuto->formateo_entrada;
-                //$FormateoSalida = $columnaAuto->formateo_salida;
-                //$FormateoMatriz = $columnaAuto->formateo_matriz;
 
                 $existeNombreCampo = array_key_exists($NombreCampo, $insert);
                 if(!$existeNombreCampo)
@@ -393,25 +385,55 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
 
             foreach($this->columnaFijos as $columnaFijo)
             {
-                //$Iindice = $columnaAuto->indice;
-                //$Titulo = $columnaAuto->titulo;
-                //$Formato = $columnaAuto->formato;
-                //$Origen = $columnaAuto->origen;
                 $ValorFijo = $columnaFijo->valor_fijo;
-                //$Ancho = $columnaAuto->ancho;
-                //$Grilla = $columnaAuto->grilla;
-                //$Key = $columnaAuto->key;
                 $NombreCampo = $columnaFijo->nombre;
-                //$TipoDato = $columnaFijo->tipo_dato;
-                //$Nulo = $columnaFijo->nulo;
-                //$LargoCampo = $columnaFijo->largo;
-                //$Matriz = $columnaAuto->matriz;
-                //$FormateoEntrada = $columnaFijo->formateo_entrada;
-                //$FormateoSalida = $columnaAuto->formateo_salida;
-                //$FormateoMatriz = $columnaAuto->formateo_matriz;
 
                 $insert[$NombreCampo] = trim($ValorFijo); 
 
+            }
+
+            //Ejemplo: 5:1=25212121,2=121112121
+            foreach($this->columnaActualizarIndices as $columnaActualizarIndice)
+            {
+                $matrizActInd = [];
+                $ValorMatriz = $columnaActualizarIndice->valor_matriz;
+                $TipoDato = $columnaActualizarIndice->tipo_dato;
+                $EsNulo = $columnaActualizarIndice->esnulo;
+                $TituloCampo = $columnaActualizarIndice->titulo;
+                    
+                    
+                list($indi, $valores) = explode(":", $ValorMatriz);
+                $indi = trim($indi)-1;
+                //5 , 1=25212121,2=121112121
+                $listas = explode(",", trim($valores));
+
+                foreach($listas as $lista)
+                {
+                    list($ind, $value) = explode("=", trim($lista));
+                    $matrizActInd[trim($ind)] = trim($value);
+                }
+                //5:1=25212121,2=121112121
+                $NombreCampo = $columnaActualizarIndice->nombre;
+                $existeIndice = array_key_exists($row[$indi], $matrizActInd);
+                if($existeIndice)
+                {
+                    $insert[$NombreCampo] = trim($matrizActInd[$row[$indi]]); 
+                }else
+                {
+                    $insert[$NombreCampo] = NULL;
+                    $valMensaje = 'Valor indice ' . $row[$indi] . ' no existe en la matriz de configuración.';
+                    $this->stringArchivo .= $this->filaRecorrida.';'.$indice.';'.$TituloCampo.';'.$row[$indi].';'.$EsNulo.';'.$TipoDato.';'.$ValorMatriz.';'.$valMensaje.PHP_EOL;
+                    $errorDeFila++;
+                    $this->errores[$e]['fila'] = $f;
+                    $this->errores[$e]['indice'] = $indice;
+                    $this->errores[$e]['titulo'] = $TituloCampo;
+                    $this->errores[$e]['valor'] =$valor;
+                    $this->errores[$e]['nulo'] = $Nulo;
+                    $this->errores[$e]['tipo_dato'] = $TipoDato;
+                    $this->errores[$e]['matriz'] = $MatrizDato;
+                    $errorFila = true;
+                    $e++;                    
+                }
             }
 
             if( $errorFila == false)
