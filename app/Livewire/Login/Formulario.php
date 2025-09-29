@@ -24,6 +24,7 @@ class Formulario extends Component
     #[Url(as: 'c', except: '')]
     public $ciclo = '';
 
+    public $appLogin;
     public $email;
     public $password;
     public $maskedEmail;
@@ -85,6 +86,7 @@ class Formulario extends Component
 
     public function mount()
     {
+        $this->appLogin = config('app.app_login');
         $this->driverSMS = "sentraland";
         $this->driverEMAIL = "brevo";
         $this->urlLogo = asset('assets/images/brand-logos/'.env('LOGO_CLIENTE'));

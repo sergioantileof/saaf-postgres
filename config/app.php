@@ -4,6 +4,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Application App Login
+    |--------------------------------------------------------------------------
+    |
+    | Permite especificar a través de qué medio se realizará el login, puede ser:
+    | plataforma = nuestra el login tradicional de la plataforma
+    | azure = muestra botón para iniciar flujo de login con Entra ID, SSO y SML2
+    |
+    */
+
+    'app_login' => env('APP_FORM_LOGIN', 'plataforma'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Name
     |--------------------------------------------------------------------------
     |
@@ -12,6 +25,7 @@ return [
     | other UI elements where an application name needs to be displayed.
     |
     */
+
 
     'name' => env('APP_NAME', 'Laravel'),
 
