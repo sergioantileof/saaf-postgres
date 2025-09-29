@@ -404,7 +404,7 @@ class SubnominaController extends Controller
                                 ->limit($limit)
                                 ->get();
 
-                //dd($deudas->count());
+                Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info('poblarDatosSubnominaProceso: Cantidad ' . $deudas->count());
 
                 //Recorre los registros del resultado de la Query y Consumo la API
                 foreach($deudas as $deuda)
@@ -419,10 +419,10 @@ class SubnominaController extends Controller
                     if(!empty($rut) && !empty($dv))
                     {
 
-                        /*
+                        
                         //Consumir API
                         $ApiExternaUrl = "https://hub-qa.segurossura.cl/sura-transversales/persona/api/personas/$rut/$dv";
-                        $Token = "eyJhbGciOiJSUzI1NiIsImtpZCI6Ilg1ZVhrNHh5b2pORnVtMWtsMll0djhkbE5QNC1jNTdkTzZRR1RWQndhTmsiLCJ0eXAiOiJKV1QifQ.eyJhdWQiOiI0YThiYmFkZC0wMmM4LTRjNDMtYjQ1MS01OWIxNzQwY2NiZTUiLCJpc3MiOiJodHRwczovL3NlZ3Vyb3NzdXJhYjJjZGV2LmIyY2xvZ2luLmNvbS82MWE2MTRmZC03MGI3LTRlNTQtYmI1My0xMGRiOGUxMzhhODgvdjIuMC8iLCJleHAiOjE3NTc5NTIyNjgsIm5iZiI6MTc1Nzk0ODY2OCwib2lkIjoiMDMxYWM0YWItMmM1Ny00MWYyLThjMDctZDU3M2UzMTAwZWYyIiwic3ViIjoiMDMxYWM0YWItMmM1Ny00MWYyLThjMDctZDU3M2UzMTAwZWYyIiwibmFtZSI6IlJhbcOzbiBSb21lcm8iLCJmYW1pbHlfbmFtZSI6IlJvbWVybyIsImdpdmVuX25hbWUiOiJSYW1vbiIsImpvYlRpdGxlIjoiUGFydG5lciIsImVtYWlscyI6WyJyYW1vbi5yb21lcm9AZ3J1cG9kaWdpdGFsYmFuay5jb20iXSwidGZwIjoiQjJDXzFfQVBJTV9FeHRlcm5hbCIsInNjcCI6IkFwaW0ucmVhZCIsImF6cCI6ImQzN2M4YmY2LTY5ZTktNGI4NC1hNWMyLWVhZmVkZjUwZjEzMyIsInZlciI6IjEuMCIsImlhdCI6MTc1Nzk0ODY2OH0.b1o08nOm23M8bE6zGj-PwGb_RvDN_X9TYeQ8JhnMm53WYmOd0i_5IhLGn6JBG7MXG5DoynJTwDeYa4xqokXiEAtEfWoMRlJdiSvodA6BFM6zj7po7zIz8V6scQvd6o1FwxUAOIYF6cImCFi7VGi5g0_JRFLfinKtTkbmWzRqn7ANrUqQ8XFyUi52r9mO7Uiw4RJg3UVVR2bRSIwTMnDflADiDDkrFHIQWT997NC_9yOsL3mhGTTNJUEY6sakQP5_Ciu_dFOB-P14dR4JKV3CI1mn7J__5cqvcxIcsK7oSEL12-iwWmwvAYhyAFiV1TSv0KUcIbq8uVobiFiaM-bVQA";
+                        $Token = "eyJhbGciOiJSUzI1NiIsImtpZCI6Ilg1ZVhrNHh5b2pORnVtMWtsMll0djhkbE5QNC1jNTdkTzZRR1RWQndhTmsiLCJ0eXAiOiJKV1QifQ.eyJhdWQiOiI0YThiYmFkZC0wMmM4LTRjNDMtYjQ1MS01OWIxNzQwY2NiZTUiLCJpc3MiOiJodHRwczovL3NlZ3Vyb3NzdXJhYjJjZGV2LmIyY2xvZ2luLmNvbS82MWE2MTRmZC03MGI3LTRlNTQtYmI1My0xMGRiOGUxMzhhODgvdjIuMC8iLCJleHAiOjE3NTkxNDk4ODMsIm5iZiI6MTc1OTE0NjI4Mywib2lkIjoiMDMxYWM0YWItMmM1Ny00MWYyLThjMDctZDU3M2UzMTAwZWYyIiwic3ViIjoiMDMxYWM0YWItMmM1Ny00MWYyLThjMDctZDU3M2UzMTAwZWYyIiwibmFtZSI6IlJhbcOzbiBSb21lcm8iLCJmYW1pbHlfbmFtZSI6IlJvbWVybyIsImdpdmVuX25hbWUiOiJSYW1vbiIsImpvYlRpdGxlIjoiUGFydG5lciIsImVtYWlscyI6WyJyYW1vbi5yb21lcm9AZ3J1cG9kaWdpdGFsYmFuay5jb20iXSwidGZwIjoiQjJDXzFfQVBJTV9FeHRlcm5hbCIsInNjcCI6IkFwaW0ucmVhZCIsImF6cCI6ImQzN2M4YmY2LTY5ZTktNGI4NC1hNWMyLWVhZmVkZjUwZjEzMyIsInZlciI6IjEuMCIsImlhdCI6MTc1OTE0NjI4M30.ABzGwjJUTwf9EtrO9vXTIe6D6wROqPrUkviDreeD3E9UeKc536uW6p2CK8iErMF-nwtw_WRYhoHphZxE3CVK_r6U_U_nv8D4pJ2NqJ5t4Ewzo0XrAkTVYVALc-9xNNTlFaQCQTqltEfW7yWmM4LxflElUaWkJdds1cIrZfIzxu9O8e1omnesEAdSylWnXmm06EkFxb72Xs3U5KZ0bEZU8_r_ZUjUvIQgPaj3Ui4vCheslZlLMl_HqLjOny7MzDdENOMS9nZxF0WzasJFJUMOg53iypKlwyPgGkb33XKuQoPKzTD4feTWafs4o_EQjOzJ5l3EnFl-BmttX_IU308PnA";
                         $SubscriptionKey = "0abfdce094274ebda641be5a387886f6";
 
                         $response = Http::withHeaders(
@@ -442,8 +442,14 @@ class SubnominaController extends Controller
 
                         //Recibo el status de la petición
                         $status = $response->status();                        
-                        */
+                        
+                        //Convierto los resultados de Json a Matriz
+                        //$resultadosDatosApis = json_decode($datos);
+                        $resultadosDatosApis = $datos;
 
+                        //dd($status, $resultadosDatosApis);
+
+                        /*
                         $ApiExternaUrl = "https://hub-qa.segurossura.cl/sura-transversales/persona/api/personas/$rut/$dv";
                         $status = 200;
                         $datos = [
@@ -461,10 +467,8 @@ class SubnominaController extends Controller
                                 "fechaNacimiento" => "1983-05-11T00:00:00",
                                 "nombreCompleto" => "SERGIO ANDRES ANTILEO FUENTES"
                         ];
-                        //Convierto los resultados de Json a Matriz
-                        //$resultadosDatosApis = json_decode($datos);
-
                         $resultadosDatosApis = $datos;
+                        */
 
                         //Si la respuesta es exitosa ejecuto los siguientes procesos
                         if($status == 200)
@@ -537,6 +541,9 @@ class SubnominaController extends Controller
                                 Cliente::createClienteFull($nombres, $apellidoPaterno, $apellidoMaterno, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId, $nuevosContactos, $contactoCel, $contactoSms, $contactoWsp, $contactoEmail, $sexoCodigo, $sexo, $fechaNacimiento, $codigoPais);
 
                             }
+                        }else
+                        {
+                            Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info($datos);
                         }
 
                     }//FIN: Si el Rut y el  Dv no son vacíos continúa a consumir la API
@@ -557,7 +564,8 @@ class SubnominaController extends Controller
         }catch(\Exception $e)
         {
             $msj = 'Excepción: ' . ExcepcionHelpers::getExcepcion($e);
-            Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info('poblarDatosSubnominaProceso: ' . $msj);
+            //Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info('poblarDatosSubnominaProceso: ' . $msj);
+            Log::info($msj);
             return false;
 
         }
