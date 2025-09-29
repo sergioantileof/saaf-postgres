@@ -1,0 +1,6 @@
+
+-- EJECUTAR EN TODOS
+
+ALTER TABLE `polizas`
+	ADD COLUMN `grupo_principal` VARCHAR(50) NULL DEFAULT NULL AFTER `vigente`;
+
