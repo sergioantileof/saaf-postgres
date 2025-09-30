@@ -382,7 +382,7 @@
                                                 <tr scope="row">
                                                     <td>{{(!empty($emailMail)) ? $emailMail->mail : NULL}}</td>
                                                     <td>{{$email->email}}</td>
-                                                    <td>{{$email->asunto}}</td>
+                                                    <td>{{ \App\Support\Rfc2047::decode($email->asunto ?? '') }}</td>
                                                     <td>{{$email->fecha}}</td>
                                                     <td>{{$email->mensaje_id}}</td>
                                                 </tr>

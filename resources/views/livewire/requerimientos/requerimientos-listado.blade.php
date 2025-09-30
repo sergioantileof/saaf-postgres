@@ -291,7 +291,7 @@
                                                             <tbody>
                                                                 <tr scope="row">
                                                                     <td>{{$emailObs->id}}</td>
-                                                                    <td>{{$emailObs->asunto}}</td>
+                                                                    <td>{{ \App\Support\Rfc2047::decode($emailObs->asunto ?? '') }}</td> 
                                                                 </tr>
                                                             </tbody>
                                                         </table>
@@ -852,7 +852,7 @@
                                                                 <div class="mail-info-body p-4" id="mail-info-body">
                                                                     <div class="d-sm-flex d-block align-items-center justify-content-between mb-4">
                                                                         <div>
-                                                                            <p class="fs-20 fw-semibold mb-0">{{$emailRespuesta->asunto}}</p>
+                                                                            <p class="fs-20 fw-semibold mb-0">{{ \App\Support\Rfc2047::decode($emailRespuesta->asunto ?? '') }}</p>
                                                                         </div>
                                                                         <div class="float-end">
                                                                             <span class="me-2 fs-12 text-muted">{{$emailRespuesta->fecha->diffForHumans()}}</span>  
