@@ -248,6 +248,7 @@
                                                                         <optgroup label="Texto">
                                                                             <option value="Separar-Nombre" @selected($columnaNomina->formateo_entrada == 'Separar-Nombre')>Separar Nombre</option>
                                                                             <option value="General" @selected($columnaNomina->formateo_entrada == 'General')>General</option>
+                                                                            <option value="MatrizReemplazo" @selected($columnaNomina->formateo_entrada == 'MatrizReemplazo')>Matriz de Reemplazo</option>
                                                                         </optgroup>
                                                                         <optgroup label="Números">
                                                                             <option value="AutoIncremento" @selected($columnaNomina->formateo_entrada == 'AutoIncremento')>Auto Incremento</option>
@@ -464,6 +465,7 @@
                                                                         <optgroup label="Texto">
                                                                             <option value="Separar-Nombre">Separar Nombre</option>
                                                                             <option value="General">General</option>
+                                                                            <option value="MatrizReemplazo">Matriz de Reemplazo</option>
                                                                         </optgroup>
                                                                         <optgroup label="Números">
                                                                             <option value="AutoIncremento">Auto Incremento</option>

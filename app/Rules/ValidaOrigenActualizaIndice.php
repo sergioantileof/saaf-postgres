@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Rules;
+
+use Closure;
+use Illuminate\Contracts\Validation\ValidationRule;
+
+class ValidaOrigenActualizaIndice implements ValidationRule
+{
+    
+    public $Origen;
+    public $FormateoEntrada;
+
+    public function __construct($Origen, $FormateoEntrada)
+    {
+        $this->Origen = $Origen;
+        $this->FormateoEntrada = $FormateoEntrada;
+    }
+
+    /**
+     * Run the validation rule.
+     *
+     * @param  \Closure(string, ?string=): \Illuminate\Translation\PotentiallyTranslatedString  $fail
+     */
+    public function validate(string $attribute, mixed $value, Closure $fail): void
+    {
+        if($this->Origen == 'actualizar-indice')
+        {
+            $arrayOrigenes = ['ConvertirUF', 'MatrizReemplazo'];
+
+            if($this->FormateoEntrada == 'ConvertirUF' && empty($value))
+            {
+                $fail('Debes configurar los valores para el procesamiento, formato de llenado: Indice:DiaUF:Decimales');
+            }
+            
+            if($this->FormateoEntrada == 'MatrizReemplazo' && empty($value))
+            {
+                $fail('Debes configurar los valores para el procesamiento, formato de llenado: Indice:Key1=Valor1,Key2=Valor2');
+            }
+
+            if(strpos($value, ":") == false)
+            {
+                $fail('Revisa la configuración, formato de llenado: Indice:DiaUF:Decimales');
+            }
+
+            if(!in_array($this->FormateoEntrada, $arrayOrigenes))
+            {
+                $fail('Formateo de Entrada no permitido para el origen Actualizar Índice, valores: "Convertir UF" o "Matriz de Reemplazo".' );
+            }
+    
+            $variables = explode(":", $value);
+
+            if($this->FormateoEntrada == 'ConvertirUF')
+            {
+
+                $indice = (isset($variables[0])) ? $variables[0] : NULL;
+                $diaUf = (isset($variables[1])) ? $variables[1] : NULL;
+                $decimales = (isset($variables[2])) ? $variables[2] : NULL; 
+
+                if(empty($indice))
+                {
+                    $fail('Índice es obligatorio, formato de llenado: Indice:DiaUF:Decimales' );
+                }
+
+                if(empty($diaUf))
+                {
+                    $fail('Día UF es obligatorio, formato de llenado: Indice:DiaUF:Decimales' );
+                }
+
+                if(empty($decimales))
+                {
+                    $fail('Decimales es obligatorio, formato de llenado: Indice:DiaUF:Decimales' );
+                }
+
+                if(!is_numeric($indice))
+                {
+                    $fail('Índice debe ser un número, formato de llenado: Indice:DiaUF:Decimales' );
+                }
+
+                if(is_numeric($indice) && ($indice < 0))
+                {
+                    $fail('Índice debe ser un número mayor que cero, formato de llenado: Indice:DiaUF:Decimales' );                    
+                }
+
+                if(!is_numeric($diaUf) && (strtolower($diaUf) != 'd30'))
+                {
+                    $fail('El día de UF debe ser un número o el valor "d30", formato de llenado: Indice:DiaUF:Decimales' );                    
+                }
+
+                if(is_numeric($diaUf) && (($diaUf <= 0) || ($diaUf > 30)))
+                {
+                    $fail('El día de UF debe ser un número entre 1 y 30, formato de llenado: Indice:DiaUF:Decimales' );                    
+                }
+
+                if(!is_numeric($decimales))
+                {
+                    $fail('Decimales debe ser un número, formato de llenado: Indice:DiaUF:Decimales' );                    
+                }
+
+                if(is_numeric($decimales) && (($decimales <= 0) || ($decimales > 4)))
+                {
+                    $fail('Decimales debe ser un número entre 1 y 4, formato de llenado: Indice:DiaUF:Decimales' );                    
+                }
+          
+
+            }elseif($this->FormateoEntrada == 'MatrizReemplazo')
+            {
+
+                $valoresSubmatriz = NULL;
+                $indice = (isset($variables[0])) ? $variables[0] : NULL;
+                $submatriz = (isset($variables[1])) ? $variables[1] : NULL;
+
+                if(!empty($submatriz) && strpos($submatriz, "="))
+                {
+                    $valoresSubmatriz = explode(",", $submatriz);
+                }
+                
+                if(empty($indice))
+                {
+                    $fail('Índice es obligatorio, formato de llenado: Indice:Key1=Valor1,Key2=Valor2' );
+                }
+
+                if(empty($submatriz))
+                {
+                    $fail('Submatriz es obligatorio, formato de llenado: Indice:Key1=Valor1,Key2=Valor2' );
+                }
+
+                if(!is_numeric($indice))
+                {
+                    $fail('Índice debe ser un número, formato de llenado: Indice:Key1=Valor1,Key2=Valor2' );
+                }
+
+                if(is_numeric($indice) && ($indice < 0))
+                {
+                    $fail('Índice debe ser un número mayor que cero, formato de llenado: Indice:Key1=Valor1,Key2=Valor2' );                    
+                }
+
+                if(!is_array($valoresSubmatriz))
+                {
+                    $fail('La submatriz debe tener la siguiente forma: Key1=Valor1,Key2=Valor2' );
+                }
+
+            }
+
+        }
+
+
+    }
+}

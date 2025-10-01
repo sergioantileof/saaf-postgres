@@ -312,6 +312,7 @@
                                                     <optgroup label="Texto">
                                                         <option value="Separar-Nombre" @selected(old('formateo_entrada') == 'Separar-Nombre' || $columna->formateo_entrada == 'Separar-Nombre')>Separar Nombre</option>
                                                         <option value="General" @selected(old('formateo_entrada') == 'General' || $columna->formateo_entrada == 'General')>General</option>
+                                                        <option value="MatrizReemplazo" @selected(old('formateo_entrada') == 'MatrizReemplazo' || $columna->formateo_entrada == 'MatrizReemplazo')>Matriz de Reemplazo</option>
                                                     </optgroup>
                                                     <optgroup label="Números">
                                                         <option value="AutoIncremento" @selected(old('formateo_entrada') == 'AutoIncremento' || $columna->formateo_entrada == 'AutoIncremento')>Auto Incremento</option>

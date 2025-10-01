@@ -12,6 +12,7 @@ use App\Models\ColumnaNomina;
 use App\Models\RendicionRecaudador;
 use App\Models\Grafico;
 use App\Models\GraficoColumna;
+use App\Rules\ValidaOrigenActualizaIndice;
 use Illuminate\Http\Request;
 
 class ConfiguracionController extends Controller
@@ -91,6 +92,7 @@ class ConfiguracionController extends Controller
             'auxiliar_campo' => ['required_if:origen,tabla-auxiliar-actualiza'],
             'actualizar' => ['required'],
             'actualizar_campo' => ['required_if:actualizar,1'],
+            'valor_matriz' => new ValidaOrigenActualizaIndice($request->input('origen'), $request->input('formateo_entrada'))
         ];
 
         $mensajes = [
