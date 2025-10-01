@@ -30,6 +30,11 @@ use Illuminate\Support\Facades\Log;
 class SubnominaController extends Controller
 {
 
+    protected $ExternaUrl = "https://apim-external-segurossura/";
+    protected $EndPoint = "sura-transversales/persona/api/personas/";
+    protected $Token = "";
+    protected $SubscriptionKey = "bdb5e31951a14365b3e87e2a26964c14";
+
     public function index($id)
     {
         $cobro = Cobro::where('id', $id)->first();
@@ -419,11 +424,8 @@ class SubnominaController extends Controller
                     if(!empty($rut) && !empty($dv))
                     {
 
-                        
                         //Consumir API
-                        $ApiExternaUrl = "https://hub-qa.segurossura.cl/sura-transversales/persona/api/personas/$rut/$dv";
-                        $Token = "eyJhbGciOiJSUzI1NiIsImtpZCI6Ilg1ZVhrNHh5b2pORnVtMWtsMll0djhkbE5QNC1jNTdkTzZRR1RWQndhTmsiLCJ0eXAiOiJKV1QifQ.eyJhdWQiOiI0YThiYmFkZC0wMmM4LTRjNDMtYjQ1MS01OWIxNzQwY2NiZTUiLCJpc3MiOiJodHRwczovL3NlZ3Vyb3NzdXJhYjJjZGV2LmIyY2xvZ2luLmNvbS82MWE2MTRmZC03MGI3LTRlNTQtYmI1My0xMGRiOGUxMzhhODgvdjIuMC8iLCJleHAiOjE3NTkxNDk4ODMsIm5iZiI6MTc1OTE0NjI4Mywib2lkIjoiMDMxYWM0YWItMmM1Ny00MWYyLThjMDctZDU3M2UzMTAwZWYyIiwic3ViIjoiMDMxYWM0YWItMmM1Ny00MWYyLThjMDctZDU3M2UzMTAwZWYyIiwibmFtZSI6IlJhbcOzbiBSb21lcm8iLCJmYW1pbHlfbmFtZSI6IlJvbWVybyIsImdpdmVuX25hbWUiOiJSYW1vbiIsImpvYlRpdGxlIjoiUGFydG5lciIsImVtYWlscyI6WyJyYW1vbi5yb21lcm9AZ3J1cG9kaWdpdGFsYmFuay5jb20iXSwidGZwIjoiQjJDXzFfQVBJTV9FeHRlcm5hbCIsInNjcCI6IkFwaW0ucmVhZCIsImF6cCI6ImQzN2M4YmY2LTY5ZTktNGI4NC1hNWMyLWVhZmVkZjUwZjEzMyIsInZlciI6IjEuMCIsImlhdCI6MTc1OTE0NjI4M30.ABzGwjJUTwf9EtrO9vXTIe6D6wROqPrUkviDreeD3E9UeKc536uW6p2CK8iErMF-nwtw_WRYhoHphZxE3CVK_r6U_U_nv8D4pJ2NqJ5t4Ewzo0XrAkTVYVALc-9xNNTlFaQCQTqltEfW7yWmM4LxflElUaWkJdds1cIrZfIzxu9O8e1omnesEAdSylWnXmm06EkFxb72Xs3U5KZ0bEZU8_r_ZUjUvIQgPaj3Ui4vCheslZlLMl_HqLjOny7MzDdENOMS9nZxF0WzasJFJUMOg53iypKlwyPgGkb33XKuQoPKzTD4feTWafs4o_EQjOzJ5l3EnFl-BmttX_IU308PnA";
-                        $SubscriptionKey = "0abfdce094274ebda641be5a387886f6";
+                        $ApiExternaUrl = $this->ExternaUrl . $this->EndPoint. "/$rut/$dv";
 
                         $response = Http::withHeaders(
                         [
@@ -432,8 +434,8 @@ class SubnominaController extends Controller
                             'verifiy_host' => false,
                             'Api-Version' => '1.0',
                             'Cache-Control' => 'no-cache',
-                            'Authorization' => 'Bearer ' . $Token,
-                            'Ocp-Apim-Subscription-Key' => $SubscriptionKey
+                            'Authorization' => 'Bearer ' . $this->Token,
+                            'Ocp-Apim-Subscription-Key' => $this->SubscriptionKey
                         ])
                         ->get($ApiExternaUrl);
 
