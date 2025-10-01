@@ -184,7 +184,6 @@ class BrevoComunicacion
             $result = $this->apiInstance->sendTransacEmail($sendTransac);
             $messageId = $result['messageId'];//<202412050137.12993641995@smtp-relay.mailin.fr>
             $this->messageId = $messageId;
-            Log::info($result);
 
         }catch(Exception $e)
         {
