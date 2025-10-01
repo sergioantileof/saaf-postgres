@@ -3,6 +3,7 @@
 namespace App\Livewire\Cobro;
 
 use App\Models\Cobro;
+use App\Models\CobrosParametro;
 use App\Models\Proceso;
 use App\Models\ProcesoSeleccionado;
 use App\Models\UserCobro;
@@ -86,6 +87,14 @@ class NominaClonar extends Component
             if(!empty($cobro))
             {
                 $procesos = Proceso::all();
+
+                CobrosParametro::create([
+                    'cobro_id' => $cobro->id,
+                    'aprobacion_importacion' => '0',
+                    'observacion_importacion' => NULL,
+                    'created_at' => NOW(),
+                    'updated_at' => NOW()
+                ]);
 
                 UserCobro::create([
                             'user_id' => $this->user->id, 

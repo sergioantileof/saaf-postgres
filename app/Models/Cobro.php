@@ -73,6 +73,11 @@ class Cobro extends Model
         return $this->morphOne(App::class, 'appsable');
     }
 
+    public function parametros()
+    {
+        return $this->hasOne(CobrosParametro::class, "cobro_id", "id");
+    }
+
     protected static function booted()
     {
         $user = Auth::user();

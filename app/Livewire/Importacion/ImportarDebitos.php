@@ -27,6 +27,10 @@ class ImportarDebitos extends Component
 
     public $agendas;
 
+    public $aprobacion_importacion;
+    public $observacion_importacion;
+    public $aprobacion = false;
+
     public function mount()
     {
         $this->nominas = Cobro::all();
@@ -35,7 +39,7 @@ class ImportarDebitos extends Component
     public function updatedCobroId($value)
     {
 
-        $nomina = Cobro::find($value);
+        $nomina = Cobro::with(['parametros'])->find($value);
         $proceso = ProcesoSeleccionado::where("proceso_id", "=", 4)->where("cobro_id", "=", $value)->first();
         $this->procesoDebito = $proceso->estado_id;
         $this->importar = $nomina->importar;
@@ -43,6 +47,9 @@ class ImportarDebitos extends Component
         $this->disco_archivo = $nomina->disco_archivo;
         $this->disco_ruta = $nomina->disco_ruta;
         $this->categoria = $nomina->categoria;
+
+        $this->aprobacion_importacion = $nomina->parametros->aprobacion_importacion;
+        $this->observacion_importacion = $nomina->parametros->observacion_importacion;
 
     }
 
@@ -66,18 +73,27 @@ class ImportarDebitos extends Component
         {
             $this->dispatch('alerta', titulo: 'Debes seleccionar una nómina');
 
-        }elseif( empty($Periodo) ){
+        }elseif( empty($Periodo) )
+        {
             $this->dispatch('alerta', titulo: 'Debes especificar el período');
-        }elseif( isset($FechaEntrega) && empty($FechaEntrega) ){
+        }elseif( isset($FechaEntrega) && empty($FechaEntrega) )
+        {
             $this->dispatch('alerta', titulo: 'Debes especificar la fecha de recepción');
 
-        }elseif( !empty($agendaEstado) && $agendaEstado == 1 ){
+        }elseif( !empty($agendaEstado) && $agendaEstado == 1 )
+        {
             $this->dispatch('alerta', titulo: 'Existe un proceso agendado para esta nómina');
 
-        }elseif( !empty($agendaEstado) && $agendaEstado == 16 ){
+        }elseif( !empty($agendaEstado) && $agendaEstado == 16 )
+        {
             $this->dispatch('alerta', titulo: 'Existe un proceso en ejecución para esta nómina');
-        }else{
 
+        }elseif( ($this->aprobacion_importacion == '1') && ($this->aprobacion == false) )
+        {
+            $this->dispatch('alerta', titulo: 'Debes aprobar la importación del archivo');
+
+        }else
+        {
 
             $Proceso = "importar-debito";
             $SubnominaId = NULL;

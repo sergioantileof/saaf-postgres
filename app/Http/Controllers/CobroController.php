@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cobro;
+use App\Models\CobrosParametro;
 use App\Models\Columna;
 use App\Models\ColumnaInforme;
 use App\Models\ColumnaInformeDetalle;
@@ -63,7 +64,7 @@ class CobroController extends Controller
 
     public function edit($id, Cobro $cobro)
     {
-        return view('web.cobros.edit')->with('cobro', $cobro->find($id));
+        return view('web.cobros.edit')->with('cobro', $cobro->with(['parametros'])->find($id));
     }
 
     public function update(Request $request, Cobro $cobro)
@@ -97,11 +98,16 @@ class CobroController extends Controller
             'tipo_documento' => 'required',
             'recauda' => 'required',
             'imagenes' => 'required',
-            'imagenes_ruta' => 'required_if:imagenes,1'
+            'imagenes_ruta' => 'required_if:imagenes,1',
+            'observacion_importacion' => 'required_if:aprobacion_importacion,1'
+        ];
 
-            ];
+        $mensajes = [
+            'imagenes_ruta.required_if' => 'La ruta de imagen es obligatoria',
+            'observacion_importacion.required_if' => 'Debes agregar la observación del archivo a importar'            
+        ];
 
-        $request->validate($rules);
+        $request->validate($rules, $mensajes);
 
         $request = $request->all();
 
@@ -145,6 +151,13 @@ class CobroController extends Controller
                         'imagenes_ruta' => $request['imagenes_ruta'],
                         'updated_at' => now()               
                     ]);
+
+        CobrosParametro::where("id", "=", $request['id'])
+        ->update([
+            'aprobacion_importacion' => $request['aprobacion_importacion'],
+            'observacion_importacion' => $request['observacion_importacion'],
+            'updated_at' => NOW(),
+        ]);
 
         $cobro = $cobro->find($request['id']);
 

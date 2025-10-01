@@ -4,6 +4,7 @@ namespace App\Livewire\Cobro;
 
 use Livewire\Component;
 use App\Models\Cobro;
+use App\Models\CobrosParametro;
 use App\Models\Proceso;
 use App\Models\ProcesoSeleccionado;
 use App\Models\UserCobro;
@@ -144,6 +145,15 @@ class CobroCreate extends Component
 
         if(!empty($cobro))
         {
+
+            CobrosParametro::create([
+                'cobro_id' => $cobro->id,
+                'aprobacion_importacion' => '0',
+                'observacion_importacion' => NULL,
+                'created_at' => NOW(),
+                'updated_at' => NOW()
+            ]);
+
             $procesos = Proceso::all();
 
             UserCobro::create([
@@ -160,6 +170,7 @@ class CobroCreate extends Component
                 $modulo = $proceso->modulo;
                 $titulo = $proceso->titulo;
                 $indice = $proceso->indice;
+                $estado_id = $proceso->estado_id;
 
                 ProcesoSeleccionado::create([
                     'modulo' => $modulo,
@@ -169,7 +180,7 @@ class CobroCreate extends Component
                     'titulo' => $titulo,
                     'procesable_id' => $proceso_id,
                     'procesable_type' => 'App\\Model\\Procesos',
-                    'estado_id' => 2,
+                    'estado_id' => $estado_id,
                     'created_at' => NOW(),
                     'update_at' => NOW()
                 ]);

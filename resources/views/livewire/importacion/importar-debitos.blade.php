@@ -43,6 +43,22 @@
                             <option value="validar">Validar</option>
                         </select>
                     </div>
+                    @if($aprobacion_importacion == '1')
+                        <div class="mb-3">
+                            <label for="first-name" class="form-label">Observación</label>
+                            <div class="col-sm-12 col-md-12 col-xl-8">
+                                <p class="fs-5 text-success">
+                                    {!! nl2br($observacion_importacion) !!}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check form-check-lg form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch" id="aprobacion" wire:model="aprobacion">
+                                <label class="form-check-label" for="aprobacion">Aprobar Importación</label>
+                            </div>
+                        </div>                        
+                    @endif
                     <div class="col-12 text-center mb-3">
                         <a href="{{ route('cobros',1) }}" class="btn btn-success">Listado</a>
                         <button type="submit" class="btn btn-success" @disabled($procesoDebito == 2)>Importar Archivo</button>

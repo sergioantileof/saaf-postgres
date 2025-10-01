@@ -327,6 +327,25 @@
                                             @enderror
                                         </div>
                                     </div>
+                                    <div class="row gy-4 mb-4">
+                                        <div class="col-sm-12 col-md-6 col-lg-3">
+                                            <label for="aprobacion_importacion" class="form-label">Importación Requiere Aprobación</label>
+                                            <select class="form-select" name="aprobacion_importacion">
+                                                <option value="0" @selected($cobro->parametros->aprobacion_importacion == "0")>No</option>
+                                                <option value="1" @selected($cobro->parametros->aprobacion_importacion == "1")>Si</option>
+                                            </select>
+                                            @error('aprobacion_importacion')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-6">
+                                            <label for="observacion_importacion" class="form-label">Observación</label>
+                                            <textarea class="form-control" rows="10" id="observacion_importacion" name="observacion_importacion" placeholder="Observación">{{$cobro->parametros->observacion_importacion}}</textarea>
+                                            @error('observacion_importacion')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
