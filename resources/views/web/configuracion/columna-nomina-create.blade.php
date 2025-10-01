@@ -292,7 +292,8 @@
                                                                         <option value="AutoIncremento" @selected($columnaNomina->formateo_salida == "AutoIncremento")>Auto Incremento</option>
                                                                         <option value="99.999.999" @selected($columnaNomina->formateo_salida == "99.999.999")>99.999.999</option>
                                                                         <option value="99,999,999" @selected($columnaNomina->formateo_salida == "99,999,999")>99,999,999</option>
-                                                                        <option value="Decinal-4" @selected($columnaNomina->formateo_salida == 'Decinal-4')>Decimal 4</option>
+                                                                        <option value="Decimal" @selected($columnaNomina->formateo_salida == 'Decimal')>Decimal</option>
+                                                                        <option value="Decimal-4" @selected($columnaNomina->formateo_salida == 'Decimal-4')>Decimal 4</option>
                                                                         <option value="Entero" @selected($columnaNomina->formateo_salida == 'Entero')>Entero</option>
                                                                         <option value="Division100" @selected($columnaNomina->formateo_salida == 'Division100')>Eliminar Decimal</option>
                                                                         <option value="ConvertirUF" @selected($columnaNomina->formateo_salida == 'ConvertirUF')>Convertir UF</option>
@@ -506,6 +507,7 @@
                                                                         <option value="AutoIncremento">Auto Incremento</option>
                                                                         <option value="99.999.999">99.999.999</option>
                                                                         <option value="99,999,999">99,999,999</option>
+                                                                        <option value="Decinal">Decimal</option>
                                                                         <option value="Decinal-4">Decimal 4</option>
                                                                         <option value="Entero">Entero</option>
                                                                         <option value="ConvertirUF">Convertir UF</option>                                                                  

@@ -357,8 +357,8 @@
                                                         <option value="9999999999" @selected(old('formateo_salida') == '9999999999' || $columna->formateo_salida == '9999999999')>9999999999</option>
                                                         <option value="99.999.999" @selected(old('formateo_salida') == '99.999.999' || $columna->formateo_salida == '99.999.999')>99.999.999</option>
                                                         <option value="99,999,999" @selected(old('formateo_salida') == '99,999,999' || $columna->formateo_salida == '99,999,999')>99,999,999</option>
-                                                        <option value="Decinal" @selected(old('formateo_salida') == 'Decinal' || $columna->formateo_salida == 'Decinal')>Decimal</option>
-                                                        <option value="Decinal-4" @selected(old('formateo_salida') == 'Decinal-4' || $columna->formateo_salida == 'Decinal-4')>Decimal 4</option>                                                        
+                                                        <option value="Decimal" @selected(old('formateo_salida') == 'Decimal' || $columna->formateo_salida == 'Decimal')>Decimal</option>
+                                                        <option value="Decimal-4" @selected(old('formateo_salida') == 'Decimal-4' || $columna->formateo_salida == 'Decimal-4')>Decimal 4</option>                                                        
                                                         <option value="Entero" @selected(old('formateo_salida') == 'Entero' || $columna->formateo_salida == 'Entero')>Entero</option>
                                                         <option value="Division100" @selected(old('formateo_salida') == 'Division100' || $columna->formateo_salida == 'Division100')>Eliminar Decimal</option>
                                                         <option value="ConvertirUF" @selected(old('formateo_salida') == 'ConvertirUF' || $columna->formateo_salida == 'ConvertirUF')>Convertir UF</option>

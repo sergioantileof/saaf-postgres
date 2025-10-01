@@ -13,6 +13,7 @@ use App\Models\Cliente;
 use App\Models\ColumnaNomina;
 use App\Models\Deuda;
 use App\Models\Indicadore;
+use App\Models\Subnomina;
 use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Concerns\Importable;
 use Illuminate\Support\Collection;
@@ -57,7 +58,11 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
     public $filaRecorrida = 1;
     public $chunk = 1;
     public $columnaActualizarIndices;
-    
+    public $ufPeriodoAnterior;
+    public $ufPeriodoActual;
+    public $ufPeriodoSiguiente;
+    public $ufPeriodoUltimoDia;
+
     public function __construct($IdAgenda, $cobro_id, $user_id, $estado_id, $empresa_id, $periodo, $fecha_entrega, $plazo_sla, $categoriaNomina, $subnomina_id, $categoriaAgenda, $accion, $generaBitacora)
     {
         $this->filaRecorrida = $this->startRow();
@@ -80,9 +85,19 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
         $this->categoriaAgenda = $categoriaAgenda; 
         $this->stringArchivo .= 'Fila;Indice;Titulo;Valor;Nulo;Tipo Dato;Matriz;Observacion' . PHP_EOL;
 
+        $subnomina = Subnomina::find($subnomina_id);
+        $periodoSubnomina = $subnomina->periodo;
+
+        $this->ufPeriodoAnterior = date("Y-m", strtotime($periodoSubnomina . "-1 months"));
+        $this->ufPeriodoActual = date("Y-m",  strtotime($periodoSubnomina . "0 months"));
+        $this->ufPeriodoSiguiente = date("Y-m",  strtotime($periodoSubnomina . "+1 months"));
+        $this->ufPeriodoUltimoDia = date('t', strtotime($periodoSubnomina));
+
+
         //Declaro matrices para tratamiento de validaciones
         $matrizValidacion = array();
-        $fechaini = date("Y-m-01");
+        $fechaini = $this->ufPeriodoAnterior . "-01";
+        $fechafin = $this->ufPeriodoSiguiente . "-30";
 
         //Obtiene las columnas definidas con valores Fijos
         $this->columnaFijos = ColumnaNomina::getColumnaNominaActivoValorFijo($cobro_id, "entrada");
@@ -90,12 +105,12 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
         $this->columnaActualizarIndices =  ColumnaNomina::getColumnaNominaActivoActualizarIndice($cobro_id, "entrada", "deudas", "actualizar-indice");
 
         $columnas = ColumnaNomina::getColunaNominaActivo($cobro_id, "entrada");
-        $ufsSelects = Indicadore::where("codigo", "=", "uf")->where("fecha", ">=", $fechaini)->get();
+        $ufsSelects = Indicadore::where("codigo", "=", "uf")->where("fecha", ">=", $fechaini)->where("fecha", "<=", $fechafin)->get();
 
         foreach($ufsSelects as $ufSelect)
         {
             $fecha = \Carbon\Carbon::parse($ufSelect->fecha)->format("Y-m-d");
-            $this->ufs[$fecha][] = round($ufSelect->valor, 2);
+            $this->ufs[$fecha] = round($ufSelect->valor, 2);
         }
 
         //Genero el relleno de la matriz que contiene los datos de la configuración de los campos
@@ -396,44 +411,74 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
             foreach($this->columnaActualizarIndices as $columnaActualizarIndice)
             {
                 $matrizActInd = [];
+                $NombreCampo = $columnaActualizarIndice->nombre;
                 $ValorMatriz = $columnaActualizarIndice->valor_matriz;
                 $TipoDato = $columnaActualizarIndice->tipo_dato;
                 $EsNulo = $columnaActualizarIndice->esnulo;
                 $TituloCampo = $columnaActualizarIndice->titulo;
-                    
-                    
-                list($indi, $valores) = explode(":", $ValorMatriz);
-                $indi = trim($indi)-1;
-                //5 , 1=25212121,2=121112121
-                $listas = explode(",", trim($valores));
+                $FormateoEntrada = $columnaActualizarIndice->formateo_entrada;
 
-                foreach($listas as $lista)
+                if($FormateoEntrada == 'ConvertirUF')
                 {
-                    list($ind, $value) = explode("=", trim($lista));
-                    $matrizActInd[trim($ind)] = trim($value);
-                }
-                //5:1=25212121,2=121112121
-                $NombreCampo = $columnaActualizarIndice->nombre;
-                $existeIndice = array_key_exists($row[$indi], $matrizActInd);
-                if($existeIndice)
-                {
-                    $insert[$NombreCampo] = trim($matrizActInd[$row[$indi]]); 
+                    list($indi, $diaUF, $decimales) = explode(":", $ValorMatriz);
+                    $indi = trim($indi)-1;
+
+                    if( (is_numeric($diaUF) == true) && (($diaUF*1) > 0))
+                    {
+                        $fecha = $this->ufPeriodoActual ."-" . $diaUF;
+                    
+                    }elseif((is_numeric($diaUF) == true) && (($diaUF*1) < 0))
+                    {
+                        $fecha = $this->ufPeriodoAnterior ."-" . abs($diaUF);
+
+                    }elseif((is_numeric($diaUF) == true) && (($diaUF*1) == 0))
+                    {
+                        $fecha = $this->ufPeriodoActual ."-" . date("d");
+
+                    }elseif(strtolower($diaUF) == "d30")
+                    {
+                        $fecha = $this->ufPeriodoActual ."-" . $this->ufPeriodoUltimoDia;                        
+                        
+                    }
+                    $valorUF = $this->ufs[$fecha];
+                    $insert[$NombreCampo] = number_format($row[$indi] / $valorUF, $decimales); 
+
                 }else
                 {
-                    $insert[$NombreCampo] = NULL;
-                    $valMensaje = 'Valor indice ' . $row[$indi] . ' no existe en la matriz de configuración.';
-                    $this->stringArchivo .= $this->filaRecorrida.';'.$indice.';'.$TituloCampo.';'.$row[$indi].';'.$EsNulo.';'.$TipoDato.';'.$ValorMatriz.';'.$valMensaje.PHP_EOL;
-                    $errorDeFila++;
-                    $this->errores[$e]['fila'] = $f;
-                    $this->errores[$e]['indice'] = $indice;
-                    $this->errores[$e]['titulo'] = $TituloCampo;
-                    $this->errores[$e]['valor'] =$valor;
-                    $this->errores[$e]['nulo'] = $Nulo;
-                    $this->errores[$e]['tipo_dato'] = $TipoDato;
-                    $this->errores[$e]['matriz'] = $MatrizDato;
-                    $errorFila = true;
-                    $e++;                    
+                    list($indi, $valores) = explode(":", $ValorMatriz);
+                    $indi = trim($indi)-1;
+                    //5 , 1=25212121,2=121112121
+                    $listas = explode(",", trim($valores));
+
+                    foreach($listas as $lista)
+                    {
+                        list($ind, $value) = explode("=", trim($lista));
+                        $matrizActInd[trim($ind)] = trim($value);
+                    }
+                    //5:1=25212121,2=121112121
+                    $NombreCampo = $columnaActualizarIndice->nombre;
+                    $existeIndice = array_key_exists($row[$indi], $matrizActInd);
+                    if($existeIndice)
+                    {
+                        $insert[$NombreCampo] = trim($matrizActInd[$row[$indi]]); 
+                    }else
+                    {
+                        $insert[$NombreCampo] = NULL;
+                        $valMensaje = 'Valor indice ' . $row[$indi] . ' no existe en la matriz de configuración.';
+                        $this->stringArchivo .= $this->filaRecorrida.';'.$indice.';'.$TituloCampo.';'.$row[$indi].';'.$EsNulo.';'.$TipoDato.';'.$ValorMatriz.';'.$valMensaje.PHP_EOL;
+                        $errorDeFila++;
+                        $this->errores[$e]['fila'] = $f;
+                        $this->errores[$e]['indice'] = $indice;
+                        $this->errores[$e]['titulo'] = $TituloCampo;
+                        $this->errores[$e]['valor'] =$valor;
+                        $this->errores[$e]['nulo'] = $Nulo;
+                        $this->errores[$e]['tipo_dato'] = $TipoDato;
+                        $this->errores[$e]['matriz'] = $MatrizDato;
+                        $errorFila = true;
+                        $e++;                    
+                    }
                 }
+
             }
 
             if( $errorFila == false)
