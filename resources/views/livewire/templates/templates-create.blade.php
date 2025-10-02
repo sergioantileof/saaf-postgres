@@ -3,7 +3,7 @@
 
     <div wire:ignore.self class="modal fade" id="crearBitacoraTipoModal" tabindex="-1" aria-labelledby="crearBitacoraTipoModalLabel" data-bs-keyboard="false" aria-hidden="true">
         <!-- Scrollable modal -->
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
                     <h6 class="modal-title" id="crearBitacoraTipoModalLabel">
@@ -20,6 +20,7 @@
                                 <option value="campaña-adjunto">Email con Adjuntos</option>
                                 <option value="campaña-email">Campaña de Email</option>
                                 <option value="campaña-sms">Campaña de SMS</option>
+                                <option value="campaña-script">Campaña Script</option>
                             </select>
                             @error('tipo')
                                 <span class="text-danger">{{$message}}</span>
@@ -64,7 +65,7 @@
                         </div>
                         <div class="col-xl-12 m-1">
                             <label for="texto" class="form-label">Texto</label>
-                            <textarea class="form-control" wire:model="texto"></textarea>
+                            <textarea class="form-control" wire:model="texto" rows="20"></textarea>
                             @error('texto')
                                 <span class="text-danger">{{$message}}</span>
                             @enderror

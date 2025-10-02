@@ -183,6 +183,11 @@ class Deuda extends Model
         return $this->hasOne(Cliente::class, "id", "cliente_id");
     }
     
+    public function templateScript()
+    {
+        return $this->hasOne(Template::class, "id", "template_id")->where("tipo", "=", "campaña-script");
+    }
+
     //Relación uno a muchos
     public function bitacoras()
     {

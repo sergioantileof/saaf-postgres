@@ -53,7 +53,7 @@
                                 <table class="table text-nowrap table-bordered" style="width:100%">
                                     <tbody>
                                         <tr scope="row">
-                                            <td class="px-6 py-4 flex items-center justify-end">
+                                            <td class="px-2 py-2 flex items-center justify-end">
                                                 <a href="{{route('deudas', $deuda->cobro_id)}}" class="btn btn-primary-light m-1">Listado</a>
                                                 <a href="{{route('bitacoras.create', $deuda->id)}}" class="btn btn-teal-light m-1">Nueva Bitácora</a>
                                                 <a href="{{route('clientes.edit', $deuda->cliente_id)}}" class="btn btn-success-light m-1">Editar Cliente</a>
@@ -74,6 +74,36 @@
                                                         <a href="{{route('deudas.create.mandato.bancario', $deuda->id)}}" class="btn btn-primary-light m-1">Mandato Bancario</a>
                                                     @endempty
                                                 @endcan
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-2 py-2 flex items-center justify-end">
+                                                @empty(!$deuda->templateScript)
+                                                    <button type="button" class="btn btn-success m-1" data-bs-toggle="modal" data-bs-target="#crearBitacoraTipoModal">Template: {{$deuda->templateScript->tipo}}</button>
+
+                                                    <div wire:ignore.self class="modal fade" id="crearBitacoraTipoModal" tabindex="-1" aria-labelledby="crearBitacoraTipoModalLabel" data-bs-keyboard="false" aria-hidden="true">
+                                                        <div class="modal-dialog modal-lg">
+                                                            <div class="modal-content">
+                                                                <div class="modal-header">
+                                                                    <h6 class="modal-title" id="crearBitacoraTipoModalLabel">
+                                                                        {{$deuda->templateScript->nombre}}
+                                                                    </h6>
+                                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                                </div>
+                                                                <form wire:submit.prevent="create">
+                                                                    <div class="modal-body">
+                                                                        <div class="text-start text-wrap">
+                                                                            {!! nl2br($deuda->templateScript->texto) !!}
+                                                                        </div>
+                                                                    </div>
+                                                                    <div class="modal-footer">
+                                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                                                                    </div>
+                                                                </form>
+                                                            </div>
+                                                        </div>
+                                                    </div>                                                    
+                                                @endempty
                                             </td>
                                         </tr>
                                     </tbody>

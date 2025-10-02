@@ -297,7 +297,7 @@ class BitacoraController extends Controller
     public function show($id)
     {
 
-        $deuda = Deuda::where('id', $id)->first();
+        $deuda = Deuda::with(["templateScript"])->where('id', $id)->first();
         $rut = $deuda->rut;
         $cobroId = $deuda->cobro_id;
 

@@ -10,7 +10,7 @@ class Template extends Model
     use HasFactory;
 
     protected $fillable = [
-        'tipo_nomina',
+        'tipo',
         'nombre',
         'observacion',
         'origen_contenido',

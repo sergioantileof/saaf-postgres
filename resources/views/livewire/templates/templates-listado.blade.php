@@ -51,6 +51,7 @@
                                     <option value="campaña-adjunto">Email con Adjuntos</option>
                                     <option value="campaña-email">Campaña de Email</option>
                                     <option value="campaña-sms">Campaña de SMS</option>
+                                    <option value="campaña-script">Campaña Script</option>
                                 </select>
                                 @error('tipo')
                                     <span class="text-danger">{{$message}}</span>
@@ -95,7 +96,7 @@
                             </div>
                             <div class="col-xl-12 m-1">
                                 <label for="texto" class="form-label">Texto</label>
-                                <textarea class="form-control" wire:model="texto"></textarea>
+                                <textarea class="form-control" wire:model="texto" rows="20"></textarea>
                                 @error('texto')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
