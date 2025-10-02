@@ -81,6 +81,44 @@
                                             @enderror
                                         </div>
                                     </div>
+
+                                    <div class="row gy-4 mb-4">
+                                        <div class="col-sm-12 col-md-6 col-lg-5">
+                                            <label for="union" class="form-label">Relleno de Celdas </label>
+                                            <table id="tablaRellenoCeldas" class="table table-striped">
+                                                <thead>
+                                                    <tr class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                                                        <th scope="col" class="px-6 py-3">
+                                                            Celda (Ejem: A1)
+                                                        </th>
+                                                        <th scope="col" class="px-6 py-3">
+                                                            Valor
+                                                        </th>
+                                                        <th scope="col" class="px-6 py-3">
+                                                            <button type="button" class="btn btn-success-light" onclick="agregarFila()">Nueva Fila</button>
+                                                        </th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach($rellenos as $r => $relleno)
+                                                    <tr>
+                                                        <td>
+                                                            <input type="text" name="relleno_celdas[]" class="form-control" value="{{$relleno->celda}}">
+                                                        </td>
+                                                        <td>
+                                                            <input type="text" name="relleno_valores[]" class="form-control" value="{{$relleno->valor}}">
+                                                        </td>
+                                                        <td>
+                                                            <button type="button" class="btn btn-danger-light" onclick="eliminarFila({{$r+1}})">Eliminar</button>
+                                                        </td>
+                                                    </tr>
+                                                    @endforeach
+
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
                                 </div>
                             </div>
                         </div>
@@ -96,5 +134,30 @@
             </div>
         </div>
     </div>
+@push('js')
+<script>
+    function agregarFila()
+    {
+        const tabla = document.getElementById("tablaRellenoCeldas");
+        var numFilas = tabla.getElementsByTagName('tr').length;
+        var nuevoIndice = (numFilas)*1;
+
+        const nuevaFila = tabla.insertRow(nuevoIndice);
+
+        const celda1 = nuevaFila.insertCell();
+        const celda2 = nuevaFila.insertCell();
+        const celda3 = nuevaFila.insertCell();
+
+        celda1.innerHTML = '<input type="text" name="relleno_celdas[]" class="form-control" value="">';
+        celda2.innerHTML = '<input type="text" name="relleno_valores[]" class="form-control" value="">';
+        celda3.innerHTML = '<button name="button" class="btn btn-danger-light" onclick="eliminarFila('+(nuevoIndice)*1+')">Eliminar</button>';
+    }
+    function eliminarFila(indice)
+    {
+        const tabla = document.getElementById("tablaRellenoCeldas");
+        tabla.deleteRow(indice);
+    }    
+</script>
+@endpush
     <!--End::row-1 -->    
 </x-app-layout>

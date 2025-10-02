@@ -7,6 +7,7 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
+use Rappasoft\LaravelLivewireTables\Views\Filters\SelectFilter;
 use Rappasoft\LaravelLivewireTables\Views\Filters\TextFilter;
 
 class CobroTable extends DataTableComponent
@@ -62,6 +63,15 @@ class CobroTable extends DataTableComponent
 
     public function filters(): array
     {
+
+        $NominasMatriz = array('' => 'Todos');
+        $nominas = Cobro::select("cobros.id", "cobros.titulo")->orderBy("cobros.id", "asc")->get();
+
+        foreach($nominas as $nomina)
+        {
+            $NominasMatriz[$nomina->id] = $nomina->id . ' - ' . ucwords($nomina->titulo);
+        }
+
         return [
             TextFilter::make('Título')
                 ->config([
@@ -69,7 +79,13 @@ class CobroTable extends DataTableComponent
                     'maxlength' => '25',
                 ])->filter(function(Builder $builder, string $value) {
                     $builder->where('cobros.titulo', 'like', '%'.$value.'%');
-                }),
+            }),
+            SelectFilter::make('Nómina')
+                ->options($NominasMatriz)
+                ->filter(function(Builder $builder, string $value) {
+                    if( !empty($value) )
+                    $builder->where('cobros.id', '=', $value);
+            }),                
         ];
     }
 

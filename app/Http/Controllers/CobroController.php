@@ -281,7 +281,9 @@ class CobroController extends Controller
         $informe = ColumnaInforme::find($informeId);
         $hoja = ColumnaInformeHoja::find($hojaId);
 
-        return view('web.cobros.hoja-editar', compact('informe', 'hoja'));
+        $rellenos = (!empty($hoja->relleno_celda)) ? json_decode($hoja->relleno_celda) : []; 
+       
+        return view('web.cobros.hoja-editar', compact('informe', 'hoja', 'rellenos'));
     }
 
     public function configuracionHojaStore(Request $request)
@@ -312,6 +314,23 @@ class CobroController extends Controller
         $union = $request->input('union');
         $union_variables = $request->input('union_variables');
 
+        $relleno_celdas = (!empty($request->input('relleno_celdas'))) ? $request->input('relleno_celdas') : NULL;
+        $relleno_valores = (!empty($request->input('relleno_valores'))) ? $request->input('relleno_valores') : NULL;
+        $matrizRelleno = [];
+
+        if( !empty($relleno_celdas) && !empty($relleno_valores) )
+        {
+            for($i = 0 ; $i < count($relleno_celdas) ; $i++)
+            {
+                $celda = $relleno_celdas[$i];
+                $valor = $relleno_valores[$i];
+                $matrizRelleno[$i]['celda'] = $celda;
+                $matrizRelleno[$i]['valor'] = $valor;
+            }
+        }
+
+        $relleno_celda = (!empty($matrizRelleno)) ? json_encode($matrizRelleno) : NULL;
+
         ColumnaInformeHoja::create([
             'columna_informe_id' => $informe_id,
             'titulo' => $titulo,
@@ -319,6 +338,7 @@ class CobroController extends Controller
             'logo' => $logo,
             'union' => $union,
             'union_variables' => $union_variables,
+            'relleno_celda' => $relleno_celda,
             'estado_id' => $estado_id,
             'created_at' => NOW(),
             'updated_at' => NOW()
@@ -358,6 +378,23 @@ class CobroController extends Controller
         $union = $request->input('union');
         $union_variables = $request->input('union_variables');
 
+        $relleno_celdas = (!empty($request->input('relleno_celdas'))) ? $request->input('relleno_celdas') : NULL;
+        $relleno_valores = (!empty($request->input('relleno_valores'))) ? $request->input('relleno_valores') : NULL;
+        $matrizRelleno = [];
+
+        if( !empty($relleno_celdas) && !empty($relleno_valores) )
+        {
+            for($i = 0 ; $i < count($relleno_celdas) ; $i++)
+            {
+                $celda = $relleno_celdas[$i];
+                $valor = $relleno_valores[$i];
+                $matrizRelleno[$i]['celda'] = $celda;
+                $matrizRelleno[$i]['valor'] = $valor;
+            }
+        }
+
+        $relleno_celda = (!empty($matrizRelleno)) ? json_encode($matrizRelleno) : NULL;
+
         ColumnaInformeHoja::where('id', '=', $hojaId)
             ->update([
                 'titulo' => $titulo,
@@ -365,6 +402,7 @@ class CobroController extends Controller
                 'logo' => $logo,
                 'union' => $union,
                 'union_variables' => $union_variables,
+                'relleno_celda' => $relleno_celda,
                 'estado_id' => $estado_id,
                 'updated_at' => NOW()
             ]);
