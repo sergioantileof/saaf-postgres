@@ -27,6 +27,9 @@ class ValidaOrigenActualizaIndice implements ValidationRule
         if($this->Origen == 'actualizar-indice')
         {
             $arrayOrigenes = ['ConvertirUF', 'MatrizReemplazo'];
+            $matrizValorBruto = ['si', 'no'];
+            $matrizFactorOrigen = ['factor', 'auxiliar'];
+            $matrizIndiceAuxiliar = ['valor_1', 'valor_2', 'valor_3', 'valor_4'];
 
             if($this->FormateoEntrada == 'ConvertirUF' && empty($value))
             {
@@ -55,7 +58,12 @@ class ValidaOrigenActualizaIndice implements ValidationRule
 
                 $indice = (isset($variables[0])) ? $variables[0] : NULL;
                 $diaUf = (isset($variables[1])) ? $variables[1] : NULL;
-                $decimales = (isset($variables[2])) ? $variables[2] : NULL; 
+                $decimales = (isset($variables[2])) ? $variables[2] : NULL;
+                $valorBruto = (isset($variables[3])) ? $variables[3] : NULL;//si o no
+                $origenFactor = (isset($variables[4])) ? $variables[4] : NULL;
+                $factor = (isset($variables[5])) ? $variables[5] : NULL;
+                $indiceNomina = (isset($variables[6])) ? $variables[6] : NULL;
+                $indiceAuxiliar = (isset($variables[7])) ? $variables[7] : NULL;
 
                 if(empty($indice))
                 {
@@ -97,11 +105,52 @@ class ValidaOrigenActualizaIndice implements ValidationRule
                     $fail('Decimales debe ser un número, formato de llenado: Indice:DiaUF:Decimales' );                    
                 }
 
-                if(is_numeric($decimales) && (($decimales <= 0) || ($decimales > 4)))
+                if(is_numeric($decimales) && (($decimales <= 0) || ($decimales > 7)))
                 {
-                    $fail('Decimales debe ser un número entre 1 y 4, formato de llenado: Indice:DiaUF:Decimales' );                    
+                    $fail('Decimales debe ser un número entre 1 y 7, formato de llenado: Indice:DiaUF:Decimales' );                    
                 }
           
+                if(!in_array(strtolower($valorBruto), $matrizValorBruto))
+                {
+                    $fail('La Valor Bruto "'.$valorBruto.'" es erróneo, valores posibles "si" o "no"');
+                }
+
+                if(!in_array(strtolower($origenFactor), $matrizFactorOrigen))
+                {
+                    $fail('El Factor Origen "'.$origenFactor.'" es erróneo, valores posibles "factor" o "auxiliar"');
+                }
+
+                if((strtolower($origenFactor) == 'factor') && ($factor == '0'))
+                {
+                    $fail('Si el Origen Factor es "factor", el factor debe ser un número entre 1 y 100.' );
+                }
+
+
+                if(!is_numeric($factor))
+                {
+                    $fail('Factor debe ser un número' );
+                }
+
+                if((strtolower($origenFactor) == 'factor') && is_numeric($factor) && (($factor <= 0) || ($factor > 100)))
+                {
+                    $fail('Factor debe ser un número entre 1 y 100' );                    
+                }
+
+                if(!is_numeric($indiceNomina))
+                {
+                    $fail('Índice Nómina debe ser un número' );
+                }
+
+                if(is_numeric($indiceNomina) && ($indiceNomina < 0))
+                {
+                    $fail('Índice Nómina debe ser un número mayor que cero' );                    
+                }
+
+                if(!in_array(strtolower($indiceAuxiliar), $matrizIndiceAuxiliar))
+                {
+                    $fail('El Índice Auxiliar "'.$indiceAuxiliar.'" es erróneo, valores posibles "valor_1", "valor_2", "valor_3" o "valor_4"');
+                }                
+                
 
             }elseif($this->FormateoEntrada == 'MatrizReemplazo')
             {
@@ -141,6 +190,8 @@ class ValidaOrigenActualizaIndice implements ValidationRule
                 }
 
             }
+
+            $fail('Final');
 
         }
 
