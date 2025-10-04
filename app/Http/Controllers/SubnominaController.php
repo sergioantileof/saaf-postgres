@@ -12,10 +12,10 @@ use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Imports\DeudaImportar;
 use App\Models\AgendaProceso;
+use App\Models\ApisConsumo;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
 use App\Models\Cliente;
-use App\Models\ConsumosApi;
 use App\Models\Debito;
 use App\Models\Deuda;
 use App\Models\Documento;
@@ -26,13 +26,15 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Log;
+use App\Traits\CreateTokenApi;
 
 class SubnominaController extends Controller
 {
 
+    use CreateTokenApi;
+
     protected $ExternaUrl = "https://apim-external-segurossura/";
     protected $EndPoint = "sura-transversales/persona/api/personas/";
-    protected $Token = "";
     protected $SubscriptionKey = "bdb5e31951a14365b3e87e2a26964c14";
 
     public function index($id)
@@ -376,6 +378,9 @@ class SubnominaController extends Controller
                     ["id"  => "49", "titulo" => "FecNacimiento", "nombre" => "fecha_1", "actualizar_campo" => "fechaNacimiento"]
             ];
 
+            $cliente = "sura";
+            $nombreApi = "api personas";
+
             $limit = 32;
             //$idSubnomina = (int) $idSubnomina;
             //$subnomina = Subnomina::find($idSubnomina);
@@ -383,10 +388,6 @@ class SubnominaController extends Controller
 
             //$matrizDatos = json_decode($matriz);
             $matrizDatos = $matriz;
-
-            //$consumosApiTramo1 = ConsumosApi::where("");
-            //$consumosApiTramo2 = ConsumosApi::where("");
-            //$consumosApiTramo3 = ConsumosApi::where("");
 
             //if(!empty($subnomina))
             if($subnomina)                
@@ -434,7 +435,7 @@ class SubnominaController extends Controller
                             'verifiy_host' => false,
                             'Api-Version' => '1.0',
                             'Cache-Control' => 'no-cache',
-                            'Authorization' => 'Bearer ' . $this->Token,
+                            'Authorization' => 'Bearer ' . $this->getToken($cliente, $nombreApi),
                             'Ocp-Apim-Subscription-Key' => $this->SubscriptionKey
                         ])
                         ->get($ApiExternaUrl);
@@ -451,27 +452,6 @@ class SubnominaController extends Controller
 
                         //dd($status, $resultadosDatosApis);
 
-                        /*
-                        $ApiExternaUrl = "https://hub-qa.segurossura.cl/sura-transversales/persona/api/personas/$rut/$dv";
-                        $status = 200;
-                        $datos = [
-                                "rut" => 15427727,
-                                "dv" => "7",
-                                "nombre" => "SERGIO ANDRES",
-                                "apellidoPaterno" => "ANTILEO",
-                                "apellidoMaterno" => "FUENTES",
-                                "codigoComuna" => "247",
-                                "sexo" => "1",
-                                "email" => "s.antileofuentes@gmail.com",
-                                "fonoContactoPrimario" => "61598728",
-                                "fonoContactoSecundario" => "61598729",
-                                "direccion" => "PASAJE ESTERO CODEGUA 126 QUILICURA",
-                                "fechaNacimiento" => "1983-05-11T00:00:00",
-                                "nombreCompleto" => "SERGIO ANDRES ANTILEO FUENTES"
-                        ];
-                        $resultadosDatosApis = $datos;
-                        */
-
                         //Si la respuesta es exitosa ejecuto los siguientes procesos
                         if($status == 200)
                         {
@@ -486,7 +466,7 @@ class SubnominaController extends Controller
                             $resultado_estado = $status;
                             $resultado_texto = json_encode($datos);
 
-                            ConsumosApi::create([
+                            ApisConsumo::create([
                                 'cliente' => $cliente,
                                 'nombre' => $nombre,
                                 'codigo_1' => $codigo_1,

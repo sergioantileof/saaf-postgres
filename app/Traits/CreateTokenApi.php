@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Traits;
+
+use App\Models\ApisAcceso;
+
+trait CreateTokenApi
+{
+
+    public function getToken($cliente, $nombreApi)
+    {
+
+        $basic = "NWU3OTBlYjAtMDZhMC00ZTFlLTgwODAtODVhMTVhODQ4NTQ1Old0MjhRfktyUUcud0JOd3hzc2FheExZd1R4fkEwbmcwYU1TZ1hhMEg=";
+        $ApiExternaUrl = "https://login.microsoftonline.com/671aacb3-8fee-4e65-8620-c5d647111be7/oauth2/v2.0/token";
+        $datos = array("grant_type" => "client_credentials", "scope" => "5e790eb0-06a0-4e1e-8080-85a15a848545/.default");
+
+        $apiAcceso = ApisAcceso::where("cliente", "=", $cliente)->where("nombre", "=", $nombreApi)->first();
+        $expired_at = (!empty($apiAcceso)) ? $apiAcceso->expired_at : NULL;
+        $access_token = (!empty($apiAcceso)) ? $apiAcceso->access_token : NULL;
+
+        if(empty($apiAcceso) || (!empty($apiAcceso) && ($expired_at > NOW())))
+        {
+
+            $curl = curl_init();
+            curl_setopt_array($curl, array(
+                CURLOPT_URL => $ApiExternaUrl,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_ENCODING => '',
+                CURLOPT_MAXREDIRS => 10,
+                CURLOPT_TIMEOUT => 0,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+                CURLOPT_CUSTOMREQUEST => 'POST',
+                CURLOPT_POSTFIELDS => $datos,
+                CURLOPT_HTTPHEADER => array('Authorization: Basic ' . $basic, 'Cookie: fpc=Aj3UPwGQz6pJuWp0UsWR-u_wu0wiAQAAACaEcOAOAAAA'),
+            ));
+
+            $response = curl_exec($curl);
+            curl_close($curl);
+            $info = json_decode($response);
+
+            $token_type = $info->token_type;//"Bearer"
+            $expires_in = $info->expires_in;//3599
+            $ext_expires_in = $info->ext_expires_in;//3599
+            $access_token = $info->access_token;//eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsIng1dCI6IkhTMjNiN0RvN1RjYVUxUm9MSHdwSXEyNFZZZyIsImtpZCI6IkhTMjNiN0RvN1RjYVUxUm9MSHdwSXEyNFZZZyJ9.eyJhdWQiOiI1ZTc5MGViMC0wNmEwLTRlMWUtODA4MC04NWExNWE4NDg1NDUiLCJpc3MiOiJodHRwczovL3N0cy53aW5kb3dzLm5ldC82NzFhYWNiMy04ZmVlLTRlNjUtODYyMC1jNWQ2NDcxMTFiZTcvIiwiaWF0IjoxNzU5NDk1NTI5LCJuYmYiOjE3NTk0OTU1MjksImV4cCI6MTc1OTQ5OTQyOSwiYWlvIjoiazJKZ1lGRExzYnFsc3ZyZTVOZk02MHllYkZ6WUJ3QT0iLCJhcHBpZCI6IjVlNzkwZWIwLTA2YTAtNGUxZS04MDgwLTg1YTE1YTg0ODU0NSIsImFwcGlkYWNyIjoiMSIsImlkcCI6Imh0dHBzOi8vc3RzLndpbmRvd3MubmV0LzY3MWFhY2IzLThmZWUtNGU2NS04NjIwLWM1ZDY0NzExMWJlNy8iLCJvaWQiOiJmNjg3NmMwZi00MmY4LTQ0YTgtOWYxZi1jNThjMWE5NWUxMmIiLCJyaCI6IjEuQWNnQXM2d2FaLTZQWlU2R0lNWFdSeEViNTdBT2VWNmdCaDVPZ0lDRm9WcUVoVVVmQVFESUFBLiIsInN1YiI6ImY2ODc2YzBmLTQyZjgtNDRhOC05ZjFmLWM1OGMxYTk1ZTEyYiIsInRpZCI6IjY3MWFhY2IzLThmZWUtNGU2NS04NjIwLWM1ZDY0NzExMWJlNyIsInV0aSI6IkNUTFRacnp3X1VxUXdKLWthck0yQUEiLCJ2ZXIiOiIxLjAiLCJ4bXNfZnRkIjoicHVOZVFTcDZKcDBfZWkzTU0zZG5mcU5jd0xNeVlqWFVfV05VN3ZvaHdtZ0JkWE5sWVhOMExXUnpiWE0ifQ.fXyu11Ljl3UpO3bxIo-hKbir25dYUanrOe0IhfbnBe2DtrSLBFwM9s5pZP-o0f9HfTmmBm4-K8xppuifq2tK1GQKIsfDMo0NH_apbnr8F9oYSXGkEyK0VlqM9ZROZ63YG24L3N0yIpufzRYGPrvSqMBh_eSLWgXqH1YIA1Og0yhjERi-R__hWrAwURTITdAiESLsM3RQ9iDT8mYrrllDE1-6DaWaKW_JQd0OvXx3is4XGBGf4DtbWFHGYO6Qy7_Td4l3j4msoc-cvZ7rY22xAHEfkj9H2hUUT4byvtjEQLgYm2d-U7GIyxuv9Oo-IhgNcxPa9eQmoc59vV_wHNP0HQ
+            $expired_at = NOW()->addSecond($info->expires_in);
+
+            if(empty($apiAcceso))
+            {
+
+                $apiAcceso = ApisAcceso::create([
+                    'cliente' => $cliente,
+                    'nombre' => $nombreApi,
+                    'token_type' => $token_type,
+                    'expires_in' => $expires_in,
+                    'ext_expires_in' => $ext_expires_in,
+                    'access_token' => $access_token,
+                    'expired_at' => $expired_at
+                ]);
+
+            }else
+            {
+
+                ApisAcceso::where("id", "=", $apiAcceso->id)->update([
+                    'token_type' => $token_type,
+                    'expires_in' => $expires_in,
+                    'ext_expires_in' => $ext_expires_in,
+                    'access_token' => $access_token,
+                    'expired_at' => $expired_at
+                ]);                
+            }
+
+        }
+
+        return $access_token;
+
+    }
+
+
+}
