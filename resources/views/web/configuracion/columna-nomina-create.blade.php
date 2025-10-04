@@ -255,6 +255,7 @@
                                                                             <option value="Decinal-4" @selected($columnaNomina->formateo_entrada == 'Decinal-4')>Decimal 4</option>
                                                                             <option value="Entero" @selected($columnaNomina->formateo_entrada == 'Entero')>Entero</option>
                                                                             <option value="Division100" @selected($columnaNomina->formateo_entrada == 'Division100')>Eliminar Decimal</option>
+                                                                            <option value="ConvertirUF" @selected($columnaNomina->formateo_entrada == 'ConvertirUF')>Convertir UF</option>
                                                                         </optgroup>
                                                                     </select>
                                                                     @error('formateo_entrada.'.$pos)
@@ -471,6 +472,8 @@
                                                                             <option value="AutoIncremento">Auto Incremento</option>
                                                                             <option value="Decinal-4">Decimal 4</option>
                                                                             <option value="Entero">Entero</option>
+                                                                            <option value="Division100">Eliminar Decimal</option>
+                                                                            <option value="ConvertirUF">Convertir UF</option>                                                                            
                                                                         </optgroup>                                                                        
                                                                     </select>
                                                                     @error('formateo_entrada.'.$pos)
