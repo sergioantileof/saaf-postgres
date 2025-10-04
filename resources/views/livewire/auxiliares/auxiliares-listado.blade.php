@@ -54,6 +54,18 @@
                 <form wire:submit.prevent="actualizar">
                     <div class="modal-body">
                         <div class="col-xl-12 mb-1">
+                            <label for="nominaId" class="form-label">Nómina</label>
+                            <select class="form-select" wire:model="nominaIdMod">
+                                <option value="">Elegir...</option>
+                                @foreach($nominas as $nomina)
+                                    <option value="{{$nomina->id}}">{{$nomina->id}} - {{ucwords($nomina->titulo)}}</option>                                    
+                                @endforeach
+                            </select>
+                            @error('nominaId')
+                                <span class="text-danger">{{$message}}</span>
+                            @enderror
+                        </div>                        
+                        <div class="col-xl-12 mb-1">
                             <label for="grupo" class="form-label">Grupo</label>
                             <select class="form-select" wire:model="grupo">
                                 <option value="">Elegir...</option>

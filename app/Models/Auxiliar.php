@@ -20,6 +20,8 @@ class Auxiliar extends Model
         'valor_2',
         'valor_3',
     	'valor_4',
+        'auxiliaresable_id',
+        'auxiliaresable_type',
         'estado_id',
         'created_at',
         'updated_at',

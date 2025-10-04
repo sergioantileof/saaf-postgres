@@ -3,6 +3,7 @@
 namespace App\Livewire\Auxiliares;
 
 use App\Models\Auxiliar;
+use App\Models\Cobro;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -20,7 +21,10 @@ class AuxiliaresListado extends Component
     public $valor_2;
     public $valor_3;
     public $valor_4;
+    public $nominaIdMod;
     public $estado_id;
+
+    public $nominas;
 
     protected $rules = [
         'grupo' => 'required',
@@ -41,6 +45,7 @@ class AuxiliaresListado extends Component
     {
         $this->auxiliares = Auxiliar::all();
         $this->user = Auth::user();
+        $this->nominas = Cobro::where("estado_id", "=", 1)->get();
     }
 
     public function formActualizar($ide)
@@ -56,6 +61,7 @@ class AuxiliaresListado extends Component
         $this->valor_2 = $auxiliar->valor_2;
         $this->valor_3 = $auxiliar->valor_3;
         $this->valor_4 = $auxiliar->valor_4;
+        $this->nominaIdMod = $auxiliar->auxiliaresable_id;
         $this->estado_id = $auxiliar->estado_id;
 
         $this->dispatch('abrir-modal');
@@ -75,6 +81,7 @@ class AuxiliaresListado extends Component
             'valor_2' => $this->valor_2,
             'valor_3' => $this->valor_3,
             'valor_4' => $this->valor_4,
+            'auxiliaresable_id' => $this->nominaIdMod,
             'estado_id' => $this->estado_id,
             'created_at' => NOW(),
             'updated_at' => NOW()
@@ -89,6 +96,7 @@ class AuxiliaresListado extends Component
             'valor_2',
             'valor_3',
             'valor_4',
+            'nominaIdMod',
             'estado_id'
         ]);
 

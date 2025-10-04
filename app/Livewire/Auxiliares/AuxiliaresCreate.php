@@ -3,6 +3,7 @@
 namespace App\Livewire\Auxiliares;
 
 use App\Models\Auxiliar;
+use App\Models\Cobro;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -19,7 +20,10 @@ class AuxiliaresCreate extends Component
     public $valor_2;
     public $valor_3;
     public $valor_4;
+    public $nominaId;
     public $estado_id;
+
+    public $nominas;
 
     protected $rules = [
         'grupo' => 'required',
@@ -36,6 +40,7 @@ class AuxiliaresCreate extends Component
     {
         $this->user = Auth::user();
         $this->estado_id = 1;
+        $this->nominas = Cobro::where("estado_id", "=", 1)->get();        
     }
 
     public function create()
@@ -50,6 +55,8 @@ class AuxiliaresCreate extends Component
             'valor_2' => $this->valor_2,
             'valor_3' => $this->valor_3,
             'valor_4' => $this->valor_4,
+            'auxiliaresable_id' => $this->nominaId,
+            'auxiliaresable_type' => 'App\\Models\\Cobro',
             'estado_id' => $this->estado_id,
             'created_at' => NOW(),
             'updated_at' => NOW()
@@ -63,7 +70,7 @@ class AuxiliaresCreate extends Component
             'valor_2',
             'valor_3',
             'valor_4',
-            'estado_id'
+            'nominaId'
         ]);
 
         $this->dispatch('actualizaTable');
