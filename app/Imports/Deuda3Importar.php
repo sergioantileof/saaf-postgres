@@ -7,6 +7,7 @@ use App\Helpers\Fechas;
 use App\Helpers\Rut;
 use App\Helpers\ValidaInput;
 use App\Models\AgendaProceso;
+use App\Models\Auxiliar;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
 use App\Models\Cliente;
@@ -62,6 +63,8 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
     public $ufPeriodoActual;
     public $ufPeriodoSiguiente;
     public $ufPeriodoUltimoDia;
+
+    public $matrizAuxiliares = [];
 
     public function __construct($IdAgenda, $cobro_id, $user_id, $estado_id, $empresa_id, $periodo, $fecha_entrega, $plazo_sla, $categoriaNomina, $subnomina_id, $categoriaAgenda, $accion, $generaBitacora)
     {
@@ -143,6 +146,21 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
         }
 
         $this->fracciones = $fracciones;
+
+        $auxiliares = Auxiliar::where("auxiliaresable_id", "=", $cobro_id)->where("estado_id", "=", 1)->where("grupo", "=", "entrada")->get();
+
+        foreach($auxiliares as $auxiliar)
+        {
+            $auxiliarKey = $auxiliar->key;
+            $auxiliarValor1 = $auxiliar->valor_1;
+            $auxiliarValor2 = $auxiliar->valor_2;
+            $auxiliarValor3 = $auxiliar->valor_3;
+            $auxiliarValor4 = $auxiliar->valor_4;
+            $this->matrizAuxiliares["$auxiliarKey"]['valor_1'] = $auxiliarValor1;
+            $this->matrizAuxiliares["$auxiliarKey"]['valor_2'] = $auxiliarValor2;
+            $this->matrizAuxiliares["$auxiliarKey"]['valor_3'] = $auxiliarValor3;
+            $this->matrizAuxiliares["$auxiliarKey"]['valor_4'] = $auxiliarValor4;
+        }
     }
 
     public function collection(Collection $filas)
@@ -420,8 +438,47 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
 
                 if($FormateoEntrada == 'ConvertirUF')
                 {
-                    list($indi, $diaUF, $decimales) = explode(":", $ValorMatriz);
+                    list($indi, $diaUF, $decimales, $bruto, $origenfactor, $factor, $indiceNomina, $indiceAuxiliar) = explode(":", $ValorMatriz);
                     $indi = trim($indi)-1;
+                    $indiceNomina = trim($indiceNomina)-1;
+                    $diaUF = str_pad(abs($diaUF), 2, "0", STR_PAD_LEFT);
+                    $bruto = strtolower($bruto);
+
+                    if($origenfactor == 'factor')
+                    {
+                        
+                        $factor = $factor;
+
+                    }elseif($origenfactor == 'auxiliar')
+                    {
+                        $indiceValor = $row[$indiceNomina];
+                        
+                        $existeKey = array_key_exists($indiceValor, $this->matrizAuxiliares);
+
+                        if($existeKey)
+                        {
+                            $factor = (int)$this->matrizAuxiliares["$indiceValor"]["$indiceAuxiliar"];
+                        }else
+                        {
+
+                            $insert[$NombreCampo] = NULL;
+                            $valMensaje = 'Valor indice ' . $indiceValor . ' no existe en la matriz Auxiliar.';
+                            $this->stringArchivo .= $this->filaRecorrida.';'.$indice.';'.$TituloCampo.';'. $indiceValor.';'.$EsNulo.';'.$TipoDato.';'.$ValorMatriz.';'.$valMensaje.PHP_EOL;
+                            $errorDeFila++;
+                            $this->errores[$e]['fila'] = $f;
+                            $this->errores[$e]['indice'] = $indice;
+                            $this->errores[$e]['titulo'] = $TituloCampo;
+                            $this->errores[$e]['valor'] =$valor;
+                            $this->errores[$e]['nulo'] = $Nulo;
+                            $this->errores[$e]['tipo_dato'] = $TipoDato;
+                            $this->errores[$e]['matriz'] = $MatrizDato;
+                            $errorFila = true;
+                            $e++;   
+                        
+                            continue;
+                        }
+
+                    }
 
                     if( (is_numeric($diaUF) == true) && (($diaUF*1) > 0))
                     {
@@ -429,7 +486,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     
                     }elseif((is_numeric($diaUF) == true) && (($diaUF*1) < 0))
                     {
-                        $fecha = $this->ufPeriodoAnterior ."-" . abs($diaUF);
+                        $fecha = $this->ufPeriodoAnterior ."-" . $diaUF;
 
                     }elseif((is_numeric($diaUF) == true) && (($diaUF*1) == 0))
                     {
@@ -440,10 +497,23 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                         $fecha = $this->ufPeriodoActual ."-" . $this->ufPeriodoUltimoDia;                        
                         
                     }
-                    $valorUF = $this->ufs[$fecha];
-                    $insert[$NombreCampo] = number_format($row[$indi] / $valorUF, $decimales); 
+                    if(strtolower($bruto) == 'si')
+                    {
+                        $valorNeto = $row[$indi] / 1.19;
+                    }else
+                    {
+                        $valorNeto = $row[$indi];
+                    }
 
-                }else
+                    if(!empty($factor) && is_numeric($factor) && ($factor > 0) && ($factor <= 100))
+                    {
+                        $valorNeto = $valorNeto * ($factor/100);
+                    }
+
+                    $valorUF = $this->ufs[$fecha];
+                    $insert[$NombreCampo] = number_format($valorNeto / $valorUF, $decimales); 
+
+                }elseif($FormateoEntrada == 'MatrizReemplazo')
                 {
                     list($indi, $valores) = explode(":", $ValorMatriz);
                     $indi = trim($indi)-1;
