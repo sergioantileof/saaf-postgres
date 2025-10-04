@@ -87,6 +87,7 @@ class Deuda extends Model
         'decimal_4',
         'decimal_5',
         'decimal_6',
+        'decimal_7',
         'sla',
         'sla_estado',
         'fecha_cierre',
