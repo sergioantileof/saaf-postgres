@@ -13,6 +13,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use App\Imports\DeudaImportar;
 use App\Models\AgendaProceso;
 use App\Models\ApisConsumo;
+use App\Models\ApisRut;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
 use App\Models\Cliente;
@@ -33,7 +34,7 @@ class SubnominaController extends Controller
 
     use CreateTokenApi;
 
-    protected $ExternaUrl = "https://apim-external-segurossura/";
+    protected $ExternaUrl = "https://hub.segurossura.cl/";
     protected $EndPoint = "sura-transversales/persona/api/personas/";
     protected $SubscriptionKey = "bdb5e31951a14365b3e87e2a26964c14";
 
@@ -552,5 +553,119 @@ class SubnominaController extends Controller
 
         }
         
-    }    
+    }  
+    
+    public function poblarDatosEspecial()
+    {
+        
+        try{
+        
+            $cliente = "sura";
+            $nombreApi = "api personas";
+            $limit = 100;
+
+            $apisRuts = ApisRut::where("estado", "=", "0")->limit($limit)->get();
+
+            foreach($apisRuts as $apiRut)
+            {
+            
+                $id = $apiRut->id;
+                $rut = $apiRut->rut;
+                $dv = $apiRut->dv;
+
+                //Si el Rut y el  Dv no son vacíos continúa a consumir la API
+                if(!empty($rut) && $dv != '')
+                {
+
+                    //Consumir API
+                    $ApiExternaUrl = $this->ExternaUrl . $this->EndPoint. "/$rut/$dv";
+
+                    $response = Http::withHeaders(
+                    [
+                        'Accept' => 'application/json',
+                        'debug' => true,
+                        'verifiy_host' => false,
+                        'Api-Version' => '1.0',
+                        'Cache-Control' => 'no-cache',
+                        'Authorization' => 'Bearer ' . $this->getToken($cliente, $nombreApi),
+                        'Ocp-Apim-Subscription-Key' => $this->SubscriptionKey
+                    ])
+                    ->get($ApiExternaUrl);
+
+                    //Recibo resultado de la API
+                    $datos = $response->json();
+
+                    //Recibo el status de la petición
+                    $status = $response->status();            
+                    
+                    $resultadosDatosApis = $datos;
+                    
+                    //Si la respuesta es exitosa ejecuto los siguientes procesos
+                    if($status == 200)
+                    {
+                        //Registro el consumo de la API para control los volúmenes
+                        $cliente = 'sura';
+                        $nombre = 'api personas';
+                        $codigo_1 = $rut;
+                        $codigo_2 = $dv;
+                        $codigo_3 = NULL;
+                        $endpoint = $ApiExternaUrl;
+                        $fecha = NOW();
+                        $resultado_estado = $status;
+                        $resultado_texto = json_encode($datos);
+
+                        ApisConsumo::create([
+                            'cliente' => $cliente,
+                            'nombre' => $nombre,
+                            'codigo_1' => $codigo_1,
+                            'codigo_2' => $codigo_2,
+                            'codigo_3' => $codigo_3,
+                            'endpoint' => $endpoint,
+                            'fecha' => $fecha,
+                            'resultado_estado' => $resultado_estado,
+                            'resultado_texto' => $resultado_texto,
+                        ]);
+
+                        $nombres = $resultadosDatosApis['nombre'];
+                        $apellidoPaterno = $resultadosDatosApis['apellidoPaterno'];
+                        $apellidoMaterno = $resultadosDatosApis['apellidoMaterno'];
+                        $rut =  $rut;
+                        $dv =  $dv;
+                        $codigo =  NULL;
+                        $tipoPersona =  'natural';
+                        $estadoId =  1;
+                        $empresaId =  1;//Hacer que sea bariable
+                        $cobroId =  1;
+                        $nuevosContactos = '0';
+                        $contactoCel = '1';
+                        $contactoSms = '1';
+                        $contactoWsp = '1';
+                        $contactoEmail = '1';
+                        $sexoCodigo =  $resultadosDatosApis['sexo'];
+                        $sexo =  ($sexoCodigo == "1") ? "M" : "F";
+                        $fechaNacimiento =  $resultadosDatosApis['fechaNacimiento'];
+                        $codigoPais =  "CL";
+                        Cliente::createClienteFull($nombres, $apellidoPaterno, $apellidoMaterno, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId, $nuevosContactos, $contactoCel, $contactoSms, $contactoWsp, $contactoEmail, $sexoCodigo, $sexo, $fechaNacimiento, $codigoPais);
+                        ApisRut::where("id", "=", $id)->update(['estado' => '1', 'fecha' => NOW()]);
+
+                    }else
+                    {
+                        Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info($status.' - '.$id.' - '.$rut.' - '.$dv).' - VERIFICAR';
+                        Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info($datos);
+                    }
+
+                }//FIN: Si el Rut y el  Dv no son vacíos continúa a consumir la API
+
+            }                
+
+        
+        }catch(\Exception $e)
+        {
+            $msj = 'Excepción: ' . ExcepcionHelpers::getExcepcion($e);
+            Log::info($msj);
+            return false;
+
+        }
+        
+    }      
 }
