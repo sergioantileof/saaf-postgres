@@ -191,8 +191,6 @@ class ValidaOrigenActualizaIndice implements ValidationRule
 
             }
 
-            $fail('Final');
-
         }
 
 
