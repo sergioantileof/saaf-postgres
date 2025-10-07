@@ -1,4 +1,5 @@
 
+SELECT * FROM importadors;
 
 
 UPDATE `importadors` SET `modulo`='creditos' WHERE  `id`=3;

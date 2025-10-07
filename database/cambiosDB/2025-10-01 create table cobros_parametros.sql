@@ -1,4 +1,8 @@
 
+SELECT * FROM `cobros`;
+
+SELECT * FROM `cobros_parametros`;
+
 
 DROP TABLE IF EXISTS `cobros_parametros`;
 
@@ -15,7 +19,7 @@ CREATE TABLE `cobros_parametros` (
 )COLLATE='utf8mb4_unicode_ci' ENGINE=InnoDB;
 
 
-INSERT INTO `dbsura01`.`cobros_parametros` (`id`, `cobro_id`, `created_at`, `updated_at`) VALUES (1, 1, NOW(), NOW());
+INSERT INTO `cobros_parametros` (`id`, `cobro_id`, `created_at`, `updated_at`) VALUES (1, 1, NOW(), NOW());
 INSERT INTO `dbsura01`.`cobros_parametros` (`id`, `cobro_id`, `created_at`, `updated_at`) VALUES (2, 2, NOW(), NOW());
 INSERT INTO `dbsura01`.`cobros_parametros` (`id`, `cobro_id`, `created_at`, `updated_at`) VALUES (3, 3, NOW(), NOW());
 INSERT INTO `dbsura01`.`cobros_parametros` (`id`, `cobro_id`, `created_at`, `updated_at`) VALUES (4, 4, NOW(), NOW());
