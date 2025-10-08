@@ -565,6 +565,8 @@ class SubnominaController extends Controller
             $cliente = "sura";
             $nombreApi = "api personas";
 
+            $token = $this->getToken($cliente, $nombreApi);
+
             $apisRuts = ApisRut::where("estado", "=", "0")->limit($limit)->get();
 
             foreach($apisRuts as $apiRut)
@@ -588,7 +590,7 @@ class SubnominaController extends Controller
                         'verifiy_host' => false,
                         'Api-Version' => '1.0',
                         'Cache-Control' => 'no-cache',
-                        'Authorization' => 'Bearer ' . $this->getToken($cliente, $nombreApi),
+                        'Authorization' => 'Bearer ' . $token,
                         'Ocp-Apim-Subscription-Key' => $this->SubscriptionKey
                     ])
                     ->get($ApiExternaUrl);
