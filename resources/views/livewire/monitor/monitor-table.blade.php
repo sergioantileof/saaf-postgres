@@ -65,7 +65,7 @@
                         <tr scope="row">
                             <td>{{$agenda->id}}</td>
                             <td>{{ $agenda->proceso }}</td>
-                            <td>{{ ucwords($agenda->nomina->titulo) }}</td>
+                            <td>{{ ucwords($agenda->nomina->id) }} - {{ ucwords($agenda->nomina->titulo) }}</td>
                             <td>{{ $agenda->fecha }}</td>
                             <td>{{ $agenda->archivo }}</td>
                             <td>{{ $agenda->periodo }}</td>
