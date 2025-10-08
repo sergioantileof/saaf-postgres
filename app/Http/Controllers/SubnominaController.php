@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Imports\DeudaImportar;
 use App\Models\AgendaProceso;
+use App\Models\ApisAcceso;
 use App\Models\ApisConsumo;
 use App\Models\ApisRut;
 use App\Models\Bitacora;
@@ -366,7 +367,7 @@ class SubnominaController extends Controller
         
     }
 
-    public function poblarDatosSubnominaProceso($idSubnomina = NULL, $matriz = NULL)
+    public function poblarDatosSubnominaProceso($cliente, $nombreApi)
     {
         
         try{
@@ -379,10 +380,8 @@ class SubnominaController extends Controller
                     ["id"  => "49", "titulo" => "FecNacimiento", "nombre" => "fecha_1", "actualizar_campo" => "fechaNacimiento"]
             ];
 
-            $cliente = "sura";
-            $nombreApi = "api personas";
-
-            $limit = 32;
+            $apiAcceso = ApisAcceso::where("cliente", "=", $cliente)->where("nombre", "=", $nombreApi)->first();
+            $limit = (empty($apiAcceso)) ? 120 : $apiAcceso->limit;
             //$idSubnomina = (int) $idSubnomina;
             //$subnomina = Subnomina::find($idSubnomina);
             $subnomina = true;
@@ -555,14 +554,16 @@ class SubnominaController extends Controller
         
     }  
     
-    public function poblarDatosEspecial()
+    public function poblarDatosEspecial($cliente, $nombreApi)
     {
         
         try{
-        
+
+            $apiAcceso = ApisAcceso::where("cliente", "=", $cliente)->where("nombre", "=", $nombreApi)->first();
+            $limit = (empty($apiAcceso)) ? 120 : $apiAcceso->limit;
+            $i = 1;
             $cliente = "sura";
             $nombreApi = "api personas";
-            $limit = 100;
 
             $apisRuts = ApisRut::where("estado", "=", "0")->limit($limit)->get();
 
@@ -578,7 +579,7 @@ class SubnominaController extends Controller
                 {
 
                     //Consumir API
-                    $ApiExternaUrl = $this->ExternaUrl . $this->EndPoint. "/$rut/$dv";
+                    $ApiExternaUrl = $this->ExternaUrl . $this->EndPoint. "$rut/$dv";
 
                     $response = Http::withHeaders(
                     [
@@ -626,36 +627,70 @@ class SubnominaController extends Controller
                             'resultado_texto' => $resultado_texto,
                         ]);
 
-                        $nombres = $resultadosDatosApis['nombre'];
-                        $apellidoPaterno = $resultadosDatosApis['apellidoPaterno'];
-                        $apellidoMaterno = $resultadosDatosApis['apellidoMaterno'];
-                        $rut =  $rut;
-                        $dv =  $dv;
-                        $codigo =  NULL;
-                        $tipoPersona =  'natural';
-                        $estadoId =  1;
-                        $empresaId =  1;//Hacer que sea bariable
-                        $cobroId =  1;
-                        $nuevosContactos = '0';
-                        $contactoCel = '1';
-                        $contactoSms = '1';
-                        $contactoWsp = '1';
-                        $contactoEmail = '1';
-                        $sexoCodigo =  $resultadosDatosApis['sexo'];
-                        $sexo =  ($sexoCodigo == "1") ? "M" : "F";
-                        $fechaNacimiento =  $resultadosDatosApis['fechaNacimiento'];
-                        $codigoPais =  "CL";
-                        Cliente::createClienteFull($nombres, $apellidoPaterno, $apellidoMaterno, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId, $nuevosContactos, $contactoCel, $contactoSms, $contactoWsp, $contactoEmail, $sexoCodigo, $sexo, $fechaNacimiento, $codigoPais);
-                        ApisRut::where("id", "=", $id)->update(['estado' => '1', 'fecha' => NOW()]);
+                        $existeFechaNacimiento = array_key_exists('fechaNacimiento', $resultadosDatosApis);
+
+                        if($existeFechaNacimiento)
+                        {
+                            $nombres = $resultadosDatosApis['nombre'];
+                            $apellidoPaterno = $resultadosDatosApis['apellidoPaterno'];
+                            $apellidoMaterno = $resultadosDatosApis['apellidoMaterno'];
+                            $rut =  $rut;
+                            $dv =  $dv;
+                            $codigo =  NULL;
+                            $tipoPersona =  'natural';
+                            $estadoId =  1;
+                            $empresaId =  1;//Hacer que sea bariable
+                            $cobroId =  1;
+                            $nuevosContactos = '0';
+                            $contactoCel = '1';
+                            $contactoSms = '1';
+                            $contactoWsp = '1';
+                            $contactoEmail = '1';
+                            $sexoCodigo =  $resultadosDatosApis['sexo'];
+                            $sexo =  ($sexoCodigo == "1") ? "M" : "F";
+                            $fechaNacimiento =  $resultadosDatosApis['fechaNacimiento'];
+                            $codigoPais =  "CL";
+                            Cliente::createClienteFull($nombres, $apellidoPaterno, $apellidoMaterno, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId, $nuevosContactos, $contactoCel, $contactoSms, $contactoWsp, $contactoEmail, $sexoCodigo, $sexo, $fechaNacimiento, $codigoPais);
+                            ApisRut::where("id", "=", $id)->update(['estado' => '1', 'fecha' => NOW()]);
+
+                        }else
+                        {
+                            ApisRut::where("id", "=", $id)->update(['estado' => '2', 'fecha' => NOW()]);
+                        }
 
                     }else
                     {
-                        Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info($status.' - '.$id.' - '.$rut.' - '.$dv).' - VERIFICAR';
-                        Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info($datos);
+                        //Registro el consumo de la API para control los volúmenes
+                        $cliente = 'sura';
+                        $nombre = 'api personas';
+                        $codigo_1 = $rut;
+                        $codigo_2 = $dv;
+                        $codigo_3 = NULL;
+                        $endpoint = $ApiExternaUrl;
+                        $fecha = NOW();
+                        $resultado_estado = $status;
+                        $resultado_texto = json_encode($datos);
+
+                        ApisConsumo::create([
+                            'cliente' => $cliente,
+                            'nombre' => $nombre,
+                            'codigo_1' => $codigo_1,
+                            'codigo_2' => $codigo_2,
+                            'codigo_3' => $codigo_3,
+                            'endpoint' => $endpoint,
+                            'fecha' => $fecha,
+                            'resultado_estado' => $resultado_estado,
+                            'resultado_texto' => $resultado_texto,
+                        ]);
+
                     }
 
                 }//FIN: Si el Rut y el  Dv no son vacíos continúa a consumir la API
+                
+                Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info($i . ' - ' . $status.' - '.$id.' - '.$rut.' - '.$dv.' - VERIFICAR');
+                //Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info($datos);
 
+                $i++;
             }                
 
         

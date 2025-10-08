@@ -27,8 +27,12 @@ class SubnominaPoblarDatosCommand extends Command
      */
     public function handle()
     {
+
+        $cliente = "sura";
+        $nombreApi = "api personas";
+
         $importar = new SubnominaController();
         //$importar->poblarDatosSubnominaProceso();
-        $importar->poblarDatosEspecial();
+        $importar->poblarDatosEspecial($cliente, $nombreApi);
     }
 }
