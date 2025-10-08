@@ -500,14 +500,13 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     if(strtolower($bruto) == 'si')
                     {
                         $valorNeto = $row[$indi] / 1.19;
+                        if(!empty($factor) && is_numeric($factor) && ($factor > 0) && ($factor <= 100))
+                        {
+                            $valorNeto = $valorNeto * ($factor/100);
+                        }                        
                     }else
                     {
                         $valorNeto = $row[$indi];
-                    }
-
-                    if(!empty($factor) && is_numeric($factor) && ($factor > 0) && ($factor <= 100))
-                    {
-                        $valorNeto = $valorNeto * ($factor/100);
                     }
 
                     $valorUF = $this->ufs[$fecha];
