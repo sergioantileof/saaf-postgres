@@ -562,127 +562,106 @@
                         <li class="slide side-menu__label1">
                             <a href="javascript:void(0)">Configuraciones</a>
                         </li>
-
-                        @can('configuracion.lateral.auditorias')
-                        <li class="slide">
-                            <a href="{{ route('configuraciones.auditorias') }}" class="side-menu__item">Auditorias</a>
-                        </li>
-                        @endcan
-
                         @can('configuracion.lateral.agrupadores')
                         <li class="slide">
                             <a href="{{ route('configuraciones.agrupadores') }}" class="side-menu__item">Agrupadores</a>
                         </li>
                         @endcan
-
-                        @can('configuracion.lateral.bitadoratipos')
-                        <li class="slide">
-                            <a href="{{ route('configuraciones.bitacoratipos') }}" class="side-menu__item">Bitácora de Tipos</a>
-                        </li>
-                        @endcan
-
-                        @can('configuracion.lateral.bandejas')
-                        <li class="slide">
-                            <a href="{{ route('configuraciones.bandejas') }}" class="side-menu__item">Bandejas de Email</a>
-                        </li>
-                        @endcan
-
-                        @can('configuracion.lateral.estados')
-                        <li class="slide">
-                            <a href="{{ route('configuraciones.estados') }}" class="side-menu__item">Estados</a>
-                        </li>
-                        @endcan
-
-                        @can('configuracion.lateral.bancos')
-                        <li class="slide">
-                            <a href="{{ route('configuraciones.bancos') }}" class="side-menu__item">Bancos</a>
-                        </li>
-                        @endcan
-
-                        @can('configuracion.lateral.tipopersonas')
-                        <li class="slide">
-                            <a href="{{ route('configuraciones.tipopersonas') }}" class="side-menu__item">Tipos de Personas</a>
-                        </li>
-                        @endcan
-
-                        @can('configuracion.lateral.requerimientos')
-                        <li class="slide">
-                            <a href="{{ route('configuraciones.requerimientos') }}" class="side-menu__item">Requerimientos</a>
-                        </li>
-                        @endcan
-
-                        @can('configuracion.lateral.templates')
-                        <li class="slide">
-                            <a href="{{ route('configuraciones.templates') }}" class="side-menu__item">Templates</a>
-                        </li>
-                        @endcan
-
-                        @can('configuracion.lateral.sucursales')
-                        <li class="slide">
-                            <a href="{{ route('configuraciones.sucursales') }}" class="side-menu__item">Sucursales</a>
-                        </li>
-                        @endcan
-
-                        @can('configuracion.lateral.parentescos')
-                        <li class="slide">
-                            <a href="{{ route('configuraciones.parentescos') }}" class="side-menu__item">Parentescos</a>
-                        </li>
-                        @endcan
-
-                        @can('configuracion.lateral.previsiones')
-                        <li class="slide">
-                            <a href="{{ route('configuraciones.previsiones') }}" class="side-menu__item">Previsiones</a>
-                        </li>
-                        @endcan
-
-                        @can('configuracion.lateral.discos')
-                        <li class="slide">
-                            <a href="{{ route('configuraciones.discos') }}" class="side-menu__item">Discos</a>
-                        </li>
-                        @endcan
-
-                        @can('configuracion.lateral.destinatarios')
-                        <li class="slide">
-                            <a href="{{ route('configuraciones.destinatarios') }}" class="side-menu__item">Destinatarios</a>
-                        </li>
-                        @endcan
-
                         @can('configuracion.lateral.apps')
                         <li class="slide">
                             <a href="{{ route('configuraciones.apps') }}" class="side-menu__item">Apps Parametrización</a>
                         </li>
                         @endcan
-
+                        @can('configuracion.lateral.auditorias')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.auditorias') }}" class="side-menu__item">Auditorias</a>
+                        </li>
+                        @endcan
                         @can('configuracion.lateral.auxiliares')
                         <li class="slide">
                             <a href="{{ route('configuraciones.auxiliares') }}" class="side-menu__item">Auxiliares</a>
                         </li>
                         @endcan
-
+                        @can('configuracion.lateral.bancos')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.bancos') }}" class="side-menu__item">Bancos</a>
+                        </li>
+                        @endcan
+                        @can('configuracion.lateral.bandejas')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.bandejas') }}" class="side-menu__item">Bandejas de Email</a>
+                        </li>
+                        @endcan
+                        @can('configuracion.lateral.bitadoratipos')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.bitacoratipos') }}" class="side-menu__item">Bitácora de Tipos</a>
+                        </li>
+                        @endcan
                         @can('configuracion.lateral.columnas')
                         <li class="slide">
                             <a href="{{ route('configuraciones.columnas') }}" class="side-menu__item">Columnas</a>
                         </li>
                         @endcan
-
-                        @can('configuracion.lateral.recaudadores')
+                        @can('configuracion.lateral.destinatarios')
                         <li class="slide">
-                            <a href="{{ route('configuraciones.recaudadores') }}" class="side-menu__item">Recaudadores</a>
+                            <a href="{{ route('configuraciones.destinatarios') }}" class="side-menu__item">Destinatarios</a>
                         </li>
                         @endcan
-
+                        @can('configuracion.lateral.discos')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.discos') }}" class="side-menu__item">Discos</a>
+                        </li>
+                        @endcan
+                        @can('configuracion.lateral.estados')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.estados') }}" class="side-menu__item">Estados</a>
+                        </li>
+                        @endcan
+                        @can('configuracion.lateral.parentescos')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.parentescos') }}" class="side-menu__item">Parentescos</a>
+                        </li>
+                        @endcan
                         @can('configuracion.lateral.polizas')
                         <li class="slide">
                             <a href="{{ route('configuraciones.polizas') }}" class="side-menu__item">Pólizas</a>
                         </li>
                         @endcan
-                        
+                        @can('configuracion.lateral.previsiones')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.previsiones') }}" class="side-menu__item">Previsiones</a>
+                        </li>
+                        @endcan
+                        @can('configuracion.lateral.recaudadores')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.recaudadores') }}" class="side-menu__item">Recaudadores</a>
+                        </li>
+                        @endcan
+                        @can('configuracion.lateral.requerimientos')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.requerimientos') }}" class="side-menu__item">Requerimientos</a>
+                        </li>
+                        @endcan
+                        @can('configuracion.lateral.sucursales')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.sucursales') }}" class="side-menu__item">Sucursales</a>
+                        </li>
+                        @endcan
+                        @can('configuracion.lateral.templates')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.templates') }}" class="side-menu__item">Templates</a>
+                        </li>
+                        @endcan
+                        @can('configuracion.lateral.tipopersonas')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.tipopersonas') }}" class="side-menu__item">Tipos de Personas</a>
+                        </li>
+                        @endcan                        
                         @can('configuracion.lateral.procesos.users')
                         <li class="slide">
                             <a href="{{ route('configuraciones.procesos.users') }}" class="side-menu__item">Usuarios Procesos</a>
                         </li>
                         @endcan
-
                     </ul>
                 </li>
             @endcan
