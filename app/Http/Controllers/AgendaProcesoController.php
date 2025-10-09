@@ -417,4 +417,8 @@ class AgendaProcesoController extends Controller
 
     }
 
+    public function agendaUnificadorForm()
+    {
+        return view('web.agenda-procesos.agenda-unificadores');
+    }
 }

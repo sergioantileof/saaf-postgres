@@ -191,6 +191,27 @@
                 </li>
             @endcan
 
+            @can('unificadores.lateral')
+                <li class="slide has-sub">
+                    <a href="javascript:void(0);" class="side-menu__item">
+                        <!--<i class="bx bx-edit-alt side-menu__icon"></i>-->
+                        <i class="ri-file-text-line side-menu__icon"></i>
+                        <span class="side-menu__label">Unificadores</span>
+                        <i class="fe fe-chevron-right side-menu__angle"></i>
+                    </a>
+                    <ul class="slide-menu child1 {{App\Helpers\RutaHelpers::activo('unificador')}}">
+                        <li class="slide side-menu__label1">
+                            <a href="javascript:void(0)">Unificadores</a>
+                        </li>
+                        @can('unificadores.lateral.clientes')
+                            <li class="slide">
+                                <a href="{{ route('unificador.clientes') }}" class="side-menu__item">Clientes</a>
+                            </li>
+                        @endcan
+                    </ul>
+                </li>
+            @endcan
+
             @can('nominas.digitacion.lateral')
                 <li class="slide has-sub">
                     <a href="javascript:void(0);" class="side-menu__item">
@@ -656,7 +677,7 @@
                         <li class="slide">
                             <a href="{{ route('configuraciones.tipopersonas') }}" class="side-menu__item">Tipos de Personas</a>
                         </li>
-                        @endcan                        
+                        @endcan
                         @can('configuracion.lateral.procesos.users')
                         <li class="slide">
                             <a href="{{ route('configuraciones.procesos.users') }}" class="side-menu__item">Usuarios Procesos</a>

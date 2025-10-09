@@ -40,12 +40,6 @@ Route::middleware(['web'])->group(function () {
     })->middleware('auth')->name('intranet');
 });
 
-//Route::get('/saml/metadata', [App\Http\Controllers\SAMLController::class, 'metadata']);
-//Route::get('/saml/login', [App\Http\Controllers\SAMLController::class, 'login']);
-//Route::post('/saml/acs', [App\Http\Controllers\SAMLController::class, 'acs']);
-//Route::post('/saml/sls', [App\Http\Controllers\SAMLController::class, 'sls']);
-//Route::post('/saml/logout', [App\Http\Controllers\SAMLController::class, 'logout']);
-
 Route::get('/', function(){ return view('web.login.index');})->name('login');
 Route::middleware(['auth:sanctum'])->get('dropzone', [App\Http\Controllers\MainController::class, 'index']);
 Route::middleware(['auth:sanctum'])->post('dropzone/store', [App\Http\Controllers\MainController::class, 'store'])->name('dropzone.store');
@@ -55,6 +49,12 @@ Route::post('brevoRespuestas', [App\Http\Controllers\EmailEnvioController::class
 Route::get('enviaEmailApi', [App\Http\Controllers\EmailApiController::class, 'enviaEmailApi'])->name('envia.email.api');
 Route::post('estadosEmailApi', [App\Http\Controllers\EmailApiController::class, 'estadosEmailApi'])->name('estados.email.api');
 Route::get('carga', [App\Http\Controllers\ImportadorController::class, 'importarCartolaAutomatica'])->name('carga');
+
+Route::middleware(['auth:sanctum'])->prefix('unificador')->group(function(){
+    Route::get('clientes', [\App\Http\Controllers\UnificadorController::class, 'clientes'])->name('unificador.clientes');
+    Route::get('archivos/{idCli}', [\App\Http\Controllers\UnificadorController::class, 'archivos'])->name('unificador.archivos');
+    Route::get('columnas/{idArch}', [\App\Http\Controllers\UnificadorController::class, 'columnas'])->name('unificador.columnas');
+});
 
 Route::middleware(['auth:sanctum'])->prefix('soporte')->group(function(){
     Route::get('/chat/administrador', [\App\Http\Controllers\SoporteController::class, 'chatAdministrador'])->name('soporte.chat.bandeja.administrador');
@@ -323,6 +323,7 @@ Route::middleware(['auth:sanctum'])->prefix('agendaProcesos')->group(function ()
     Route::post('agendaEnvioEmailsEmpleadorProceso', [App\Http\Controllers\AgendaProcesoController::class, 'agendaEnvioEmailsEmpleadorProceso'])->name('agenda.envio.emails.empleador.proceso');
     Route::get('agendaCartolaDiaForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaCartolaDiaForm'])->name('agenda.cartola.dia.form');
     Route::post('agendaCartolaDiaProceso', [App\Http\Controllers\AgendaProcesoController::class, 'agendaCartolaDiaProceso'])->name('agenda.cartola.dia.form.proceso');
+    Route::get('agendaUnificadorForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaUnificadorForm'])->name('agenda.unificador.form');
 });
 
 Route::middleware(['auth:sanctum'])->prefix('exportar')->group(function () {
