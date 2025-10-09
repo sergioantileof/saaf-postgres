@@ -43,7 +43,20 @@
                                 @foreach($informeFiltros as $datoInput)
                                 <div class="col-3 my-3">
                                     <label for="{{$datoInput->nombre}}" class="form-label">{{ucwords($datoInput->titulo)}} (Operador: {{$datoInput->operador}})</label>
-                                    <input type="{{$datoInput->tipo}}" class="form-control" name="{{$datoInput->nombre}}" required="{{$datoInput->requerido}}">
+                                    @if($datoInput->tipo == 'select')
+                                        @php
+                                            $campo = $datoInput->nombre;
+                                            $datos = DB::table("deudas")->select($campo)->distinct($campo)->get();
+                                        @endphp
+                                        <select class="form-select" name="{{$datoInput->nombre}}" required="{{$datoInput->requerido}}">
+                                            <option value="">Elegir...</option>
+                                            @foreach($datos as $dato)
+                                                <option value="{{$dato->$campo}}">{{$dato->$campo}}</option>
+                                            @endforeach
+                                        </select>
+                                    @else
+                                        <input type="{{$datoInput->tipo}}" class="form-control" name="{{$datoInput->nombre}}" required="{{$datoInput->requerido}}">                                        
+                                    @endif
                                 </div>
                                 @endforeach
                             </div>

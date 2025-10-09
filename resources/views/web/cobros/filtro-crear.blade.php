@@ -89,11 +89,12 @@
                                                 <label for="tipo" class="form-label">Tipo</label>
                                                 <select class="form-select" name="tipo">
                                                     <option value="">Elegir...</option>
-                                                    <option value="date" @selected(old('tipo') == 'date')>Fecha</option> 
-                                                    <option value="text" @selected(old('tipo') == 'text')>Texto</option>
-                                                    <option value="number" @selected(old('tipo') == 'number')>Número</option>
-                                                    <option value="time" @selected(old('tipo') == 'time')>Hora</option>
                                                     <option value="email" @selected(old('tipo') == 'email')>Email</option>
+                                                    <option value="date" @selected(old('tipo') == 'date')>Fecha</option> 
+                                                    <option value="time" @selected(old('tipo') == 'time')>Hora</option>
+                                                    <option value="number" @selected(old('tipo') == 'number')>Número</option>
+                                                    <option value="select" @selected(old('tipo') == 'select')>Selección</option>
+                                                    <option value="text" @selected(old('tipo') == 'text')>Texto</option>
                                                 </select>
                                                 @error('tipo')
                                                     <span class="text-danger">{{$message}}</span>

@@ -88,11 +88,12 @@
                                         <div class="col-sm-12 col-md-6 col-lg-3">
                                             <label for="tipo" class="form-label">Tipo</label>
                                             <select class="form-select" name="tipo">
-                                                <option value="date" @selected(old('tipo') == 'date' || $filtro->tipo == 'date')>Fecha</option> 
-                                                <option value="text" @selected(old('tipo') == 'text' || $filtro->tipo == 'text')>Texto</option>
-                                                <option value="number" @selected(old('tipo') == 'number' || $filtro->tipo == 'number')>Número</option>
-                                                <option value="time" @selected(old('tipo') == 'time' || $filtro->tipo == 'time')>Hora</option>
                                                 <option value="email" @selected(old('tipo') == 'email' || $filtro->tipo == 'email')>Email</option>
+                                                <option value="date" @selected(old('tipo') == 'date' || $filtro->tipo == 'date')>Fecha</option> 
+                                                <option value="time" @selected(old('tipo') == 'time' || $filtro->tipo == 'time')>Hora</option>
+                                                <option value="number" @selected(old('tipo') == 'number' || $filtro->tipo == 'number')>Número</option>
+                                                <option value="select" @selected(old('tipo') == 'select' || $filtro->tipo == 'select')>Selección</option>
+                                                <option value="text" @selected(old('tipo') == 'text' || $filtro->tipo == 'text')>Texto</option>
                                             </select>
                                             @error('tipo')
                                                 <span class="text-danger">{{$message}}</span>

@@ -19,7 +19,7 @@ class AgendaProcesoController extends Controller
     public function agendaReportesForm($informeId)
     {
         $informe = ColumnaInforme::find($informeId);
-        $informeFiltros = ColumnaInformeFiltro::leftJoin('columnas', 'columnas.id', '=', 'columna_informe_filtros.columna_id')
+        $informeFiltros = ColumnaInformeFiltro::with(['columna'])->leftJoin('columnas', 'columnas.id', '=', 'columna_informe_filtros.columna_id')
                                                 ->select(
                                                     'columna_informe_filtros.id',
                                                     'columna_informe_filtros.columna_id',
