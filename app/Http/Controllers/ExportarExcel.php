@@ -1793,7 +1793,7 @@ class ExportarExcel extends Controller
                 'host' => $cobro->disco_url,
                 'username' => $cobro->disco_nombre,
                 'password' => $cobro->disco_clave,
-                'port' => 9222,
+                'port' => 22,
                 'root' => '',//$rutaS3
                 'timeout' => 30,
             ]);
