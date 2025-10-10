@@ -40,13 +40,22 @@
                             <input type="hidden" name="informeId" value="{{$informe->id}}">
 
                             <div class="row">
+                                <div class="col-12 my-3">
+                                    <label for="subnomina_id" class="form-label">Selecciona el proceso importado</label>
+                                    <select class="form-select" name="subnomina_id" required="1">
+                                        <option value="">Elegir Proceso Importado...</option>
+                                        @foreach($subnominas as $subnomina)
+                                            <option value="{{$subnomina->id}}">{{$subnomina->id}} - {{$subnomina->periodo}} - {{$subnomina->archivo}}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
                                 @foreach($informeFiltros as $datoInput)
                                 <div class="col-3 my-3">
                                     <label for="{{$datoInput->nombre}}" class="form-label">{{ucwords($datoInput->titulo)}} (Operador: {{$datoInput->operador}})</label>
                                     @if($datoInput->tipo == 'select')
                                         @php
                                             $campo = $datoInput->nombre;
-                                            $datos = DB::table("deudas")->select($campo)->distinct($campo)->get();
+                                            $datos = DB::table("deudas")->select($campo)->where("deudas.cobro_id", "=", $cobroId)->distinct($campo)->get();
                                         @endphp
                                         <select class="form-select" name="{{$datoInput->nombre}}" required="{{$datoInput->requerido}}">
                                             <option value="">Elegir...</option>

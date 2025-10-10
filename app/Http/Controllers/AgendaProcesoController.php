@@ -8,6 +8,7 @@ use App\Models\ColumnaInformeFiltro;
 use App\Models\Deuda;
 use App\Models\ProcesoSeleccionado;
 use App\Models\RendicionRecaudador;
+use App\Models\Subnomina;
 use App\Rules\ValidaArchivoRendicion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,7 @@ class AgendaProcesoController extends Controller
     public function agendaReportesForm($informeId)
     {
         $informe = ColumnaInforme::find($informeId);
+        $cobroId = $informe->cobro_id;
         $informeFiltros = ColumnaInformeFiltro::with(['columna'])->leftJoin('columnas', 'columnas.id', '=', 'columna_informe_filtros.columna_id')
                                                 ->select(
                                                     'columna_informe_filtros.id',
@@ -32,8 +34,9 @@ class AgendaProcesoController extends Controller
                                                 ->where('columna_informe_filtros.columna_informe_id', '=', $informeId)
                                                 ->where('columna_informe_filtros.estado_id', '=', 1)
                                                 ->get();
+        $subnominas = Subnomina::where("subnominas.cobro_id", "=", $cobroId)->orderBy("subnominas.id", "desc")->get();
 
-        return view('web.agenda-procesos.agenda-reportes', compact('informe', 'informeFiltros'));
+        return view('web.agenda-procesos.agenda-reportes', compact('informe', 'informeFiltros', 'cobroId', 'subnominas'));
     }
 
     public function agendaReportesProceso(Request $request)
@@ -42,6 +45,7 @@ class AgendaProcesoController extends Controller
         $volumen = 75000;
         $agendasMatriz = [];
         $informeId = $request->input('informeId');
+        $subnominaId = $request->input('subnomina_id');
         $matrizWhere = [];
         $informe = ColumnaInforme::find($informeId);
         $informeFiltros = ColumnaInformeFiltro::leftJoin('columnas', 'columnas.id', '=', 'columna_informe_filtros.columna_id')
@@ -65,8 +69,13 @@ class AgendaProcesoController extends Controller
             $matrizWhere[$key][] = $request->input($DatosInput->nombre);
         }
 
+        $matrizWhere[$key+1][] = "subnomina_id";
+        $matrizWhere[$key+1][] = "=";
+        $matrizWhere[$key+1][] = $subnominaId;
+
         $MatrizWhere = $matrizWhere;
         $MatrizWhere[] = ["deudas.cobro_id", "=", $informe->cobro_id];
+        $MatrizWhere[] = ["deudas.subnomina_id", "=", $subnominaId];
 
         $query = Deuda::select(DB::Raw("COUNT(*) AS cantidad"))->where($MatrizWhere)->first();
         $cantidad = $query->cantidad;
