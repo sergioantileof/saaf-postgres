@@ -1278,7 +1278,7 @@ class ExportarExcel extends Controller
         $cobro = Cobro::find($cobro_id);
         $Actual = date("Ymd_His");
         $storage = storage_path("app/public/");
-        $archivo = $informeTituloReporte."_".$Actual.".xlsx";
+        $archivo = $informeTituloReporte."_".$informeId."_".$Actual.".xlsx";
         $contarHojas = 0;
         $matrizBusqueda = [" ", "  ", "á", "é", "í", "ó", "ú", "ñ", "/", "-"];
         $matrizReemplazo = ["_", "_", "a", "e", "i", "o", "u", "n", "", "_"];
@@ -1673,7 +1673,7 @@ class ExportarExcel extends Controller
                                 $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
                                 $valor = number_format($detalles[$d][$Nombre], $decimal, '.', '');
                                 $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
-
+   
                             }elseif($FormateoSalida == 'ConvertirUF'){
 
                                 if(($ValorFijo*1) > 0)
