@@ -29,47 +29,47 @@
                             @foreach($nominas as $nomina)
                                 @if($nomina->panel == 'empleador')
                                 
-                                    <a href="{{ route('dashboard.empleador', [$nomina->id, date("Y-m-01")]) }}" class="side-menu__item">{{ ucwords($nomina->titulo) }}</a>
+                                    <a href="{{ route('dashboard.empleador', [$nomina->id, date("Y-m-01")]) }}" class="side-menu__item">{{ucwords($nomina->id)}} - {{ucwords($nomina->titulo)}}</a>
                                 
                                 @elseif($nomina->panel == 'recaudacion')
                                 
-                                    <a href="{{ route('dashboard.recaudacion', [$nomina->id]) }}" class="side-menu__item">{{ ucwords($nomina->titulo) }}</a>
+                                    <a href="{{ route('dashboard.recaudacion', [$nomina->id]) }}" class="side-menu__item">{{ucwords($nomina->id)}} - {{ucwords($nomina->titulo)}}</a>
                                 
                                 @elseif($nomina->panel == 'sponsor')
 
-                                    <a href="{{ route('dashboard.sponsor', $nomina->id) }}" class="side-menu__item">{{ ucwords($nomina->titulo) }}</a>
+                                    <a href="{{ route('dashboard.sponsor', $nomina->id) }}" class="side-menu__item">{{ucwords($nomina->id)}} - {{ucwords($nomina->titulo)}}</a>
 
                                 @elseif($nomina->panel == 'colectivo')
 
-                                    <a href="{{ route('dashboard.colectivo', [$nomina->id, 0, 0]) }}" class="side-menu__item">{{ ucwords($nomina->titulo) }}</a>
+                                    <a href="{{ route('dashboard.colectivo', [$nomina->id, 0, 0]) }}" class="side-menu__item">{{ucwords($nomina->id)}} - {{ucwords($nomina->titulo)}}</a>
 
                                 @elseif($nomina->panel == 'colectivo-bajas')
 
-                                    <a href="{{ route('dashboard.colectivo.bajas', [$nomina->id, 0, 0]) }}" class="side-menu__item">{{ ucwords($nomina->titulo) }}</a>
+                                    <a href="{{ route('dashboard.colectivo.bajas', [$nomina->id, 0, 0]) }}" class="side-menu__item">{{ucwords($nomina->id)}} - {{ucwords($nomina->titulo)}}</a>
 
                                 @elseif($nomina->panel == 'colectivo-preexistencias')
 
-                                    <a href="{{ route('dashboard.colectivo.preexistencias', [$nomina->id, 0, 0]) }}" class="side-menu__item">{{ ucwords($nomina->titulo) }}</a>
+                                    <a href="{{ route('dashboard.colectivo.preexistencias', [$nomina->id, 0, 0]) }}" class="side-menu__item">{{ucwords($nomina->id)}} - {{ucwords($nomina->titulo)}}</a>
 
                                 @elseif($nomina->panel == 'mandato')
 
-                                    <a href="{{ route('dashboard.mandato', [$nomina->id]) }}" class="side-menu__item">{{ ucwords($nomina->titulo) }}</a>
+                                    <a href="{{ route('dashboard.mandato', [$nomina->id]) }}" class="side-menu__item">{{ucwords($nomina->id)}} - {{ucwords($nomina->titulo)}}</a>
 
                                 @elseif($nomina->panel == 'campaña')
 
-                                    <a href="{{ route('dashboard.campaña', [$nomina->id]) }}" class="side-menu__item">{{ ucwords($nomina->titulo) }}</a>
+                                    <a href="{{ route('dashboard.campaña', [$nomina->id]) }}" class="side-menu__item">{{ucwords($nomina->id)}} - {{ucwords($nomina->titulo)}}</a>
                                 
                                 @elseif($nomina->panel == 'campaña-cobranza')
 
-                                    <a href="{{ route('dashboard.campaña.cobranza', [$nomina->id]) }}" class="side-menu__item">{{ ucwords($nomina->titulo) }}</a>
+                                    <a href="{{ route('dashboard.campaña.cobranza', [$nomina->id]) }}" class="side-menu__item">{{ucwords($nomina->id)}} - {{ucwords($nomina->titulo)}}</a>
 
                                 @elseif($nomina->panel == 'conciliacion')
 
-                                    <a href="{{ route('dashboard.conciliacion', [$nomina->id]) }}" class="side-menu__item">{{ ucwords($nomina->titulo) }}</a>                                
+                                    <a href="{{ route('dashboard.conciliacion', [$nomina->id]) }}" class="side-menu__item">{{ucwords($nomina->id)}} - {{ucwords($nomina->titulo)}}</a>                                
 
                                 @elseif($nomina->panel == 'suscripcion')
 
-                                    <a href="{{ route('dashboard.suscripcion', [$nomina->id]) }}" class="side-menu__item">{{ ucwords($nomina->titulo) }}</a>                                
+                                    <a href="{{ route('dashboard.suscripcion', [$nomina->id]) }}" class="side-menu__item">{{ucwords($nomina->id)}} - {{ucwords($nomina->titulo)}}</a>                                
 
                                 @endif
                             @endforeach
@@ -181,7 +181,7 @@
                             <ul class="slide-menu child2">
                                 @foreach($nominas as $nomina)
                                 <li class="slide">
-                                    <a href="{{ route('subnominas', [$nomina->cobro->id]) }}" class="side-menu__item">{{ ucwords($nomina->cobro->titulo) }}</a>
+                                    <a href="{{ route('subnominas', [$nomina->cobro->id]) }}" class="side-menu__item">{{ucwords($nomina->cobro->id)}} - {{ucwords($nomina->cobro->titulo)}}</a>
                                 </li>
                                 @endforeach
                             </ul>
