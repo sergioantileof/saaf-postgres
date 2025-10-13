@@ -16,7 +16,7 @@
                     <select class="form-select" wire:model.live="nomina" wire:loading.class="opacity-50" wire:loading.attr="disabled">
                         <option value="" selected>Elegir nómina...</option>
                         @foreach($nominas as $nomina)
-                        <option value="{{ $nomina->id }}">{{ ucwords($nomina->titulo) }}</option>
+                        <option value="{{$nomina->id}}">{{$nomina->id}} - {{ucwords($nomina->titulo)}}</option>
                         @endforeach
                     </select>
                 </div>
@@ -98,6 +98,16 @@
                                 @endif
                             </td>
                         </tr>
+                        @empty(!$agenda->matriz)
+                        <tr scope="row" class="bg-light">
+                            <td colspan="12" class="text-wrap">
+                                @foreach(json_decode($agenda->matriz) as $matriz)
+                                {!! str_replace(["[","]", "\"", ","], ["","",""," "], json_encode($matriz)) !!}   
+                                <br>           
+                                @endforeach
+                            </td>
+                        </tr>
+                        @endempty
                         <tr scope="row" class="bg-light">
                             <td colspan="12" class="text-wrap">{!! $agenda->observacion !!}</td>
                         </tr>
