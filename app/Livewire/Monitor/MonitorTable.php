@@ -80,7 +80,7 @@ class MonitorTable extends Component
     public function verDetalle($ide)
     {
 
-        $this->detalles = AgendaProcesoDetalle::where('agenda_id', '=', $ide)->get();
+        $this->detalles = AgendaProcesoDetalle::where('agenda_id', '=', $ide)->orderBy('id', 'desc')->get();
         $this->dispatch('abrir-modal');
 
     }
