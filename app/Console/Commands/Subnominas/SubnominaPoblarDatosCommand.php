@@ -32,7 +32,8 @@ class SubnominaPoblarDatosCommand extends Command
         $nombreApi = "api personas";
 
         $importar = new SubnominaController();
-        //$importar->poblarDatosSubnominaProceso();
-        $importar->poblarDatosEspecial($cliente, $nombreApi);
+        $importar->poblarDatosSubnominaProceso($cliente, $nombreApi);
+
     }
+
 }
