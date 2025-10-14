@@ -6,6 +6,7 @@ use App\Models\AgendaProceso;
 use App\Models\ColumnaNomina;
 use App\Models\Deuda;
 use App\Models\Poliza;
+use Illuminate\Support\Facades\Log;
 
 class PolizaClass 
 {
@@ -40,6 +41,72 @@ class PolizaClass
     }
 
     static public function generarActualizacionCampos($IdAgenda, $tipo, $cobroId, $subnominaId, $categoriaAgenda)
+    {
+
+        $cantidad = 0;
+        $chunk = 5000;
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia actualización de cartera póliza.', 'actualización base póliza', $categoriaAgenda);
+
+        $columnas = ColumnaNomina::getColunaNominaActivo($cobroId, $tipo, ['base-poliza']);
+
+        if($columnas->count() > 0)
+        {
+            $CamposSelect = [];
+            $CamposDeuda = [];
+            $update = [];
+            $Campos = [];
+
+            foreach($columnas as $columna)
+            {
+                $NombreCampo = $columna->nombre;
+                $BaseCampo = $columna->base_campo;
+                $CamposDeuda[$BaseCampo] = $NombreCampo;
+                $CamposSelect[] = "polizas.".$BaseCampo;
+                $Campos[] = $BaseCampo;
+            }
+
+            $CamposSelect[] = "polizas.codigo";
+            $CamposSelect[] = "deudas.id";
+
+
+            $deudas = Deuda::leftJoin("polizas", "polizas.codigo", "=", "deudas.poliza")
+                                    ->select($CamposSelect)
+                                    ->where("subnomina_id", "=", $subnominaId)
+                ->chunk($chunk, function($polizas) use($Campos, $CamposDeuda, $subnominaId, $IdAgenda, $categoriaAgenda, &$cantidad)
+                {
+                    foreach($polizas as $q => $poliza)
+                    {
+                        $deudaId = $poliza->id;
+                        foreach($Campos as $Campo)
+                        {
+                            $update[$CamposDeuda[$Campo]] = $poliza->$Campo;
+                        }
+                        Deuda::where("deudas.id", "=", $deudaId)->update($update);
+                        
+                        $cantidad++;
+
+                    }
+        
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Filas procesadas ' . $cantidad, 'actualización base póliza', $categoriaAgenda);
+
+                    return $cantidad;
+                }
+            );
+
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Finalización actualización de cartera póliza, registros: ' . $cantidad, 'actualización base póliza', $categoriaAgenda);
+
+            return true;
+
+        }else
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Finaliza proceso sin datos para actualizar.', 'actualización base póliza', $categoriaAgenda);
+
+            return true;            
+
+        }
+    }
+
+    static public function generarActualizacionCampos2($IdAgenda, $tipo, $cobroId, $subnominaId, $categoriaAgenda)
     {
 
         $chunk = 2000;
