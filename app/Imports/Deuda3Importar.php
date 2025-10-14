@@ -497,13 +497,37 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                         $fecha = $this->ufPeriodoActual ."-" . $this->ufPeriodoUltimoDia;                        
                         
                     }
+
                     if(strtolower($bruto) == 'si')
                     {
-                        $valorNeto = $row[$indi] / 1.19;
-                        if(!empty($factor) && is_numeric($factor) && ($factor > 0) && ($factor <= 100))
+                        $valorBruto = $row[$indi];
+
+                        if(is_numeric($valorBruto))
                         {
-                            $valorNeto = $valorNeto * ($factor/100);
-                        }                        
+
+                            $valorBrutoFraccion = $valorBruto*($factor/100);
+                            $valorNetoFraccion = $valorBrutoFraccion/1.19;
+                            $valorIVA = $valorBrutoFraccion - $valorNetoFraccion;
+                            $valorNeto = $valorBruto - $valorIVA;
+
+                        }else
+                        {
+
+                            $insert[$NombreCampo] = NULL;
+                            $valMensaje = 'Valor no es un número.';
+                            $this->stringArchivo .= $this->filaRecorrida.';'.$indice.';'.$TituloCampo.';'. $valorBruto.';'.$EsNulo.';'.$TipoDato.';'.$ValorMatriz.';'.$valMensaje.PHP_EOL;
+                            $errorDeFila++;
+                            $this->errores[$e]['fila'] = $f;
+                            $this->errores[$e]['indice'] = $indice;
+                            $this->errores[$e]['titulo'] = $TituloCampo;
+                            $this->errores[$e]['valor'] =$valor;
+                            $this->errores[$e]['nulo'] = $Nulo;
+                            $this->errores[$e]['tipo_dato'] = $TipoDato;
+                            $this->errores[$e]['matriz'] = $MatrizDato;
+                            $errorFila = true;
+                            $e++;   
+                        
+                        }
                     }else
                     {
                         $valorNeto = $row[$indi];
