@@ -73,7 +73,7 @@ class Cobro extends Model
         return $this->morphOne(App::class, 'appsable');
     }
 
-    public function parametros()
+    public function parametro()
     {
         return $this->hasOne(CobrosParametro::class, "cobro_id", "id");
     }

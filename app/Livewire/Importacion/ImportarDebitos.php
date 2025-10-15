@@ -48,8 +48,8 @@ class ImportarDebitos extends Component
         $this->disco_ruta = $nomina->disco_ruta;
         $this->categoria = $nomina->categoria;
 
-        $this->aprobacion_importacion = $nomina->parametros->aprobacion_importacion;
-        $this->observacion_importacion = $nomina->parametros->observacion_importacion;
+        $this->aprobacion_importacion = $nomina->parametro->aprobacion_importacion;
+        $this->observacion_importacion = $nomina->parametro->observacion_importacion;
 
     }
 
