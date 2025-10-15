@@ -4,6 +4,7 @@ namespace App\Livewire\Subnomina;
 
 use App\Models\AgendaProceso;
 use App\Models\Cobro;
+use App\Models\CobrosParametro;
 use App\Models\ColumnaNomina;
 use App\Models\Subnomina;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +21,12 @@ class SubnominaListadoActivas extends Component
     public $estadoIdFiltro = '1';
     #[Url(as: 'u', except: '')]
     public $userIdFiltro = '';
+    #[Url(as: 'n1', except: '')]
+    public $nivel1Filtro = '';
+    #[Url(as: 'n2', except: '')]
+    public $nivel2Filtro = '';
+    #[Url(as: 'n3', except: '')]
+    public $nivel3Filtro = '';
 
     public $estado_id = 1;
     public $cobro_id;
@@ -44,6 +51,7 @@ class SubnominaListadoActivas extends Component
     public $nominas;
     public $users;
     public $estados;
+
 
     protected $rules = [
             'estado_id' => 'required'
@@ -248,8 +256,12 @@ class SubnominaListadoActivas extends Component
         $this->estados = Subnomina::with(['estado'])->select("estado_id")->groupBy("estado_id")->orderBy("estado_id", "asc")->get();
         $this->users = Subnomina::with(['user'])->select("user_id")->groupBy("user_id")->orderBy("user_id", "asc")->get();
 
-        $subnominas = Subnomina::
-                            when(!empty($this->nominaIdFiltro), fn($query) => 
+        $niveles1 = CobrosParametro::select("agrupador_alto")->groupBy("agrupador_alto")->orderBy("agrupador_alto", "asc")->get();
+        $niveles2 = CobrosParametro::select("agrupador_medio")->groupBy("agrupador_medio")->orderBy("agrupador_medio", "asc")->get();
+        $niveles3 = CobrosParametro::select("agrupador_bajo")->groupBy("agrupador_bajo")->orderBy("agrupador_bajo", "asc")->get();                
+
+        $subnominas = Subnomina::leftJoin("cobros_parametros", "cobros_parametros.cobro_id", "=", "subnominas.cobro_id")
+                            ->when(!empty($this->nominaIdFiltro), fn($query) => 
                                 $query->where("subnominas.cobro_id", "=", $this->nominaIdFiltro)
                             )
                             ->when(!empty($this->periodoFiltro), fn($query) => 
@@ -261,9 +273,18 @@ class SubnominaListadoActivas extends Component
                             ->when(!empty($this->userIdFiltro), fn($query) => 
                                 $query->where("subnominas.user_id", "=", $this->userIdFiltro)
                             )
+                            ->when(!empty($this->nivel1Filtro), fn($query) => 
+                                $query->where("cobros_parametros.agrupador_alto", "=", $this->nivel1Filtro)
+                            )
+                            ->when(!empty($this->nivel2Filtro), fn($query) => 
+                                $query->where("cobros_parametros.agrupador_medio", "=", $this->nivel2Filtro)
+                            )
+                            ->when(!empty($this->nivel3Filtro), fn($query) => 
+                                $query->where("cobros_parametros.agrupador_bajo", "=", $this->nivel3Filtro)
+                            )                                                                                    
                             ->orderBy("subnominas.id", "desc")
                             ->get();
 
-        return view('livewire.subnomina.subnomina-listado-activas', compact('subnominas'));
+        return view('livewire.subnomina.subnomina-listado-activas', compact('subnominas', 'niveles1', 'niveles2', 'niveles3'));
     }
 }

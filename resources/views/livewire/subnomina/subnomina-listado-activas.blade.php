@@ -10,9 +10,9 @@
                 </div>
                 <div class="card-body">
 
-                    <div class="row border my-4 py-2">
-                        <div class="col-3">
-                            <label for="name" class="form-label">Nómina</label>
+                    <div class="row border my-2 py-2">
+                        <div class="col-3 my-1">
+                            <label for="nominaIdFiltro" class="form-label">Nómina</label>
                             <select class="form-select" wire:model.change="nominaIdFiltro">
                                 <option value="">Elegir...</option>
                             @foreach($nominas as $nomina)
@@ -20,8 +20,8 @@
                             @endforeach
                             </select>                            
                         </div>
-                        <div class="col-3">
-                            <label for="name" class="form-label">Período</label>
+                        <div class="col-3 my-1">
+                            <label for="periodoFiltro" class="form-label">Período</label>
                             <select class="form-select" wire:model.change="periodoFiltro">
                                 <option value="">Elegir...</option>
                             @foreach($periodos as $periodo)
@@ -29,8 +29,8 @@
                             @endforeach
                             </select>
                         </div>
-                        <div class="col-3">
-                            <label for="name" class="form-label">Estado</label>
+                        <div class="col-3 my-1">
+                            <label for="estadoIdFiltro" class="form-label">Estado</label>
                             <select class="form-select" wire:model.change="estadoIdFiltro">
                                 <option value="">Elegir...</option>
                             @foreach($estados as $estado)
@@ -38,14 +38,41 @@
                             @endforeach
                             </select>                            
                         </div>
-                        <div class="col-3">
-                            <label for="name" class="form-label">Usuario</label>
+                        <div class="col-3 my-1">
+                            <label for="userIdFiltro" class="form-label">Usuario</label>
                             <select class="form-select" wire:model.change="userIdFiltro">
                                 <option value="">Elegir...</option>
                             @foreach($users as $user)
                                 <option value="{{$user->user_id}}">{{ucwords($user->user->name)}} {{ucwords($user->user->lastname)}}</option>                                
                             @endforeach
                             </select>                            
+                        </div>
+                        <div class="col-3 my-1">
+                            <label for="nivel1Filtro" class="form-label">Agrupador 1</label>
+                            <select class="form-select" wire:model.change="nivel1Filtro">
+                                <option value="">Elegir...</option>
+                            @foreach($niveles1 as $nivel1)
+                                <option value="{{$nivel1->agrupador_alto}}">{{ucwords($nivel1->agrupador_alto)}}</option>
+                            @endforeach
+                            </select>                            
+                        </div>
+                        <div class="col-3 my-1">
+                            <label for="nivel2Filtro" class="form-label">Agrupador 2</label>
+                            <select class="form-select" wire:model.change="nivel2Filtro">
+                                <option value="">Elegir...</option>
+                            @foreach($niveles2 as $nivel2)
+                                <option value="{{$nivel2->agrupador_medio}}">{{ucwords($nivel2->agrupador_medio)}}</option>
+                            @endforeach
+                            </select>
+                        </div>
+                        <div class="col-3 my-1">
+                            <label for="nivel3Filtro" class="form-label">Agrupador 3</label>
+                            <select class="form-select" wire:model.change="nivel3Filtro">
+                                <option value="">Elegir...</option>
+                            @foreach($niveles3 as $nivel3)
+                                <option value="{{$nivel3->agrupador_bajo}}">{{ucwords($nivel3->agrupador_bajo)}}</option>
+                            @endforeach
+                            </select>
                         </div>
                     </div>
                     <div class="table-responsive">
@@ -54,6 +81,7 @@
                                 <tr>
                                     <th>Período</th>
                                     <th>Archivo /<br>Nómina</th>
+                                    <th>Agrupador</th>
                                     <th>Cantidad</th>
                                     <th>Total</th>
                                     <th>Asegurados</th>
@@ -71,6 +99,13 @@
                                         {{$subnomina->archivo}}
                                         <br><br>
                                         {{ucwords($subnomina->nomina->titulo)}}
+                                    </td>
+                                    <td>
+                                        {{ucwords($subnomina->agrupador_alto)}}
+                                        <br>
+                                        {{ucwords($subnomina->agrupador_medio)}}
+                                        <br>
+                                        {{ucwords($subnomina->agrupador_bajo)}}
                                     </td>
                                     <td>{{number_format($subnomina->cantidad, 0, ',', '.')}}</td>
                                     <td>{{number_format($subnomina->total, 0, ',', '.')}}</td>
