@@ -46,6 +46,11 @@ class SubnominaController extends Controller
         return view('web.subnominas.index')->with('cobro_id', $id)->with('empresa_id', $cobro->empresa_id);
     }
 
+    public function activas()
+    {
+        return view('web.subnominas.activas');
+    }
+
     public function debitos($id)
     {
         $subnomina = Subnomina::find($id);

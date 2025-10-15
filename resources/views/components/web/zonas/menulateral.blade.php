@@ -171,6 +171,11 @@
                             <a href="{{ route('cobros.nominas') }}" class="side-menu__item">Nóminas Generadas</a>
                         </li>
                         @endcan
+                        @can('nominas.subnominas.activas')
+                        <li class="slide">
+                            <a href="{{ route('subnominas.activas') }}" class="side-menu__item">Subnóminas Activas</a>
+                        </li>
+                        @endcan                        
                         @can('nominas.subnominas')
                         @php
                             $nominas = Auth::user()->nominas;

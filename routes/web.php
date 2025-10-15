@@ -302,6 +302,7 @@ Route::get('registro/{uuid}', [App\Http\Controllers\ClienteController::class, 'r
 // RUTAS DEL MÓDULO PARA ADMINISTRAR DATOS DE SUBNÓMINAS
 Route::middleware(['auth:sanctum'])->prefix('subnominas')->group(function () {
     Route::get('archivos', [App\Http\Controllers\SubnominaController::class, 'archivos'])->name('subnominas.archivos');
+    Route::get('activas', [App\Http\Controllers\SubnominaController::class, 'activas'])->name('subnominas.activas');
     Route::get('/{id}', [App\Http\Controllers\SubnominaController::class, 'index'])->name('subnominas');
     Route::get('comparacion/{id}', [App\Http\Controllers\SubnominaController::class, 'comparacion'])->name('subnominas.comparacion');
     Route::get('sinenvios/{subnomina_id}', [App\Http\Controllers\SubnominaController::class, 'sinenvios'])->name('subnominas.sinenvios');
