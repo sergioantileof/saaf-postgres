@@ -133,6 +133,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
             $matrizValidacion[$columna->indice]['esnulo'] = $columna->esnulo;
             $matrizValidacion[$columna->indice]['largo'] = $columna->largo;
             $matrizValidacion[$columna->indice]['matriz'] = $columna->matriz;
+            $matrizValidacion[$columna->indice]['valor_matriz'] = $columna->valor_matriz;
             $matrizValidacion[$columna->indice]['formateo_entrada'] = $columna->formateo_entrada;
             $matrizValidacion[$columna->indice]['formateo_salida'] = $columna->formateo_salida;
             $matrizValidacion[$columna->indice]['formateo_matriz'] = $columna->formateo_matriz;
@@ -208,6 +209,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     $FormateoEntrada = $matrizValidacion[$indice]['formateo_entrada'];
                     $LargoCampo = $matrizValidacion[$indice]['largo'];
                     $ValorFijo = $matrizValidacion[$indice]['valor_fijo'];
+                    $ValorMatriz = $matrizValidacion[$indice]['valor_matriz'];
                 
                     $resp = ValidaInput::Valida($valor, $TipoDato, $LargoCampo, $MatrizDato, $EsNulo, $NombreCampo, $TituloCampo, $FormateoEntrada);
                     $val = $resp['estado'];
@@ -257,7 +259,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
 
                         if( $TipoDato == 'fecha'){
 
-                            $insert[$NombreCampo] = TipoDato::fecha($valor, $FormateoEntrada, $LargoCampo);
+                            $insert[$NombreCampo] = TipoDato::fecha($valor, $FormateoEntrada, $LargoCampo, $ValorMatriz);
 
                         }elseif( $TipoDato == 'rut'){
 

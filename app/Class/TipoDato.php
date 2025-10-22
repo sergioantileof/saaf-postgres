@@ -2,12 +2,17 @@
 
 namespace App\Class;
 
+use Illuminate\Support\Facades\Log;
+
 class TipoDato 
 {
 
-    static public function fecha($valor, $FormateoEntrada, $LargoCampo = NULL)
+    static public function fecha($valor, $FormateoEntrada, $LargoCampo = NULL, $ValorMatriz = NULL)
     {
         $valorFinal = NULL;
+        $fechaNacimientoMinima = "1900-01-01 00:00:00";
+        $valorMatriz = (empty($ValorMatriz)) ? [] : explode(":", $ValorMatriz);
+        $valotMatrizKey = (empty($ValorMatriz)) ? NULL : $valorMatriz[0]; 
 
         if( !empty($valor) )
         {
@@ -52,8 +57,23 @@ class TipoDato
                 
             }
 
+            if(($valotMatrizKey == 'nacimiento'))
+            {
+                $edadMinima = (!isset($valorMatriz[1])) ? 0 : $valorMatriz[1];
+                $edadMaxima = (!isset($valorMatriz[2])) ? 120 : $valorMatriz[2];
+
+                $tiempo = strtotime($valorFinal); 
+                $ahora = time(); 
+                $edad = ($ahora-$tiempo)/(60*60*24*365.25); 
+                if(($edad < $edadMinima) || ($edad > $edadMaxima))
+                {
+                    $valorFinal = NULL;
+                }
+            }
+
         }
 
+        //Log::info($valor. ' | ' . $valorFinal . ' | ' . $fechaNacimientoMinima . ' | ' . $edad . ' | ' . $edadRedondeada);
         return $valorFinal;
     }
 
