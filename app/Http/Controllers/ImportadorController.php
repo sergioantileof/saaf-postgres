@@ -654,7 +654,8 @@ class ImportadorController extends Controller
                     'timeout' => 30,
                 ]);
 
-            }elseif( $cobros->importar == 's3' ){
+            }elseif( $cobros->importar == 's3' )
+            {
 
                 $disk = Storage::build([
                     'driver' => $cobros->importar,
@@ -4136,4 +4137,278 @@ class ImportadorController extends Controller
 
     }
 
+
+    /* UNIFICADORES */
+
+    public function importarUnificadores($IdAgenda, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega = NULL, $accion)
+    {
+        ini_set('memory_limit', '3024M');
+
+        $emailProceso = new BrevoComunicacion();
+        $emailProceso->setTemplateHTML(1);
+        $emailProceso->setContenidoVariable(['{V1}', '{V2}', '{V3}', '{V4}', '{V5}', '{V6}', '{V7}', '{V8}', '{V9}', '{V10}']);
+        $emailProceso->setTags(['Debitos']);
+        $emailProceso->setAsunto('Importación de Archivos Unificadores '.$periodo);
+
+        $categoriaAgenda = 'importar unificadores';
+
+        $matrizMesesNombres = [
+            "01" => "enero",
+            "02" => "febrero",
+            "03" => "marzo",
+            "04" => "abril",
+            "05" => "mayo",
+            "06" => "junio",
+            "07" => "julio",
+            "08" => "agosto",
+            "09" => "septiembre",
+            "10" => "octubre",
+            "11" => "noviembre",
+            "12" => "diciembre",
+        ];
+        
+        try{
+
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Proceso iniciado.', 'inicio', $categoriaAgenda);
+            $emailProceso->setContenidoValores(['Proceso: ', 'Importación de Archivos Unificadores', 'Período: ', $periodo, 'Archivo: ', $archivo, 'Estado: ', 'Iniciado', 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo($email_user);
+            $emailProceso->enviarEmailBrevo();
+
+
+            $procesosEjecutar = [];
+            $procesos = ProcesoSeleccionado::select('proceso_id')
+                                            ->where('cobro_id', '=', $cobro_id)
+                                            ->where('estado_id', '=', 1)//1=activo
+                                            ->get();
+
+            foreach($procesos as $proceso)
+            {
+                $procesosEjecutar[] = $proceso->proceso_id;
+            }
+
+            //Obtengo los datos del formulario enviado vía POST
+            $periodoForm = $periodo;
+            $fechaArchivo = date("Y-m-d");
+            //Selecciono datos de los modelos Cobrp y ColumnaNomina
+            $cobros = Cobro::where('id', $cobro_id)->first();
+            $categoriaNomina = $cobros->categoria;
+            $plazo_sla = $cobros->plazo_sla;
+            $delimitador = $cobros->importar_delimitador;
+            $importar_formato = $cobros->importar_formato;
+            $actualizaCartera = $cobros->actualizar_cartera;
+
+            $cobro_id = $cobros->id;
+            list($a, $m, $d) = explode("-", $periodo);
+            list($a1, $m1, $d1) = explode("-", $fechaArchivo);
+
+            $MES_NOMBRE_MAYUSC = strtoupper($matrizMesesNombres[$m]);
+            $MES_NOMBRE_MINUSC = $matrizMesesNombres[$m];
+            $MES_NOMBRE_PERIODO_MAYUSC = strtoupper($matrizMesesNombres[$m1]);
+            $MES_NOMBRE_PERIODO_MINUSC = $matrizMesesNombres[$m1];
+
+            $arrayVariables = ["[AAAA]", "[MM]", "[DD]", "[AAAA-MM-DD]", "[Y]", "[M]", "[D]", "[MES_NOMBRE_MAYUSC]", "[MES_NOMBRE_MINUSC]", "[MES_NOMBRE_PERIODO_MAYUSC]", "[MES_NOMBRE_PERIODO_MINUSC]"];
+            $arrayValores = [$a, $m, $d, $periodo, $a1, $m1, $d1, $MES_NOMBRE_MAYUSC, $MES_NOMBRE_MINUSC, $MES_NOMBRE_PERIODO_MAYUSC, $MES_NOMBRE_PERIODO_MINUSC];
+
+            $rutaS3 = str_replace($arrayVariables, $arrayValores, $cobros->disco_ruta);
+            $archivoS3 = str_replace($arrayVariables, $arrayValores, $cobros->disco_archivo);
+
+            if(!empty($archivo))
+            {
+                $archivo = $archivo;
+            }else
+            {
+                $archivo = $archivoS3;
+            }
+            $rutaBusquedaS3 = $rutaS3.'/'.$archivo;
+            $rutaDescarga = 'cobro_'.$cobro_id.'/'.$archivo;
+            $descarga = false;
+
+            if( $cobros->importar == 'sftp' )
+            {
+
+                $disk = Storage::build([
+                    'driver' => $cobros->importar,
+                    'host' => $cobros->disco_url,
+                    'username' => $cobros->disco_nombre,
+                    'password' => $cobros->disco_clave,
+                    'port' => 22,
+                    'root' => '',//$rutaS3
+                    'timeout' => 30,
+                ]);
+
+            }elseif( $cobros->importar == 's3' )
+            {
+
+                $disk = Storage::build([
+                    'driver' => $cobros->importar,
+                    'key' => $cobros->disco_key,
+                    'secret' => $cobros->disco_clave,
+                    'region' => $cobros->disco_region,
+                    'bucket' => $cobros->disco_nombre,
+                    'url' => $cobros->disco_url
+                ]);
+
+            }
+
+            $existe = $disk->exists($rutaBusquedaS3);
+
+            if($existe)
+            {
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia descarga del archivo: ' . $archivo, 'descarga archivo', $categoriaAgenda);
+
+                $descarga = Storage::disk('public')->put($rutaDescarga, $disk->get($rutaBusquedaS3));
+                //$stream = $disk->readStream($rutaBusquedaS3);
+                //$descarga = Storage::disk('public')->writeStream($rutaBusquedaS3, $stream);
+
+                    if($descarga == false)
+                    {
+                        $msj = 'Hubo un problema con la descarga del archivo, favor intentalo nuevamente';
+                        
+                        AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
+
+                        $emailProceso->setContenidoValores(['Proceso: ', 'Importación de Debitos', 'Período: ', $periodo, 'Archivo: ', $archivo, 'Estado: ', $msj, 'Cliente: ', env('APP_CLIENTE')]);
+                        $emailProceso->setTo($email_user);
+                        $emailProceso->enviarEmailBrevo();
+
+                        return true;
+   
+                    }
+         
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Descarga del archivo realizada: ' . $descarga, 'descarga archivo', $categoriaAgenda);
+
+            }else
+            {
+
+                $msj = 'No existe el archivo para importar, el nombre del archivo debe ser: ';
+                $msj .= '<br />';
+                $msj .= $archivoS3;
+                $msj .= '<br />Ruta: <br />';
+                $msj .= $rutaS3;
+
+                AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
+                $emailProceso->setContenidoValores(['Proceso: ', 'Importación de Debitos', 'Período: ', $periodo, 'Archivo: ', $archivo, 'Estado: ', $msj, 'Cliente: ', env('APP_CLIENTE')]);
+                $emailProceso->setTo($email_user);
+                $emailProceso->enviarEmailBrevo();
+
+                return true;
+            }
+    
+            $nombre = $archivo;
+            $importar = Storage::disk('public')->path($rutaDescarga);
+
+            /*
+
+
+
+
+            //variables para seguir una secuencia
+            $guardados = 0;
+            $totalArchivo = 0;
+                
+            if( ($importar_formato == 'txt') && ($delimitador == 'punto-coma' or $delimitador == 'coma') ){
+
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia lectura de los datos del archivo', 'lectura archivo', $categoriaAgenda);
+
+                $ejecutar = new DeudaTxtImportar($delimitador, $rutaDescarga = $importar, $cobro_id, $empresa_id, $estado_id, $user_id, $IdAgenda, $periodo, $fecha_entrega, $plazo_sla, $categoriaNomina, $subnomina_id = 1, $categoriaAgenda, $accion, $generaBitacora = 1);
+
+            }elseif( ($importar_formato == 'txt') && ($delimitador == 'ancho-fijo') ){
+
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia lectura de los datos del archivo', 'lectura archivo', $categoriaAgenda);
+
+                $ejecutar = new DeudaTxtAnchoFijoImportar($delimitador, $rutaDescarga = $importar, $cobro_id, $empresa_id, $estado_id, $user_id, $IdAgenda, $periodo, $fecha_entrega, $plazo_sla, $categoriaNomina, $subnomina_id = 1, $categoriaAgenda, $accion, $generaBitacora = 1);
+
+
+            }elseif( $cobros->importar_formato == 'excel' || $cobros->importar_formato == 'csv' ){
+            
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia lectura de los datos del archivo', 'lectura archivo', $categoriaAgenda);
+
+                $ejecutar = new Deuda3Importar($IdAgenda, $cobro_id, $user_id, $estado_id, $empresa_id, $periodo, $fecha_entrega, $plazo_sla,$categoriaNomina, $subnomina_id = 1, $categoriaAgenda, $accion, $generaBitacora = 1);
+
+            
+            }
+   
+            $rutaDisco = 'reportes/';
+
+            if(!empty($nombre_archivo))
+            {
+                $nombreArchivo = basename($nombre_archivo);
+                $disk->put($rutaDisco.$nombreArchivo, Storage::disk('public')->get($nombreArchivo));
+                Storage::disk('public')->delete($nombreArchivo);
+            }
+
+
+
+
+ 
+
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Generación bitácora de proceso.', 'bitácora proceso', $categoriaAgenda);
+            $totalArchivo = $totalArchivo;
+            $totalGuardado = $guardados;
+            $totalErrores = ($totalArchivo - $totalGuardado);
+
+            $datoBitacoraProceso = [
+                'categoria' => 'débitos',
+                'fecha' => now(),
+                'glosa' => 'Carga Débito: Archivo ' . $nombre . ' Período '. $periodoForm . ' Subnómina ID ',
+                'parametro1' => $nombre,
+                'parametro2' => $periodoForm,
+                'parametro3' => 'Total: ' . number_format($totalArchivo, 0, ',', '.') . ' | Cargados: '.number_format($totalGuardado, 0, ',', '.') . ' | Errores: ' .number_format($totalErrores, 0, ',', '.'),
+                'parametro4' => NULL,
+                'texto' => 'Carga Débito: Archivo ' . $nombre . ' Período '. $periodoForm . ' Subnómina ID ',
+                'modulo' =>'deudas',
+                'cobro_id' => $cobro_id
+            ];
+
+            BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
+        
+
+            $totalArchivoGuardados = 0;
+
+
+            if($accion == 'ejecutar')
+            {
+                $msj  = 'Proceso finalizado con éxito';
+            }elseif($accion == 'validar'){
+                $msj  = 'Proceso de validación finalizado con éxito';
+            }
+            
+            $msj .= "<br /><br />";
+            $msj .= "Total Filas Leídas: " . $totalArchivo;
+            
+            if($accion == 'ejecutar')
+            {
+                $msj .= "<br />Total Grabados: " . $totalArchivoGuardados;
+            }elseif($accion == 'validar' && empty($nombre_archivo) ) 
+            {
+                $msj .= "<br />No se encontraron errores";
+            }elseif($accion == 'validar' && !empty($nombre_archivo) ) 
+            {
+                $msj .= "<br />Se encontraron errores, descarga y revisa el archivo.";                
+            }
+
+            if(!empty($nombre_archivo))
+            {
+                $msj .= "<br /><br />";
+                $msj .= "<p><a class='btn btn-success-light' href='".route('descargas.storage',['idNomina='.$cobro_id, 'archivo='.$nombreArchivo, 'ruta='.$rutaDisco])."' target='_blank'>Descargar: ".$nombreArchivo."</a></p>";
+            }
+            $emailProceso->setContenidoValores(['Proceso: ', 'Importación de Debitos', 'Período: ', $periodo, 'Archivo: ', $archivo, 'Estado: ', $msj, 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo($email_user);
+            $emailProceso->enviarEmailBrevo();
+
+            AgendaProceso::updateAgenda($IdAgenda, 7, $msj, 'termino', $categoriaAgenda);
+
+            */
+
+        }catch(Exception $e){
+            
+            $msj = 'Excepción 3:  ' . ExcepcionHelpers::getExcepcion($e);
+            $emailProceso->setContenidoValores(['Proceso: ', 'Importación de Debitos', 'Período: ', $periodo, 'Archivo: ', $archivo, 'Estado: ', $msj, 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo($email_user);
+            $emailProceso->enviarEmailBrevo();
+            AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
+
+        }
+
+        return true;
+    }    
 }
