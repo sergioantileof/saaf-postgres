@@ -39,7 +39,7 @@ class ImportarDebitos extends Component
     public function updatedCobroId($value)
     {
 
-        $nomina = Cobro::with(['parametros'])->find($value);
+        $nomina = Cobro::with(['parametro'])->find($value);
         $proceso = ProcesoSeleccionado::where("proceso_id", "=", 4)->where("cobro_id", "=", $value)->first();
         $this->procesoDebito = $proceso->estado_id;
         $this->importar = $nomina->importar;

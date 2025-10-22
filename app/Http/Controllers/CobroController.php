@@ -64,7 +64,7 @@ class CobroController extends Controller
 
     public function edit($id, Cobro $cobro)
     {
-        return view('web.cobros.edit')->with('cobro', $cobro->with(['parametros'])->find($id));
+        return view('web.cobros.edit')->with('cobro', $cobro->with(['parametro'])->find($id));
     }
 
     public function update(Request $request, Cobro $cobro)
