@@ -35,6 +35,10 @@ class Bitacora extends Model
         'created_at',
         'updated_at'
     ];
+    
+    protected $casts = [
+        'fecha' => 'datetime',
+    ];
 
     public function user(){
         return $this->hasOne(User::class, "id", "user_id");

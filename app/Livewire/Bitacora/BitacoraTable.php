@@ -30,6 +30,9 @@ class BitacoraTable extends Component
     public $clasificacionesListados;
     public $codigos;
 
+    public $bitacoraVista;
+    public $texto;
+
     public function mount()
     {
         $this->codigos = [];
@@ -40,7 +43,6 @@ class BitacoraTable extends Component
         {
             array_push($this->codigos, $userCobro->cobro_id);
         }
-
         $this->clasificacionesListados = Agrupador::where("modulo", "=", "tabla_bitacoras_clasificaciones")->orderBy("titulo", "asc")->get();
     }
 
@@ -50,7 +52,6 @@ class BitacoraTable extends Component
         $this->glosa = $this->glosa;
         $this->clasificaciones = $this->clasificaciones;
         $this->render();
-
     }
 
     public function borrarFiltros()
@@ -59,6 +60,15 @@ class BitacoraTable extends Component
         $this->glosa = '';
         $this->clasificaciones = [];
         $this->render();
+    }
+
+    public function formDetalle($id)
+    {
+
+        $this->bitacoraVista = Bitacora::find($id);
+        $this->texto = json_decode($this->bitacoraVista->texto);
+        $this->dispatch('modal', estado:'show');
+
 
     }
 
