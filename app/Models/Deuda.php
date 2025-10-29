@@ -231,7 +231,7 @@ class Deuda extends Model
         return $this->belongsTo(Cobro::class);
     }
 
-    public function estado()
+    public function estadoTitulo()
     {
         return $this->hasOne(Estado::class, "id", "estado_id");
     }

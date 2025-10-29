@@ -481,6 +481,53 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
+    public static function getColunaNominaActivoEditable($cobro_id, $tipo, $origen = ['base', 'actualizar'])
+    {
+        $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
+                                ->select(
+                                    'columna_nominas.id',
+                                    'columna_nominas.columna_id',
+                                    'columna_nominas.indice',
+                                    'columna_nominas.titulo',
+                                    'columna_nominas.formato',
+                                    'columna_nominas.origen',
+                                    'columna_nominas.valor_fijo',
+                                    'columna_nominas.ancho',
+                                    'columna_nominas.grilla',
+                                    'columna_nominas.key',
+                                    'columna_nominas.key_cuadratura',
+                                    'columna_nominas.nulo as esnulo',
+                                    'columna_nominas.tipo_input',
+                                    'columna_nominas.enlace_sql',
+                                    'columna_nominas.valor_matriz',
+                                    'columna_nominas.estado_id',
+                                    'columna_nominas.formateo_entrada',
+                                    'columna_nominas.formateo_salida',
+                                    'columna_nominas.formateo_matriz',  
+                                    'columna_nominas.auxiliar_nombre',
+                                    'columna_nominas.auxiliar_campo',
+                                    'columna_nominas.editable',
+                                    'columnas.nombre as nombre',
+                                    'columnas.posicion as posicion',
+                                    'columnas.nulo',
+                                    'columnas.tipo_dato',
+                                    'columnas.largo',
+                                    'columnas.matriz',
+                                )
+                                ->where('columna_nominas.cobro_id', $cobro_id)
+                                ->where('columna_nominas.tipo', $tipo)
+                                ->where('columna_nominas.modulo', 'deudas')
+                                ->where('columna_nominas.estado_id', 1)//1=activo
+                                ->whereIn('columna_nominas.editable', ['0', '1'])
+                                ->whereIn('columna_nominas.origen', $origen)
+                                ->whereNotIn('columna_nominas.columna_id', [96, 163])
+                                ->orderBy('columna_nominas.estado_id', 'asc')
+                                ->orderBy('columna_nominas.editable', 'desc')
+                                ->orderBy('columna_nominas.indice', 'asc')
+                                ->get();
+        return $sql;
+    }
+
     public static function getColunaNominaActivo($cobro_id, $tipo, $origen = ['base', 'actualizar'], $modulo = 'deudas')
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')

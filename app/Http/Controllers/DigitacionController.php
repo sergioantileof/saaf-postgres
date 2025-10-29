@@ -5,12 +5,16 @@ namespace App\Http\Controllers;
 use App\Class\DiscoAlmacenamiento;
 use App\Helpers\Fechas;
 use App\Helpers\Rut;
+use App\Livewire\Estado\EstadoListado;
 use App\Models\Agrupador;
 use App\Models\App;
+use App\Models\Bitacora;
+use App\Models\BitacoraTipo;
 use App\Models\Cobro;
 use App\Models\ColumnaNomina;
 use App\Models\Deuda;
 use App\Models\Disco;
+use App\Models\EstadoModulo;
 use App\Models\Subnomina;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -363,6 +367,256 @@ class DigitacionController extends Controller
         return Redirect()->route('digitacion');
 
     }
+
+
+    // INICIO MÉTODOS MODIFICACIÓN DE REGISTROS
+    public function modificar(Request $request)
+    {
+        $userOnLine = Auth::user();
+        $usuarios = [];
+        $rut = $request->input('rut');
+        $poliza = $request->input('poliza');
+        $estado = $request->input('estado');
+        $usuario = $request->input('usuario');
+        $categorias = ["suscripcion"];
+
+        $nominas = Cobro::whereIn("categoria", $categorias)->get();
+        $columnaEstados = EstadoModulo::getEstadosModulos('modificacion_manual');
+
+        $users = Deuda::leftJoin("users", "users.id", "=", "deudas.user_id")
+                        ->select("user_id", "users.name", "users.lastname")
+                        ->whereIn("categoria", $categorias)
+                        ->distinct("user_id")
+                        ->get();
+
+        $apps = App::where("key", "=", "digitación-detalle-campos-listado")->first();
+        if(!empty($apps))
+        {
+            $matrizCamposListados = json_decode($apps->valor);
+        }else{
+            $matrizCamposListados = [];
+        }
+
+        if(empty($usuario))
+        {
+            foreach($users as $user)
+            {
+                array_push($usuarios, $user->user_id);
+            }
+            $usuario = (in_array($userOnLine->id, $usuarios)) ? $userOnLine->id : NULL;
+        }
+
+        $matrizCamposListados = [
+                                    ["campo"=>"id", "titulo"=>"id", "dato"=>"numero"],
+                                    ["campo"=>"poliza", "titulo"=>"poliza", "dato"=>"texto"],
+                                    ["campo"=>"rut", "titulo"=>"Rut Empresa", "dato"=>"numero"],
+                                    ["campo"=>"razon_social", "titulo"=>"Razón Social", "dato"=>"texto"],
+                                    ["campo"=>"rut_2", "titulo"=>"Rut Persona", "dato"=>"numero"],
+                                    ["campo"=>"nombres", "titulo"=>"Nombres", "dato"=>"texto"],
+                                    ["campo"=>"apellidos_1", "titulo"=>"Apellido Pat", "dato"=>"texto"],
+                                    ["campo"=>"apellidos_2", "titulo"=>"Apellido Mat", "dato"=>"texto"]
+                                ];
+
+        $datos = Deuda::with(['estadoTitulo'])->where("estado_id", "=", "4")
+                    ->when(!empty($rut), function($query) use ($rut){  
+                        $query->where("deudas.rut", "=", $rut);
+                    })
+                    ->when(!empty($poliza), function($query) use ($poliza){  
+                        $query->where("deudas.poliza", "=", $poliza);
+                    })
+                    ->when(!empty($estado), function($query) use ($estado){  
+                        $query->where("deudas.estado", "=", $estado);
+                    })
+                    ->when(!empty($usuario), function($query) use ($usuario){  
+                        $query->where("deudas.user_id", "=", $usuario);
+                    })
+                    ->orderBy("rut", "asc")
+                    ->paginate(20);
+
+
+        return view('web.digitacion.modificar')
+                            ->with('datos', $datos)
+                            ->with('nominas', $nominas)
+                            ->with('rut', $rut)
+                            ->with('poliza', $poliza)
+                            ->with('estado', $estado)
+                            ->with('usuario', $usuario)
+                            ->with('columnaEstados', $columnaEstados)
+                            ->with('users', $users)
+                            ->with('matrizCamposListados', $matrizCamposListados);
+    }    
+
+    public function modificarEditar($id)
+    {
+
+        $user = Auth::user();
+
+        $matrizCampos = [];
+        $matrizTitulos = [];
+        $matrizTipoDatos = [];
+        $matrizEditables = [];
+        $matrizNulos = [];
+        $matrizMatrices = [];
+        $matrizOrigenes = [];
+        $matrizImagenes = [];
+
+        $matrizNuloCol = [];
+        $matrizTipoInput = [];
+        $matrizEnlacesSQLs = [];
+
+        $deuda = Deuda::find($id);
+        $cobro_id = $deuda->cobro_id;
+        $cobro = Cobro::find($cobro_id);
+        $origen = ["base", "actualizar"];
+        $tipo = "entrada";
+
+        $matrizTiposInputs = [
+            "texto" => "text",
+            "fecha" => "date",
+            "decimal" => "number",
+            "numero" => "number",
+            "rut" => "number"
+        ];
+
+        $columnasCantidad = ColumnaNomina::where('columna_nominas.cobro_id', $cobro_id)
+                                ->where('columna_nominas.tipo', $tipo)
+                                ->where('columna_nominas.modulo', 'deudas')
+                                ->where('columna_nominas.estado_id', 1)
+                                ->where('columna_nominas.editable', '1')
+                                ->whereIn('columna_nominas.origen', $origen)
+                                ->count();
+
+        $columnas = ColumnaNomina::getColunaNominaActivoEditable($cobro_id, $tipo, $origen);
+
+        if($columnasCantidad == 0)
+        {
+            Session::flash('mensaje', 'Debe realizar la configuración de los campos editables.');
+            return Redirect()->route('digitacion.modificar');
+        }
+
+        foreach($columnas as $columna)
+        {
+            array_push($matrizCampos, $columna->nombre);
+            array_push($matrizTitulos, $columna->titulo);
+            array_push($matrizTipoDatos, $columna->tipo_dato);
+            array_push($matrizEditables, $columna->editable);
+            array_push($matrizNulos, $columna->nulo);
+            array_push($matrizMatrices, $columna->valor_matriz);
+            array_push($matrizOrigenes, $columna->origen);
+            array_push($matrizNuloCol, $columna->nulo);
+            array_push($matrizTipoInput, $columna->tipo_input);
+            array_push($matrizEnlacesSQLs, $columna->enlace_sql);
+
+        }
+
+        $detalle = Deuda::select($matrizCampos)->where("deudas.id", "=", $id)->first();
+
+        if(!empty($deuda->imagen_1)){
+            array_push($matrizImagenes, $deuda->imagen_1);
+        }
+        if(!empty($deuda->imagen_2)){
+            array_push($matrizImagenes, $deuda->imagen_2);
+        }
+        if(!empty($deuda->imagen_3)){
+            array_push($matrizImagenes, $deuda->imagen_3);
+        }
+        if(!empty($deuda->imagen_4)){
+            array_push($matrizImagenes, $deuda->imagen_4);
+        }
+
+        return view('web.digitacion.modificar-editar', compact('matrizTiposInputs'))
+                            ->with('cobro', $cobro)
+                            ->with('deuda', $deuda)
+                            ->with('detalle', $detalle)
+                            ->with('matrizCampos', $matrizCampos)
+                            ->with('matrizTitulos', $matrizTitulos)
+                            ->with('matrizTipoDatos', $matrizTipoDatos)
+                            ->with('matrizEditables', $matrizEditables)
+                            ->with('matrizNulos', $matrizNulos)
+                            ->with('matrizMatrices', $matrizMatrices)
+                            ->with('matrizOrigenes', $matrizOrigenes)
+                            ->with('matrizImagenes', $matrizImagenes)
+                            ->with('matrizNuloCol', $matrizNuloCol)
+                            ->with('matrizTipoInput', $matrizTipoInput)
+                            ->with('matrizEnlacesSQLs', $matrizEnlacesSQLs);
+    }
+
+    public function procesoEditar(Request $request)
+    {
+        $select = [];
+        $request = $request->all();
+        $idDeuda = $request["id"];
+
+        $cerrarModificacion = (isset($request['cerrar_modificacion'])) ? true : false;
+        
+        unset($request["id"]);
+        unset($request["_token"]);
+
+        $select = array_keys($request);
+
+        $deudaBit = Deuda::find($idDeuda);
+
+        $cobroId = $deudaBit->cobro_id;
+        $poliza = $deudaBit->poliza;
+        $periodo = $deudaBit->pediodo;
+        $rut = $deudaBit->rut;
+        $rut_2 = $deudaBit->rut_2;
+
+        $deuda = Deuda::select($select)->find($idDeuda);
+        
+        if($cerrarModificacion == true)
+        {
+            $request["estado_id"] = 1;
+        }
+        $request["updated_at"] = NOW();
+
+        Deuda::where("id", "=", $idDeuda)->update($request);
+        $deudaPos = Deuda::select($select)->find($idDeuda);
+
+        $matrizModificacion = [
+            "anterior" => $deuda,
+            "actual" => $deudaPos,
+        ];
+
+        //INICIO Generar registro de bitácora
+        $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "modificación-manual-registros")->where("cobro_id", "=", $cobroId)->first();
+
+        if(!empty($rut))
+        {
+            $rutBitacora = $rut;
+
+        }elseif(!empty($rut_2))
+        {
+            $rutBitacora = $rut_2;
+        }
+
+        $glosa = "Id Registro: $idDeuda Rut: $rutBitacora Póliza/Contrato: $poliza";
+
+        $datoBitacora = [
+            'bitacora_tipo_id' => $bitacoraTipo->id,
+            'categoria' => $bitacoraTipo->descripcion,
+            'fecha' => NOW(),
+            'glosa' => $glosa,
+            'parametro1' => $periodo,
+            'parametro2' => $poliza,
+            'parametro3' => NULL,
+            'parametro4' => NULL,
+            'rut' => $rutBitacora,
+            'texto' => json_encode($matrizModificacion),
+            'clasificacion' => 'manual',
+            'modulo' => 'deuda',
+            'modulo_id' => $idDeuda,
+            'modulo_type' => 'App\Models\Deuda',
+        ];
+        Bitacora::createBitacora($datoBitacora);
+        //FIN Generar registro de bitácora
+
+        Session::flash('mensaje', 'Se grabó correctamente la actualización del registro.');
+        return Redirect()->route('digitacion.modificar');
+    
+
+    }    
+    // FIN MÉTODOS MODIFICACIÓN DE REGISTROS
 
     public function formUpload() 
     {
