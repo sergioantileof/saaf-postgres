@@ -18,8 +18,8 @@ return [
       'binding' => 'urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect',
     ],
     // Firmas del SP (lee desde /etc/saml)
-    'x509cert'   => trim(file_get_contents('/etc/saml/sp.crt')),
-    'privateKey' => trim(file_get_contents('/etc/saml/sp.key')),
+    'x509cert'   => (file_exists('/etc/saml/sp.crt')) ? trim(file_get_contents('/etc/saml/sp.crt')) : NULL,
+    'privateKey' => (file_exists('/etc/saml/sp.key')) ? trim(file_get_contents('/etc/saml/sp.key')) : NULL,
   ],
 
   'idp' => [
@@ -30,7 +30,7 @@ return [
     'singleLogoutService' => [
       'url' => 'https://login.microsoftonline.com/03c12983-7bf6-4a67-97e2-da24ccfd49f2/saml2',
     ],
-    'x509cert' => trim(file_get_contents('/etc/saml/azure_idp.pem')),
+    'x509cert' => (file_exists('/etc/saml/azure_idp.pem')) ? trim(file_get_contents('/etc/saml/azure_idp.pem')) : NULL,
   ],
 
   'security' => [
