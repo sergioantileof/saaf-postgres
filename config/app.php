@@ -15,6 +15,12 @@ return [
 
     'app_login' => env('APP_FORM_LOGIN', 'plataforma'),
 
+    'logo_cliente' => env('LOGO_CLIENTE', NULL),
+
+    'logo_email' => env('LOGO_EMAIL', NULL),
+
+    'logo_comprobante' => env('LOGO_COMPROBANTE', NULL),
+
     /*
     |--------------------------------------------------------------------------
     | Application Name

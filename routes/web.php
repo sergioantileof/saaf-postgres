@@ -3,22 +3,12 @@ use Illuminate\Support\Facades\Route;
 
 // ===== RUTAS SAML + DIAGNÓSTICO, TODAS CON MIDDLEWARE 'web' =====
 Route::middleware(['web'])->group(function () {
-
     // ---- SAML SP endpoints ----
-    Route::get('/saml/metadata', [\App\Http\Controllers\SAMLController::class, 'metadata'])
-        ->name('saml.metadata');
-
-    Route::get('/saml/login', [\App\Http\Controllers\SAMLController::class, 'login'])
-        ->name('saml.login');
-
+    Route::get('/saml/metadata', [\App\Http\Controllers\SAMLController::class, 'metadata'])->name('saml.metadata');
+    Route::get('/saml/login', [\App\Http\Controllers\SAMLController::class, 'login'])->name('saml.login');
     // ACS: POST desde Azure. Sin CSRF.
-    Route::post('/saml/acs', [\App\Http\Controllers\SAMLController::class, 'acs'])
-        ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class])
-        ->name('saml.acs');
-
-    Route::get('/saml/sls', [\App\Http\Controllers\SAMLController::class, 'sls'])
-        ->name('saml.sls');
-
+    Route::post('/saml/acs', [\App\Http\Controllers\SAMLController::class, 'acs'])->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class])->name('saml.acs');
+    Route::get('/saml/sls', [\App\Http\Controllers\SAMLController::class, 'sls'])->name('saml.sls');
     // ---- Diagnóstico: ver si quedaste autenticado con la sesión web ----
     Route::get('/saml/ping', function () {
         return response()->json([
@@ -27,7 +17,6 @@ Route::middleware(['web'])->group(function () {
             'session_id' => session()->getId(),
         ]);
     })->name('saml.ping');
-
     // ---- Ruta interna mínima para aterrizar tras el SSO ----
     // Requiere estar autenticado con el guard web (no sanctum).
     Route::get('/intranet', function () {
@@ -49,6 +38,28 @@ Route::post('brevoRespuestas', [App\Http\Controllers\EmailEnvioController::class
 Route::get('enviaEmailApi', [App\Http\Controllers\EmailApiController::class, 'enviaEmailApi'])->name('envia.email.api');
 Route::post('estadosEmailApi', [App\Http\Controllers\EmailApiController::class, 'estadosEmailApi'])->name('estados.email.api');
 Route::get('carga', [App\Http\Controllers\ImportadorController::class, 'importarCartolaAutomatica'])->name('carga');
+
+Route::prefix('productos')->group(function(){
+    Route::get('/', [App\Http\Controllers\PublicoController::class, 'productos'])->name('productos');
+    Route::get('/planes', [App\Http\Controllers\PublicoController::class, 'planes'])->name('productos.planes');
+    Route::get('/detalle/{slug}', [App\Http\Controllers\PublicoController::class, 'detalle'])->name('productos.detalle');
+    Route::get('/contratar/{slug}', [App\Http\Controllers\PublicoController::class, 'contratar'])->name('productos.contratar');
+    Route::get('/contratar/registroEmpresa/{slug}/{userId}', [App\Http\Controllers\PublicoController::class, 'contratarRegistroEmpresa'])->name('productos.contratar.registro.empresa');
+    Route::get('/contratar/medioPago/{slug}/{userId}', [App\Http\Controllers\PublicoController::class, 'contratarMedioPago'])->name('productos.contratar.medio.pago');
+
+    Route::middleware(['auth:sanctum'])->group(function(){
+    
+        Route::get('misproductos', [App\Http\Controllers\ProductoController::class, 'misproductos'])->name('productos.mis.productos');
+
+    });
+
+});
+
+Route::prefix('transbank')->group(function(){
+    Route::get('redireccionar/{userId}/{suscripcionId}', [App\Http\Controllers\TransbankController::class, 'redireccionar'])->name('transbank.redireccionar');
+    Route::get('respuesta/{userId}/{suscripcionId}', [App\Http\Controllers\TransbankController::class, 'respuesta'])->name('transbank.respuesta');
+    Route::get('comprobante/{userId}/{suscripcionId}/{suscripcionTokenId}', [App\Http\Controllers\TransbankController::class, 'comprobante'])->name('transbank.comprobante');
+});
 
 Route::middleware(['auth:sanctum'])->prefix('unificador')->group(function(){
     Route::get('clientes', [\App\Http\Controllers\UnificadorController::class, 'clientes'])->name('unificador.clientes');
@@ -226,6 +237,10 @@ Route::middleware(['auth:sanctum'])->prefix('digitacion')->group(function () {
     Route::get('digitar/{id}/{proceso}/{rut?}', [App\Http\Controllers\DigitacionController::class, 'digitar'])->name('digitacion.digitar');
     Route::get('cerrarDigitacion/{id}/{estado}', [App\Http\Controllers\DigitacionController::class, 'cerrarDigitacion'])->name('digitacion.digitar.cerrar');
     Route::post('procesoDigitar', [App\Http\Controllers\DigitacionController::class, 'procesoDigitar'])->name('digitacion.proceso.digitar');
+
+    Route::get('modificar', [App\Http\Controllers\DigitacionController::class, 'modificar'])->name('digitacion.modificar');
+    Route::get('editar/{id}', [App\Http\Controllers\DigitacionController::class, 'modificarEditar'])->name('digitacion.modificar.editar');
+    Route::post('procesoEditar', [App\Http\Controllers\DigitacionController::class, 'procesoEditar'])->name('digitacion.proceso.modificar.editar');
 
     Route::get('formUpload', [App\Http\Controllers\DigitacionController::class, 'formUpload'])->name('digitacion.form.upload');
     Route::post('procesoUpload', [App\Http\Controllers\DigitacionController::class, 'procesoUpload'])->name('digitacion.proceso.upload');

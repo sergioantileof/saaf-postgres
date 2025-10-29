@@ -4,15 +4,10 @@ namespace App\Livewire\Login;
 
 use App\Class\BrevoComunicacion;
 use App\Class\ComunicacionSMS;
-use App\Models\App;
-use App\Models\Cliente;
-use App\Models\Cobro;
-use App\Models\Contacto;
 use App\Models\EnvioEmail;
 use App\Models\OtpCodigo;
 use App\Models\Template;
 use App\Models\User;
-use App\Models\UserCobro;
 use Livewire\Component;
 use Livewire\Attributes\Url;
 use Illuminate\Support\Str;
@@ -90,6 +85,32 @@ class Formulario extends Component
         $this->driverSMS = "sentraland";
         $this->driverEMAIL = "brevo";
         $this->urlLogo = asset('assets/images/brand-logos/'.env('LOGO_CLIENTE'));
+        $this->iniciaSesionAutomatica();
+    }
+
+    public function iniciaSesionAutomatica()
+    {
+        
+        $ide = (int) request()->input('ide');
+        $cod = request()->input('cod');
+
+        if(!empty($ide) && !empty($cod))
+        {
+            $existeUser = User::where("id", "=", $ide)->where("codigo_acceso", "=", $cod)->first();
+
+            if(!empty($existeUser))
+            {
+                if($existeUser->id === $ide)
+                {
+                    Auth::login($existeUser);
+                    User::where("id", "=", $ide)->update(['codigo_acceso' => NULL]);
+                    return redirect()->route('users.perfil');
+                }else
+                {
+                    return redirect()->back();
+                }
+            }
+        }
     }
 
     public function login()

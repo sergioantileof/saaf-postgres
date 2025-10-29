@@ -101,6 +101,26 @@
                 </li>
             @endcan
 
+            @can('productos.lateral')
+                <li class="slide has-sub">
+                    <a href="javascript:void(0);" class="side-menu__item">
+                        <i class="bx bx-user-pin side-menu__icon"></i>
+                        <span class="side-menu__label">Productos</span>
+                        <i class="fe fe-chevron-right side-menu__angle"></i>
+                    </a>
+                    <ul class="slide-menu child1 {{App\Helpers\RutaHelpers::activo('productos')}}">
+                        <li class="slide side-menu__label1">
+                            <a href="javascript:void(0)">Productos</a>
+                        </li>
+                        @can('productos.lateral.mis.productos')
+                        <li class="slide">
+                            <a href="{{ route('productos.mis.productos') }}" class="side-menu__item">Mis Productos</a>
+                        </li>
+                        @endcan
+                    </ul>
+                </li>
+            @endcan
+
             @can('usuarios.lateral')
                 <li class="slide has-sub">
                     <a href="javascript:void(0);" class="side-menu__item">
@@ -233,6 +253,11 @@
                                 <a href="{{ route('digitacion') }}" class="side-menu__item">Listado</a>
                             </li>
                         @endcan
+                        @can('nominas.modificar')
+                            <li class="slide">
+                                <a href="{{ route('digitacion.modificar') }}" class="side-menu__item">Modificar</a>
+                            </li>
+                        @endcan                        
                         @can('nominas.digitacion.crear.solicitud')
                             <li class="slide">
                                 <a href="{{ route('digitacion.form.upload') }}" class="side-menu__item">Crear Solicitud</a>

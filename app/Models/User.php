@@ -39,7 +39,9 @@ class User extends Authenticatable
         'empresa_id',
         'password',
         'requiere_filtro',
-        'google2fa_secret'
+        'google2fa_secret',
+        'codigo_acceso',
+        'forzar_password'
     ];
 
     /**

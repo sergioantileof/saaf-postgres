@@ -36,7 +36,7 @@
                             <th>Fecha</th>
                             <th>Clasificación</th>
                             <th>Usuario</th>
-                            <!--<th>Acción</th>-->
+                            <th>Acción</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -48,11 +48,9 @@
                                 <td>{{$bitacora->fecha}}</td>
                                 <td>{{ucwords($bitacora->clasificacion)}}</td>
                                 <td>{{ucwords($bitacora->user->name)}} {{ucwords($bitacora->user->lastname)}}</td>
-                                <!--
                                 <td>
                                     <button wire:click="formDetalle({{$bitacora->id}})" class="btn btn-success-light" wire:loading.class="opacity-50" wire:loading.attr="disabled">Detalle</button>
                                 </td>
-                                -->
                             </tr>
                         @endforeach
                     </tbody>
@@ -64,11 +62,145 @@
             </div>
         </div>
     </div>
+
+
+    <div wire:ignore.self class="modal fade" id="verBitacoraModal" tabindex="-1" aria-labelledby="verBitacoraModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <!-- Scrollable modal -->
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="verBitacoraModalLabel">
+                        Detalle Bitácora
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                @empty(!$bitacoraVista)
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="table-responsive">
+                                <table class="table text-nowrap table-bordered my-2" style="width:100%">
+                                    <thead>
+                                        <tr>
+                                            <th>Rut</th>
+                                            <th>Categoria</th>
+                                            <th>Fecha</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr scope="row">
+                                            <td>{{$bitacoraVista->rut}}</td>
+                                            <td>{{$bitacoraVista->categoria}}</td>
+                                            <td>{{$bitacoraVista->fecha->diffForHumans()}}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <table class="table text-nowrap table-bordered my-2" style="width:100%">
+                                    <thead>
+                                        <tr>
+                                            <th>Asunto</th>
+                                        </tr>
+                                        @if($bitacoraVista->categoria != 'modificación manual')
+                                        <tr>
+                                            <th>Texto</th>
+                                        </tr>
+                                        @endif
+                                    </thead>
+                                    <tbody>
+                                        <tr scope="row">
+                                            <td>{{$bitacoraVista->glosa}}</td>
+                                        </tr>
+                                        @if($bitacoraVista->categoria != 'modificación manual')
+                                        <tr scope="row">
+                                            <td>{{$bitacoraVista->texto}}</td>
+                                        </tr>
+                                        @endif
+                                    </tbody>
+                                </table>
+                                <table class="table text-nowrap table-bordered my-2" style="width:100%">
+                                    <thead>
+                                        <tr>
+                                            <th>Parámetro 1</th>
+                                            <th>Parámetro 2</th>
+                                            <th>Parámetro 3</th>
+                                            <th>Parámetro 4</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr scope="row">
+                                            <td>{{$bitacoraVista->parametro1}}</td>
+                                            <td>{{$bitacoraVista->parametro2}}</td>
+                                            <td>{{$bitacoraVista->parametro3}}</td>
+                                            <td>{{$bitacoraVista->parametro4}}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>                                
+                            </div>
+                        </div>
+                        @if($bitacoraVista->categoria == 'modificación manual')
+                            <div class="row">
+                                <div class="col-xl-6 my-2">
+                                    <h6 class="text-danger">Antiguo</h6>
+                                    <div class="table-responsive">
+                                        <table class="table text-nowrap table-bordered" style="width:100%">
+                                            <thead>
+                                                <tr>
+                                                    <th>Campo</th>
+                                                    <th>Valor</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach($texto->anterior as $key => $txt)
+                                                    <tr scope="row">
+                                                        <td>{{$key}}</td>
+                                                        <td>{{$txt}}</td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="col-xl-6 my-2">
+                                    <h6 class="text-success">Nuevo</h6>
+                                    <div class="table-responsive">
+                                        <table class="table text-nowrap table-bordered" style="width:100%">
+                                            <thead>
+                                                <tr>
+                                                    <th>Campo</th>
+                                                    <th>Valor</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach($texto->actual as $keyA => $txtA)
+                                                    <tr scope="row">
+                                                        <td>{{$keyA}}</td>
+                                                        <td>{{$txtA}}</td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                @endempty
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>    
 @push('js')
 <script>
     $(document).ready(function(){
         $('.select-basico-multiple').select2();
     });
+    Livewire.on('modal', function(msj){
+        $('#verBitacoraModal').modal(msj.estado);
+    });
+    Livewire.on('alerta', function(msj){
+        Swal.fire('Mensaje', msj.titulo, 'info')
+    });    
 </script>
 @endpush
 </div>
