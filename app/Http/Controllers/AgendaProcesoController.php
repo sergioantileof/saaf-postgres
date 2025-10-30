@@ -69,6 +69,8 @@ class AgendaProcesoController extends Controller
             $matrizWhere[$key][] = $request->input($DatosInput->nombre);
         }
 
+        $key = (!isset($key)) ? 0 : $key;
+        
         $matrizWhere[$key+1][] = "subnomina_id";
         $matrizWhere[$key+1][] = "=";
         $matrizWhere[$key+1][] = $subnominaId;
