@@ -123,12 +123,14 @@
                                 @can('rendicion.detalle.modificar')
                                     <a href="{{route('rendiciones.detalle', $encabezado->id)}}" class="btn btn-warning-light m-1" title="Gestionar Rendición"><i class="ri-file-edit-line"></i></a>
                                 @endcan
-                                <!--can('rendicion.detalle.dinamico.modificar')-->
+                                @can('rendicion.detalle.dinamico.modificar')
                                     <a href="{{route('rendiciones.detalle.dinamico', $encabezado->id)}}" class="btn btn-teal-light m-1" title="Gestionar Detalle Rendición"><i class="ri-file-edit-line"></i></a>
-                                <!--endcan-->
-                                @if($encabezado->estado_id != 7)
-                                    <button wire:click="formCambioEstadoModal({{$encabezado->id}})" class="m-1 btn btn-danger-light btn-wave" title="Cambio de Estado" wire:loading.class="opacity-50" wire:loading.attr="disabled"><i class="ri-file-settings-line"></i></button>
-                                @endif
+                                @endcan
+                                @can('rendicion.detalle.modificar.estado')
+                                    @if($encabezado->estado_id != 7)
+                                        <button wire:click="formCambioEstadoModal({{$encabezado->id}})" class="m-1 btn btn-danger-light btn-wave" title="Cambio de Estado" wire:loading.class="opacity-50" wire:loading.attr="disabled"><i class="ri-file-settings-line"></i></button>
+                                    @endif
+                                @endcan
                                 @can('rendicion.detalle.encabezado.modificar')
                                     <button wire:click="formModificarEncabezado({{$encabezado->id}})" class="m-1 btn btn-success-light btn-wave" title="Editar información del encabezado" wire:loading.class="opacity-50" wire:loading.attr="disabled"><i class="ri-edit-2-line"></i></button>
                                 @endcan
