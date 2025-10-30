@@ -64,7 +64,7 @@ class CobroNominasListado extends Component
             'empresa_id' => $cliente->empresa_id
         ]);
 
-        $this->dispatch('cerrar-modal', modal:'formNuevo');
+        $this->dispatch('modal', id:'formNuevoContactoModal', estado:'show');
         $this->reset(['codigo', 'nombre', 'valor', 'destino', 'tipo', 'cliente_id']);
         $this->dispatch('alerta', titulo:'El contacto se agregó correctamente');
         $this->cargarCodigos();
@@ -92,17 +92,16 @@ class CobroNominasListado extends Component
 
     public function verContactos()
     {
-        //$polizas = Deuda::select("deudas.poliza")->where("deudas.rut", $this->ruts)->get();
         $ids = Cliente::select("clientes.id")->whereIn("clientes.rut", $this->ruts)->get();
         $this->contactos = Contacto::whereIn("contactos.cliente_id", $ids)->get();
-        $this->dispatch('abrir-modal', modal:'detalle');
+        $this->dispatch('modal', id:'detalleModal', estado:'show');
     }
 
     public function formAgregarContactos()
     {
-        $this->dispatch('cerrar-modal', modal:'detalle');
+        $this->dispatch('modal', id:'detalleModal', estado:'hide');
         $this->contactos = NULL;
-        $this->dispatch('abrir-modal', modal:'formNuevo');
+        $this->dispatch('modal', id:'formNuevoContactoModal', estado:'show');
     }
 
     public function render()
@@ -131,6 +130,7 @@ class CobroNominasListado extends Component
                 ])
                 ->orderBy("deudas.periodo", "DESC")
                 ->orderBy("deudas.poliza", "ASC")
+                ->limit(20)
                 ->get();
         }
 
