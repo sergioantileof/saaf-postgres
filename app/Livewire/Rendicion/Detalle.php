@@ -968,44 +968,56 @@ class Detalle extends Component
     public function aclararMasivo()
     {
 
-        $feriados = Fechas::getFeriados();
-        $rendiciones = Rendicion::whereIn("rendiciones.id", $this->selectedIds)->where("rendiciones.estado_id", "=", 4)->get();
-        $contar = 0;
-        $debitosId = 1;
-        $caja_id = $this->caja->id;
 
-        foreach ($rendiciones as $i => $rendicion)
+        if(count($this->selectedIds) == 0)
         {
-            $creditosId = $rendicion->credito_id;
-            $idRendicion = $rendicion->id;
-            $fechaCarga = $rendicion->fecha_carga;
-            $idEnc = ConciliacionController::storeConciliacionIndividualRendicion($debitosId, $creditosId, $caja_id, $idRendicion);
 
-            $fechaConciliacion = NOW();
-            $update['encabezado_id'] = $idEnc;
-            $update['fecha_conciliacion'] = $fechaConciliacion;
-            $update['sla'] = Fechas::getDiasHabiles($fechaCarga, $fechaConciliacion, $feriados);
-            Rendicion::where("id", $idRendicion)->update($update);
+            $this->dispatch('alerta', titulo:'Debes seleccionar a lo menos 1 registro.');
+            return $this->mount();
 
-            if($idEnc > 0){ $contar++; }
+        }else
+        {
 
+            $feriados = Fechas::getFeriados();
+            $rendiciones = Rendicion::whereIn("rendiciones.id", $this->selectedIds)->where("rendiciones.estado_id", "=", 4)->get();
+            $contar = 0;
+            $debitosId = 1;
+            $caja_id = $this->caja->id;
+
+            foreach ($rendiciones as $i => $rendicion)
+            {
+                $creditosId = $rendicion->credito_id;
+                $idRendicion = $rendicion->id;
+                $fechaCarga = $rendicion->fecha_carga;
+                $idEnc = ConciliacionController::storeConciliacionIndividualRendicion($debitosId, $creditosId, $caja_id, $idRendicion);
+
+                $fechaConciliacion = NOW();
+                $update['encabezado_id'] = $idEnc;
+                $update['fecha_conciliacion'] = $fechaConciliacion;
+                $update['sla'] = Fechas::getDiasHabiles($fechaCarga, $fechaConciliacion, $feriados);
+                Rendicion::where("id", $idRendicion)->update($update);
+
+                if($idEnc > 0){ $contar++; }
+
+            }
+
+            $rendiciones = Rendicion::where("rendiciones.rendicion_encabezado_id", "=", $this->idEncabezado)
+                                        ->where("rendiciones.estado_id", "=", 4)//pendiente
+                                        ->count();
+
+            if( $rendiciones == 0)
+            {
+                $matrizUpdate['estado_id'] = 9;//Cuadratura
+                $matrizUpdate['updated_at'] = now();
+                RendicionEncabezado::updateRendicionEncabezado($this->idEncabezado, $matrizUpdate);
+            }
+
+            $this->dispatch('alerta', titulo:'Se ejecutó el proceso masivo, se registraron ' . $contar . ' comprobante(s).');
+            $this->reset('selectedIds');
+            return $this->mount();
+        
         }
 
-
-        $rendiciones = Rendicion::where("rendiciones.rendicion_encabezado_id", "=", $this->idEncabezado)
-                                    ->where("rendiciones.estado_id", "=", 4)//pendiente
-                                    ->count();
-
-        if( $rendiciones == 0)
-        {
-            $matrizUpdate['estado_id'] = 9;//Cuadratura
-            $matrizUpdate['updated_at'] = now();
-            RendicionEncabezado::updateRendicionEncabezado($this->idEncabezado, $matrizUpdate);
-        }
-
-        $this->dispatch('alerta', titulo:'Se ejecutó el proceso masivo, se registraron ' . $contar . ' comprobante(s).');
-        $this->reset('selectedIds');
-        return $this->mount();
     }
 
     public function abrirFormFiltros()
