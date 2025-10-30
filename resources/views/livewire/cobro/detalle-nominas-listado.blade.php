@@ -15,12 +15,10 @@
                         
                         <div class="row pt-3 text-center">
                             <div class="col-12">
-                                <h6>Total a pagar: <strong class="text-success">$ {{number_format($totalPagar, 0, ',', '.')}}</strong></h6>
+                                <h6>Total a Pagar: <strong class="text-success">$ {{number_format($totalPagar, 0, ',', '.')}}</strong></h6>
                             </div>
-                        </div>
-                       
+                        </div>                       
                         <hr class="my-3" style="border: 1px solid black;" />
-
                         <div class="row">
                             <div class="col-xl-2 my-1 align-self-center">
                                 <input type="radio" name="medioPago" wire:model="medioPago" value="1">
@@ -36,13 +34,48 @@
                             <div class="col-xl-9 my-2">
                                 <img src="{{asset('assets/images/medio_pago/transferencia-bancaria.png')}}" width="150" />
                             </div>
-                        </div>
-
-                        
+                        </div>                        
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                        <button type="button" class="btn btn-primary" wire:click="ejecutarPago" wire:loading.attr="disabled" wire:target="ejecutarPago" >Realizar Pago</button>
+                        <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary-light" wire:click="ejecutarPago" wire:loading.attr="disabled" wire:target="ejecutarPago" >Realizar Pago</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- FIN MODAL -->
+
+    <!-- INICIO MODAL -->
+    <div wire:ignore.self class="modal fade" id="formImportarRecaudacionModal" tabindex="-1" aria-labelledby="formImportarRecaudacionModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="formImportarRecaudacionModalLabel">
+                        Importar Recaudación
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form wire:submit.prevent="ejecutarImportacionRecaudacion">
+                    <div class="modal-body">
+                        <p class="my-2">
+                            Importa el archivo para generar la cuadratura 
+                        </p>
+                        <div class="row pt-3 text-center">
+                            <div class="col-12">
+                                <h6>Total a Pagar: <strong class="text-success">$ {{number_format($totalPagar, 0, ',', '.')}}</strong></h6>
+                            </div>
+                        </div>                       
+                        <div class="row">
+                            <div class="mb-3">
+                                <label for="formFile" class="form-label m-3">Seleciona el archivo</label>
+                                <input class="form-control" type="file" id="formFile">
+                            </div>
+                        </div>                       
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary-light" wire:click="ejecutarImportacionRecaudacion" wire:loading.attr="disabled" wire:target="ejecutarImportacionRecaudacion" >Agendar importación</button>
                     </div>
                 </form>
             </div>
@@ -81,17 +114,28 @@
             </div>
             @endif
         </div>
-        <div class="col-sm-12 col-md-12 col-xl-4">
+        <div class="col-sm-12 col-md-12 col-xl-2">
             <div class="col-12">
                 <h6>Total a pagar</h6>
             </div>
             <div class="col-12 my-1">
                 <strong>$ {{number_format($totalPagar, 0, ',', '.')}}</strong>
             </div>
-            <div class="col-12">
-                <button type="button" class="btn btn-success" wire:click="formPagar">Pagar</a>
+            <div class="col-12 my-2">
+                <button type="button" class="btn btn-success-light" wire:click="formPagar">Pagar</a>
             </div>
         </div>
+        <div class="col-sm-12 col-md-12 col-xl-2">
+            <div class="col-12">
+                <h6>Importar Recaudación</h6>
+            </div>
+            <div class="col-12 my-1">
+                <strong>$ {{number_format($totalPagar, 0, ',', '.')}}</strong>
+            </div>
+            <div class="col-12 my-2">
+                <button type="button" class="btn btn-secondary-light" wire:click="formImportarRecaudacion">Importar</a>
+            </div>
+        </div>        
     </div>
     <hr class="my-5" style="border: 1px solid black;" />
     <div class="row">
@@ -147,14 +191,12 @@
     </div>
 @push('js')
 <script>   
-function fn_ActualizaNomina(respuesta, rut, poliza, periodo){
+function fn_ActualizaNomina(respuesta, rut, poliza, periodo)
+{
     @this.actualizarNomina(respuesta, rut, poliza, periodo);
 }
-Livewire.on('abrir-modal', function(){
-    $('#formRecaudacionModal').modal('show');            
-});
-Livewire.on('cerrar-modal', function(){
-    $('#formRecaudacionModal').modal('hide');            
+Livewire.on('modal', function(obj){
+    $('#'+obj.id).modal(obj.estado);            
 });
 Livewire.on('alerta', function(msj){
     Swal.fire('Mensaje', msj.titulo, 'info')
