@@ -249,6 +249,33 @@
                                                         </div>
                                                         <div class="col-xl-6">
                                                             <div class="form-floating">
+                                                                <select class="form-control" data-trigger wire:model="cobro_acumulado" required>
+                                                                    <option value="">Elegir...</option>
+                                                                    <option value="0">NO</option>
+                                                                    <option value="1">SI</option>
+                                                                </select>
+                                                                <label for="cobro_acumulado">Cobro Acumulado</label>
+                                                                @error('cobro_acumulado')
+                                                                    <span class="text-danger">{{$message}}</span>
+                                                                @enderror
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-xl-6">
+                                                            <div class="form-floating">
+                                                                <select class="form-control" data-trigger wire:model="agrupa_cobro" required>
+                                                                    <option value="">Elegir...</option>
+                                                                    <option value="1">No Agrupar</option>
+                                                                    <option value="2">Rut</option>
+                                                                    <option value="3">Rut y Póliza/Contrato</option>
+                                                                </select>
+                                                                <label for="agrupa_cobro">Agrupar Cobros</label>
+                                                                @error('agrupa_cobro')
+                                                                    <span class="text-danger">{{$message}}</span>
+                                                                @enderror
+                                                            </div>
+                                                        </div>                                                        
+                                                        <div class="col-xl-6">
+                                                            <div class="form-floating">
                                                                 <select class="form-control" data-trigger wire:model="imagenes">
                                                                     <option value="">Elegir...</option>
                                                                     <option value="1">SI</option>
