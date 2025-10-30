@@ -219,22 +219,9 @@
     </div>
 @push('js')
 <script>
-    Livewire.on('abrir-modal', function(msj){
-        if(msj.modal == 'detalle')
-        {
-            $('#detalleModal').modal('show');            
-        }else{
-            $('#formNuevoContactoModal').modal('show');
-        }
-    });
-    Livewire.on('cerrar-modal', function(msj){
-        if(msj.modal == 'detalle')
-        {
-            $('#detalleModal').modal('hide');            
-        }else{
-            $('#formNuevoContactoModal').modal('hide');
-        }
-    });
+    Livewire.on('modal', function(obj){
+        $('#'+obj.id).modal(obj.estado);            
+    });    
     Livewire.on('alerta', function(msj){
         Swal.fire('Mensaje', msj.titulo, 'info')
     });
