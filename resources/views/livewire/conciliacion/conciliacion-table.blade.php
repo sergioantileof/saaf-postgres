@@ -219,6 +219,17 @@
                                 </div>
                                 @endif
 
+                                @if(!empty($documento))
+                                <div class="col-2">
+                                    <span class="badge bg-primary-transparent text-dark font-weight-bold col-12 text-left">
+                                        <div class="row p-1">
+                                            <div class="col-10">Documento: {{ $documento }}</div>
+                                            <div class="col-1"><a href="javascript:void(0)" wire:click="borrarUrl('documento')">x</a></div>
+                                        </div>
+                                    </span>
+                                </div>
+                                @endif                                
+
                                 @if(!empty($cargo_abono))
                                 <div class="col-2">
                                     <span class="badge bg-primary-transparent text-dark font-weight-bold col-12 text-left">
@@ -291,6 +302,7 @@
                                         <th><input type="date" wire:model.live="fecha" name="fecha" class="form-control" placeholder="Elegir Fecha"></th>
                                         <th><input type="text" wire:model.live="monto" name="monto" class="form-control" placeholder="Ingresar Monto" size="5"></th>
                                         <th><input type="text" wire:model.live="glosa" name="glosa" class="form-control" placeholder="Ingresar Glosa" size="10"></th>
+                                        <th><input type="text" wire:model.live="documento" name="documento" class="form-control" placeholder="Documento" size="10"></th>
                                         <th colspan="2">
                                             <select class="form-select" wire:model.live="cargo_abono">
                                                 <option value="" selected>Elegir...</option>
@@ -316,6 +328,7 @@
                                         <th>Fecha</th>
                                         <th>Monto</th>
                                         <th>Glosa</th>
+                                        <th>Documento</th>
                                         <th>SLA</th>
                                         <th>Contar</th>
                                         <th>Estado</th>
@@ -332,6 +345,7 @@
                                             <td>{{ $credito->fecha }}</td>
                                             <td>{{ number_format($credito->monto, 0, ',', '.') }}</td>
                                             <td>{{ $credito->descripcion_movimiento }}</td>
+                                            <td>{{ $credito->documento }}</td>
                                             <td>
                                                 @if( empty($credito->sla) )
                                                     @php

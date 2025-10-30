@@ -74,6 +74,8 @@ class ConciliacionTable extends Component
     public $sucursal = '';
     #[Url(as: 'ca', except: '')]
     public $cargo_abono = '';
+    #[Url(as: 'd', except: '')]
+    public $documento = '';
 
     public $registrosPaginas = 25;
     public $caja;
@@ -698,12 +700,14 @@ class ConciliacionTable extends Component
         }elseif($var == 'userF')
         {
             $this->filtrarUsuario = true;
+        }elseif($var == 'documento')
+        {
+            $this->documento = '';
         }
     }
 
     public function render()
     {
-        $CartolasIds = [];
 
         if($this->proceso === 'derivar' || $this->proceso === 'derivar_masivo' || $this->proceso === 'gestionar')
         {
@@ -750,6 +754,9 @@ class ConciliacionTable extends Component
                                 ->when(!empty($this->glosa), fn ($query) => 
                                     $query->where("creditos.descripcion_movimiento", "like", "%$this->glosa%")
                                 )
+                                ->when(!empty($this->documento), fn ($query) => 
+                                    $query->where("creditos.documento", "like", "%$this->documento%")
+                                )                                
                                 ->when(!empty($this->banco), fn ($query) => 
                                     $query->where("bancos.id", "=", $this->banco)
                                 )
