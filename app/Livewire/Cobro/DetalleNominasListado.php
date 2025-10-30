@@ -60,17 +60,61 @@ class DetalleNominasListado extends Component
 
         }
 
-        $this->dispatch('cerrar-modal');
+        $this->dispatch('modal', id:'formRecaudacionModal', estado:'hide');
+        $this->dispatch('alerta', titulo: $msj);
+        $this->mount();
+    }
+
+    public function ejecutarImportacionRecaudacion()
+    {
+
+        try{
+
+            $user = Auth::user();
+            $pago = Pago::create([
+                'persona' => 'jurídica',
+                'medio_pago' => $this->medioPago,
+                'total' => $this->totalPagar,
+                'rut' => $this->rut,
+                'contrato' => $this->poliza,
+                'documento' => $this->documento,
+                'periodo' => $this->fecha,        
+                'token' => NULL,
+                'tarjeta' => NULL,
+                'tipo_tarjeta' => NULL,
+                'user_id' => $user->id,
+                'empresa_id' => $this->empresa_id,
+                'cobro_id' => $this->cobro_id,
+                'estado_id' => 1,//
+                'created_at' => now(),        
+                'updated_at' => now(),
+            ]);
+
+            $msj = 'Se agendó un pago por transferencia, código: ' . $pago->id;
+
+        }catch(Exception $e){
+
+            $msj = 'Se generó un error: : ' . $e->getMessage();
+
+        }
+
+        $this->dispatch('modal', id:'formRecaudacionModal', estado:'hide');
         $this->dispatch('alerta', titulo: $msj);
         $this->mount();
     }
 
     public function formPagar()
     {
-        $this->dispatch('abrir-modal');
+        $this->dispatch('modal', id:'formRecaudacionModal', estado:'show');
         $this->mount();
     }
 
+    public function formImportarRecaudacion()
+    {
+        $this->dispatch('modal', id:'formImportarRecaudacionModal', estado:'show');
+        $this->mount();
+    }    
+    
     public function actualizarNomina($respuesta, $rut, $poliza, $periodo)
     {
         
