@@ -446,10 +446,9 @@ class Listado extends Component
                                                 "rendicion_encabezados.*",
                                                 DB::Raw("(SELECT COUNT(*) FROM rendiciones WHERE rendiciones.rendicion_encabezado_id = rendicion_encabezados.id AND rendiciones.estado_id = 4) AS pendientes")
                                             )
-                                            ->when($this->user->tipo_persona_id != 1, fn ($query) => 
-                                                //$query->where("rendicion_encabezados.user_id", "=", $this->user->id)
-                                                $query->whereIn("rendicion_encabezados.id", $rendicionesIds)
-                                            )
+                                            //->when($this->user->tipo_persona_id != 1, fn ($query) => 
+                                            //    $query->whereIn("rendicion_encabezados.id", $rendicionesIds)
+                                            //)
                                             ->when(!empty($this->fechaFiltro), fn ($query) => 
                                                 $query->where("rendicion_encabezados.fecha", $operador, $this->fechaFiltro)
                                             )
