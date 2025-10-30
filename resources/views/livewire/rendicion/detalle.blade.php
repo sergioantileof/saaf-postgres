@@ -540,7 +540,9 @@
                                                     <tr>
                                                         <td colspan="1">
                                                             @if($estado_id == 4 || $estado_id == 23)
-                                                                <button type="submit" class="btn btn-primary">Modificar</button>
+                                                                @can('rendicion.detalle.modificar.boton.modificar.informacion')
+                                                                    <button type="submit" class="btn btn-primary">Modificar</button>
+                                                                @endcan                                                                
                                                             @endif
                                                         </td>
                                                         <td colspan="5"><input class="form-control" type="text" placeholder="Ingresar comentario" wire:model="comentarioModificar" @if($estado_id != 4 && $estado_id != 23) disabled @endif></td>
