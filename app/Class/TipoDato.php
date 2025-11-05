@@ -12,7 +12,7 @@ class TipoDato
         $valorFinal = NULL;
         $fechaNacimientoMinima = "1900-01-01 00:00:00";
         $valorMatriz = (empty($ValorMatriz)) ? [] : explode(":", $ValorMatriz);
-        $valotMatrizKey = (empty($ValorMatriz)) ? NULL : $valorMatriz[0]; 
+        $valorMatrizKey = (empty($ValorMatriz)) ? NULL : $valorMatriz[0]; 
 
         if( !empty($valor) )
         {
@@ -37,11 +37,11 @@ class TipoDato
 
             }elseif($FormateoEntrada == 'DD-MM-AAAA' && (count($v) == 10)){
 
-                $valorFinal = $v[9].$v[8].$v[7].$v[6] . '-' . $v[4].$v[3] . '-' . $v[1].$v[0];
+                $valorFinal = $v[6].$v[7].$v[8].$v[9] . '-' . $v[3].$v[4] . '-' . $v[0].$v[1];
 
             }elseif($FormateoEntrada == 'DD/MM/AAAA' && (count($v) == 10)){
 
-                $valorFinal = $v[9].$v[8].$v[7].$v[6] . '-' . $v[4].$v[3] . '-' . $v[1].$v[0];
+                $valorFinal = $v[6].$v[7].$v[8].$v[9] . '-' . $v[3].$v[4] . '-' . $v[0].$v[1];
 
             }elseif($FormateoEntrada == 'Excel' && (count($v) == 5)){
 
@@ -57,7 +57,7 @@ class TipoDato
                 
             }
 
-            if(($valotMatrizKey == 'nacimiento'))
+            if(($valorMatrizKey == 'nacimiento'))
             {
                 $edadMinima = (!isset($valorMatriz[1])) ? 0 : $valorMatriz[1];
                 $edadMaxima = (!isset($valorMatriz[2])) ? 120 : $valorMatriz[2];
