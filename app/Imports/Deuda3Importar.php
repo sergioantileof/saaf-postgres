@@ -83,8 +83,6 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
         $this->categoriaNomina = $categoriaNomina;
         $this->subnominaId = $subnomina_id;
         $this->IdAgenda = $IdAgenda;
-        $this->limpiarCaracteres = ["/", "-", "'", "´"];
-        $this->reemplazarCaracteres = ["", "", "", ""];
         $this->categoriaAgenda = $categoriaAgenda; 
         $this->stringArchivo .= 'Fila;Indice;Titulo;Valor;Nulo;Tipo Dato;Matriz;Observacion' . PHP_EOL;
 
@@ -192,8 +190,9 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
             foreach($row as $i => $valor)
             {
 
+                $limpiarCaracteres = [];
+                $reemplazarCaracteres = [];
                 $indice = $i+1;
-                $valor = str_replace($this->limpiarCaracteres, $this->reemplazarCaracteres, strtolower(trim($valor)));
                 $existeIndice = array_key_exists($indice, $matrizValidacion);
 
                 if( $existeIndice )
@@ -210,7 +209,15 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     $LargoCampo = $matrizValidacion[$indice]['largo'];
                     $ValorFijo = $matrizValidacion[$indice]['valor_fijo'];
                     $ValorMatriz = $matrizValidacion[$indice]['valor_matriz'];
-                
+                    $Formato = $matrizValidacion[$indice]['formato'];
+                    $Reemplazos = explode(",", $Formato);                    
+                    foreach($Reemplazos as $r => $Reemplazo)
+                    {
+                        array_push($limpiarCaracteres, trim($Reemplazo));
+                        array_push($reemplazarCaracteres, "");
+                    }
+
+                    $valor = str_replace($limpiarCaracteres, $reemplazarCaracteres, strtolower(trim($valor)));
                     $resp = ValidaInput::Valida($valor, $TipoDato, $LargoCampo, $MatrizDato, $EsNulo, $NombreCampo, $TituloCampo, $FormateoEntrada);
                     $val = $resp['estado'];
                     $valMensaje = $resp['mensaje'];
@@ -571,6 +578,41 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                         $this->errores[$e]['matriz'] = $MatrizDato;
                         $errorFila = true;
                         $e++;                    
+                    }
+                }elseif($FormateoEntrada == 'Concatenar')
+                {
+
+                    $matrizSeparadores = ["espacio" => " ", "coma" => ",", "coma-espacio" => ", "];
+                    $matrizIndices = [];
+                    list($_indices, $_stringSeparador) = explode(":", $ValorMatriz);
+                    $matrizIndices = explode(",", $_indices);
+
+                    $separador = $matrizSeparadores[$_stringSeparador];
+                    $nuevoString = NULL;
+
+                    foreach($matrizIndices as $k => $_indice)
+                    {
+                        $indiceFinal = (int)($_indice-1);
+                        $nuevoString .= ($k == 0) ? "" : $separador;
+                        $nuevoString .= trim($row[$indiceFinal]);
+                    }
+
+                    $insert[$NombreCampo] = strtolower(trim($nuevoString));
+
+                }elseif($FormateoEntrada == 'SepararDatos')
+                {
+
+                    list($_indiceColumna, $_indice, $_stringSeparador, $valorDefault) = explode(":", $ValorMatriz);
+                    $indiceColumna = (int)($_indiceColumna-1);
+                    $indiceFinal = (int)($_indice-1);
+
+                    if(!empty($row[$indiceColumna]))
+                    {
+                        $nuevaMatriz = explode($_stringSeparador, $row[$indiceColumna]);
+                        $insert[$NombreCampo] = strtolower(trim($nuevaMatriz[$indiceFinal]));
+                    }else
+                    {
+                        $insert[$NombreCampo] = $valorDefault;
                     }
                 }
 
