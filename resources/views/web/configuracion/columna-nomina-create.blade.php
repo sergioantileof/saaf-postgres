@@ -249,6 +249,8 @@
                                                                             <option value="Separar-Nombre" @selected($columnaNomina->formateo_entrada == 'Separar-Nombre')>Separar Nombre</option>
                                                                             <option value="General" @selected($columnaNomina->formateo_entrada == 'General')>General</option>
                                                                             <option value="MatrizReemplazo" @selected($columnaNomina->formateo_entrada == 'MatrizReemplazo')>Matriz de Reemplazo</option>
+                                                                            <option value="Concatenar" @selected($columnaNomina->formateo_entrada == 'Concatenar')>Concatenar</option>
+                                                                            <option value="SepararDatos" @selected($columnaNomina->formateo_entrada == 'SepararDatos')>Separar Datos</option>
                                                                         </optgroup>
                                                                         <optgroup label="Números">
                                                                             <option value="AutoIncremento" @selected($columnaNomina->formateo_entrada == 'AutoIncremento')>Auto Incremento</option>

@@ -313,6 +313,8 @@
                                                         <option value="Separar-Nombre" @selected(old('formateo_entrada') == 'Separar-Nombre' || $columna->formateo_entrada == 'Separar-Nombre')>Separar Nombre</option>
                                                         <option value="General" @selected(old('formateo_entrada') == 'General' || $columna->formateo_entrada == 'General')>General</option>
                                                         <option value="MatrizReemplazo" @selected(old('formateo_entrada') == 'MatrizReemplazo' || $columna->formateo_entrada == 'MatrizReemplazo')>Matriz de Reemplazo</option>
+                                                        <option value="Concatenar" @selected(old('formateo_entrada') == 'Concatenar' || $columna->formateo_entrada == 'Concatenar')>Concatenar</option>
+                                                        <option value="SepararDatos" @selected(old('formateo_entrada') == 'SepararDatos' || $columna->formateo_entrada == 'SepararDatos')>Separar Datos</option>
                                                     </optgroup>
                                                     <optgroup label="Números">
                                                         <option value="AutoIncremento" @selected(old('formateo_entrada') == 'AutoIncremento' || $columna->formateo_entrada == 'AutoIncremento')>Auto Incremento</option>
@@ -505,6 +507,33 @@
                                                                     </ol>
                                                                 </p>
 
+                                                                <p>
+                                                                    <strong>Concatenar</strong>
+                                                                </p>
+                                                                <p>
+                                                                    Índices:StringSeparador
+                                                                </p>
+                                                                <p>
+                                                                    <ol>
+                                                                        <li><strong>Índices</strong>: indices (números) de las columnas de la planilla a concatenar.</li>
+                                                                        <li><strong>StringSeparador</strong>: Valores posibles (espacio, coma, coma-espacio).</li>
+                                                                    </ol>
+                                                                </p>
+
+                                                                <p>
+                                                                    <strong>Separar Datos</strong>
+                                                                </p>
+                                                                <p>
+                                                                    ÍndiceColumna:ÍndiceMatriz:StringSeparador:ValorDefault
+                                                                </p>
+                                                                <p>
+                                                                    <ol>
+                                                                        <li><strong>ÍndiceColumna</strong>: índice de la columna donde se evaluará la información</li>
+                                                                        <li><strong>ÍndiceMatriz</strong>: posición de separación que se almacenará en el campo, ejemplo: valor del archivo "12345-1-123", al separar por el guión medio se convierten en 3 datos por separado, en posición 1 = 12345 ; 2 = 1 ; 3 = 123</li>
+                                                                        <li><strong>StringSeparador</strong>:caracter para separar, en el ejemplo es el guión medio.</li>
+                                                                        <li><strong>ValorDefault</strong>:definir un valor por defecto en caso que la columna del archivo evaluadaesté vacía.</li>
+                                                                    </ol>
+                                                                </p>                                                                
 
                                                             </div>
                                                         </div>

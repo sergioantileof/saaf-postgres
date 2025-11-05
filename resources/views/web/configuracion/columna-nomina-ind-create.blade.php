@@ -317,6 +317,8 @@
                                                         <option value="Separar-Nombre" @selected(old('formateo_entrada') == 'Separar-Nombre')>Separar Nombre</option>
                                                         <option value="General" @selected(old('formateo_entrada') == 'General')>General</option>
                                                         <option value="MatrizReemplazo" @selected(old('formateo_entrada') == 'MatrizReemplazo')>Matriz de Reemplazo</option>
+                                                        <option value="Concatenar" @selected(old('formateo_entrada') == 'Concatenar')>Concatenar</option>
+                                                        <option value="SepararDatos" @selected(old('formateo_entrada') == 'SepararDatos')>Separar Datos</option>
                                                     </optgroup>
                                                     <optgroup label="Números">
                                                         <option value="AutoIncremento" @selected(old('formateo_entrada') == 'AutoIncremento')>Auto Incremento</option>
@@ -438,9 +440,102 @@
                                                 @error('auxiliar_campo')
                                                     <span class="text-danger">{!!$message!!}</span>
                                                 @enderror
-                                            </div>    
-                                        </div>
+                                            </div>
 
+                                            <div wire:ignore.self class="modal fade" id="guiaLlenadoValorMatrizModal" tabindex="-1" aria-labelledby="guiaLlenadoValorMatrizModalLabel" data-bs-keyboard="false" aria-hidden="true">
+                                                <div class="modal-dialog modal-lg">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h6 class="modal-title" id="guiaLlenadoValorMatrizModalLabel">
+                                                                Guía Llenado <strong>Valor Matriz</strong>
+                                                            </h6>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                        </div>
+                                                        <div class="modal-body">
+                                                            <div class="text-start text-wrap">
+                                                                <p>
+                                                                    Este campo de llena dependiendo del valor seleccionado en:
+                                                                    <ul>
+                                                                        <li><strong>Origen = "Actualizar Índice"</strong></li>
+                                                                        <li><strong>Formateo de Entrada = "Convertir UF" o "Matriz de Reemplazo"</strong></li>
+                                                                    </ul>
+                                                                </p>
+                                                                <p>
+                                                                    <strong>Convertir UF</strong>
+                                                                </p>
+                                                                <p>
+                                                                    Índice:DiaUf:Decimales:ValorBruto:OrigenFactor:Factor:ÍndiceNomina:ÍndiceAuxiliar
+                                                                </p>
+                                                                <p>
+                                                                    <ol>
+                                                                        <li><strong>Índice</strong>: indice de columna de la planilla</li>
+                                                                        <li><strong>Dia Uf</strong>: dia entre 1 y 31, número negativo para considerar mes anterior y el valor "d-30" para considerar el último día del mes del proceso</li>
+                                                                        <li><strong>Decimales</strong>: valor entre 1 y 7</li>
+                                                                        <li><strong>Valor Bruto</strong>: valores posibles si / no, si es "si" dividirá el monto por 1.19</li>
+                                                                        <li><strong>Origen Factor</strong>: valores posibles
+                                                                            <ul>
+                                                                                <li><strong>factor:</strong> considera el valor definido en "factor"</li>
+                                                                                <li><strong>auxiliar:</strong> considera el valor del key agregado en la tabla Auxiliares</li>
+                                                                            </ul>
+                                                                        </li>
+                                                                        <li><strong>Factor</strong>: número entre 1 y 100 obligatorio para Origen factor = factor</li>
+                                                                        <li><strong>Índice Nomina</strong>: indice de la columna del excel para buscar en el key de la tabla Auxiliares</li>
+                                                                        <li><strong>Índice Auxiliar</strong>: nombre de la columna de la tabla Auxiliares (valor_1, valor_2, valor_3, valor_4)</li>
+                                                                    </ol>
+                                                                </p>
+                                                                
+                                                                <br>
+
+                                                                <p>
+                                                                    <strong>Matriz de Reemplazo</strong>
+                                                                </p>
+                                                                <p>
+                                                                    Índice:Key1=Valor1,Key2=Valor2,Key3=Valor3,Key4=Valor4
+                                                                </p>
+                                                                <p>
+                                                                    <ol>
+                                                                        <li><strong>Índice</strong>: indice de columna de la planilla</li>
+                                                                        <li><strong>Matriz</strong>: Se construye con Key=Valor, el Key es el valor que se buscará con el Índice para asignar el Valor en el campo que se está procesando.</li>
+                                                                    </ol>
+                                                                </p>
+
+                                                                <p>
+                                                                    <strong>Concatenar</strong>
+                                                                </p>
+                                                                <p>
+                                                                    Índices:StringSeparador
+                                                                </p>
+                                                                <p>
+                                                                    <ol>
+                                                                        <li><strong>Índices</strong>: indices (números) de las columnas de la planilla a concatenar.</li>
+                                                                        <li><strong>StringSeparador</strong>: Valores posibles (espacio, coma, coma-espacio).</li>
+                                                                    </ol>
+                                                                </p>
+
+                                                                <p>
+                                                                    <strong>Separar Datos</strong>
+                                                                </p>
+                                                                <p>
+                                                                    ÍndiceColumna:ÍndiceMatriz:StringSeparador:ValorDefault
+                                                                </p>
+                                                                <p>
+                                                                    <ol>
+                                                                        <li><strong>ÍndiceColumna</strong>: índice de la columna donde se evaluará la información</li>
+                                                                        <li><strong>ÍndiceMatriz</strong>: posición de separación que se almacenará en el campo, ejemplo: valor del archivo "12345-1-123", al separar por el guión medio se convierten en 3 datos por separado, en posición 1 = 12345 ; 2 = 1 ; 3 = 123</li>
+                                                                        <li><strong>StringSeparador</strong>:caracter para separar, en el ejemplo es el guión medio.</li>
+                                                                        <li><strong>ValorDefault</strong>:definir un valor por defecto en caso que la columna del archivo evaluadaesté vacía.</li>
+                                                                    </ol>
+                                                                </p>                                                                
+
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
                                         <div class="row border my-2 py-2">
                                             <div class="col-sm-12 col-md-12 col-lg-12 my-2">
                                                 <label for="valor_matriz" class="form-label">Valor Matriz</label>
@@ -448,9 +543,10 @@
                                                 @error('valor_matriz')
                                                     <span class="text-danger">{{$message}}</span>
                                                 @enderror
+                                                <br>
+                                                <button type="button" class="btn btn-warning-light m-1" data-bs-toggle="modal" data-bs-target="#guiaLlenadoValorMatrizModal">Guía</button>
                                             </div>
                                         </div>
-
                                         <div class="row border my-2 py-2">
                                             <div class="col-sm-12 col-md-12 col-lg-12 my-2">
                                                 <label for="enlace_sql" class="form-label">Enlase SQL</label>
