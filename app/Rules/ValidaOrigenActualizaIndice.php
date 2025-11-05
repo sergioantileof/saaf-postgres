@@ -26,7 +26,7 @@ class ValidaOrigenActualizaIndice implements ValidationRule
     {
         if($this->Origen == 'actualizar-indice')
         {
-            $arrayOrigenes = ['ConvertirUF', 'MatrizReemplazo'];
+            $arrayOrigenes = ['ConvertirUF', 'MatrizReemplazo', 'Concatenar', 'SepararDatos'];
             $matrizValorBruto = ['si', 'no'];
             $matrizFactorOrigen = ['factor', 'auxiliar'];
             $matrizIndiceAuxiliar = ['valor_1', 'valor_2', 'valor_3', 'valor_4'];
@@ -40,6 +40,16 @@ class ValidaOrigenActualizaIndice implements ValidationRule
             {
                 $fail('Debes configurar los valores para el procesamiento, formato de llenado: Indice:Key1=Valor1,Key2=Valor2');
             }
+
+            if($this->FormateoEntrada == 'Concatenar' && empty($value))
+            {
+                $fail('Debes configurar los valores para el procesamiento, formato de llenado: Indices:separador');
+            }  
+            
+            if($this->FormateoEntrada == 'SepararDatos' && empty($value))
+            {
+                $fail('Debes configurar los valores para el procesamiento, formato de llenado: IndiceColumna:IndiceMatriz:StringSeparador');
+            }              
 
             if(strpos($value, ":") == false)
             {
@@ -189,9 +199,80 @@ class ValidaOrigenActualizaIndice implements ValidationRule
                     $fail('La submatriz debe tener la siguiente forma: Key1=Valor1,Key2=Valor2' );
                 }
 
-            }
+            }elseif($this->FormateoEntrada == 'Concatenar')
+            {
+                $matrizSeparadores = ["espacio", "coma", "coma-espacio"];
+                $indices = (!isset($variables[0])) ? NULL : $variables[0];
+                $stringSeparador = (!isset($variables[1])) ? NULL : $variables[1];
+                $matrizIndices = explode(",", $indices);
 
-        }
+                //6,7:espacio
+
+                if(empty($indices))
+                {
+                    $fail('Debes definir los indices a concatenar' );
+                }
+
+                if(empty($stringSeparador))
+                {
+                    $fail('Debes definir el caracter para separar los datos concatenados' );
+                }
+
+                if(!in_array($stringSeparador, $matrizSeparadores))
+                {
+                    $fail('El string separador ' .  $stringSeparador . ' no es permitido.');
+                }
+
+                if(is_array($matrizIndices) && count($matrizIndices) < 2)
+                {
+                    $fail('El primer parametro debe tener a lo menos 2 índices separados por coma');
+                }
+
+            }elseif($this->FormateoEntrada == 'SepararDatos')
+            {
+                $matrizSeparadores = ["-", " ", "_"];
+
+                $indiceColumna = (!isset($variables[0])) ? NULL : (int) $variables[0];
+                $indiceMatriz = (!isset($variables[1])) ? NULL : (int) $variables[1];
+                $stringSeparador = (!isset($variables[2])) ? NULL : (string) $variables[2];
+                $valorDefault = (!isset($variables[3])) ? NULL : (string) $variables[3];
+
+                if(empty($indiceColumna))
+                {
+                    $fail('Debes definir el índice de la columna a separar' );
+                }
+                
+                if(!is_numeric($indiceColumna))
+                {
+                    $fail('El índice Columna debe ser un número');
+                }
+
+                if(empty($indiceMatriz))
+                {
+                    $fail('Debes definir el índice que se almacenará al separar los datos' );
+                }
+
+                if(empty($valorDefault))
+                {
+                    $fail('Debes definir un valor defecto' );
+                }
+
+                if(!is_numeric($indiceMatriz))
+                {
+                    $fail('El índice Matriz debe ser un número');
+                }
+
+                if(empty($stringSeparador))
+                {
+                    $fail('Debes definir el caracter para separar los datos' );
+                }
+
+                if(!in_array($stringSeparador, $matrizSeparadores))
+                {
+                    $fail('El string separador ' .  $stringSeparador . ' no es permitido.');
+                }
+            }
+         }
 
 
     }
