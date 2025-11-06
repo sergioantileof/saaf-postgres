@@ -34,7 +34,7 @@ class Formulario extends Component
 
     private $codigoMin = 100000;
     private $codigoMax = 999999;    
-    private $app;
+    private $appName;
     
     public $codigoOTP;
     public $codigoSms;
@@ -82,9 +82,10 @@ class Formulario extends Component
     public function mount()
     {
         $this->appLogin = config('app.app_login');
+        $this->appName = config('app.cliente');
         $this->driverSMS = "sentraland";
         $this->driverEMAIL = "brevo";
-        $this->urlLogo = asset('assets/images/brand-logos/'.env('LOGO_CLIENTE'));
+        $this->urlLogo = asset('assets/images/brand-logos/'.config('app.logo_cliente'));
         $this->iniciaSesionAutomatica();
     }
 
@@ -204,10 +205,10 @@ class Formulario extends Component
         //Enviar Código OTP EMAIL
         $mail = new BrevoComunicacion();
         $mail->setTemplateHTML($this->templateId);
-        $mail->setContenidoVariable(['{Cliente}', '{codigoOTP}', '{email}']);
+        $mail->setContenidoVariable(['{Cliente}', '{codigoOTP}', '{email}', '{UrlLogo}']);
         $mail->setTags(['OTP-EMAIL']);
         $mail->setAsunto('Código de verificación');
-        $mail->setContenidoValores([$this->app, $this->codigo, $this->email]);
+        $mail->setContenidoValores([$this->appName, $this->codigo, $this->email, $this->urlLogo]);
         $mail->setTo($this->email);
         $mail->enviarEmailBrevo();
 
@@ -421,7 +422,7 @@ class Formulario extends Component
             $mail->setContenidoVariable(['{Cliente}', '{codigoOTP}', '{email}', '{UrlLogo}']);
             $mail->setTags(['OTP-EMAIL']);
             $mail->setAsunto('Código de verificación');
-            $mail->setContenidoValores([$this->app, $this->codigo, $this->email, $this->urlLogo]);
+            $mail->setContenidoValores([$this->appName, $this->codigo, $this->email, $this->urlLogo]);
             $mail->setTo($this->email);
             $mail->enviarEmailBrevo();
 
