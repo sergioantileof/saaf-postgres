@@ -32,6 +32,7 @@ return [
     |
     */
 
+    'cliente' => env('APP_CLIENTE', NULL),
 
     'name' => env('APP_NAME', 'Laravel'),
 
