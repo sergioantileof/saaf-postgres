@@ -137,7 +137,7 @@
                                         @endcan                                        
 
                                         @can('nominas.subnominas.activas.informes')
-                                            <a href="{{route('cobros.configuracion', $subnomina->nomina->id)}}" class="btn btn-teal-light m-2">Informes</a>
+                                            <a href="{{route('cobros.configuracion', $subnomina->nomina->id)}}" class="btn btn-teal-light m-2">Informes</button>
                                         @endcan
 
                                         @can('nominas.subnominas.generar.archivos')
