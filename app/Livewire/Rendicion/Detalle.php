@@ -844,8 +844,8 @@ class Detalle extends Component
             ]);
 
         }
-      
-        $path = 'nominas/hdc/rendiciones/imagenes/'.$fechaRendicion.'/'.$sucursal.'/'.$codigoPersonal.'/'.$imagen;
+        //$path = 'nominas/hdc/rendiciones/imagenes/'.$fechaRendicion.'/'.$sucursal.'/'.$codigoPersonal.'/'.$imagen;
+        $path = 'nominas/hdc/rendiciones/imagenes/'.$fechaRendicion.'/'.$imagen;
         
         $this->dispatch('alerta', titulo:'Se ejecutó la descarga de la imagen.');
         return $disk->download($path);
