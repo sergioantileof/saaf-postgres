@@ -2,7 +2,6 @@
 
 namespace App\Livewire\User;
 
-use App\Http\Controllers\ExportarExcel;
 use App\Models\Cobro;
 use App\Models\Deuda;
 use App\Models\Empresa;

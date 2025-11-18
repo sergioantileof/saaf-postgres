@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Recaudaciones;
 
 use App\Helpers\Fechas;
-use App\Http\Controllers\ExportarExcel;
+use App\Http\Controllers\ExportarExcelController;
 use Illuminate\Console\Command;
 
 class CartolasDelDiaCommand extends Command
@@ -30,7 +30,7 @@ class CartolasDelDiaCommand extends Command
         $diaLaboral = Fechas::diasLaboral();
         if($diaLaboral)
         {
-            $exportar = new ExportarExcel();
+            $exportar = new ExportarExcelController();
             $exportar->generarCartolaDelDia();
         }
 

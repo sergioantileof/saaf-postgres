@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Debitos;
 
 use App\Http\Controllers\DeudaController;
-use App\Http\Controllers\ExportarExcel;
+use App\Http\Controllers\ExportarExcelController;
 use App\Models\AgendaProceso;
 use Illuminate\Console\Command;
 

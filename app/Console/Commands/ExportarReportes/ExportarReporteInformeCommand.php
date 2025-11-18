@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\ExportarReportes;
 
-use App\Http\Controllers\ExportarExcel;
+use App\Http\Controllers\ExportarExcelController;
 use App\Models\AgendaProceso;
 use Illuminate\Console\Command;
 
@@ -53,7 +53,7 @@ class ExportarReporteInformeCommand extends Command
 
             if( empty($hora) || ($hora == $horaHoy)  )
             {
-                $importar = New ExportarExcel();
+                $importar = New ExportarExcelController();
                 $importar->reporteInformeDeuda($agenda_id, $matriz, $limitDescarga, $cobro_id, $informeId, $limitIninio);
             }
         }

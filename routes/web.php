@@ -343,11 +343,11 @@ Route::middleware(['auth:sanctum'])->prefix('agendaProcesos')->group(function ()
 });
 
 Route::middleware(['auth:sanctum'])->prefix('exportar')->group(function () {
-    Route::post('dudas', [App\Http\Controllers\ExportarExcel::class, 'deudas'])->name('exportar.deudas');
-    Route::get('descargaArchivoMail/{idArchivo}', [App\Http\Controllers\ExportarExcel::class, 'descargaArchivoMail'])->name('exportar.descarga.archivo.mail');
-    Route::get('reporteUserCodigosFiltros/{mostrando}/{tipoAcceso}/{UserId}', [App\Http\Controllers\ExportarExcel::class, 'reporteUserCodigosFiltros'])->name('exportar.descarga.archivo.user.codigos.filtros');
-    Route::get('reporteInformeDeuda/{informeId}', [App\Http\Controllers\ExportarExcel::class, 'reporteInformeDeuda'])->name('exportar.reporte.informe.deuda');
-    Route::get('descargarStorage', [App\Http\Controllers\ExportarExcel::class, 'descargarStorage'])->name('descargas.storage');
+    Route::post('dudas', [App\Http\Controllers\ExportarExcelController::class, 'deudas'])->name('exportar.deudas');
+    Route::get('descargaArchivoMail/{idArchivo}', [App\Http\Controllers\ExportarExcelController::class, 'descargaArchivoMail'])->name('exportar.descarga.archivo.mail');
+    Route::get('reporteUserCodigosFiltros/{mostrando}/{tipoAcceso}/{UserId}', [App\Http\Controllers\ExportarExcelController::class, 'reporteUserCodigosFiltros'])->name('exportar.descarga.archivo.user.codigos.filtros');
+    Route::get('reporteInformeDeuda/{informeId}', [App\Http\Controllers\ExportarExcelController::class, 'reporteInformeDeuda'])->name('exportar.reporte.informe.deuda');
+    Route::get('descargarStorage', [App\Http\Controllers\ExportarExcelController::class, 'descargarStorage'])->name('descargas.storage');
 });
 
 // RUTAS DEL MÓDULO PARA ADMINISTRAR DATOS DE DEUDAS

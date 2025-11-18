@@ -38,7 +38,7 @@ use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use App\Traits\DiscoConexion;
 use Illuminate\Support\Facades\Log;
 
-class ExportarExcel extends Controller
+class ExportarExcelController extends Controller
 {
     use DiscoConexion;
 

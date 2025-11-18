@@ -3,7 +3,7 @@
 namespace App\Console\Commands\ExportarReportes;
 
 use App\Helpers\Fechas;
-use App\Http\Controllers\ExportarExcel;
+use App\Http\Controllers\ExportarExcelController;
 use App\Http\Controllers\ImportadorController;
 use App\Models\AgendaProceso;
 use Illuminate\Console\Command;
@@ -52,7 +52,7 @@ class ExportarCartolaDiaCommand extends Command
 
             if($diaLaboral)
             {
-                $exportar = new ExportarExcel();
+                $exportar = new ExportarExcelController();
                 $exportar->generarCartolaDelDia($fecha_entrega);
             }
         }
