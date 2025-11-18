@@ -474,6 +474,26 @@
                 </li>
             @endcan
 
+            @can('recaudacion.app.lateral')
+                <li class="slide has-sub">
+                    <a href="javascript:void(0);" class="side-menu__item">
+                        <i class="bx bx-dollar-circle side-menu__icon"></i>
+                        <span class="side-menu__label">Recaudación App</span>
+                        <i class="fe fe-chevron-right side-menu__angle"></i>
+                    </a>
+                    <ul class="slide-menu child1 {{App\Helpers\RutaHelpers::activo('recaudacion')}}">
+                        <li class="slide side-menu__label1">
+                            <a href="javascript:void(0)">Recaudación App</a>
+                        </li>
+                        @can('recaudacion.app.menu')
+                            <li class="slide">
+                                <a href="{{ route('recaudacion.menu.principal') }}" class="side-menu__item">Menú Recaudación</a>
+                            </li>
+                        @endcan
+                    </ul>
+                </li>
+            @endcan
+
             @can('recaudacion.lateral')
                 <li class="slide has-sub">
                     <a href="javascript:void(0);" class="side-menu__item">

@@ -515,3 +515,11 @@ Route::middleware(['auth:sanctum'])->prefix('monitor')->group(function () {
 Route::middleware(['auth:sanctum'])->prefix('recaudadores')->group(function () {
     Route::get('/', [App\Http\Controllers\RendicionRecaudadorController::class, 'index'])->name('recaudadores.rendiciones.index');
 });
+
+// RUTAS DEL MÓDULO PARA ADMINISTRAR DATOS DE RECAUDACIÓN
+Route::middleware(['auth:sanctum'])->prefix('recaudacion')->group(function () {
+    Route::get('principal', [App\Http\Controllers\RecaudacionController::class, 'principal'])->name('recaudacion.menu.principal');
+    Route::get('socios', [App\Http\Controllers\RecaudacionController::class, 'socios'])->name('recaudacion.menu.socios');
+    Route::get('recaudar', [App\Http\Controllers\RecaudacionController::class, 'recaudar'])->name('recaudacion.menu.recaudar');
+    Route::get('seguimiento', [App\Http\Controllers\RecaudacionController::class, 'seguimiento'])->name('recaudacion.menu.seguimiento');
+});
