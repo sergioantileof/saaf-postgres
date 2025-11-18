@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AgendaProceso;
+use App\Models\Cobro;
 use App\Models\ColumnaInforme;
 use App\Models\ColumnaInformeFiltro;
 use App\Models\Deuda;
@@ -21,6 +22,7 @@ class AgendaProcesoController extends Controller
     {
         $informe = ColumnaInforme::find($informeId);
         $cobroId = $informe->cobro_id;
+        $nomina = Cobro::with(['parametro'])->where("id", "=", $cobroId)->first();
         $informeFiltros = ColumnaInformeFiltro::with(['columna'])->leftJoin('columnas', 'columnas.id', '=', 'columna_informe_filtros.columna_id')
                                                 ->select(
                                                     'columna_informe_filtros.id',
@@ -36,16 +38,18 @@ class AgendaProcesoController extends Controller
                                                 ->get();
         $subnominas = Subnomina::where("subnominas.cobro_id", "=", $cobroId)->orderBy("subnominas.id", "desc")->get();
 
-        return view('web.agenda-procesos.agenda-reportes', compact('informe', 'informeFiltros', 'cobroId', 'subnominas'));
+        return view('web.agenda-procesos.agenda-reportes', compact('informe', 'informeFiltros', 'cobroId', 'subnominas', 'nomina'));
     }
 
     public function agendaReportesProceso(Request $request)
     {
 
-        $volumen = 75000;
         $agendasMatriz = [];
         $informeId = $request->input('informeId');
         $subnominaId = $request->input('subnomina_id');
+        $limiteDescarga = $request->input('limite_descarga');
+        $volumen = (empty($limiteDescarga)) ? 25000 : $limiteDescarga;
+
         $matrizWhere = [];
         $informe = ColumnaInforme::find($informeId);
         $informeFiltros = ColumnaInformeFiltro::leftJoin('columnas', 'columnas.id', '=', 'columna_informe_filtros.columna_id')
@@ -103,11 +107,12 @@ class AgendaProcesoController extends Controller
         $FechaEntrega = NULL;
         $Matriz = $matrizWhere;
         $Parametro1 = $informeId;
+        $Parametro3 = $limiteDescarga;
 
         foreach($agendasMatriz as $agendaMatriz)
         {
             $Parametro2 = $agendaMatriz;
-            AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, NULL, $Parametro1, $Parametro2, NULL, NULL, $Matriz);
+            AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, NULL, $Parametro1, $Parametro2, $Parametro3, NULL, $Matriz);
         }
             
         $msj = 'Se agendó el proceso para exportar el informe configurado.';
