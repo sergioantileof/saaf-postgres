@@ -69,6 +69,12 @@
                                 </div>
                                 @endforeach
                             </div>
+                            <div class="row">
+                                <div class="col-3 my-3">
+                                    <label for="subnomina_id" class="form-label">Límite de Descarga</label>
+                                    <input type="number" class="form-control" name="limite_descarga" required value="{{$nomina->parametro->limite_descarga}}">  
+                                </div>
+                            </div>
 
                             <div class="flex items-center justify-center my-4">
                                 <a href="{{ route('importador') }}" class="btn btn-secondary-light">Importadores</a>
