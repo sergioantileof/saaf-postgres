@@ -111,6 +111,7 @@ class MonitorTable extends Component
                                     $query->where("agenda_procesos.estado_id", "=", $this->estado_id)
                                 )
                                 ->orderBy("agenda_procesos.id", "DESC")
+                                ->limit(50)
                                 ->get();
 
         return view('livewire.monitor.monitor-table');
