@@ -22,9 +22,10 @@ use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithBatchInserts;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Maatwebsite\Excel\Concerns\WithStartRow;
+use Maatwebsite\Excel\Concerns\WithCalculatedFormulas;
 //ToModel
 
-class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading, WithStartRow
+class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading, WithStartRow, WithCalculatedFormulas
 {
     use Importable;
 
