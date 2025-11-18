@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Emails;
 
+use App\Models\Contacto;
 use App\Models\EnvioEmail;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -102,6 +103,26 @@ class BrevoActualizaEventosCommand extends Command
                     EnvioEmail::where('id', '=', $id)->update(['evento_2' => $Estado, 'evento_2_fecha' => $Date]);
                 
                 }
+
+                    if($Estado == 'rebote duro')
+                    {
+                        $contactosEmails = Contacto::where("contactos.email", "=", $email)->where("contactos.estado_id", "=", "1")->get();
+
+                        if(!empty($contactosEmails))
+                        {
+                            foreach($contactosEmails as $contactoEmail)
+                            {
+                                $idContacto = $contactoEmail->id;
+                                $observacion = date("Y-m-d") . ": cambio automático a bloqueado por rebote duro";
+
+                                Contacto::where("contactos.id", "=", $idContacto)->update([
+                                    "estado_id" => 3,
+                                    "observacion" => $observacion,
+                                    "estado_id" => NOW()
+                                ]);
+                            }
+                        }
+                    }
             }            
         }
         
