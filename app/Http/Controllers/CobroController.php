@@ -437,7 +437,7 @@ class CobroController extends Controller
             $cobro_id = 1;
         }else{
             $informe = ColumnaInforme::find($informeId);
-            $id = $informe->cobro_id;
+            $id = $informe->id;
             $cobro_id = $informe->cobro_id;
         }
         
