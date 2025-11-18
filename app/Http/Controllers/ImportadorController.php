@@ -1630,13 +1630,33 @@ class ImportadorController extends Controller
 
             }elseif( $cobros->importar_formato == 'excel' || $cobros->importar_formato == 'csv' ){
             
-                AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia lectura de los datos del archivo', 'lectura archivo', $categoriaAgenda);
 
-                $ejecutar = new Deuda3Importar($IdAgenda, $cobro_id, $user_id, $estado_id, $empresa_id, $periodo, $fecha_entrega, $plazo_sla,$categoriaNomina, $subnomina_id, $categoriaAgenda, $accion, $generaBitacora);
-                Excel::import($ejecutar, $importar);
-                $totalArchivo = $ejecutar->getTotalRegistros();
-                $totalArchivoGuardados = $ejecutar->getTotalRegistrosGuardados();
-                $nombre_archivo = $ejecutar->getLogErrores();
+                $spreadsheet = IOFactory::load($importar);
+                $totalHojas = $spreadsheet->getSheetCount();
+                
+                if($totalHojas == 1)
+                {
+
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia lectura de los datos del archivo', 'lectura archivo', $categoriaAgenda);
+
+                    $ejecutar = new Deuda3Importar($IdAgenda, $cobro_id, $user_id, $estado_id, $empresa_id, $periodo, $fecha_entrega, $plazo_sla,$categoriaNomina, $subnomina_id, $categoriaAgenda, $accion, $generaBitacora);
+                    Excel::import($ejecutar, $importar);
+                    $totalArchivo = $ejecutar->getTotalRegistros();
+                    $totalArchivoGuardados = $ejecutar->getTotalRegistrosGuardados();
+                    $nombre_archivo = $ejecutar->getLogErrores();
+
+                }elseif($totalHojas > 1)
+                {
+
+                    $msj = 'Archivo <strong>' . $archivo . '</strong> tiene más de una hoja, favor revísa el archivo y elimina las hojas adicionales.';
+                    AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
+                    $emailProceso->setContenidoValores(['Proceso: ', 'Importación de Debitos', 'Período: ', $periodo, 'Archivo: ', $archivo, 'Estado: ', $msj, 'Cliente: ', env('APP_CLIENTE')]);
+                    $emailProceso->setTo($email_user);
+                    $emailProceso->enviarEmailBrevo();
+
+                    return false;
+
+                }
             
             }
    
