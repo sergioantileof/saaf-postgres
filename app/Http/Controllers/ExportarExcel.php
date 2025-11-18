@@ -1255,13 +1255,13 @@ class ExportarExcel extends Controller
         return $contar;
     }
 
-    public function reporteInformeDeuda($IdAgenda, $MatrizWhere, $cobro_id, $informeId, $limitIninio = 0)
+    public function reporteInformeDeuda($IdAgenda, $MatrizWhere, $limitDescarga, $cobro_id, $informeId, $limitIninio = 0)
     {
         ini_set('memory_limit', '5024M');
 
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso.');
 
-        $limitCantidad = 75000;//85000
+        $limitCantidad = (empty($limitDescarga)) ? 25000 : $limitDescarga;
 
         $ufs = [];
         $fechaini = date("Y-m-01");
