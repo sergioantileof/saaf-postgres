@@ -6,6 +6,7 @@ use App\Models\AgendaProceso;
 use App\Models\Cobro;
 use App\Models\ColumnaInforme;
 use App\Models\ColumnaInformeFiltro;
+use App\Models\ColumnaNomina;
 use App\Models\Deuda;
 use App\Models\ProcesoSeleccionado;
 use App\Models\RendicionRecaudador;
@@ -44,85 +45,101 @@ class AgendaProcesoController extends Controller
     public function agendaReportesProceso(Request $request)
     {
 
+        $idColumnaFijos = [1, 113];
+
         $agendasMatriz = [];
         $informeId = $request->input('informeId');
         $subnominaId = $request->input('subnomina_id');
         $limiteDescarga = $request->input('limite_descarga');
         $volumen = (empty($limiteDescarga)) ? 25000 : $limiteDescarga;
-
         $matrizWhere = [];
         $informe = ColumnaInforme::find($informeId);
-        $informeFiltros = ColumnaInformeFiltro::leftJoin('columnas', 'columnas.id', '=', 'columna_informe_filtros.columna_id')
-                                        ->select(
-                                            'columna_informe_filtros.id',
-                                            'columna_informe_filtros.columna_id',
-                                            'columna_informe_filtros.titulo',
-                                            'columna_informe_filtros.operador',
-                                            'columna_informe_filtros.tipo',
-                                            'columna_informe_filtros.requerido',
-                                            'columnas.nombre'
-                                        )
-                                        ->where('columna_informe_filtros.columna_informe_id', '=', $informeId)
-                                        ->where('columna_informe_filtros.estado_id', '=', 1)
-                                        ->get();
+        $informeCobroId = $informe->cobro_id;
+        $validarCamposFijos = ColumnaNomina::where("cobro_id", "=", $informeCobroId)->where("tipo", "=", "reporte")->where("origen", "!=", "fijo")->whereIn("columna_id", $idColumnaFijos)->count();
 
-        foreach($informeFiltros as $key => $DatosInput)
+        if($validarCamposFijos > 0)
         {
-            $matrizWhere[$key][] = $DatosInput->nombre;
-            $matrizWhere[$key][] = $DatosInput->operador;
-            $matrizWhere[$key][] = $request->input($DatosInput->nombre);
-        }
-
-        $key = (!isset($key)) ? 0 : $key;
-        
-        $matrizWhere[$key+1][] = "subnomina_id";
-        $matrizWhere[$key+1][] = "=";
-        $matrizWhere[$key+1][] = $subnominaId;
-
-        $MatrizWhere = $matrizWhere;
-        $MatrizWhere[] = ["deudas.cobro_id", "=", $informe->cobro_id];
-        $MatrizWhere[] = ["deudas.subnomina_id", "=", $subnominaId];
-
-        $query = Deuda::select(DB::Raw("COUNT(*) AS cantidad"))->where($MatrizWhere)->first();
-        $cantidad = $query->cantidad;
-        $agendas = ceil($cantidad/$volumen);
-        $volumenInicial = 0;
-
-        $agendasMatriz[] = 0;
-        for($a = 2 ; $a <= $agendas ; $a++)
-        {
-            $volumenInicial += $volumen;
-            $agendasMatriz[] = $volumenInicial; 
-        }
-
-        $user = Auth::user();
-        $Proceso = "generar-reporte-informe-deudas";
-        $UserId = $user->id;
-        $EmpresaId = 1;
-        $CobroId = $informe->cobro_id;
-        $SubnominaId = NULL;
-        $Fecha = date("Y-m-d");
-        $Archivo = NULL;
-        $Periodo = date("Y-m-d");
-        $FechaEntrega = NULL;
-        $Matriz = $matrizWhere;
-        $Parametro1 = $informeId;
-        $Parametro3 = $limiteDescarga;
-
-        foreach($agendasMatriz as $agendaMatriz)
-        {
-            $Parametro2 = $agendaMatriz;
-            AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, NULL, $Parametro1, $Parametro2, $Parametro3, NULL, $Matriz);
-        }
             
-        $msj = 'Se agendó el proceso para exportar el informe configurado.';
+            return redirect()->route('agenda.reportes.form', $informeId)
+                    ->with('mensaje', 'Existen campos configurados como valor Fijo y con origen distinto a Fijo')
+                    ->with('alerta', 'danger');
 
-        if($agendas > 1)
+        }elseif($validarCamposFijos == 0)
         {
-            $msj = 'Se agendaron ' . $agendas . ' procesos para exportar el informe configurado.';
-        }
 
-        return redirect()->route('monitor.index')->with('mensaje', $msj);
+            $informeFiltros = ColumnaInformeFiltro::leftJoin('columnas', 'columnas.id', '=', 'columna_informe_filtros.columna_id')
+                                            ->select(
+                                                'columna_informe_filtros.id',
+                                                'columna_informe_filtros.columna_id',
+                                                'columna_informe_filtros.titulo',
+                                                'columna_informe_filtros.operador',
+                                                'columna_informe_filtros.tipo',
+                                                'columna_informe_filtros.requerido',
+                                                'columnas.nombre'
+                                            )
+                                            ->where('columna_informe_filtros.columna_informe_id', '=', $informeId)
+                                            ->where('columna_informe_filtros.estado_id', '=', 1)
+                                            ->get();
+
+            foreach($informeFiltros as $key => $DatosInput)
+            {
+                $matrizWhere[$key][] = $DatosInput->nombre;
+                $matrizWhere[$key][] = $DatosInput->operador;
+                $matrizWhere[$key][] = $request->input($DatosInput->nombre);
+            }
+
+            $key = (!isset($key)) ? 0 : $key;
+            
+            $matrizWhere[$key+1][] = "subnomina_id";
+            $matrizWhere[$key+1][] = "=";
+            $matrizWhere[$key+1][] = $subnominaId;
+
+            $MatrizWhere = $matrizWhere;
+            $MatrizWhere[] = ["deudas.cobro_id", "=", $informe->cobro_id];
+            $MatrizWhere[] = ["deudas.subnomina_id", "=", $subnominaId];
+
+            $query = Deuda::select(DB::Raw("COUNT(*) AS cantidad"))->where($MatrizWhere)->first();
+            $cantidad = $query->cantidad;
+            $agendas = ceil($cantidad/$volumen);
+            $volumenInicial = 0;
+
+            $agendasMatriz[] = 0;
+            for($a = 2 ; $a <= $agendas ; $a++)
+            {
+                $volumenInicial += $volumen;
+                $agendasMatriz[] = $volumenInicial; 
+            }
+
+            $user = Auth::user();
+            $Proceso = "generar-reporte-informe-deudas";
+            $UserId = $user->id;
+            $EmpresaId = 1;
+            $CobroId = $informe->cobro_id;
+            $SubnominaId = NULL;
+            $Fecha = date("Y-m-d");
+            $Archivo = NULL;
+            $Periodo = date("Y-m-d");
+            $FechaEntrega = NULL;
+            $Matriz = $matrizWhere;
+            $Parametro1 = $informeId;
+            $Parametro3 = $limiteDescarga;
+
+            foreach($agendasMatriz as $agendaMatriz)
+            {
+                $Parametro2 = $agendaMatriz;
+                AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, NULL, $Parametro1, $Parametro2, $Parametro3, NULL, $Matriz);
+            }
+                
+            $msj = 'Se agendó el proceso para exportar el informe configurado.';
+
+            if($agendas > 1)
+            {
+                $msj = 'Se agendaron ' . $agendas . ' procesos para exportar el informe configurado.';
+            }
+
+            return redirect()->route('monitor.index')->with('mensaje', $msj);
+
+        }
 
     }
 
