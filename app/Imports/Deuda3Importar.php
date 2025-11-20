@@ -223,14 +223,6 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     $val = $resp['estado'];
                     $valMensaje = $resp['mensaje'];
 
-                    /*
-                    if($Nulo == 'no')
-                    {
-                        $val = ValidaInput::Valida($valor, $TipoDato, 0, $MatrizDato, $Nulo);
-                    }else{
-                        $val = true;
-                    }
-                    */
                     if( $NombreCampo == 'total' || $NombreCampo == 'SUM(total)')
                     {
                         $total = $valor;
@@ -614,6 +606,28 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     }else
                     {
                         $insert[$NombreCampo] = $valorDefault;
+                    }
+                }elseif($FormateoEntrada == 'DiasEntreFechas')
+                {
+
+                    list($_indiceCampo1, $_FormatoCampo1, $_indiceCampo2, $_FormatoCampo2) = explode(":", $ValorMatriz);
+                    $indiceCampo1 = (int)($_indiceCampo1-1);
+                    $indiceCampo2 = (int)($_indiceCampo2-1);
+
+                    if(!empty($row[$indiceCampo1]) && !empty($row[$indiceCampo2]))
+                    {
+
+                        $fecha1 = TipoDato::fecha($row[$indiceCampo1], $_FormatoCampo1, NULL, NULL);
+                        $fecha2 = TipoDato::fecha($row[$indiceCampo2], $_FormatoCampo2, NULL, NULL);
+                        $fecha11 = \Carbon\Carbon::parse($fecha1);
+                        $fecha22 = \Carbon\Carbon::parse($fecha2);
+                        $diasDiferencia = $fecha11->diffInDays($fecha22);
+
+                        $insert[$NombreCampo] = $diasDiferencia + 1;
+
+                    }else
+                    {
+                        $insert[$NombreCampo] = NULL;
                     }
                 }
 
