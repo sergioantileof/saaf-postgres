@@ -239,6 +239,7 @@
                                                                             <option value="AAAA/MM/DD" @selected($columnaNomina->formateo_entrada == "AAAA/MM/DD")>AAAA/MM/DD</option>
                                                                             <option value="DD-MM-AAAA" @selected($columnaNomina->formateo_entrada == "DD-MM-AAAA")>DD-MM-AAAA</option>
                                                                             <option value="DD/MM/AAAA" @selected($columnaNomina->formateo_entrada == "DD/MM/AAAA")>DD/MM/AAAA</option>
+                                                                            <option value="DiasEntreFechas" @selected($columnaNomina->formateo_entrada == 'DiasEntreFechas')>Días Entre Fechas</option>
                                                                         </optgroup>
                                                                         <optgroup label="Rut">
                                                                             <option value="9999999" @selected($columnaNomina->formateo_entrada == "9999999")>9999999</option>
@@ -294,6 +295,7 @@
                                                                     </optgroup>
                                                                     <optgroup label="Números">
                                                                         <option value="AutoIncremento" @selected($columnaNomina->formateo_salida == "AutoIncremento")>Auto Incremento</option>
+                                                                        <option value="9999999999" @selected($columnaNomina->formateo_salida == '9999999999')>9999999999</option>
                                                                         <option value="99.999.999" @selected($columnaNomina->formateo_salida == "99.999.999")>99.999.999</option>
                                                                         <option value="99,999,999" @selected($columnaNomina->formateo_salida == "99,999,999")>99,999,999</option>
                                                                         <option value="Decimal" @selected($columnaNomina->formateo_salida == 'Decimal')>Decimal</option>
@@ -459,6 +461,7 @@
                                                                             <option value="AAAA/MM/DD">AAAA/MM/DD</option>
                                                                             <option value="DD-MM-AAAA">DD-MM-AAAA</option>
                                                                             <option value="DD/MM/AAAA">DD/MM/AAAA</option>
+                                                                            <option value="DiasEntreFechas">Días Entre Fechas</option>
                                                                         </optgroup>
                                                                         <optgroup label="Rut">
                                                                             <option value="9999999">9999999</option>
@@ -475,7 +478,7 @@
                                                                             <option value="Decinal-4">Decimal 4</option>
                                                                             <option value="Entero">Entero</option>
                                                                             <option value="Division100">Eliminar Decimal</option>
-                                                                            <option value="ConvertirUF">Convertir UF</option>                                                                            
+                                                                            <option value="ConvertirUF">Convertir UF</option>
                                                                         </optgroup>                                                                        
                                                                     </select>
                                                                     @error('formateo_entrada.'.$pos)
@@ -512,6 +515,7 @@
                                                                     </optgroup>
                                                                     <optgroup label="Números">
                                                                         <option value="AutoIncremento">Auto Incremento</option>
+                                                                        <option value="9999999999">9999999999</option>
                                                                         <option value="99.999.999">99.999.999</option>
                                                                         <option value="99,999,999">99,999,999</option>
                                                                         <option value="Decinal">Decimal</option>

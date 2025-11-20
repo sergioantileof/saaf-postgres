@@ -307,6 +307,7 @@
                                                         <option value="AAAA/MM/DD" @selected(old('formateo_entrada') == 'AAAA/MM/DD')>AAAA/MM/DD</option>
                                                         <option value="DD-MM-AAAA" @selected(old('formateo_entrada') == 'DD-MM-AAAA')>DD-MM-AAAA</option>
                                                         <option value="DD/MM/AAAA" @selected(old('formateo_entrada') == 'DD/MM/AAAA')>DD/MM/AAAA</option>
+                                                        <option value="DiasEntreFechas" @selected(old('formateo_entrada') == 'DiasEntreFechas')>Días Entre Fechas</option>
                                                     </optgroup>
                                                     <optgroup label="Rut">
                                                         <option value="9999999" @selected(old('formateo_entrada') == '9999999')>9999999</option>
@@ -525,8 +526,22 @@
                                                                         <li><strong>StringSeparador</strong>:caracter para separar, en el ejemplo es el guión medio.</li>
                                                                         <li><strong>ValorDefault</strong>:definir un valor por defecto en caso que la columna del archivo evaluadaesté vacía.</li>
                                                                     </ol>
-                                                                </p>                                                                
-
+                                                                </p>
+                                                                
+                                                                <p>
+                                                                    <strong>Días Entre Fechas</strong>
+                                                                </p>
+                                                                <p>
+                                                                    ÍndiceColumna1:FormatoFecha1:ÍndiceColumna2:FormatoFecha2
+                                                                </p>
+                                                                <p>
+                                                                    <ol>
+                                                                        <li><strong>ÍndiceColumna1</strong>: índice de la columna donde se evaluará la primera fecha.</li>
+                                                                        <li><strong>FormatoFecha1</strong>: Formato de la primeta fecha (Excel, DD-MM-AAAA, DD/MM/AAAA, DDMMAAAA, AAAAMMDD, AAAA-MM-DD, AAAA/MM/DD).</li>
+                                                                        <li><strong>ÍndiceColumna2</strong>: índice de la columna donde se evaluará la segunda fecha.</li>
+                                                                        <li><strong>FormatoFecha2</strong>: Formato de la primeta fecha (Excel, DD-MM-AAAA, DD/MM/AAAA, DDMMAAAA, AAAAMMDD, AAAA-MM-DD, AAAA/MM/DD).</li>
+                                                                    </ol>
+                                                                </p>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer">
