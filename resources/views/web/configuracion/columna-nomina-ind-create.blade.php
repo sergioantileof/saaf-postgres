@@ -373,6 +373,7 @@
                                                     </optgroup>
                                                     <optgroup label="Auxiliares">
                                                         <option value="Tabla-Auxiliar" @selected(old('formateo_salida') == "Tabla-Auxiliar")>Tabla-Auxiliar</option>
+                                                        <option value="MatrizRangoValores" @selected(old('formateo_salida') == "MatrizRangoValores")>Matriz Rango Valores</option>
                                                     </optgroup>                                                      
                                                 </select>
                                                 @error('formateo_salida')

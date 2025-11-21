@@ -1399,6 +1399,7 @@ class ExportarExcelController extends Controller
                         $matrizValidacion[$indice]['valor_fijo'] = trim($columna->valor_fijo);
                         $matrizValidacion[$indice]['auxiliar_nombre'] = trim($columna->auxiliar_nombre);
                         $matrizValidacion[$indice]['auxiliar_campo'] = trim($columna->auxiliar_campo);
+                        $matrizValidacion[$indice]['valor_matriz'] = trim($columna->valor_matriz);
                         
                         if($iSe == 1)
                         {
@@ -1495,7 +1496,7 @@ class ExportarExcelController extends Controller
                                                 ->toArray();
                     }elseif($HojaUnion == 1)
                     {
-                        $detalles = Deuda::select(DB::Raw($select))
+                        $detalles = Deuda::select(DB::Raw($select), 'poliza_grupos.prorrateo_matriz')
                                                 ->leftJoin('polizas', 'polizas.codigo', '=', 'deudas.poliza')
                                                 ->rightJoin('poliza_grupos', 'poliza_grupos.poliza_id', '=', 'polizas.id')
                                                 ->where("deudas.cobro_id", "=", $cobro_id)
@@ -1512,11 +1513,13 @@ class ExportarExcelController extends Controller
                     {
                         for($i = 0; $i < count($matrizValidacion) ; $i++)
                         {
+                            $Titulo = $matrizValidacion[$i]['titulo'];
                             $Nombre = $matrizValidacion[$i]['nombre'];
                             $FormateoSalida = $matrizValidacion[$i]['formateo_salida'];
                             $AuxiliarNombre = $matrizValidacion[$i]['auxiliar_nombre'];
                             $AuxiliarCampo = $matrizValidacion[$i]['auxiliar_campo'];
                             $ValorFijo = $matrizValidacion[$i]['valor_fijo'];
+                            $ValorMatriz = $matrizValidacion[$i]['valor_matriz'];
 
                             if($Nombre == 'rut')
                             {
@@ -1715,6 +1718,31 @@ class ExportarExcelController extends Controller
                                 }
 
                                 $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
+
+                            }elseif($FormateoSalida == 'MatrizRangoValores'){
+
+                                
+                                $prorrateoMatriz = (!empty($detalles[$d]['prorrateo_matriz'])) ? explode(":", $detalles[$d]['prorrateo_matriz']) : NULL;
+                                $arrayRangos = (!empty($ValorMatriz)) ? explode(":", $ValorMatriz) : NULL;
+                                $keyRango = NULL;
+                                $valorPrima = $detalles[$d][$Nombre];
+
+                                foreach($arrayRangos as $z => $value)
+                                {
+                                    $anterior = ($z == 0) ? 0 : $arrayRangos[$z-1];
+                                    $actual = $value;
+                                    if(($valorPrima > $anterior) && ($valorPrima <= $actual))
+                                    {
+                                        $keyRango = $z;
+                                    }
+                                }
+                                $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
+                                $valor = number_format($prorrateoMatriz[$keyRango], $decimal, '.', '');
+                                $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
+                                
+                                //Log::info($fila . ' - ' . $Titulo . ' - ' . $Nombre . ' - ' . $valorPrima);
+                                //Log::info($prorrateoMatriz);
+                                //Log::info($arrayRangos);
 
                             }else{
 

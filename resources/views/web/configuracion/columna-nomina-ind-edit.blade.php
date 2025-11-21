@@ -369,6 +369,7 @@
                                                     </optgroup>
                                                     <optgroup label="Auxiliares">
                                                         <option value="Tabla-Auxiliar" @selected($columna->formateo_salida == "Tabla-Auxiliar")>Tabla-Auxiliar</option>
+                                                        <option value="MatrizRangoValores" @selected($columna->formateo_salida == "MatrizRangoValores")>Matriz Rango Valores</option>
                                                     </optgroup>                                                      
                                                 </select>
                                                 @error('formateo_salida')
