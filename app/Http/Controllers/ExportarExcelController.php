@@ -1537,9 +1537,21 @@ class ExportarExcelController extends Controller
                                 $valor = $detalles[$d][$Nombre];
                             }
 
-                            if(strtolower($valor) == "null" || strtolower($valor) == "nulo" || empty($valor)){
+                            if(strtolower($valor) == "null" || strtolower($valor) == "nulo"){
 
-                                $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), "", 's');
+                                $valor = "";
+                                $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
+
+                            }elseif(empty($valor)){
+
+                                if(!empty($ValorFijo))
+                                {
+                                    $valor = $ValorFijo;
+                                }else{
+                                    $valor = "";
+                                }
+
+                                $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
 
                             }elseif($FormateoSalida == '9999999-0'){
 
