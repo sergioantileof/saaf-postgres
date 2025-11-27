@@ -164,6 +164,11 @@ class Deuda extends Model
 
     }
 
+    public function estado()
+    {
+        return $this->hasOne(Estado::class, "id", "estado_id");
+    }
+
     public function nomina()
     {
         return $this->hasOne(Cobro::class, "id", "cobro_id");
