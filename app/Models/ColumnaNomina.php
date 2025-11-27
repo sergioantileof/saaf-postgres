@@ -44,6 +44,7 @@ class ColumnaNomina extends Model
         'columnable_id',
         'columnable_type',
         'categoria',
+        'filtro_exportar',
         'estado_id',
         'created_at',
         'updated_at'
@@ -58,6 +59,45 @@ class ColumnaNomina extends Model
     public function columna(){
         return $this->hasOne(Columna::class, "id", "columna_id");
     }    
+
+    public static function getColunmasNominaTodoCobroId($cobro_id, $tipo = "entrada")
+    {
+        $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
+                                ->select(
+                                    'columna_nominas.id',
+                                    'columna_nominas.columna_id',
+                                    'columna_nominas.indice',
+                                    'columna_nominas.titulo as titulo_nomina',
+                                    'columna_nominas.formato',
+                                    'columna_nominas.origen',
+                                    'columna_nominas.valor_fijo',
+                                    'columna_nominas.ancho',
+                                    'columna_nominas.grilla',
+                                    'columna_nominas.key',
+                                    'columna_nominas.key_cuadratura',
+                                    'columna_nominas.estado_id',
+                                    'columna_nominas.formateo_entrada',
+                                    'columna_nominas.formateo_salida',
+                                    'columna_nominas.formateo_matriz', 
+                                    'columna_nominas.auxiliar_nombre',
+                                    'columna_nominas.auxiliar_campo',                                                                       
+                                    'columnas.titulo as titulo',
+                                    'columnas.nombre as nombre',
+                                    'columnas.posicion as posicion',
+                                    'columnas.nulo',
+                                    'columnas.tipo_dato',
+                                    'columnas.largo',
+                                    'columnas.matriz',
+                                )
+                                ->where('columna_nominas.cobro_id', $cobro_id)
+                                ->where('columna_nominas.tipo', $tipo)
+                                ->where('columna_nominas.estado_id', 1)
+                                ->where('columnas.modulo', 'deudas')
+                                ->whereNotIn('columna_nominas.columna_id', [1, 47, 48, 96])
+                                ->orderBy('columna_nominas.indice', 'asc')
+                                ->get();
+        return $sql;
+    }
 
     public static function getColunmaNominaTodoCobroId($cobro_id, $tipo = "entrada")
     {

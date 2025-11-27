@@ -330,6 +330,8 @@ Route::middleware(['auth:sanctum'])->prefix('subnominas')->group(function () {
 Route::middleware(['auth:sanctum'])->prefix('agendaProcesos')->group(function () {
     Route::get('agendaReportesForm/{informeId}', [App\Http\Controllers\AgendaProcesoController::class, 'agendaReportesForm'])->name('agenda.reportes.form');
     Route::post('agendaReportesProceso', [App\Http\Controllers\AgendaProcesoController::class, 'agendaReportesProceso'])->name('agenda.reportes.form.proceso');
+    Route::get('agendaReportesDefaultForm/{cobroId}', [App\Http\Controllers\AgendaProcesoController::class, 'agendaReportesDefaultForm'])->name('agenda.reportes.default.form');
+    Route::post('agendaReportesDefaultProceso', [App\Http\Controllers\AgendaProcesoController::class, 'agendaReportesDefaultProceso'])->name('agenda.reportes.default.form.proceso');
     Route::get('agendaUpdateNominaForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaUpdateNominaForm'])->name('agenda.update.nomina.form');
     Route::post('agendaUpdateNominaProceso', [App\Http\Controllers\AgendaProcesoController::class, 'agendaUpdateNominaProceso'])->name('agenda.update.nomina.form.proceso');
     Route::get('agendaRendicionesForm/{idRendRecau}', [App\Http\Controllers\AgendaProcesoController::class, 'agendaRendicionesForm'])->name('agenda.rendiciones.form');

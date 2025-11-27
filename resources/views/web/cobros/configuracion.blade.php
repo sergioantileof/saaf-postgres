@@ -62,6 +62,12 @@
                             <span class="col">
                                 <a class="btn btn-teal-light my-2 mx-2" href="{{route('configuracion.columna.nomina.listado', $cobro_id)}}">Listado Configuraciones</a>
                             </span>
+
+                            @can('nominas.exportar.reporte.default')
+                                <span class="col">
+                                    <a class="btn btn-success-light my-2 mx-2" href="{{route('agenda.reportes.default.form', $cobro_id)}}">Exportar Reporte Default</a>
+                                </span>
+                            @endcan
                         </div>
                     </div>
                     <div class="row border mt-3">
@@ -81,7 +87,7 @@
 
                             @can('nominas.configuracion.informe.crear')
                                 <span>
-                                    <a class="btn btn-primary-light my-2 mx-2" href="{{ route('configuracion.columna.informe', ['resumen', $cobro_id, 0]) }}">Informe</a>
+                                    <a class="btn btn-primary-light my-2 mx-2" href="{{ route('configuracion.columna.informe', ['resumen', $cobro_id, 0]) }}">Crear Reporte</a>
                                 </span>
                             @endcan
                             <!--

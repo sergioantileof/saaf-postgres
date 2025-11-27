@@ -159,7 +159,17 @@
                                                 @error('base_campo')
                                                     <span class="text-danger">{{$message}}</span>
                                                 @enderror
-                                            </div>                                            
+                                            </div>
+                                            <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                                <label for="filtro_exportar" class="form-label">Filtro Exportar Reporte</label>
+                                                <select name="filtro_exportar" class="form-select select-basico">
+                                                    <option value="0" @selected(old('filtro_exportar') == '0' || $columna->filtro_exportar == '0')>No</option>
+                                                    <option value="1" @selected(old('filtro_exportar') == '1' || $columna->filtro_exportar == '1')>Si</option>
+                                                </select>
+                                                @error('filtro_exportar')
+                                                    <span class="text-danger">{{$message}}</span>
+                                                @enderror                                            
+                                            </div>                                                                                      
                                             <div class="col-sm-12 col-md-6 col-lg-3 my-2">
                                                 <label for="estado_id" class="form-label">Estado</label>
                                                 <select name="estado_id" class="form-select select-basico">

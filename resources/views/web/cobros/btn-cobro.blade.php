@@ -49,7 +49,7 @@
                 </span>
             @endif
         @endcan
-    </div>
+    </div>    
     <div class="d-flex justify-content-left">
         @can('nominas.configuracion.clonar')
             @if($row->columnas_nominas->count() > 0)
@@ -58,5 +58,12 @@
                 </span>
             @endif
         @endcan        
-    </div>    
+    </div>
+    <div class="d-flex justify-content-left">
+        @can('nominas.exportar.reporte.default')
+            <span class="p-1">
+                <a class="btn btn-success-light m-1" href="{{route('agenda.reportes.default.form', $value)}}">Exportar</a>
+            </span>
+        @endcan
+    </div>
 </div>

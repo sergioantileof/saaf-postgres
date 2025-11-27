@@ -77,6 +77,7 @@ class ConfiguracionController extends Controller
             'indice' => ['required'],
             'titulo' => ['required'],
             'origen' => ['required'],
+            'filtro_exportar' => ['required'],
             'valor_fijo' => ['required_if:origen,fijo'],
             'grilla' => ['required'],
             'key' => ['required'],
@@ -114,6 +115,7 @@ class ConfiguracionController extends Controller
         $titulo = $request['titulo'];
         $formato = $request['formato'];
         $origen = $request['origen'];
+        $filtro_exportar = $request['filtro_exportar'];
         $valor_fijo = $request['valor_fijo'];
         $ancho = $request['ancho'];
         $grilla = $request['grilla'];
@@ -159,6 +161,7 @@ class ConfiguracionController extends Controller
                     'actualizar' => $actualizar,
                     'actualizar_campo' => $actualizar_campo,
                     'proceso' => $proceso,
+                    'filtro_exportar' => $filtro_exportar,
                     'estado_id' => $estado_id,
                     'updated_at' => now()
                 ]);
@@ -193,6 +196,7 @@ class ConfiguracionController extends Controller
             'indice' => ['required'],
             'titulo' => ['required'],
             'origen' => ['required'],
+            'filtro_exportar' => ['required'],
             'valor_fijo' => ['required_if:origen,fijo'],
             'grilla' => ['required'],
             'key' => ['required'],
@@ -227,6 +231,7 @@ class ConfiguracionController extends Controller
         $titulo = $request['titulo'];
         $formato = $request['formato'];
         $origen = $request['origen'];
+        $filtro_exportar = $request['filtro_exportar'];
         $valor_fijo = $request['valor_fijo'];
         $ancho = $request['ancho'];
         $grilla = $request['grilla'];
@@ -275,6 +280,7 @@ class ConfiguracionController extends Controller
                     'estado_id' => $estado_id,
                     'columnable_id' => $columna_id,
                     'columnable_type' => $columnable_type,
+                    'filtro_exportar' => $filtro_exportar,
                     'updated_at' => now()
                 ]);
 
