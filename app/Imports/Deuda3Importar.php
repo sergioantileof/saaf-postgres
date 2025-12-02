@@ -629,6 +629,37 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     {
                         $insert[$NombreCampo] = NULL;
                     }
+                }elseif($FormateoEntrada == 'FuncionSI')
+                {
+                    //IndiceColumnaEvaluar:
+                    $ValorMatriz = "5:>:0:alta:baja";
+                    list($_indice, $_operador, $_valorComparacion, $_valorTrue, $_valorFalse) = explode(":", $ValorMatriz);
+                    $_indice = (int)($_indice-1);
+                    $_valorFinal = NULL;
+
+                    if(!empty($row[$_indice]))
+                    {
+                        if($_operador == "=")
+                        {
+                            $_valorFinal = ($row[$_indice] == $_valorComparacion) ? $_valorTrue : $_valorFalse;
+                        }elseif($_operador == ">")
+                        {
+                            $_valorFinal = ($row[$_indice] > $_valorComparacion) ? $_valorTrue : $_valorFalse;
+                        }elseif($_operador == "<")
+                        {
+                            $_valorFinal = ($row[$_indice] < $_valorComparacion) ? $_valorTrue : $_valorFalse;
+                        }elseif($_operador == "<=")
+                        {
+                            $_valorFinal = ($row[$_indice] <= $_valorComparacion) ? $_valorTrue : $_valorFalse;
+                        }elseif($_operador == ">=")
+                        {
+                            $_valorFinal = ($row[$_indice] >= $_valorComparacion) ? $_valorTrue : $_valorFalse;                                                                                    
+                        }
+                        $insert[$NombreCampo] = $_valorFinal;
+                    }else
+                    {
+                        $insert[$NombreCampo] = NULL;
+                    }
                 }
 
             }

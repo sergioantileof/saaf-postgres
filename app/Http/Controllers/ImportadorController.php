@@ -8,6 +8,7 @@ use App\Class\AsignacionCarteraClass;
 use App\Class\ClienteClass;
 use App\Class\BrevoComunicacion;
 use App\Class\DebitoClass;
+use App\Class\OrigenHistoricoClass;
 use App\Class\PolizaClass;
 use App\Class\SubNominaClass;
 use App\Helpers\CartolaHelpers;
@@ -1750,7 +1751,7 @@ class ImportadorController extends Controller
 
                 //Seleccionar Datos de tabla Deudas
                 $deudas = Deuda::where("deudas.estado_id", "=", "1")
-                                //->where("deudas.subnomina_id", "=", $idSubnomina)
+                                ->where("deudas.subnomina_id", "=", $subnomina_id)
                                 ->where(function($query) use ($whereNull){
                                     $query->orWhereNull($whereNull);
                                 })
@@ -1763,6 +1764,17 @@ class ImportadorController extends Controller
                     Deuda::where("id", "=", $deudaId)->update($update);   
                 }
             }
+
+            /*
+                N = Actualizar campos desde Base Histórica
+            */
+            if(in_array(38, $procesosEjecutar))
+            {    
+                $tipo = 'entrada';
+                $baseHistorica = new OrigenHistoricoClass($IdAgenda, $tipo, $cobro_id, $subnomina_id, $categoriaAgenda);
+                $baseHistorica->generarConsumo();
+            }
+
 
 
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Generación bitácora de proceso.', 'bitácora proceso', $categoriaAgenda);

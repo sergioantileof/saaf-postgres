@@ -87,6 +87,7 @@
                                                     <option value="tabla-auxiliar" @selected(old('origen') == 'tabla-auxiliar' || $columna->origen == 'tabla-auxiliar')>Tabla Auxiliar</option>
                                                     @if($tipo == 'entrada')
                                                         <option value="tabla-auxiliar-actualiza" @selected(old('origen') == 'tabla-auxiliar-actualiza' || $columna->origen == 'tabla-auxiliar-actualiza')>Tabla Auxiliar Actualiza</option>
+                                                        <option value="base-historica" @selected(old('origen') == 'base-historica' || $columna->origen == 'base-historica')>Base Histórica</option>
                                                     @endif
                                                 </select>
                                                 @error('origen')
@@ -334,6 +335,9 @@
                                                         <option value="Division100" @selected(old('formateo_entrada') == 'Division100' || $columna->formateo_entrada == 'Division100')>Eliminar Decimal</option>
                                                         <option value="ConvertirUF" @selected(old('formateo_entrada') == 'ConvertirUF' || $columna->formateo_entrada == 'ConvertirUF')>Convertir UF</option>
                                                     </optgroup>
+                                                    <optgroup label="Fórmulas">
+                                                        <option value="FuncionSI" @selected(old('formateo_entrada') == 'FuncionSI' || $columna->formateo_entrada == 'FuncionSI')>Funcion SI</option>
+                                                    </optgroup>
                                                 </select>
                                                 @error('formateo_entrada')
                                                     <span class="text-danger">{{$message}}</span>
@@ -560,6 +564,31 @@
                                                                         <li><strong>FormatoFecha2</strong>: Formato de la primeta fecha (Excel, DD-MM-AAAA, DD/MM/AAAA, DDMMAAAA, AAAAMMDD, AAAA-MM-DD, AAAA/MM/DD).</li>
                                                                     </ol>
                                                                 </p>
+
+                                                                <hr>
+
+                                                                <p>
+                                                                    <ul>
+                                                                        <li><strong>Origen = "Base Histórrica"</strong></li>
+                                                                        <li><strong>Formateo de Entrada = "General"</strong></li>
+                                                                    </ul>
+                                                                </p>
+
+                                                                <p>
+                                                                    <strong>Búscar Cammpo Base Histórica</strong>
+                                                                </p>
+                                                                <p>
+                                                                    CampoBuscar:matrizFiltroBusqueda(campo1,campo2,campo3):CampoFiltroBaseActual:OperadorFiltroActual:ValorFiltroActual
+                                                                </p>
+                                                                <p>
+                                                                    <ol>
+                                                                        <li><strong>CampoBuscar</strong>: Campo de la base que se desea buscar para llenar el campo.</li>
+                                                                        <li><strong>matrizFiltroBusqueda</strong>: Campos que permiten para realizar el consumo de la búsqueda en la base histórica, separar por coma.</li>
+                                                                        <li><strong>CampoFiltroBaseActual</strong>: Campo que se utilizará para aplicar un filtro a la base actualmente importada.</li>
+                                                                        <li><strong>OperadorFiltroActual</strong>: Operador de comparación para el campo definido con anterioridad.</li>
+                                                                        <li><strong>ValorFiltroActual</strong>: Condifición de comparación para el campo definido con anterioridad.</li>
+                                                                    </ol>
+                                                                </p>                                                                
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer">

@@ -331,6 +331,7 @@
                                                                         <option value="tabla-auxiliar" @selected($columnaNomina->origen == 'tabla-auxiliar')>Tabla Auxiliar</option>
                                                                         @if($tipo == 'entrada')
                                                                             <option value="tabla-auxiliar-actualiza" @selected($columnaNomina->origen == 'tabla-auxiliar-actualiza')>Tabla Auxiliar Actualiza</option>
+                                                                            <option value="base-historica" @selected($columnaNomina->origen == 'base-historica')>Base Histórica</option>
                                                                         @endif                                                                        
                                                                     </select>
                                                                     @error('origen.'.$pos)
