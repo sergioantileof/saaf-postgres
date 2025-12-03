@@ -26,7 +26,7 @@ class ValidaOrigenActualizaIndice implements ValidationRule
     {
         if($this->Origen == 'actualizar-indice')
         {
-            $arrayOrigenes = ['ConvertirUF', 'MatrizReemplazo', 'Concatenar', 'SepararDatos'];
+            $arrayOrigenes = ['ConvertirUF', 'MatrizReemplazo', 'Concatenar', 'SepararDatos', 'DiasEntreFechas'];
             $matrizValorBruto = ['si', 'no'];
             $matrizFactorOrigen = ['factor', 'auxiliar'];
             $matrizIndiceAuxiliar = ['valor_1', 'valor_2', 'valor_3', 'valor_4'];
