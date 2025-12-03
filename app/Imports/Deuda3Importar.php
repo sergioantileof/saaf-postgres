@@ -16,6 +16,7 @@ use App\Models\Deuda;
 use App\Models\Indicadore;
 use App\Models\Subnomina;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB; // RRG: para batch insert en deudas - 02/12/2025
 use Maatwebsite\Excel\Concerns\Importable;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
@@ -58,6 +59,8 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
     public $accion;
     public $generaBitacora;
     public $filaRecorrida = 1;
+    //RRG: Mejora performance lectura excel 01/12/2025
+    protected $clienteCache = [];    
     public $chunk = 1;
     public $columnaActualizarIndices;
     public $ufPeriodoAnterior;
@@ -66,6 +69,18 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
     public $ufPeriodoUltimoDia;
 
     public $matrizAuxiliares = [];
+
+    // RRG: Optimizaciones importación 02/12/2025
+    /**
+     * Tipo de bitácora cacheado para no consultarlo en cada fila.
+     */
+    protected $bitacoraTipo = null;
+    /**
+     * Valores de SLA precalculados (no cambian por fila).
+     */
+    protected $diasSla = null;
+    protected $slaEstado = null;
+
 
     public function __construct($IdAgenda, $cobro_id, $user_id, $estado_id, $empresa_id, $periodo, $fecha_entrega, $plazo_sla, $categoriaNomina, $subnomina_id, $categoriaAgenda, $accion, $generaBitacora)
     {
@@ -86,6 +101,20 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
         $this->IdAgenda = $IdAgenda;
         $this->categoriaAgenda = $categoriaAgenda; 
         $this->stringArchivo .= 'Fila;Indice;Titulo;Valor;Nulo;Tipo Dato;Matriz;Observacion' . PHP_EOL;
+
+        //RRG: Optimizaciones importación 02/12/2025
+        // --- NUEVO: precalcular SLA una vez por importación ---
+        if (!empty($this->fechaEntrega) && $this->plazoSla > 0) {
+            $this->diasSla   = Fechas::getDiasHabiles($this->periodoForm, $this->fechaEntrega, $this->feriados);
+            $this->slaEstado = ($this->diasSla <= $this->plazoSla) ? 'cumple' : 'no cumple';
+        }
+
+        //RRG: Optimizaciones importación 02/12/2025
+        // --- NUEVO: cachear el tipo de bitácora para no consultarlo por fila ---
+        $this->bitacoraTipo = BitacoraTipo::where('clasificacion', '=', 'proceso')
+            ->where('descripcion', '=', 'carga-detalle')
+            ->where('cobro_id', '=', $this->cobroId)
+            ->first();
 
         $subnomina = Subnomina::find($subnomina_id);
         $periodoSubnomina = $subnomina->periodo;
@@ -165,6 +194,53 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
 
     public function collection(Collection $filas)
     {
+    
+        // --- Normalización de parámetro y conteo seguro ---
+        if (!isset($filas)) { $filas = isset($rows) ? $rows : []; }  // alias para evitar undefined
+        $__filasCount = (is_array($filas) ? count($filas) : (method_exists($filas, 'count') ? $filas->count() : (function($it){ $c=0; foreach($it as $_){$c++;} return $c; })($filas)));
+        $__t0_chunk = microtime(true);
+        // --- fin normalización ---
+
+        // === OPTIMIZACIÓN WHEREIN POR CHUNK (prefetch de keys) ===
+        $__matriz = $this->matrizValidacion; // matriz ya existente
+        $__keysCandidatas = [];
+
+        foreach ($filas as $__r => $__row) {
+            $__keyParts = [];
+            foreach ($__row as $__i => $__valor) {
+                $__indice = $__i + 1;
+                if (!isset($__matriz[$__indice])) { continue; }
+                $__EsKey = $__matriz[$__indice]['es_key'] ?? 'no';
+                if ($__EsKey === 'si') {
+                    $__keyParts[] = (string)$__valor;
+                }
+            }
+            if (!empty($__keyParts)) {
+                $__keysCandidatas[] = implode('-', $__keyParts);
+            }
+        }
+
+        $__keysCandidatas = array_values(array_unique(array_filter($__keysCandidatas, fn($v) => $v !== '' && $v !== null)));
+
+        $__lookupExiste = [];
+        if (!empty($__keysCandidatas)) {
+            $__yaExisten = \App\Models\Deuda::whereIn('deudas.key', $__keysCandidatas)->pluck('key')->toArray();
+            if (!empty($__yaExisten)) {
+                $__lookupExiste = array_fill_keys($__yaExisten, true);
+            }
+        }
+
+        $__t1_prefetch = microtime(true);
+        $__ms_prefetch = number_format((($__t1_prefetch - $__t0_chunk) * 1000), 2, ',', '.');
+        \App\Models\AgendaProceso::updateAgenda(
+            $this->IdAgenda,
+            16,
+            "[Import] Prefetch keys (whereIn) en {$__ms_prefetch} ms · keys=" . number_format(count($__keysCandidatas), 0, ',', '.'),
+            'importacion',
+            $this->categoriaAgenda
+        );
+        // === FIN OPTIMIZACIÓN WHEREIN POR CHUNK ===
+
         $f = 1;
 
         foreach($filas as $r => $row)
@@ -366,17 +442,39 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                 $insert['periodo'] = $this->periodoForm;
             }
 
-            if( $this->plazoSla > 0 )
+            // RRG: Optimizaciones importación 02/12/2025
+            //usar SLA precalculado dentro de collection()
+            /*if( $this->plazoSla > 0 )
             {
                 $dias =  Fechas::getDiasHabiles($this->periodoForm, $this->fechaEntrega, $this->feriados);
                 $insert['fecha_respuesta'] = $this->fechaEntrega;
                 $insert['sla'] = $dias;
                 $insert['sla_estado'] = ($dias <= $this->plazoSla) ? "cumple" : "no cumple";
+            }*/
+            if ($this->plazoSla > 0 && !empty($this->fechaEntrega) && $this->diasSla !== null)
+            {
+                $insert['fecha_respuesta'] = $this->fechaEntrega;
+                $insert['sla']             = $this->diasSla;
+                $insert['sla_estado']      = $this->slaEstado;
             }
             
-            if( !empty($rut) )
-            {
-                $cliente = Cliente::where('rut', '=', $rut)->select('id')->first();
+            //RRG: Mejora performance lectura excel 01/12/2025
+            //if( !empty($rut) )
+            //{
+            //    $cliente = Cliente::where('rut', '=', $rut)->select('id')->first();
+            //}
+            $clienteId = null;
+            if (!empty($rut)) {
+                // si ya lo buscamos antes, usamos la cache
+                if (array_key_exists($rut, $this->clienteCache))
+                {
+                    $clienteId = $this->clienteCache[$rut];
+                }else
+                {
+                    $cliente = Cliente::where('rut', '=', $rut)->select('id')->first();
+                    $clienteId = $cliente ? $cliente->id : null;
+                    $this->clienteCache[$rut] = $clienteId;
+                }
             }
 
             if( empty($rut) )
@@ -398,7 +496,10 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
             $insert['subnomina_id'] = $this->subnominaId;
             $insert['cobro_id'] = $this->cobroId;
             $insert['empresa_id'] = $this->empresaId;
-            $insert['cliente_id'] = (empty($cliente->id)) ? NULL : $cliente->id;
+            //RRG: Mejora performance lectura excel 02/12/2025
+            //Usar siempre el ID ya resuelto (cacheado o consultado)
+            //$insert['cliente_id'] = (empty($cliente->id)) ? NULL : $cliente->id;
+            $insert['cliente_id']   = $clienteId ?? null;
 
             foreach($this->columnaAutos as $columnaAuto)
             {
@@ -664,32 +765,68 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
 
             }
 
-            if( $errorFila == false)
-            {
-                try{
-                    $deuda = Deuda::where("deudas.key", "=", $key)->count();
-                    if(($deuda == 0) && ($this->accion == 'ejecutar'))
-                    {
+            //RRG: Mejora lectura excel 01/12/2025
+            //if( $errorFila == false)
+            //{
+            //    try{
+            //        $deuda = Deuda::where("deudas.key", "=", $key)->count();
+            //        if(($deuda == 0) && ($this->accion == 'ejecutar'))
+            //        {
+            //            $deu = Deuda::create($insert);
+            //
+            //                if(($this->generaBitacora == 1) && (!empty($deu)))
+            //                {
+            //                    $this->generaBitacora($rut, $rut_2, $rut_3, $deu->id);
+            //                }
+            //            
+            //            $this->rowsGuardados++;
+            //    
+            //        }elseif(($deuda == 0) && ($this->accion == 'validar'))
+            //        {
+            //            $this->rowsGuardados++;
+            //            $this->stringArchivo .= $this->filaRecorrida.';0;Validación;'.$rut.';;;;registro válido'.PHP_EOL;
+            //    
+            //        }elseif(($deuda > 0) && (($this->accion == 'ejecutar') || ($this->accion == 'validar')))
+            //        {
+            //            $this->stringArchivo .= $this->filaRecorrida.';0;Control Duplicidad;'.$rut.';;;;registro repetido según la definición de Key'.PHP_EOL;                        
+            //        }
+            //    }catch(\Exception $e){
+            //    
+            //        $msj = 'Excepción 1: '.$e->getMessage() . ' Línea: ' . $e->getLine();
+            //        Log::info($msj);
+            //        AgendaProceso::updateAgenda($this->IdAgenda, 17, $msj, 'error', $this->categoriaAgenda);
+            //    }
+            //}
+
+            if ($errorFila == false) {
+                try {
+                    //$deudaExiste = Deuda::where('deudas.key', '=', $key)->exists();
+                    // === OPTIMIZACIÓN WHEREIN POR CHUNK (uso de lookup) ===
+                    $deudaExiste = isset($__lookupExiste[$key]);
+                    // === FIN OPTIMIZACIÓN WHEREIN POR CHUNK ===    
+
+                    if (!$deudaExiste && $this->accion == 'ejecutar') {
+
                         $deu = Deuda::create($insert);
 
-                            if(($this->generaBitacora == 1) && (!empty($deu)))
-                            {
-                                $this->generaBitacora($rut, $rut_2, $rut_3, $deu->id);
-                            }
-                        
+                        if ($this->generaBitacora == 1 && !empty($deu)) {
+                            $this->generaBitacora($rut, $rut_2, $rut_3, $deu->id);
+                        }
+
                         $this->rowsGuardados++;
 
-                    }elseif(($deuda == 0) && ($this->accion == 'validar'))
-                    {
+                    } elseif (!$deudaExiste && $this->accion == 'validar') {
+
                         $this->rowsGuardados++;
                         $this->stringArchivo .= $this->filaRecorrida.';0;Validación;'.$rut.';;;;registro válido'.PHP_EOL;
 
-                    }elseif(($deuda > 0) && (($this->accion == 'ejecutar') || ($this->accion == 'validar')))
-                    {
-                        $this->stringArchivo .= $this->filaRecorrida.';0;Control Duplicidad;'.$rut.';;;;registro repetido según la definición de Key'.PHP_EOL;                        
-                    }
-                }catch(\Exception $e){
+                    } elseif ($deudaExiste && ($this->accion == 'ejecutar' || $this->accion == 'validar')) {
 
+                        $this->stringArchivo .= $this->filaRecorrida.';0;Validación;'.$rut.';;;;registro repetido según la definición de Key'.PHP_EOL;
+                    }
+
+                }catch(\Exception $e)
+                {
                     $msj = 'Excepción 1: '.$e->getMessage() . ' Línea: ' . $e->getLine();
                     Log::info($msj);
                     AgendaProceso::updateAgenda($this->IdAgenda, 17, $msj, 'error', $this->categoriaAgenda);
@@ -711,9 +848,28 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
         }
 
         $this->chunk++;
+
+        // === MÉTRICAS DE CHUNK ===
+        $__t2_fin_chunk = microtime(true);
+        $__ms_total_chunk = number_format((($__t2_fin_chunk - $__t0_chunk) * 1000), 2, ',', '.');
+        \App\Models\AgendaProceso::updateAgenda(
+            $this->IdAgenda,
+            16,
+            "[Import] Chunk procesado en {$__ms_total_chunk} ms · filas=" . number_format(count($filas), 0, ',', '.'),
+            'importacion',
+            $this->categoriaAgenda
+        );
+        // === FIN MÉTRICAS DE CHUNK ===
+        
+        //RRG: Mejoras lectura de archivos excel 01/12/2025
+        unset($filas);
+        gc_collect_cycles();
+        
+        
     }
 
-    public function generaBitacora($rut, $rut2, $rut3, $deudaId)
+    ////RRG: Mejora performance lectura excel 02/12/2025
+    /*public function generaBitacora($rut, $rut2, $rut3, $deudaId)
     {
         if(!empty($rut)){
             $rut = $rut;
@@ -745,11 +901,53 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                 ];
                 Bitacora::createBitacora($datoBitacora);
             }
+    }*/
+    function generaBitacora($rut, $rut2, $rut3, $deudaId)
+    {
+        if (!empty($rut)) {
+            $rut = $rut;
+        } elseif (!empty($rut2)) {
+            $rut = $rut2;
+        } elseif (!empty($rut3)) {
+            $rut = $rut3;
+        }
+
+        // Si no tenemos un tipo de bitácora cacheado, no hacemos nada
+        if (empty($this->bitacoraTipo)) {
+            return;
+        }
+
+        $glosa = "Período: " . $this->periodoForm . " Rut: " . $rut;
+
+        // Usamos el tipo cacheado en el constructor
+        $bitacoraTipo = $this->bitacoraTipo;
+
+        $datoBitacora = [
+            'bitacora_tipo_id' => $bitacoraTipo->id,
+            'categoria'        => $bitacoraTipo->descripcion,
+            'fecha'            => now(),
+            'glosa'            => $glosa,
+            'parametro1'       => $this->periodoForm,
+            'parametro2'       => $rut,
+            'parametro3'       => null,
+            'parametro4'       => null,
+            'rut'              => $rut,
+            'texto'            => $glosa,
+            'clasificacion'    => 'proceso',
+            'modulo'           => 'deuda',
+            'modulo_id'        => $deudaId,
+            'modulo_type'      => 'App\Models\Deuda',
+            'cobro_id'         => $this->cobroId,
+        ];
+
+        Bitacora::createBitacora($datoBitacora);
     }
 
     public function batchSize(): int
     {
-        return 1;
+        //RRG: Mejora performance lectura de excel 01/12/2025
+        //return 1;
+        return 500;
     }
     
     public function chunkSize(): int

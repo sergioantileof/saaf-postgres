@@ -1631,9 +1631,13 @@ class ImportadorController extends Controller
 
             }elseif( $cobros->importar_formato == 'excel' || $cobros->importar_formato == 'csv' ){
             
-
-                $spreadsheet = IOFactory::load($importar);
-                $totalHojas = $spreadsheet->getSheetCount();
+                // RRG: Prueba mejora performance lectura excel 01/12/2025
+                //$spreadsheet = IOFactory::load($importar);
+                //$totalHojas = $spreadsheet->getSheetCount();                
+                $reader = IOFactory::createReaderForFile($importar);
+                $worksheetInfo = $reader->listWorksheetInfo($importar);
+                $totalHojas = count($worksheetInfo);
+                unset($reader);                
                 
                 if($totalHojas == 1)
                 {
@@ -1768,14 +1772,12 @@ class ImportadorController extends Controller
             /*
                 N = Actualizar campos desde Base Histórica
             */
-            if(in_array(38, $procesosEjecutar))
+            if(in_array(39, $procesosEjecutar))
             {    
                 $tipo = 'entrada';
                 $baseHistorica = new OrigenHistoricoClass($IdAgenda, $tipo, $cobro_id, $subnomina_id, $categoriaAgenda);
                 $baseHistorica->generarConsumo();
             }
-
-
 
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Generación bitácora de proceso.', 'bitácora proceso', $categoriaAgenda);
             $totalArchivo = $totalArchivo;
