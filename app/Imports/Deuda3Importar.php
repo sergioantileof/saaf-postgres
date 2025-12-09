@@ -81,6 +81,8 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
     protected $diasSla = null;
     protected $slaEstado = null;
 
+    // RRG: helper para filtrar solo las columnas válidas de la tabla deudas
+    protected static $deudaAllowedCols = null;
 
     public function __construct($IdAgenda, $cobro_id, $user_id, $estado_id, $empresa_id, $periodo, $fecha_entrega, $plazo_sla, $categoriaNomina, $subnomina_id, $categoriaAgenda, $accion, $generaBitacora)
     {
@@ -192,30 +194,65 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
         }
     }
 
+    /**
+     * Dejamos en $insert solo las columnas que realmente existen / se usan en Deuda.
+     * Así evitamos errores tipo "Unknown column.
+     */
+    protected function filtrarCamposDeuda(array $insert): array
+    {
+        if(self::$deudaAllowedCols === null)
+        {
+            $model = new Deuda();
+
+            // columnas que el modelo considera "fillable"
+            $cols = $model->getFillable();
+
+            // añadimos timestamps por si no están en fillable pero la tabla los tiene
+            $cols[] = 'created_at';
+            $cols[] = 'updated_at';
+
+            // mapa para intersectar rápido
+            self::$deudaAllowedCols = array_fill_keys($cols, true);
+        }
+
+        return array_intersect_key($insert, self::$deudaAllowedCols);
+    }
+
     public function collection(Collection $filas)
     {
     
-        // --- Normalización de parámetro y conteo seguro ---
-        if (!isset($filas)) { $filas = isset($rows) ? $rows : []; }  // alias para evitar undefined
-        $__filasCount = (is_array($filas) ? count($filas) : (method_exists($filas, 'count') ? $filas->count() : (function($it){ $c=0; foreach($it as $_){$c++;} return $c; })($filas)));
-        $__t0_chunk = microtime(true);
-        // --- fin normalización ---
+        // --- Conteo simple del chunk y timer ---
+        $__filasCount = $filas->count();          // Collection de Laravel, siempre contable
+        $__t0_chunk   = microtime(true);
+        // --- fin conteo ---
 
         // === OPTIMIZACIÓN WHEREIN POR CHUNK (prefetch de keys) ===
         $__matriz = $this->matrizValidacion; // matriz ya existente
         $__keysCandidatas = [];
 
-        foreach ($filas as $__r => $__row) {
+        foreach($filas as $__r => $__row)
+        {
+            
             $__keyParts = [];
-            foreach ($__row as $__i => $__valor) {
+
+            foreach($__row as $__i => $__valor)
+            {
                 $__indice = $__i + 1;
-                if (!isset($__matriz[$__indice])) { continue; }
+                if (!isset($__matriz[$__indice]))
+                {
+                    continue; 
+                }
+
                 $__EsKey = $__matriz[$__indice]['es_key'] ?? 'no';
-                if ($__EsKey === 'si') {
+                
+                if($__EsKey === 'si')
+                {
                     $__keyParts[] = (string)$__valor;
                 }
             }
-            if (!empty($__keyParts)) {
+
+            if(!empty($__keyParts))
+            {
                 $__keysCandidatas[] = implode('-', $__keyParts);
             }
         }
@@ -223,28 +260,33 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
         $__keysCandidatas = array_values(array_unique(array_filter($__keysCandidatas, fn($v) => $v !== '' && $v !== null)));
 
         $__lookupExiste = [];
-        if (!empty($__keysCandidatas)) {
-            $__yaExisten = \App\Models\Deuda::whereIn('deudas.key', $__keysCandidatas)->pluck('key')->toArray();
-            if (!empty($__yaExisten)) {
+        if(!empty($__keysCandidatas))
+        {
+            $__yaExisten = Deuda::whereIn('deudas.key', $__keysCandidatas)->pluck('key')->toArray();
+            if(!empty($__yaExisten))
+            {
                 $__lookupExiste = array_fill_keys($__yaExisten, true);
             }
         }
 
         $__t1_prefetch = microtime(true);
         $__ms_prefetch = number_format((($__t1_prefetch - $__t0_chunk) * 1000), 2, ',', '.');
-        \App\Models\AgendaProceso::updateAgenda(
-            $this->IdAgenda,
-            16,
-            "[Import] Prefetch keys (whereIn) en {$__ms_prefetch} ms · keys=" . number_format(count($__keysCandidatas), 0, ',', '.'),
-            'importacion',
-            $this->categoriaAgenda
-        );
+        AgendaProceso::updateAgenda($this->IdAgenda, 16, "[Import] Prefetch keys (whereIn) en {$__ms_prefetch} ms · keys=" . number_format(count($__keysCandidatas), 0, ',', '.'), 'importacion', $this->categoriaAgenda);
         // === FIN OPTIMIZACIÓN WHEREIN POR CHUNK ===
 
         $f = 1;
 
+        // === CONFIGURACIÓN BATCH INSERT (UNA SOLA VEZ POR CHUNK) ===
+        // OJO: estas variables se definen SIEMPRE para evitar "Undefined variable"
+        $__usarBatchInsert = true;                 // pon en false si quieres desactivar batch
+        $__batchSize       = 1000;                 // tamaño del sub-lote (500–2000 recomendado)
+        $__batchBuffer     = [];                   // aquí acumulamos las filas nuevas (no existentes)
+        $__nowTs           = \Carbon\Carbon::now(); // timestamp base para created_at / updated_at
+        // ===========================================================
+
         foreach($filas as $r => $row)
         {
+
             $f = ($r+1);
             $this->rows++;
             $this->AutoIncrementar++;
@@ -272,7 +314,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                 $indice = $i+1;
                 $existeIndice = array_key_exists($indice, $matrizValidacion);
 
-                if( $existeIndice )
+                if($existeIndice)
                 {
 
                     $TipoDato = $matrizValidacion[$indice]['tipo_dato'];
@@ -464,7 +506,8 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
             //    $cliente = Cliente::where('rut', '=', $rut)->select('id')->first();
             //}
             $clienteId = null;
-            if (!empty($rut)) {
+            if(!empty($rut))
+            {
                 // si ya lo buscamos antes, usamos la cache
                 if (array_key_exists($rut, $this->clienteCache))
                 {
@@ -807,13 +850,51 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
 
                     if (!$deudaExiste && $this->accion == 'ejecutar') {
 
-                        $deu = Deuda::create($insert);
+                        // 1) Si necesitas bitácora por fila → camino tradicional
+                        if ($this->generaBitacora == 1) {
 
-                        if ($this->generaBitacora == 1 && !empty($deu)) {
-                            $this->generaBitacora($rut, $rut_2, $rut_3, $deu->id);
+                            $deu = Deuda::create($insert);
+
+                            if (!empty($deu)) {
+                                $this->generaBitacora($rut, $rut_2, $rut_3, $deu->id);
+                            }
+
+                            $this->rowsGuardados++;
+
+                        } else {
+
+                            // 2) Camino optimizado: batch insert sin bitácora por fila
+
+                            // 2.1) timestamps si la tabla los usa
+                            $insert['created_at'] = $insert['created_at'] ?? $__nowTs;
+                            $insert['updated_at'] = $insert['updated_at'] ?? $__nowTs;
+
+                            // 2.2) IMPORTANTÍSIMO: dejar solo columnas válidas de Deuda
+                            $insert = $this->filtrarCamposDeuda($insert);
+
+                            // 2.3) agregar al buffer del lote
+                            $__batchBuffer[] = $insert;
+
+                            // 2.4) ¿se llenó el sub-lote? → insert masivo
+                            if (count($__batchBuffer) >= $__batchSize) {
+                                DB::transaction(function () use (&$__batchBuffer) {
+                                    DB::table('deudas')->insert($__batchBuffer);
+                                });
+
+                                \App\Models\AgendaProceso::updateAgenda(
+                                    $this->IdAgenda,
+                                    16,
+                                    "[Import] Batch insert ejecutado (" . number_format($__batchSize, 0, ',', '.') . " filas) ",
+                                    'importar-debito',
+                                    $this->categoriaAgenda
+                                );
+
+                                // limpiar lote
+                                $__batchBuffer = [];
+                            }
+
+                            $this->rowsGuardados++;
                         }
-
-                        $this->rowsGuardados++;
 
                     } elseif (!$deudaExiste && $this->accion == 'validar') {
 
@@ -825,9 +906,12 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                         $this->stringArchivo .= $this->filaRecorrida.';0;Validación;'.$rut.';;;;registro repetido según la definición de Key'.PHP_EOL;
                     }
 
-                }catch(\Exception $e)
-                {
+                } catch (\Exception $e) {
                     $msj = 'Excepción 1: '.$e->getMessage() . ' Línea: ' . $e->getLine();
+
+                    // recortamos para no reventar la columna de agenda_procesos
+                    $msj = mb_substr($msj, 0, 240);
+
                     Log::info($msj);
                     AgendaProceso::updateAgenda($this->IdAgenda, 17, $msj, 'error', $this->categoriaAgenda);
                 }
@@ -847,24 +931,31 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
             }
         }
 
+        // === Flush final del batch (si quedó remanente) ===
+        if ($__usarBatchInsert && !empty($__batchBuffer))
+        {
+            DB::transaction(function () use (&$__batchBuffer)
+            {
+                DB::table('deudas')->insert($__batchBuffer);
+            });
+
+            AgendaProceso::updateAgenda($this->IdAgenda, 16, "[Import] Batch insert final (" . number_format(count($__batchBuffer), 0, ',', '.') . " filas) ", 'importar-debito', $this->categoriaAgenda);
+
+            $__batchBuffer = [];
+        }
+        // === fin flush ===
+
         $this->chunk++;
 
         // === MÉTRICAS DE CHUNK ===
         $__t2_fin_chunk = microtime(true);
         $__ms_total_chunk = number_format((($__t2_fin_chunk - $__t0_chunk) * 1000), 2, ',', '.');
-        \App\Models\AgendaProceso::updateAgenda(
-            $this->IdAgenda,
-            16,
-            "[Import] Chunk procesado en {$__ms_total_chunk} ms · filas=" . number_format(count($filas), 0, ',', '.'),
-            'importacion',
-            $this->categoriaAgenda
-        );
+        AgendaProceso::updateAgenda($this->IdAgenda, 16, "[Import] Chunk procesado en {$__ms_total_chunk} ms · filas=" . number_format(count($filas), 0, ',', '.'), 'importacion', $this->categoriaAgenda);
         // === FIN MÉTRICAS DE CHUNK ===
         
         //RRG: Mejoras lectura de archivos excel 01/12/2025
         unset($filas);
         gc_collect_cycles();
-        
         
     }
 
