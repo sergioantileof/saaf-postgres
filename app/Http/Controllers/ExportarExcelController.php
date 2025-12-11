@@ -1508,7 +1508,7 @@ class ExportarExcelController extends Controller
 
                         $gruposPoliza = PolizaGrupo::where("poliza_grupos.codigo", "=", $poliza)->count();
 
-                        $limitIninio = $limitIninio;
+                        $limitIninio = $limitIninio * (int) $gruposPoliza;
                         $limitCantidad = $limitCantidad * (int) $gruposPoliza;
 
                         $detalles = Deuda::select(DB::Raw($select), 'poliza_grupos.prorrateo_matriz')
