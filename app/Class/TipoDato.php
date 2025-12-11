@@ -61,8 +61,8 @@ class TipoDato
             {
                 $edadMinima = (!isset($valorMatriz[1])) ? 0 : $valorMatriz[1];
                 $edadMaxima = (!isset($valorMatriz[2])) ? 120 : $valorMatriz[2];
-
-                $tiempo = strtotime($valorFinal); 
+                $valorFinal1 = \Carbon\Carbon::parse($valorFinal)->format("Y-m-d");
+                $tiempo = strtotime($valorFinal1);
                 $ahora = time(); 
                 $edad = ($ahora-$tiempo)/(60*60*24*365.25); 
                 if(($edad < $edadMinima) || ($edad > $edadMaxima))
