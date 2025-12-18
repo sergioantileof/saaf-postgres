@@ -98,7 +98,7 @@
                                     <td>
                                         ({{$subnomina->id}}) {{$subnomina->archivo}}
                                         <br><br>
-                                        {{ucwords($subnomina->nomina->titulo)}}
+                                        ({{ucwords($subnomina->nomina->id)}}) {{ucwords($subnomina->nomina->titulo)}}
                                     </td>
                                     <td>
                                         {{ucwords($subnomina->agrupador_alto)}}
