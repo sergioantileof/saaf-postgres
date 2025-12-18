@@ -171,7 +171,7 @@ class ClienteClass
         return $key;
     }
 
-    static public function generarProcesoActualizarClientes($IdAgenda, $subnominaId, $categoriaAgenda)
+    static public function generarProcesoActualizarClientes($IdAgenda, $subnominaId, $categoriaAgenda, $estadoFinal = 16)
     {
 
         $categoria = 'actualización información clientes';
@@ -222,9 +222,6 @@ class ClienteClass
                                 $query->orWhereNull($whereNull);
                             })
                             ->whereNotNull("clientes.rut")
-                            //->whereExists(function ($query) {
-                            //    $query->select(DB::raw(1))->from('clientes')->whereRaw('deudas.rut_2 = clientes.rut');
-                            //})
                             ->chunk($chunk, function($deudas) use($IdAgenda, $categoria, $categoriaAgenda, $camposActualiza, &$cantidad)
                                 {
                                     foreach($deudas as $deuda)
@@ -245,19 +242,23 @@ class ClienteClass
                                         $valores['sexo'] = $sexo;
                                         $valores['fechaNacimiento'] = $fechaNacimiento;
 
-                                        foreach($camposActualiza as $campoActualiza)
+                                        foreach($camposActualiza as $campoActualiz)
                                         {
-                                            $campoTitulo = $campoActualiza['campoTitulo'];
-                                            $campoNombre = $campoActualiza['campoNombre'];
+                                            $campoTitulo = $campoActualiz['campoTitulo'];
+                                            $campoNombre = $campoActualiz['campoNombre'];
 
-                                            if(in_array($campoTitulo, $valores))
+                                            if(array_key_exists($campoTitulo, $valores))
                                             {
                                                 $update[$campoNombre] = $valores[$campoTitulo];
+                                            }else
+                                            {
+                                                Log::alert($campoTitulo);
                                             }
                                         }
 
                                         if(!empty($update))
                                         {
+                                            $update['estado_id'] = 7;
                                             Deuda::where('id', $id)->update($update);
                                         }
 
@@ -273,19 +274,19 @@ class ClienteClass
             if(!empty($deudas))
             {
 
-                AgendaProceso::updateAgenda($IdAgenda, 16, 'Finaliza iteración de clientes, registros: ' . number_format($cantidad, 0, ',', '.'), $categoria, $categoriaAgenda);
+                AgendaProceso::updateAgenda($IdAgenda, $estadoFinal, 'Finaliza iteración de clientes, registros: ' . number_format($cantidad, 0, ',', '.'), $categoria, $categoriaAgenda);
 
             }else
             {
             
-                AgendaProceso::updateAgenda($IdAgenda, 16, 'No existen coincidencias de clientes para actualizar', $categoria, $categoriaAgenda);
+                AgendaProceso::updateAgenda($IdAgenda, $estadoFinal, 'No existen coincidencias de clientes para actualizar', $categoria, $categoriaAgenda);
             
             }
 
         }else
         {
 
-            AgendaProceso::updateAgenda($IdAgenda, 16, 'No existen columnas a actualizar desde la base de clientes', $categoria, $categoriaAgenda);
+            AgendaProceso::updateAgenda($IdAgenda, $estadoFinal, 'No existen columnas a actualizar desde la base de clientes', $categoria, $categoriaAgenda);
 
         }
 

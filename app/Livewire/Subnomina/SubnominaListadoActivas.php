@@ -29,6 +29,7 @@ class SubnominaListadoActivas extends Component
     public $nivel3Filtro = '';
 
     public $estado_id = 1;
+    public $estado_idMod;
     public $cobro_id;
     public $empresa_id;
     //public $subnominas;
@@ -54,7 +55,7 @@ class SubnominaListadoActivas extends Component
 
 
     protected $rules = [
-            'estado_id' => 'required'
+            'estado_idMod' => 'required'
     ];
 
     protected $rules2 = [
@@ -75,17 +76,14 @@ class SubnominaListadoActivas extends Component
         $this->resetValidation();
         $Select = Subnomina::find($ide);
         $this->id = $Select->id;
-        $this->estado_id = $Select->estado_id;
+        $this->estado_idMod = $Select->estado_id;
         $this->dispatch('modal', id:'formActualizarModal', estado:'show');
     }
 
     public function actualizar()
     {
         $this->validate($this->rules);
-        Subnomina::where("id", "=", $this->id)
-        ->update([
-            'estado_id' => $this->estado_id,
-        ]);
+        Subnomina::where("id", "=", $this->id)->update(['estado_id' => $this->estado_idMod]);
         $this->reset(['id', 'estado_id']);
         $this->dispatch('actualizaTable');
         $this->dispatch('modal', id:'formActualizarModal', estado:'hide');
@@ -260,7 +258,27 @@ class SubnominaListadoActivas extends Component
         $niveles2 = CobrosParametro::select("agrupador_medio")->groupBy("agrupador_medio")->orderBy("agrupador_medio", "asc")->get();
         $niveles3 = CobrosParametro::select("agrupador_bajo")->groupBy("agrupador_bajo")->orderBy("agrupador_bajo", "asc")->get();                
 
-        $subnominas = Subnomina::leftJoin("cobros_parametros", "cobros_parametros.cobro_id", "=", "subnominas.cobro_id")
+        $subnominas = Subnomina::with(['estado'])
+                            ->leftJoin("cobros_parametros", "cobros_parametros.cobro_id", "=", "subnominas.cobro_id")
+                            ->select(
+                                "subnominas.id",
+                                "subnominas.periodo",
+                                "subnominas.archivo",
+                                "subnominas.cantidad",
+                                "subnominas.total",
+                                "subnominas.asegurados",
+                                "subnominas.polizas",
+                                "subnominas.empresas",
+                                "subnominas.user_id",
+                                "subnominas.cobro_id",
+                                "subnominas.empresa_id",
+                                "subnominas.estado_id",
+                                "cobros_parametros.aprobacion_importacion",
+                                "cobros_parametros.agrupador_alto",
+                                "cobros_parametros.agrupador_medio",
+                                "cobros_parametros.agrupador_bajo",
+                                "cobros_parametros.limite_descarga",
+                            )
                             ->when(!empty($this->nominaIdFiltro), fn($query) => 
                                 $query->where("subnominas.cobro_id", "=", $this->nominaIdFiltro)
                             )

@@ -319,6 +319,7 @@ Route::middleware(['auth:sanctum'])->prefix('subnominas')->group(function () {
     Route::get('archivos', [App\Http\Controllers\SubnominaController::class, 'archivos'])->name('subnominas.archivos');
     Route::get('activas', [App\Http\Controllers\SubnominaController::class, 'activas'])->name('subnominas.activas');
     Route::get('/{id}', [App\Http\Controllers\SubnominaController::class, 'index'])->name('subnominas');
+    Route::get('procesos/{idSubnomina}/{idNomina}', [App\Http\Controllers\SubnominaController::class, 'procesos'])->name('subnominas.procesos');
     Route::get('comparacion/{id}', [App\Http\Controllers\SubnominaController::class, 'comparacion'])->name('subnominas.comparacion');
     Route::get('sinenvios/{subnomina_id}', [App\Http\Controllers\SubnominaController::class, 'sinenvios'])->name('subnominas.sinenvios');
     Route::get('debitos/{subnomina_id}', [App\Http\Controllers\SubnominaController::class, 'debitos'])->name('subnominas.debitos');

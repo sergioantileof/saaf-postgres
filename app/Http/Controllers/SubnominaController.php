@@ -51,6 +51,11 @@ class SubnominaController extends Controller
         return view('web.subnominas.activas');
     }
 
+    public function procesos($idSubnomina, $idNomina)
+    {
+        return view('web.subnominas.procesos', compact('idSubnomina', 'idNomina'));
+    }
+
     public function debitos($id)
     {
         $subnomina = Subnomina::find($id);
@@ -422,8 +427,6 @@ class SubnominaController extends Controller
                                 ->limit($limit)
                                 ->get();
 
-                Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info('poblarDatosSubnominaProceso: Cantidad ' . $deudas->count());
-
                 //Recorre los registros del resultado de la Query y Consumo la API
                 foreach($deudas as $deuda)
                 {
@@ -490,8 +493,6 @@ class SubnominaController extends Controller
                                 'resultado_texto' => $resultado_texto,
                             ]);
 
-                            Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSura_'.date('Ymd').'.log')])->info($deudaId . ';' . $rut . ';' . $dv . ';' . $cobroId . ';' . NOW());
-
                             //Recorro los campos para construir el array UPDATE para actualizar los valores
                             $update = [];
 
@@ -522,7 +523,7 @@ class SubnominaController extends Controller
                                     $update['estado_id'] = 7;//Finalizado
 
                                     Deuda::where("id", "=", $deudaId)->update($update);
-                                    ApisRut::where("rut", "=", $rut)->update(['estado' => '1', 'fecha' => NOW()]);
+                                    //ApisRut::where("rut", "=", $rut)->update(['estado' => '1', 'fecha' => NOW()]);
 
                                     $nombres = $resultadosDatosApis['nombre'];
                                     $apellidoPaterno = $resultadosDatosApis['apellidoPaterno'];
@@ -550,7 +551,7 @@ class SubnominaController extends Controller
                             }else
                             {
                                 Deuda::where("id", "=", $deudaId)->update(['estado_id' => '17']);
-                                ApisRut::where("rut", "=", $rut)->update(['estado' => '2', 'fecha' => NOW()]);
+                                //ApisRut::where("rut", "=", $rut)->update(['estado' => '2', 'fecha' => NOW()]);
                             }
 
 
@@ -600,8 +601,7 @@ class SubnominaController extends Controller
         }catch(\Exception $e)
         {
             $msj = 'Excepción: ' . ExcepcionHelpers::getExcepcion($e);
-            //Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info('poblarDatosSubnominaProceso: ' . $msj);
-            Log::info($msj);
+            Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info('poblarDatosSubnominaProceso: ' . $msj);
             return false;
 
         }

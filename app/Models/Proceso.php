@@ -15,6 +15,7 @@ class Proceso extends Model
         'indice',
         'nombre',
         'ruta',
+        'reejecucion'
     ];
 
     public $timestamps = false;
