@@ -1553,12 +1553,14 @@ class ExportarExcelController extends Controller
                                 $valor = $detalles[$d][$Nombre];
                             }
 
-                            if(strtolower($valor) == "null" || strtolower($valor) == "nulo"){
+                            if(strtolower($valor) == "null" || strtolower($valor) == "nulo")
+                            {
 
                                 $valor = "";
                                 $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
 
-                            }elseif(empty($valor)){
+                            }elseif(empty($valor))
+                            {
 
                                 if(!empty($ValorFijo))
                                 {
@@ -1569,37 +1571,44 @@ class ExportarExcelController extends Controller
 
                                 $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
 
-                            }elseif($FormateoSalida == '9999999-0'){
+                            }elseif($FormateoSalida == '9999999-0')
+                            {
 
                                 $valor = $detalles[$d][$Nombre] . '-' . ucwords($detalles[$d][$dvNom]);
                                 $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
 
-                            }elseif($FormateoSalida == '99999990'){
+                            }elseif($FormateoSalida == '99999990')
+                            {
 
                                 $valor = $detalles[$d][$Nombre] . ucwords($detalles[$d][$dvNom]);
                                 $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
 
-                            }elseif($FormateoSalida == 'Mayúscula'){
+                            }elseif($FormateoSalida == 'Mayúscula')
+                            {
 
                                 $valor = strtoupper($detalles[$d][$Nombre]);
                                 $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
 
-                            }elseif($FormateoSalida == 'Minúscula'){
+                            }elseif($FormateoSalida == 'Minúscula')
+                            {
 
                                 $valor = strtolower($detalles[$d][$Nombre]);
                                 $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
 
-                            }elseif($FormateoSalida == 'Primera-Mayúscula'){
+                            }elseif($FormateoSalida == 'Primera-Mayúscula')
+                            {
 
                                 $valor = ucfirst($detalles[$d][$Nombre]);
                                 $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
 
-                            }elseif($FormateoSalida == 'Primeras-Mayúsculas'){
+                            }elseif($FormateoSalida == 'Primeras-Mayúsculas')
+                            {
 
                                 $valor = ucwords($detalles[$d][$Nombre]);
                                 $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
 
-                            }elseif($FormateoSalida == 'DDMMAAAA'){
+                            }elseif($FormateoSalida == 'DDMMAAAA')
+                            {
 
                                 if($ValorFijo == '30-d')
                                 {
@@ -1616,7 +1625,8 @@ class ExportarExcelController extends Controller
                                     $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 'd');
                                     $hoja->getStyle(ExcelHelpers::columnaFila($i, $fila))->getNumberFormat()->setFormatCode('ddmmyyyy');
                                 }
-                            }elseif($FormateoSalida == 'AAAAMMDD'){
+                            }elseif($FormateoSalida == 'AAAAMMDD')
+                            {
 
                                 if($ValorFijo == '30-d')
                                 {
@@ -1634,7 +1644,8 @@ class ExportarExcelController extends Controller
                                     $hoja->getStyle(ExcelHelpers::columnaFila($i, $fila))->getNumberFormat()->setFormatCode('yyyymmdd');
                                 }                                
 
-                            }elseif($FormateoSalida == 'AAAA-MM-DD'){
+                            }elseif($FormateoSalida == 'AAAA-MM-DD')
+                            {
 
                                 if($ValorFijo == '30-d')
                                 {
@@ -1651,7 +1662,8 @@ class ExportarExcelController extends Controller
                                     $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 'd');
                                     $hoja->getStyle(ExcelHelpers::columnaFila($i, $fila))->getNumberFormat()->setFormatCode('yyyy-mm-dd');
                                 }
-                            }elseif($FormateoSalida == 'AAAA/MM/DD'){
+                            }elseif($FormateoSalida == 'AAAA/MM/DD')
+                            {
 
                                 if($ValorFijo == '30-d')
                                 {
@@ -1668,7 +1680,8 @@ class ExportarExcelController extends Controller
                                     $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 'd');
                                     $hoja->getStyle(ExcelHelpers::columnaFila($i, $fila))->getNumberFormat()->setFormatCode('yyyy/mm/dd');
                                 }                                                                                          
-                            }elseif($FormateoSalida == 'DD-MM-AAAA'){
+                            }elseif($FormateoSalida == 'DD-MM-AAAA')
+                            {
                                 
                                 if($ValorFijo == '30-d')
                                 {
@@ -1686,7 +1699,8 @@ class ExportarExcelController extends Controller
                                     $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 'd');
                                     $hoja->getStyle(ExcelHelpers::columnaFila($i, $fila))->getNumberFormat()->setFormatCode('dd-mm-yyyy');                                
                                 }
-                            }elseif($FormateoSalida == 'DD/MM/AAAA'){
+                            }elseif($FormateoSalida == 'DD/MM/AAAA')
+                            {
 
                                 if($ValorFijo == '30-d')
                                 {
@@ -1703,33 +1717,40 @@ class ExportarExcelController extends Controller
                                     $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 'd');
                                     $hoja->getStyle(ExcelHelpers::columnaFila($i, $fila))->getNumberFormat()->setFormatCode('dd/mm/yyyy');
                                 }                                
-                            }elseif($FormateoSalida == 'AutoIncremento'){
+                            }elseif($FormateoSalida == 'AutoIncremento')
+                            {
 
                                 $valor = $autoIncrement;
                                 $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
 
-                            }elseif($FormateoSalida == '99.999.999'){
+                            }elseif($FormateoSalida == '99.999.999')
+                            {
 
                                 $valor = number_format($detalles[$d][$Nombre], 0, ',', '.');
                                 $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
-                            }elseif($FormateoSalida == '9999999999'){
+                            
+                            }elseif($FormateoSalida == '9999999999')
+                            {
 
                                 $valor = $detalles[$d][$Nombre];
                                 $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 'n');
                                 $hoja->getStyle(ExcelHelpers::columnaFila($i, $fila))->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_NUMBER);
                                 
-                            }elseif($FormateoSalida == '99,999,999'){
+                            }elseif($FormateoSalida == '99,999,999')
+                            {
 
                                 $valor = number_format($detalles[$d][$Nombre], 0, '.', ',');
                                 $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
 
-                            }elseif($FormateoSalida == 'Decimal'){
+                            }elseif($FormateoSalida == 'Decimal')
+                            {
 
                                 $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
                                 $valor = number_format($detalles[$d][$Nombre], $decimal, '.', '');
                                 $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
    
-                            }elseif($FormateoSalida == 'ConvertirUF'){
+                            }elseif($FormateoSalida == 'ConvertirUF')
+                            {
 
                                 if(($ValorFijo*1) > 0)
                                 {
@@ -1748,12 +1769,14 @@ class ExportarExcelController extends Controller
                                 $valor = $valorFinal;
                                 $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
 
-                            }elseif($FormateoSalida == 'Campo-Calculado'){
+                            }elseif($FormateoSalida == 'Campo-Calculado')
+                            {
 
                                 $valor = $detalles[$d][$Nombre];
                                 $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);                                
                             
-                            }elseif($FormateoSalida == 'Tabla-Auxiliar'){
+                            }elseif($FormateoSalida == 'Tabla-Auxiliar')
+                            {
                                 
                                 $KeyAuxVal = strtoupper($detalles[$d][$AuxiliarNombre]);
                                 if(!empty($KeyAuxVal))
@@ -1771,32 +1794,40 @@ class ExportarExcelController extends Controller
 
                                 $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
 
-                            }elseif($FormateoSalida == 'MatrizRangoValores'){
+                            }elseif($FormateoSalida == 'MatrizRangoValores')
+                            {
 
-                                
+                                $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
                                 $prorrateoMatriz = (!empty($detalles[$d]['prorrateo_matriz'])) ? explode(":", $detalles[$d]['prorrateo_matriz']) : NULL;
                                 $arrayRangos = (!empty($ValorMatriz)) ? explode(":", $ValorMatriz) : NULL;
                                 $keyRango = NULL;
-                                $valorPrima = $detalles[$d][$Nombre];
+                                $valorPrima = number_format($detalles[$d][$Nombre], $decimal, '.', '');
 
                                 foreach($arrayRangos as $z => $value)
                                 {
+                                    $keyRango = NULL;
                                     $anterior = ($z == 0) ? 0 : $arrayRangos[$z-1];
                                     $actual = $value;
                                     if(($valorPrima > $anterior) && ($valorPrima <= $actual))
                                     {
                                         $keyRango = $z;
+                                        break;
                                     }
                                 }
-                                $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
-                                $valor = number_format($prorrateoMatriz[$keyRango], $decimal, '.', '');
-                                $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
-                                
-                                //Log::info($fila . ' - ' . $Titulo . ' - ' . $Nombre . ' - ' . $valorPrima);
-                                //Log::info($prorrateoMatriz);
-                                //Log::info($arrayRangos);
+    
+                                if($keyRango != '')
+                                {
+                                    $valor = number_format($prorrateoMatriz[$keyRango], $decimal, '.', '');
+                                }else
+                                {
+                                    $valor = NULL;
+                                }
 
-                            }else{
+                                $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
+                                unset($decimal, $prorrateoMatriz, $arrayRangos, $valorPrima, $keyRango);
+                                
+                            }else
+                            {
 
                                 if(array_key_exists($Nombre, $detalles[$d]) == 1)
                                 {
