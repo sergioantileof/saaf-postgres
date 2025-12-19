@@ -48,9 +48,9 @@
                     <tr>
                         <th>Id</th>
                         <th>Proceso</th>
-                        <th>Nómina</th>
+                        <th>Nómina / Subnómina</th>
                         <th>Fecha</th>
-                        <th>Archivo</th>
+                        <th>Archivo / Título</th>
                         <th>Período</th>
                         <th>Fecha Entrega</th>
                         <th>Estado</th>
@@ -65,7 +65,14 @@
                         <tr scope="row">
                             <td>{{$agenda->id}}</td>
                             <td>{{ $agenda->proceso }}</td>
-                            <td>{{ ucwords($agenda->nomina->id) }} - {{ ucwords($agenda->nomina->titulo) }}</td>
+                            <td>
+                                {{ucwords($agenda->nomina->id)}} - {{ucwords($agenda->nomina->titulo)}}
+                                @if(!empty($agenda->subnomina->id))
+                                    <br>
+                                    <br>
+                                    {{$agenda->subnomina->id}} - {{$agenda->subnomina->archivo}}
+                                @endif
+                            </td>
                             <td>{{ $agenda->fecha }}</td>
                             <td>{{ $agenda->archivo }}</td>
                             <td>{{ $agenda->periodo }}</td>
@@ -98,17 +105,45 @@
                                 @endif
                             </td>
                         </tr>
+                        @if(!empty($agenda->parametro1) || !empty($agenda->parametro2) || !empty($agenda->parametro3))
+                            <tr scope="row" class="bg-light border-top">
+                                <td colspan="4" class="text-wrap">
+                                    @if(!empty($agenda->parametro1))
+                                        Parámetro 1:
+                                        <br>
+                                        <br>
+                                        <strong>{{$agenda->parametro1}}</strong>
+                                    @endif
+                                </td>
+                                <td colspan="4" class="text-wrap">
+                                    @if(!empty($agenda->parametro2))
+                                        Parámetro 2: 
+                                        <br>
+                                        <br>
+                                        <strong>{{$agenda->parametro2}}</strong>
+                                    @endif
+                                </td>
+                                <td colspan="4" class="text-wrap">
+                                    @if(!empty($agenda->parametro3))
+                                        Parámetro 3:
+                                        <br>
+                                        <br>
+                                        <strong>{{$agenda->parametro3}}</strong>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endif
                         @empty(!$agenda->matriz)
-                        <tr scope="row" class="bg-light">
-                            <td colspan="12" class="text-wrap">
-                                @foreach(json_decode($agenda->matriz) as $matriz)
-                                {!! str_replace(["[","]", "\"", ","], ["","",""," "], json_encode($matriz)) !!}   
-                                <br>           
-                                @endforeach
-                            </td>
-                        </tr>
+                            <tr scope="row" class="bg-light border-top">
+                                <td colspan="12" class="text-wrap">
+                                    @foreach(json_decode($agenda->matriz) as $matriz)
+                                    {!! str_replace(["[","]", "\"", ","], ["","",""," "], json_encode($matriz)) !!}   
+                                    <br>           
+                                    @endforeach
+                                </td>
+                            </tr>
                         @endempty
-                        <tr scope="row" class="bg-light">
+                        <tr scope="row" class="bg-light border-top">
                             <td colspan="12" class="text-wrap">{!! $agenda->observacion !!}</td>
                         </tr>
                     @endforeach
