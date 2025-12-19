@@ -117,7 +117,7 @@ class SubnominaListadoActivas extends Component
         $UserId = $user->id;
         $EmpresaId = 1;
         $CobroId = $this->cobro_id;
-        $SubnominaId = NULL;
+        $SubnominaId = $this->id;
         $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;
         $Archivo = (empty($archivo)) ? $archivoDefault : $archivo;
         $Periodo = $fecha_entrega;
