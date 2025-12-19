@@ -680,7 +680,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     }
 
                     $valorUF = $this->ufs[$fecha];
-                    $insert[$NombreCampo] = number_format($valorNeto / $valorUF, $decimales); 
+                    $insert[$NombreCampo] = round($valorNeto / $valorUF, $decimales); 
 
                 }elseif($FormateoEntrada == 'MatrizReemplazo')
                 {
@@ -863,6 +863,8 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
 
                         } else {
 
+
+
                             // 2) Camino optimizado: batch insert sin bitácora por fila
 
                             // 2.1) timestamps si la tabla los usa
@@ -876,18 +878,17 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                             $__batchBuffer[] = $insert;
 
                             // 2.4) ¿se llenó el sub-lote? → insert masivo
-                            if (count($__batchBuffer) >= $__batchSize) {
-                                DB::transaction(function () use (&$__batchBuffer) {
+                            if (count($__batchBuffer) >= $__batchSize)
+                            {
+                                DB::transaction(function () use (&$__batchBuffer)
+                                {
                                     DB::table('deudas')->insert($__batchBuffer);
                                 });
 
-                                \App\Models\AgendaProceso::updateAgenda(
-                                    $this->IdAgenda,
-                                    16,
-                                    "[Import] Batch insert ejecutado (" . number_format($__batchSize, 0, ',', '.') . " filas) ",
-                                    'importar-debito',
-                                    $this->categoriaAgenda
-                                );
+
+                                //dd($__batchBuffer);
+
+                                \App\Models\AgendaProceso::updateAgenda($this->IdAgenda, 16, "[Import] Batch insert ejecutado (" . number_format($__batchSize, 0, ',', '.') . " filas) ", 'importar-debito', $this->categoriaAgenda);
 
                                 // limpiar lote
                                 $__batchBuffer = [];
