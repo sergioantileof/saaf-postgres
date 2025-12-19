@@ -44,6 +44,10 @@ class AgendaProceso extends Model
         return $this->hasOne(Cobro::class, "id", "cobro_id");
     }
 
+    public function subnomina(){
+        return $this->hasOne(Subnomina::class, "id", "subnomina_id");
+    }
+
     public function agenda_detalles(){
         return $this->hasMany(AgendaProcesoDetalle::class, "agenda_id", "id");
     }
