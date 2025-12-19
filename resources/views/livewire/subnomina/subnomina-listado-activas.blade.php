@@ -243,6 +243,7 @@
                                 <label for="estado_id" class="form-label">Estado</label>
                                 <select class="form-select" wire:model="estado_idMod">
                                     <option value="1">Activo</option>
+                                    <option value="5">Derivado</option>
                                     <option value="7">Finalizado</option>
                                 </select>
                                 @error('estado_idMod')
