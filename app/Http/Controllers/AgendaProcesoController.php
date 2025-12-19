@@ -122,7 +122,7 @@ class AgendaProcesoController extends Controller
             $UserId = $user->id;
             $EmpresaId = 1;
             $CobroId = $informe->cobro_id;
-            $SubnominaId = NULL;
+            $SubnominaId = $subnominaId;
             $Fecha = date("Y-m-d");
             $Archivo = NULL;
             $Periodo = date("Y-m-d");
@@ -251,7 +251,7 @@ class AgendaProcesoController extends Controller
             $UserId = $user->id;
             $EmpresaId = 1;
             $CobroId = $cobroId;
-            $SubnominaId = NULL;
+            $SubnominaId = $subnominaId;
             $Fecha = date("Y-m-d");
             $Archivo = NULL;
             $Periodo = date("Y-m-d");
