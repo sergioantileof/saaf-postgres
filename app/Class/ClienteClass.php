@@ -179,7 +179,7 @@ class ClienteClass
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Inica proceso de actualización de clientes.', $categoria, $categoriaAgenda);
 
         $cantidad = 0;
-        $chunk = 5000;
+        $chunk = 10000;
         $subnomina = Subnomina::find($subnominaId);
         $cobroId = $subnomina->cobro_id;  
 
@@ -206,7 +206,17 @@ class ClienteClass
                 $camposActualiza[$c]['campoNombre'] = $campoNombre;
             }
 
-            $deudas = Deuda::leftJoin("clientes", "clientes.rut", "=", "deudas.rut_2")
+            $deudasContar = Deuda::leftJoin("clientes", "clientes.rut", "=", "deudas.rut_2")->where("deudas.subnomina_id", "=", $subnominaId)
+                            ->where(function($query) use ($whereNull){
+                                $query->orWhereNull($whereNull);
+                            })
+                            ->whereNotNull("clientes.rut")
+                            ->count();
+
+            if($deudasContar > 0)
+            {
+
+                Deuda::leftJoin("clientes", "clientes.rut", "=", "deudas.rut_2")
                             ->select(
                                     "deudas.id",
                                     "deudas.rut_2",
@@ -271,8 +281,6 @@ class ClienteClass
                                 }
                             );
 
-            if(!empty($deudas))
-            {
 
                 AgendaProceso::updateAgenda($IdAgenda, $estadoFinal, 'Finaliza iteración de clientes, registros: ' . number_format($cantidad, 0, ',', '.'), $categoria, $categoriaAgenda);
 
