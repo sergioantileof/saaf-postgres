@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -384,7 +385,7 @@ class Detalle extends Component
             $this->urlImagen = $disk->temporaryUrl($cobro->disco_ruta.'rendiciones/imagenes/'.$this->fechaRendicionModificar.'/'.$this->imagenModificar, now()->addHour());
         }
        
-        $this->glosaString = substr($this->rendicionConciliacion->nro_deposito, 0, 7);
+        $this->glosaString = Str::substr($this->rendicionConciliacion->nro_deposito, 0, 7);
 
         if(!empty($this->glosaCreditosOnLine) || !empty($this->montoCreditosOnLine) || !empty($this->fechaCartolaCreditosOnLine) || !empty($this->documentoCreditosOnLine)){
 
