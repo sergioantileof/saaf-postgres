@@ -6,10 +6,11 @@
                     <thead>
                         <tr>
                             <th>Código</th>
-                            <th>Grupo</th>
+                            <th>Plan</th>
+                            <th>Grupo/Subgrupo</th>
                             <th>Cobertura Código</th>
                             <th>Cobertura Título</th>
-                            <th>Capital</th>
+                            <th>Capital/Prima</th>
                             <th>Prorreateo</th>
                             <th>Edad Máxima</th>
                             <th>Acciones</th>
@@ -20,10 +21,11 @@
                             @foreach($polizasGrupos as $polizaGrupo)
                                 <tr scope="row">
                                     <td>{{$polizaGrupo->codigo}}</td>
-                                    <td>{{ucwords($polizaGrupo->grupo)}}</td>
+                                    <td>{{$polizaGrupo->plan}}</td>
+                                    <td>{{ucwords($polizaGrupo->grupo)}}<br>{{ucwords($polizaGrupo->subgrupo)}}</td>
                                     <td>{{ucwords($polizaGrupo->cobertura_codigo)}}</td>
                                     <td>{{ucwords($polizaGrupo->cobertura_titulo)}}</td>
-                                    <td>{{ucwords($polizaGrupo->capital)}}</td>
+                                    <td>{{ucwords($polizaGrupo->capital)}}<br>{{ucwords($polizaGrupo->prima)}}</td>
                                     <td>{{ucwords($polizaGrupo->prorrateo)}}</td>
                                     <td>{{ucwords($polizaGrupo->edad_hijo_maxima)}}</td>
                                     <td>
@@ -58,7 +60,14 @@
                                 @error('codigo')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
-                            </div>                        
+                            </div>  
+                            <div class="col-xl-6 my-2">
+                                <label for="plan" class="form-label">Plan</label>
+                                <input type="text" class="form-control" wire:model="plan" {{$disabled}}>
+                                @error('plan')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>                                                    
                             <div class="col-xl-6 my-2">
                                 <label for="grupo" class="form-label">Grupo</label>
                                 <input type="text" class="form-control" wire:model="grupo" {{$disabled}}>
@@ -66,6 +75,13 @@
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="subgrupo" class="form-label">Subgrupo</label>
+                                <input type="text" class="form-control" wire:model="subgrupo" {{$disabled}}>
+                                @error('subgrupo')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>                            
                             <div class="col-xl-6 my-2">
                                 <label for="cobertura_codigo" class="form-label">Cobertura Código</label>
                                 <input type="text" class="form-control" wire:model="cobertura_codigo" {{$disabled}}>
@@ -84,6 +100,13 @@
                                 <label for="capital" class="form-label">Capital</label>
                                 <input type="text" class="form-control" wire:model="capital" {{$disabled}}>
                                 @error('capital')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="prima" class="form-label">Prima</label>
+                                <input type="text" class="form-control" wire:model="prima" {{$disabled}}>
+                                @error('prima')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>

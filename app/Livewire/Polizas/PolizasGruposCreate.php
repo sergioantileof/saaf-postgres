@@ -10,17 +10,18 @@ class PolizasGruposCreate extends Component
 {
 
     public $idPol;
-
     public $user;
-
     public $id;
     public $codigo;
+    public $plan;
 	public $grupo;
 	public $cobertura_codigo;
 	public $cobertura_titulo;
 	public $capital;
+    public $prima;
 	public $prorrateo;
 	public $edad_hijo_maxima;
+    public $subgrupo;
     public $disabled;
 
     protected $rules = [
@@ -46,12 +47,15 @@ class PolizasGruposCreate extends Component
         PolizaGrupo::create([
             'poliza_id' => $this->idPol,
             'codigo' => $this->codigo,
+            'plan' => $this->plan,
             'grupo' => $this->grupo,
             'cobertura_codigo' => $this->cobertura_codigo,
             'cobertura_titulo' => $this->cobertura_titulo,
             'capital' => $this->capital,
+            'prima' => $this->prima,
             'prorrateo' => $this->prorrateo,
             'edad_hijo_maxima' => $this->edad_hijo_maxima,
+            'subgrupo' => $this->subgrupo,
             'estado_id' => 1,
             'cobro_id' => 1,
             'created_at' => NOW(),
@@ -60,12 +64,15 @@ class PolizasGruposCreate extends Component
 
         $this->reset([
             'codigo',
+            'plan',
             'grupo',
             'cobertura_codigo',
             'cobertura_titulo',
             'capital',
+            'prima',
             'prorrateo',
             'edad_hijo_maxima',
+            'subgrupo',
         ]);
 
         $this->dispatch('actualizaTable');

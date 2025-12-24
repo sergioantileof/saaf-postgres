@@ -10,17 +10,18 @@ class PolizasGruposListado extends Component
 {
 
     public $idPol;
-
     public $polizasGrupos;
     public $user;
-
     public $id;
     public $codigo;
+    public $plan;
 	public $grupo;
 	public $cobertura_codigo;
 	public $cobertura_titulo;
 	public $capital;
+    public $prima;
 	public $prorrateo;
+    public $subgrupo;
 	public $edad_hijo_maxima;
     public $disabled;
 
@@ -57,12 +58,15 @@ class PolizasGruposListado extends Component
         
         $this->id = $polizaGrupoSelect->id;
         $this->codigo = $polizaGrupoSelect->codigo;
+        $this->plan = $polizaGrupoSelect->plan;
         $this->grupo = $polizaGrupoSelect->grupo;
         $this->cobertura_codigo = $polizaGrupoSelect->cobertura_codigo;
         $this->cobertura_titulo = $polizaGrupoSelect->cobertura_titulo;
         $this->capital = $polizaGrupoSelect->capital;
+        $this->prima = $polizaGrupoSelect->prima;
         $this->prorrateo = $polizaGrupoSelect->prorrateo;
         $this->edad_hijo_maxima = $polizaGrupoSelect->edad_hijo_maxima;
+        $this->subgrupo = $polizaGrupoSelect->subgrupo;
 
         $this->dispatch('abrir-modal');
 
@@ -76,12 +80,15 @@ class PolizasGruposListado extends Component
         
         $this->id = $polizaGrupoSelect->id;
         $this->codigo = $polizaGrupoSelect->codigo;
+        $this->plan = $polizaGrupoSelect->plan;
         $this->grupo = $polizaGrupoSelect->grupo;
         $this->cobertura_codigo = $polizaGrupoSelect->cobertura_codigo;
         $this->cobertura_titulo = $polizaGrupoSelect->cobertura_titulo;
         $this->capital = $polizaGrupoSelect->capital;
+        $this->prima = $polizaGrupoSelect->prima;
         $this->prorrateo = $polizaGrupoSelect->prorrateo;
         $this->edad_hijo_maxima = $polizaGrupoSelect->edad_hijo_maxima;
+        $this->subgrupo = $polizaGrupoSelect->subgrupo;
 
         $this->dispatch('abrir-modal');
 
@@ -95,23 +102,29 @@ class PolizasGruposListado extends Component
         PolizaGrupo::where("id", "=", $this->id)
             ->update([
             'codigo' => $this->codigo,
+            'plan' => $this->plan,
             'grupo' => $this->grupo,
             'cobertura_codigo' => $this->cobertura_codigo,
             'cobertura_titulo' => $this->cobertura_titulo,
             'capital' => $this->capital,
+            'prima' => $this->prima,
             'prorrateo' => $this->prorrateo,
             'edad_hijo_maxima' => $this->edad_hijo_maxima,
+            'subgrupo' => $this->subgrupo,
             'updated_at' => NOW()
         ]);
 
         $this->reset([
             'codigo',
+            'plan',
             'grupo',
             'cobertura_codigo',
             'cobertura_titulo',
             'capital',
+            'prima',
             'prorrateo',
             'edad_hijo_maxima',
+            'subgrupo'
         ]);
 
         $this->dispatch('cerrar-modal');
