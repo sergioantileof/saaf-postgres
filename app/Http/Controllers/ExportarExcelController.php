@@ -1049,8 +1049,13 @@ class ExportarExcelController extends Controller
         return $disk->download($rutaDescarga, $archivoNombre);
     }
 
-    public function generarCartolaDelDia($fecha = NULL)
+    public function generarCartolaDelDia($fecha = NULL, $IdAgenda = NULL)
     {
+
+        if(!empty($IdAgenda))
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso de generación de cartolas.', 'Generación cartola día', 'Cartola día');
+        }
 
         $BancoId = 2;
         $cartolas = Cartola::whereNot("cartolas.banco_id", "=", $BancoId)->get();
@@ -1083,6 +1088,11 @@ class ExportarExcelController extends Controller
             $disk = $respuestaDisco['disk'];
             $rutaDisco = $respuestaDisco['ruta'];
 
+            if(!empty($IdAgenda))
+            {
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia iteración de cartolas.', 'Generación cartola día', 'Cartola día');
+            }
+
             foreach($cartolas as $cartola)
             {
                 if(empty($fecha))
@@ -1102,6 +1112,11 @@ class ExportarExcelController extends Controller
                 $cobro_id =  $cartola->cobro_id;
                 $archivo = "Cartola_".$cta_cte."_".$fechaDir.".xlsx";
                 $directorio = $rutaDisco.$fechaDir."/";
+
+                if(!empty($IdAgenda))
+                {
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Generando cartola para cuenta: ' .$cta_cte, 'Generación cartola día', 'Cartola día');
+                }
 
                 $creditos = Credito::where("creditos.fecha", "=", $fecha)->where("creditos.cargo_abono", "=", $cargo_abono)->where("creditos.cta_cte", "=", $cta_cte)->get();
 
@@ -1135,6 +1150,11 @@ class ExportarExcelController extends Controller
 
                     $contar++;
                 }
+
+                if(!empty($IdAgenda))
+                {
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Fin generación cartola para cuenta: ' .$cta_cte, 'Generación cartola día', 'Cartola día');
+                }
             }
         }
 
@@ -1146,16 +1166,26 @@ class ExportarExcelController extends Controller
         $emailProceso->setTo($email_user2);
         $emailProceso->enviarEmailBrevo();
 
+        if(!empty($IdAgenda))
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Fin generación de cartolas', 'Generación cartola día', 'Cartola día');
+        }
+
         if($diaLaboral)
         {
-            $this->generarCartolaDelDiaBancoChile($fecha);
+            $this->generarCartolaDelDiaBancoChile($fecha, $IdAgenda);
         }
 
         return $contar;
     }
 
-    public function generarCartolaDelDiaBancoChile($fecha = NULL)
+    public function generarCartolaDelDiaBancoChile($fecha = NULL, $IdAgenda = NULL)
     {
+
+        if(!empty($IdAgenda))
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso de generación de cartolas del banco de chile.', 'Generación cartola día', 'Cartola día banco chile');
+        }
 
         $mensaje = 'Ha iniciado el proceso.';
         $BancoId = 2;
@@ -1207,6 +1237,11 @@ class ExportarExcelController extends Controller
                 $archivo = "Cartola_".$cta_cte."_".$fechaDir.".xlsx";
                 $directorio = "cartolas-fecha/".$fechaDir."/";
 
+                if(!empty($IdAgenda))
+                {
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Generando cartola para cuenta: ' .$cta_cte, 'Generación cartola día', 'Cartola día banco chile');
+                }
+
                 $creditos = Credito::where("creditos.fecha", "=", $fecha)->where("creditos.cargo_abono", "=", $cargo_abono)->where("creditos.cta_cte", "=", $cta_cte)->get();
 
                 if( $creditos->count() > 0 )
@@ -1241,6 +1276,11 @@ class ExportarExcelController extends Controller
 
                     $contar++;
                 }
+
+                if(!empty($IdAgenda))
+                {
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Fin generación cartola para cuenta: ' .$cta_cte, 'Generación cartola día', 'Cartola día banco chile');
+                }
             }
 
         }
@@ -1252,6 +1292,11 @@ class ExportarExcelController extends Controller
         $emailProceso->enviarEmailBrevo();
         $emailProceso->setTo($email_user2);
         $emailProceso->enviarEmailBrevo();
+
+        if(!empty($IdAgenda))
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 7, 'Fin generación de cartolas', 'Generación cartola día', 'Cartola día banco chile');
+        }
 
         return $contar;
     }
@@ -1856,6 +1901,630 @@ class ExportarExcelController extends Controller
                     $contarHojas++;
                 }
             }
+
+            if($metodoEntrega == 'guardar')
+            {
+                
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Escribiendo archivo excel: ' . $archivo);
+
+                $writer = IOFactory::createWriter($excel, 'Xlsx');
+                $rutaGuardado = $storage.$archivo;
+                $writer->save($rutaGuardado);
+                $disk->put($rutaDisco.$archivo, Storage::disk('public')->get($archivo));
+                unlink($rutaGuardado);
+                
+                $msj  = 'Proceso finalizado con éxito, se procesaron '.$contarHojas.' hoja(s).';
+                $msj .= "<br /><br />";
+                $msj .= "<p><a class='btn btn-success-light' href='".route('descargas.storage',['idNomina='.$cobro_id, 'archivo='.$archivo, 'ruta='.$rutaDisco])."' target='_blank'>Descargar: ".$archivo."</a></p>";
+                AgendaProceso::updateAgenda($IdAgenda, 7, $msj);
+                
+            }elseif($metodoEntrega == 'descarga')
+            {
+                $this->descargar($excel, $archivo);
+            }
+
+        }catch(Exception $e)
+        {
+
+            $msj = 'Error: ' . $e->getMessage(). '<br> Line: '.$e->getLine(). '<br> Archivo: '.$e->getFile();
+            AgendaProceso::updateAgenda($IdAgenda, 17, $msj);
+
+        }
+    }
+
+    public function reporteInformeDeudaEspecial($IdAgenda, $MatrizWhere, $limitDescarga, $cobro_id, $informeId, $limitIninio = 0)
+    {
+        ini_set('memory_limit', '3024M');
+
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso.');
+
+        $limitCantidad = (empty($limitDescarga)) ? 25000 : $limitDescarga;
+
+        $ufs = [];
+        $fechaini = date("Y-m-01");
+        $fechaIniUf = date('Y-m-d', strtotime('-4 month', strtotime($fechaini)));
+        $ufsSelects = Indicadore::where("codigo", "=", "uf")->where("fecha", ">=", $fechaIniUf)->get();
+        $informe = ColumnaInforme::find($informeId);
+        //$informeHojasExcel = ColumnaInformeHoja::where('columna_informe_id', '=', $informeId)->get();
+        $TablasAuxiliares = Auxiliar::all();
+        $informeTitulo = $informe->titulo;
+        $informeTipo = $informe->tipo;
+        $informeTituloReporte = $informe->titulo_reporte;
+        $metodoEntrega = $informe->metodo_entrega;
+        $rutaDisco = $informe->ruta_disco;
+        $cobro = Cobro::find($cobro_id);
+        $Actual = date("Ymd_His");
+        $storage = storage_path("app/public/");
+        $archivo = $informeTituloReporte."_".$informeId."_".$Actual.".xlsx";
+        $contarHojas = 0;
+        $matrizBusqueda = [" ", "  ", "á", "é", "í", "ó", "ú", "ñ", "/", "-"];
+        $matrizReemplazo = ["_", "_", "a", "e", "i", "o", "u", "n", "", "_"];
+        $MatrizWhere = json_decode($MatrizWhere);
+
+        $MatrizWhere[] = ["deudas.cobro_id", "=", $cobro_id];
+
+        foreach($ufsSelects as $ufSelect)
+        {
+            $fecha = \Carbon\Carbon::parse($ufSelect->fecha)->format("Y-m-d");
+            $ufs[$fecha] = round($ufSelect->valor, 2);
+        }
+
+        if( $cobro->importar == 'sftp' )
+        {
+
+            $disk = Storage::build([
+                'driver' => $cobro->importar,
+                'host' => $cobro->disco_url,
+                'username' => $cobro->disco_nombre,
+                'password' => $cobro->disco_clave,
+                'port' => 22,
+                'root' => '',//$rutaS3
+                'timeout' => 30,
+            ]);
+
+        }elseif( $cobro->importar == 's3' )
+        {
+
+            $disk = Storage::build([
+                'driver' => $cobro->importar,
+                'key' => $cobro->disco_key,
+                'secret' => $cobro->disco_clave,
+                'region' => $cobro->disco_region,
+                'bucket' => $cobro->disco_nombre,
+                'url' => $cobro->disco_url
+            ]);
+
+        }
+
+        $matrizTablaAuxiliar = [];
+
+        foreach($TablasAuxiliares as $t => $TablaAuxiliare)
+        {
+            $KeyAux = strtoupper($TablaAuxiliare->key);
+            $matrizTablaAuxiliar[$KeyAux]['valor_1'] = $TablaAuxiliare->valor_1;
+            $matrizTablaAuxiliar[$KeyAux]['valor_2'] = $TablaAuxiliare->valor_2;
+            $matrizTablaAuxiliar[$KeyAux]['valor_3'] = $TablaAuxiliare->valor_3;
+            $matrizTablaAuxiliar[$KeyAux]['valor_4'] = $TablaAuxiliare->valor_4;
+        }
+
+        try{
+
+            $detalle = Deuda::select("deudas.poliza")
+                                    ->where("deudas.cobro_id", "=", $cobro_id)
+                                    ->where($MatrizWhere)
+                                    ->first();
+
+            $poliza = (empty($detalle->poliza)) ? NULL : $detalle->poliza;
+        
+            $excel = new Spreadsheet();
+            $excel->getProperties()->setCreator("K-LEU SpA")->setLastModifiedBy("K-LEU SpA")->setTitle($informeTitulo)->setSubject($informeTitulo)->setDescription($informeTitulo);
+
+                //$HojaTitulo = "Generales";
+                $HojaFilaInicio = 4;
+                //$HojaUnion = "0";
+                //$HojaUnionVariables = $HojasExcel->union_variables;
+                //$HojaMatrizCeldasRellenos = (!empty($HojasExcel->relleno_celda)) ? json_decode($HojasExcel->relleno_celda) : NULL;
+
+                //$columnas = ColumnaNomina::getColunaReporteActivo($cobro_id, $informeId, "reporte", $informeTipo, $HojaTitulo, ['base', 'fijo', 'actualizar', 'autollenado', 'digitacion', 'visualizacion', 'tabla-auxiliar']);
+                //$totalColumnas = $columnas->count();
+            
+
+                    $select = NULL;
+                    $iSe = 1;
+                    $detalles = [];
+
+                    /****************************************************************************************************************************************************************************************/
+
+                    /* HOJA: DatosGeneral */
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Construyendo hoja: DatosGeneral');
+
+                    $hoja = $excel->getActiveSheet();
+                    $hoja->setTitle(ucwords("DatosGeneral"));
+
+                    $select = ["deudas.id", "deudas.poliza", "deudas.agrupador_2", "deudas.numero_3", "deudas.periodo", "deudas.folio_documento"];
+                    $detalles = Deuda::select($select)->where("deudas.cobro_id", "=", $cobro_id)->where($MatrizWhere)->offset($limitIninio)->limit($limitCantidad)->get()->toArray();
+
+                    $detalles2 = Deuda::select($select)->where("deudas.cobro_id", "=", $cobro_id)->where($MatrizWhere)->offset($limitIninio)->limit($limitCantidad)->toSql();
+                    Log::info("DatosGeneral");
+                    Log::info($detalles2);
+
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(0, 1) , "'");
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(0, 2) , "'");
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(0, 3) , "'");
+
+                    $fila = $HojaFilaInicio;
+                    //Se imprimen los títulos de la nómina
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(0, $fila) , 'Id póliza Matriz');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(1, $fila) , 'Identificador Póliza');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(2, $fila) , 'Inicio del Seguro');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(3, $fila) , 'Fin del Seguro');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(4, $fila) , 'Duración del pago');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(5, $fila) , 'Dimensión del pago');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(6, $fila) , 'Día de vencimiento');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(7, $fila) , 'Número de Mandato/OneClick');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(8, $fila) , 'Número de Operación/Propuesta');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(9, $fila) , 'Número de Crédito');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(10, $fila) , 'Tipo de persona');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(11, $fila) , 'Rut');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(12, $fila) , 'Nombres');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(13, $fila) , 'Apellido Paterno');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(14, $fila) , 'Apellido Materno');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(15, $fila) , 'Sexo');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(16, $fila) , 'Fecha Nacimiento');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(17, $fila) , 'País de Origen');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(18, $fila) , 'País');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(19, $fila) , 'Tipo Dirección');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(20, $fila) , 'Región');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(21, $fila) , 'Ciudad');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(22, $fila) , 'Comuna');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(23, $fila) , 'Avenida');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(24, $fila) , 'NrCalle');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(25, $fila) , 'BlockNumber');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(26, $fila) , 'FloorNumber');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(27, $fila) , 'Correo');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(28, $fila) , 'Celular');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(29, $fila) , 'Tipo_Persona');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(30, $fila) , 'Rut_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(31, $fila) , 'Nombres_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(32, $fila) , 'Apellido_Paterno_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(33, $fila) , 'Apellido_Materno_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(34, $fila) , 'Sexo_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(35, $fila) , 'Fecha Nacimiento_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(36, $fila) , 'País_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(37, $fila) , 'Tipo_Dirección_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(38, $fila) , 'País_pag_2');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(39, $fila) , 'Región_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(40, $fila) , 'Ciudad_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(41, $fila) , 'Comuna_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(42, $fila) , 'Calle_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(43, $fila) , 'NrCalle_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(44, $fila) , 'BlockNumber_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(45, $fila) , 'FloorNumber_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(46, $fila) , 'Correo_pag');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(47, $fila) , 'Celular');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(48, $fila) , 'Recargo/Descuento');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(49, $fila) , 'Monto');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(50, $fila) , 'Dimensión');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(51, $fila) , 'Tasa de intereses');
+
+                    //Se imprime el detalle de la query
+                    for($d = 0 , $fila = ($fila+1); $d < count($detalles) ; $d++, $fila++ )
+                    {
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(0, $fila) , $detalles[$d]['agrupador_2'], 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(1, $fila) , $detalles[$d]['numero_3'], 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(2, $fila) , $detalles[$d]['periodo'], 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(3, $fila) , $detalles[$d]['periodo'], 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(4, $fila) , '1', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(5, $fila) , 'm', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(6, $fila) , '1', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(7, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(8, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(9, $fila) , $detalles[$d]['folio_documento'], 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(10, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(11, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(12, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(13, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(14, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(15, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(16, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(17, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(18, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(19, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(20, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(21, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(22, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(23, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(24, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(25, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(26, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(27, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(28, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(29, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(30, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(31, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(32, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(33, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(34, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(35, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(36, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(37, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(38, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(39, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(40, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(41, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(42, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(43, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(44, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(45, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(46, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(47, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(48, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(49, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(50, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(51, $fila) , '', 's');
+                    }
+                    
+                    //Se ajustan los anchos de las columnas
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(0))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(1))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(2))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(3))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(4))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(5))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(6))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(7))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(8))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(9))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(10))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(11))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(12))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(13))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(14))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(15))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(16))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(17))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(18))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(19))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(20))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(21))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(22))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(23))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(24))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(25))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(26))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(27))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(28))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(29))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(30))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(31))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(32))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(33))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(34))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(35))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(36))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(37))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(38))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(39))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(40))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(41))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(42))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(43))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(44))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(45))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(46))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(47))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(48))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(49))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(50))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(51))->setAutoSize(true);
+
+
+
+
+                    /****************************************************************************************************************************************************************************************/
+
+
+
+                    /* HOJA: Asegurados */
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Construyendo hoja: Asegurados');
+
+                    $excel->createSheet(1);
+                    $hoja = $excel->setActiveSheetIndex(1);
+                    $hoja->setTitle(ucwords("Asegurados"));
+
+                    $select = [
+                                "deudas.id", 
+                                "deudas.poliza", 
+                                "deudas.numero_3",
+                                "deudas.rut_2",
+                                "deudas.dv_2",
+                                "deudas.nombres",
+                                "deudas.apellidos_1", 
+                                "deudas.apellidos_2", 
+                                "deudas.disponible_1", 
+                                "deudas.fecha_1",
+
+                                "deudas.rut_3", 
+                                "deudas.dv_3", 
+                                "deudas.nombres_3", 
+                                "deudas.apellidos_p_3", 
+                                "deudas.apellidos_m_3", 
+                            ];
+                    $detalles = Deuda::select($select)->where("deudas.cobro_id", "=", $cobro_id)->where($MatrizWhere)->offset($limitIninio)->limit($limitCantidad)->get()->toArray();
+
+                    $detalles2 = Deuda::select($select)->where("deudas.cobro_id", "=", $cobro_id)->where($MatrizWhere)->offset($limitIninio)->limit($limitCantidad)->toSql();
+                    Log::info("Asegurados");
+                    Log::info($detalles2);
+
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(0, 1) , "'");
+
+                    $fila = 2;
+                    //Se imprimen los títulos de la nómina
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(0, $fila) , 'Identificador Póliza');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(1, $fila) , 'Rut');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(2, $fila) , 'Tipo de Objeto');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(3, $fila) , 'Nombres');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(4, $fila) , 'ApellidoPaterno');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(5, $fila) , 'ApellidoMaterno');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(6, $fila) , 'Sexo');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(7, $fila) , 'Fecha Nacimiento');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(8, $fila) , 'País Origen');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(9, $fila) , 'Preexistencia');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(10, $fila) , 'ExclusiónPatologías');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(11, $fila) , 'Correo');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(12, $fila) , 'Celular');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(13, $fila) , 'Recargo/Descuento');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(14, $fila) , 'Monto');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(15, $fila) , 'Dimensión');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(16, $fila) , 'Grupo Asegurado');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(17, $fila) , 'Previsión');
+
+                    $fila = ($fila+1);
+
+                    //Se imprime el detalle de la query
+                    for($d = 0 , $fil = ($fila+1); $d < count($detalles) ; $d++, $fil++ )
+                    {
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(0, $fila) , $detalles[$d]['numero_3'], 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(1, $fila) , $detalles[$d]['rut_2'].strtoupper($detalles[$d]['dv_2']), 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(2, $fila) , '20011', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(3, $fila) , strtoupper($detalles[$d]['nombres']), 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(4, $fila) , strtoupper($detalles[$d]['apellidos_1']), 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(5, $fila) , strtoupper($detalles[$d]['apellidos_2']), 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(6, $fila) , $detalles[$d]['disponible_1'], 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(7, $fila) , $detalles[$d]['fecha_1'], 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(8, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(9, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(10, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(11, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(12, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(13, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(14, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(15, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(16, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(17, $fila) , '', 's');
+                        $fila++;
+
+                        if(!empty($detalles[$d]['rut_3']))
+                        {
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(0, $fila) , $detalles[$d]['numero_3'], 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(1, $fila) , $detalles[$d]['rut_3'].strtoupper($detalles[$d]['dv_3']), 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(2, $fila) , '20022', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(3, $fila) , strtoupper($detalles[$d]['nombres_3']), 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(4, $fila) , strtoupper($detalles[$d]['apellidos_p_3']), 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(5, $fila) , strtoupper($detalles[$d]['apellidos_m_3']), 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(6, $fila) , '' /*$detalles[$d]['disponible_1']*/, 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(7, $fila) , '' /*$detalles[$d]['fecha_1']*/, 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(8, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(9, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(10, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(11, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(12, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(13, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(14, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(15, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(16, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(17, $fila) , '', 's');
+                            $fila++;                            
+                        }
+
+                    }
+
+                    //Se ajustan los anchos de las columnas
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(0))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(1))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(2))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(3))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(4))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(5))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(6))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(7))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(8))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(9))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(10))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(11))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(12))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(13))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(14))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(15))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(16))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(17))->setAutoSize(true);
+
+
+
+
+                    /****************************************************************************************************************************************************************************************/
+
+
+                    /* HOJA: Coberturas */
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Construyendo hoja: Coberturas');
+
+                    $excel->createSheet(2);
+                    $hoja = $excel->setActiveSheetIndex(2);
+                    $hoja->setTitle(ucwords("Coberturas"));
+
+                    $select = [
+                                "deudas.id", 
+                                "deudas.poliza", 
+                                "deudas.agrupador_1", 
+                                "deudas.numero_3", 
+                                "deudas.rut_2", 
+                                "deudas.dv_2", 
+                                "deudas.nombres", 
+                                "deudas.apellidos_1", 
+                                "deudas.apellidos_2", 
+                                "deudas.rut_3", 
+                                "deudas.dv_3", 
+                                "deudas.nombres_3", 
+                                "deudas.apellidos_p_3", 
+                                "deudas.apellidos_m_3", 
+                                "deudas.disponible_1", 
+                                "deudas.fecha_1", 
+                                "poliza_grupos.prorrateo_matriz", 
+                                "poliza_grupos.plan", 
+                                "poliza_grupos.capital", 
+                                "poliza_grupos.prima", 
+                                "poliza_grupos.cobertura_codigo",
+                                "poliza_grupos.subgrupo"
+                            ];
+                    $gruposPoliza = PolizaGrupo::where("poliza_grupos.codigo", "=", $poliza)->count();
+                    $limitIninio = $limitIninio * (int) $gruposPoliza;
+                    $limitCantidad = $limitCantidad * (int) $gruposPoliza;
+                    $detalles = Deuda::select($select)->leftJoin('polizas', 'polizas.codigo', '=', 'deudas.poliza')
+                                                    ->rightJoin('poliza_grupos', 'poliza_grupos.poliza_id', '=', 'polizas.id')
+                                                    //->rightJoin('poliza_grupos', function ($join) {
+                                                    //        $join->on('poliza_grupos.poliza_id', '=', 'polizas.id')
+                                                    //            ->where("deudas.agrupador_1", "=", "poliza_grupos.plan");
+                                                    //})
+                                                    ->where("deudas.cobro_id", "=", $cobro_id)
+                                                    ->where($MatrizWhere)
+                                                    ->orderBy("deudas.id", "asc")
+                                                    ->offset($limitIninio)
+                                                    ->limit($limitCantidad)
+                                                    ->get()
+                                                    ->toArray();
+
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(0, 1) , "'");
+
+                    $fila = 2;
+                    //Se imprimen los títulos de la nómina
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(0, $fila) , 'Identificador Póliza');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(1, $fila) , 'Rut');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(2, $fila) , 'Cobertura');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(3, $fila) , 'Tipo de Prima');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(4, $fila) , 'Importe Prima');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(5, $fila) , 'Suma Asegurada');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(6, $fila) , 'Recargo/ Descuento');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(7, $fila) , 'Monto');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(8, $fila) , 'Dimensión');
+
+                    $fila = ($fila+1);
+                    //Se imprime el detalle de la query
+                    for($d = 0 , $fil = ($fila+1); $d < count($detalles) ; $d++, $fil++ )
+                    {
+
+                        if((strtolower($detalles[$d]['plan']) == strtolower($detalles[$d]['agrupador_1'])) && strtolower($detalles[$d]['subgrupo']) == 'grupo 1 titular' )
+                        {
+                            
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(0, $fila) , $detalles[$d]['numero_3'], 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(1, $fila) , $detalles[$d]['rut_2'].strtoupper($detalles[$d]['dv_2']), 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(2, $fila) , $detalles[$d]['cobertura_codigo'], 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(3, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(4, $fila) , round($detalles[$d]['prima'], 4), 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(5, $fila) , round($detalles[$d]['capital'], 2), 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(6, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(7, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(8, $fila) , '', 's');
+                            $fila++;
+                        }
+                        
+                        if((strtolower($detalles[$d]['plan']) == strtolower($detalles[$d]['agrupador_1'])) && !empty($detalles[$d]['rut_3']) && strtolower($detalles[$d]['subgrupo']) == 'grupo 1 conyuge' )
+                        {
+                            
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(0, $fila) , $detalles[$d]['numero_3'], 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(1, $fila) , $detalles[$d]['rut_3'].strtoupper($detalles[$d]['dv_3']), 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(2, $fila) , $detalles[$d]['cobertura_codigo'], 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(3, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(4, $fila) , round($detalles[$d]['prima'], 4), 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(5, $fila) , round($detalles[$d]['capital'], 2), 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(6, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(7, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(8, $fila) , '', 's');
+                            $fila++;
+                        }                        
+
+                    }
+
+                    //Se ajustan los anchos de las columnas
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(0))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(1))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(2))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(3))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(4))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(5))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(6))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(7))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(8))->setAutoSize(true);
+
+
+
+
+                    /****************************************************************************************************************************************************************************************/
+
+                    /* HOJA: Beneficiarios */
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Construyendo hoja: Beneficiarios');
+                    
+                    $excel->createSheet(3);
+                    $hoja = $excel->setActiveSheetIndex(3);
+                    $hoja->setTitle(ucwords("Beneficiarios"));
+
+                    $select = ["deudas.id", "deudas.poliza"];
+                    $detalles = Deuda::select($select)->where("deudas.cobro_id", "=", $cobro_id)->where($MatrizWhere)->offset($limitIninio)->limit($limitCantidad)->get()->toArray();
+
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(0, 1) , "'");
+
+                    $fila = 2;
+                    //Se imprimen los títulos de la nómina
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(0, $fila) , 'Identificador Póliza');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(1, $fila) , 'Tipo de Persona');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(2, $fila) , 'Rut');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(3, $fila) , 'Nombres');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(4, $fila) , 'ApellidoPaterno');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(5, $fila) , 'ApellidoMaterno');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(6, $fila) , 'Sexo');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(7, $fila) , 'Fecha Nacimiento');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(8, $fila) , 'PrimaCompartida');
+                    $hoja->setCellValue(ExcelHelpers::columnaFila(9, $fila) , 'País Origen');
+
+                    
+                    
+                    //Se imprime el detalle de la query
+                    for($d = 0 , $fila = ($fila+1); $d < count($detalles) ; $d++, $fila++ )
+                    {
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(0, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(1, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(2, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(3, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(4, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(5, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(6, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(7, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(8, $fila) , '', 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(9, $fila) , '', 's');
+                    }
+
+                    //Se ajustan los anchos de las columnas
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(0))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(1))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(2))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(3))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(4))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(5))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(6))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(7))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(8))->setAutoSize(true);
+                    $excel->getActiveSheet()->getColumnDimension(Texto::letra(9))->setAutoSize(true);
+
+
 
             if($metodoEntrega == 'guardar')
             {
