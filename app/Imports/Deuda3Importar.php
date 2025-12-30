@@ -84,8 +84,21 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
     // RRG: helper para filtrar solo las columnas válidas de la tabla deudas
     protected static $deudaAllowedCols = null;
 
+    public $batchSize;
+    public $chunkSize;
+
     public function __construct($IdAgenda, $cobro_id, $user_id, $estado_id, $empresa_id, $periodo, $fecha_entrega, $plazo_sla, $categoriaNomina, $subnomina_id, $categoriaAgenda, $accion, $generaBitacora)
     {
+        //if( (int)$cobro_id == 26 || (int)$cobro_id == 28 || (int)$cobro_id == 49 )
+        //{
+        //    $this->batchSize = 500;
+        //    $this->chunkSize = 4500;
+        //}else
+        //{
+            $this->batchSize = 500;
+            $this->chunkSize = 4500;
+        //}
+
         $this->filaRecorrida = $this->startRow();
         $this->generaBitacora = $generaBitacora;
         $this->accion = $accion;
@@ -329,7 +342,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     $ValorFijo = $matrizValidacion[$indice]['valor_fijo'];
                     $ValorMatriz = $matrizValidacion[$indice]['valor_matriz'];
                     $Formato = $matrizValidacion[$indice]['formato'];
-                    $Reemplazos = explode(",", $Formato);                    
+                    $Reemplazos = explode(":", $Formato);                    
                     foreach($Reemplazos as $r => $Reemplazo)
                     {
                         array_push($limpiarCaracteres, trim($Reemplazo));
@@ -368,69 +381,109 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                         $key .= $valor.'-';
                     }
 
-                    if( ($Nulo == 'si' && empty($valor) && $valor != 0) || ($Nulo == 'si' && $valor == '') )
+                    //if( ($Nulo == 'si' && empty($valor) && $valor != 0) || ($Nulo == 'si' && $valor == '') )
+                    //{
+                    
+                    //    Log::info('A: ' . $NombreCampo . ' => ' . $valor);
+                    //    $insert[$NombreCampo] = NULL;
+                    
+                    //}else
+                    //{
+
+                    if( $TipoDato == 'fecha')
                     {
-                    
-                        $insert[$NombreCampo] = NULL;
-                    
-                    }else{
 
-                        if( $TipoDato == 'fecha'){
+                        $insert[$NombreCampo] = TipoDato::fecha($valor, $FormateoEntrada, $LargoCampo, $ValorMatriz);
 
-                            $insert[$NombreCampo] = TipoDato::fecha($valor, $FormateoEntrada, $LargoCampo, $ValorMatriz);
+                    }elseif( $TipoDato == 'rut')
+                    {
 
-                        }elseif( $TipoDato == 'rut'){
+                        $r = TipoDato::rut($valor, $FormateoEntrada, $LargoCampo);
+                        $insert[$NombreCampo] = $r;
 
-                            $r = TipoDato::rut($valor, $FormateoEntrada, $LargoCampo);
-                            $insert[$NombreCampo] = $r;
-                            if($NombreCampo == 'rut'){
-                                $dv = Rut::calcularDigitoVerificador($r);
-                                $insert['dv'] = $dv;
-                                $rut = $r;
-                            }elseif($NombreCampo == 'rut_2'){
-                                $dv_2 = Rut::calcularDigitoVerificador($r);
-                                $insert['dv_2'] = $dv_2;
-                                $rut_2 = $r;
-                            }elseif($NombreCampo == 'rut_3'){
-                                $dv_3 = Rut::calcularDigitoVerificador($r);
-                                $insert['dv_3'] = $dv_3;
-                                $rut_3 = $r;
-                            }
+                        if($NombreCampo == 'rut')
+                        {
+                        
+                            $dv = Rut::calcularDigitoVerificador($r);
+                            $insert['dv'] = $dv;
+                            $rut = $r;
+                        
+                        }elseif($NombreCampo == 'rut_2')
+                        {
+                        
+                            $dv_2 = Rut::calcularDigitoVerificador($r);
+                            $insert['dv_2'] =  $dv_2;
+                            $rut_2 = $r;
+                        
+                        }elseif($NombreCampo == 'rut_3')
+                        {
 
-                        }elseif( $TipoDato == 'texto'){
+                            $dv_3 = Rut::calcularDigitoVerificador($r);
+                            $insert['dv_3'] =  $dv_3;
+                            $rut_3 = $r;
 
-                            if($NombreCampo == 'nombres' && $FormateoEntrada == 'Separar-Nombre')
-                            {
-                                $NombreApellidos = TipoDato::textoSepararNombre($valor, $FormateoEntrada, $LargoCampo);
-                                $insert['nombres'] = $NombreApellidos['nombre'];
-                                $insert['apellidos_1'] = $NombreApellidos['apellido_pat'];
-                                $insert['apellidos_2'] = $NombreApellidos['apellido_mat'];
-                            }elseif($NombreCampo == 'nombres_3' && $FormateoEntrada == 'Separar-Nombre')
-                            {
-                                $NombreApellidos = TipoDato::textoSepararNombre($valor, $FormateoEntrada, $LargoCampo);
-                                $insert['nombres_3'] = $NombreApellidos['nombre'];
-                                $insert['apellidos_p_3'] = $NombreApellidos['apellido_pat'];
-                                $insert['apellidos_m_3'] = $NombreApellidos['apellido_mat'];
-                            }else{
-                                $insert[$NombreCampo] = TipoDato::texto($valor, $FormateoEntrada, $LargoCampo);
-                            }
-
-                        }elseif( $TipoDato == 'numero'){
-
-                            $insert[$NombreCampo] = TipoDato::numero($valor, $FormateoEntrada, $LargoCampo, $ValorFijo, $this->ufs);
-
-                        }elseif( $TipoDato == 'decimal'){
-
-                            $insert[$NombreCampo] = TipoDato::decimal($valor, $FormateoEntrada, $LargoCampo, $ValorFijo, $this->ufs);
-
-                        }elseif( ($TipoDato == 'numero' || $TipoDato == 'texto' || $TipoDato == 'decimal') && ($FormateoEntrada == 'AutoIncremento')){
-
-                            $insert[$NombreCampo] = $this->AutoIncrementar;                            
-
-                        }else{
-                            $insert[$NombreCampo] = $valor;
                         }
+
+                    }elseif( $TipoDato == 'texto')
+                    {
+
+                        if($NombreCampo == 'nombres' && $FormateoEntrada == 'Separar-Nombre')
+                        {
+                            
+                            $NombreApellidos = TipoDato::textoSepararNombre($valor, $FormateoEntrada, $LargoCampo);
+                            $insert['nombres'] = $NombreApellidos['nombre'];
+                            $insert['apellidos_1'] = $NombreApellidos['apellido_pat'];
+                            $insert['apellidos_2'] = $NombreApellidos['apellido_mat'];
+
+                        }elseif($NombreCampo == 'nombres_3' && $FormateoEntrada == 'Separar-Nombre')
+                        {
+
+                            $NombreApellidos = TipoDato::textoSepararNombre($valor, $FormateoEntrada, $LargoCampo);
+                            $insert['nombres_3'] = $NombreApellidos['nombre'];
+                            $insert['apellidos_p_3'] = $NombreApellidos['apellido_pat'];
+                            $insert['apellidos_m_3'] = $NombreApellidos['apellido_mat']; 
+
+                        }elseif($NombreCampo == 'nombres' && $FormateoEntrada == 'Separar-Nombre-Inverso')
+                        {
+
+                            $NombreApellidos = TipoDato::textoSepararNombreInverso($valor, $FormateoEntrada, $LargoCampo);
+                            $insert['nombres'] = $NombreApellidos['nombre'];
+                            $insert['apellidos_1'] = $NombreApellidos['apellido_pat'];
+                            $insert['apellidos_2'] = $NombreApellidos['apellido_mat'];
+
+                        }elseif($NombreCampo == 'nombres_3' && $FormateoEntrada == 'Separar-Nombre-Inverso')
+                        {
+
+                            $NombreApellidos = TipoDato::textoSepararNombreInverso($valor, $FormateoEntrada, $LargoCampo);
+                            $insert['nombres_3'] = $NombreApellidos['nombre'];
+                            $insert['apellidos_p_3'] = $NombreApellidos['apellido_pat'];
+                            $insert['apellidos_m_3'] = $NombreApellidos['apellido_mat'];  
+
+                        }else
+                        {
+                            $insert[$NombreCampo] = TipoDato::texto($valor, $FormateoEntrada, $LargoCampo);
+                        }
+
+                    }elseif( $TipoDato == 'numero')
+                    {
+
+                        $insert[$NombreCampo] = TipoDato::numero($valor, $FormateoEntrada, $LargoCampo, $ValorFijo, $this->ufs);
+
+                    }elseif( $TipoDato == 'decimal')
+                    {
+
+                        $insert[$NombreCampo] = TipoDato::decimal($valor, $FormateoEntrada, $LargoCampo, $ValorFijo, $this->ufs);
+
+                    }elseif( ($TipoDato == 'numero' || $TipoDato == 'texto' || $TipoDato == 'decimal') && ($FormateoEntrada == 'AutoIncremento'))
+                    {
+
+                        $insert[$NombreCampo] = $this->AutoIncrementar;                            
+
+                    }else
+                    {
+                        $insert[$NombreCampo] = $valor;
                     }
+                    //}
                             
                 }//Fin existe indice de columna
             
@@ -885,9 +938,6 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                                     DB::table('deudas')->insert($__batchBuffer);
                                 });
 
-
-                                //dd($__batchBuffer);
-
                                 \App\Models\AgendaProceso::updateAgenda($this->IdAgenda, 16, "[Import] Batch insert ejecutado (" . number_format($__batchSize, 0, ',', '.') . " filas) ", 'importar-debito', $this->categoriaAgenda);
 
                                 // limpiar lote
@@ -1039,12 +1089,12 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
     {
         //RRG: Mejora performance lectura de excel 01/12/2025
         //return 1;
-        return 500;
+        return $this->batchSize;
     }
     
     public function chunkSize(): int
     {
-        return 4500;
+        return $this->chunkSize;
     }
 
     public function startRow(): int
