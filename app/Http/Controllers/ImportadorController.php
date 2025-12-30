@@ -1715,6 +1715,11 @@ class ImportadorController extends Controller
             if(in_array(37, $procesosEjecutar))
             {
                 ClienteClass::generarProcesoActualizarClientes($IdAgenda, $subnomina_id, $categoriaAgenda);
+
+                if($cobro_id == 26)
+                {
+                    ClienteClass::generarProcesoActualizarClientesNominaEspecial($IdAgenda, $subnomina_id, $categoriaAgenda);
+                }
             }
             
             /*
