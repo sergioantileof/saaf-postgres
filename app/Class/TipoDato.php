@@ -73,7 +73,6 @@ class TipoDato
 
         }
 
-        //Log::info($valor. ' | ' . $valorFinal . ' | ' . $fechaNacimientoMinima . ' | ' . $edad . ' | ' . $edadRedondeada);
         return $valorFinal;
     }
 
@@ -102,27 +101,34 @@ class TipoDato
         return $valorFinal;
     }
 
-    static public function texto($valor, $FormateoEntrada, $LargoCampo = NULL): string
+    static public function texto($valor, $FormateoEntrada, $LargoCampo = NULL): string|null
     {
         $valorFinal = NULL;
         $valorFinal = str_replace([], [], strtolower(trim($valor)));
         if(!empty($valor))
         {
             $valorFinal = substr($valor, 0, $LargoCampo);
+        }else
+        {
+            $valorFinal = NULL;
         }
+        
         return $valorFinal;
     }
 
     static public function textoSepararNombre($valor, $FormateoEntrada, $LargoCampo = NULL)
     {
         $valorFinal = [];
-        $valor = str_replace([], [], strtolower(trim($valor)));
+        $valor = str_replace([","], [""], strtolower(trim($valor)));
+        $valor = preg_replace("/\\s+/", " ", $valor);
         $Nombre = NULL;
         $iMat = 0;
         $iPat = 0;
         $Cantidad = 0;
+        $valorFinal['nombre'] = NULL;
         $valorFinal['apellido_pat'] = NULL;
         $valorFinal['apellido_mat'] = NULL;
+
         if(!empty($valor))
         {
             $Nombres = explode(' ', $valor);
@@ -136,13 +142,13 @@ class TipoDato
                     $Nombre .= $Nombres[$iNom] . ' ';
                 }
                 $valorFinal['nombre'] = strtolower(trim($Nombre));
-                $valorFinal['apellido_pat'] = strtolower($Nombres[$iPat]);
-                $valorFinal['apellido_mat'] = strtolower($Nombres[$iMat]);
+                $valorFinal['apellido_pat'] = strtolower(trim($Nombres[$iPat]));
+                $valorFinal['apellido_mat'] = strtolower(trim($Nombres[$iMat]));
             }elseif($Cantidad == 2){
-                $valorFinal['nombre'] = strtolower($Nombres[0]);
-                $valorFinal['apellido_pat'] = strtolower($Nombres[1]);
+                $valorFinal['nombre'] = strtolower(trim($Nombres[0]));
+                $valorFinal['apellido_pat'] = strtolower(trim($Nombres[1]));
             }elseif($Cantidad == 1){
-                $valorFinal['nombre'] = strtolower($Nombres[0]);
+                $valorFinal['nombre'] = strtolower(trim($Nombres[0]));
                 
             }
 
@@ -150,6 +156,54 @@ class TipoDato
 
         return $valorFinal;
     }
+
+    static public function textoSepararNombreInverso($valor, $FormateoEntrada, $LargoCampo = NULL)
+    {
+        $valorFinal = [];
+        $valor = str_replace([","], [""], strtolower(trim($valor)));
+        $valor = preg_replace("/\\s+/", " ", $valor);
+        $Nombre = NULL;
+        $iMat = 1;
+        $iPat = 0;
+        $Cantidad = 0;
+        $valorFinal['nombre'] = NULL;
+        $valorFinal['apellido_pat'] = NULL;
+        $valorFinal['apellido_mat'] = NULL;
+
+        if(!empty($valor))
+        {
+            $Nombres = explode(' ', $valor);
+            $Cantidad = count($Nombres);
+            $iMat = 1;
+            $iPat = 0;
+            
+            if($Cantidad >= 3)
+            {
+            
+                for($iNom = 2 ; $iNom < $Cantidad ; $iNom++)
+                {
+                    $Nombre .= $Nombres[$iNom] . ' ';
+                }
+                $valorFinal['nombre'] = strtolower(trim($Nombre));
+                $valorFinal['apellido_pat'] = strtolower(trim($Nombres[$iPat]));
+                $valorFinal['apellido_mat'] = strtolower(trim($Nombres[$iMat]));
+            
+            }elseif($Cantidad == 2)
+            {
+                
+                $valorFinal['nombre'] = strtolower(trim($Nombres[1]));
+                $valorFinal['apellido_pat'] = strtolower(trim($Nombres[$iPat]));
+
+            }elseif($Cantidad == 1)
+            {
+                $valorFinal['nombre'] = strtolower(trim($Nombres[0]));
+                
+            }
+
+        }
+
+        return $valorFinal;
+    }    
 
     static public function numero($valor, $FormateoEntrada, $LargoCampo = NULL, $ValorFijo = NULL, $ufs = [])
     {
