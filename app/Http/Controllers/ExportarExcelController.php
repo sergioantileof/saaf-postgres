@@ -2429,7 +2429,7 @@ class ExportarExcelController extends Controller
                             $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(0, $fila) , $detalles[$d]['numero_3'], 's');
                             $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(1, $fila) , $detalles[$d]['rut_2'].strtoupper($detalles[$d]['dv_2']), 's');
                             $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(2, $fila) , $detalles[$d]['cobertura_codigo'], 's');
-                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(3, $fila) , '', 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(3, $fila) , 'V', 's');
                             $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(4, $fila) , round($detalles[$d]['prima'], 4), 's');
                             $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(5, $fila) , round($detalles[$d]['capital'], 2), 's');
                             $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(6, $fila) , '', 's');
