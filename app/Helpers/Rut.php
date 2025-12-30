@@ -118,10 +118,8 @@ class Rut
             // utilizando el valor del acumulador más 47 en la tabla ASCII
             // de lo contrario, establece el dígito verificador en 'K'
             $digitoVerificador = $acumulador ? chr($acumulador + 47) : 'k';
-            
-            // Retorna el dígito verificador
 
-            return $digitoVerificador;
+            return (string)$digitoVerificador;
 
         }else{
             
