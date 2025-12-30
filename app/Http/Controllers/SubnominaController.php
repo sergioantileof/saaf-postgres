@@ -606,7 +606,236 @@ class SubnominaController extends Controller
 
         }
         
-    }  
+    } 
+
+    public function poblarDatosSubnominaEspecialProceso($cliente, $nombreApi)
+    {
+        
+        try{
+        
+            $matriz = [
+                    ["id" => "41", "titulo" => "Sexo", "nombre"  => "disponible_7", "actualizar_campo" => "sexo"],
+                    ["id" => "77", "titulo" => "Nombres", "nombre"  => "nombres_3", "actualizar_campo" => "nombre"],
+                    ["id" => "78", "titulo" => "Apellido Paterno", "nombre"  => "apellidos_p_3", "actualizar_campo" => "apellidoPaterno"],
+                    ["id" => "79", "titulo" => "Apellido Materno", "nombre"  => "apellidos_m_3", "actualizar_campo" => "apellidoMaterno"],
+                    ["id"  => "91", "titulo" => "FecNacimiento", "nombre" => "fecha_4", "actualizar_campo" => "fechaNacimiento"]
+            ];
+
+            //$apiAcceso = ApisAcceso::where("cliente", "=", $cliente)->where("nombre", "=", $nombreApi)->first();
+            $limit = 15;
+            //$limit = 50;
+
+            $token = $this->getToken($cliente, $nombreApi);
+
+            //$idSubnomina = (int) $idSubnomina;
+            //$subnomina = Subnomina::find($idSubnomina);
+            $subnomina = true;
+
+            //$matrizDatos = json_decode($matriz);
+            $matrizDatos = $matriz;
+
+            //if(!empty($subnomina))
+            if($subnomina)                
+            {
+
+                $whereNull = [];
+
+                //Genero Matriz Or Where
+                foreach($matrizDatos as $dato)
+                {
+                    $whereNull[] = $dato['nombre'];
+                }
+
+                //Seleccionar Datos de tabla Deudas en estado 4, estado cambiado en ImportadorController método importarDebito línea 1740
+                $deudas = Deuda::where("deudas.cobro_id", "=", 26)
+                                ->where(function($query) use ($whereNull){
+                                    $query->orWhereNull($whereNull);
+                                })
+                                ->orderBy("deudas.cobro_id", "ASC")
+                                ->orderBy("deudas.id", "ASC")
+                                ->limit($limit)
+                                ->get();
+
+                //Recorre los registros del resultado de la Query y Consumo la API
+                foreach($deudas as $deuda)
+                {
+
+                    $deudaId = $deuda->id;
+                    $rut = $deuda->rut_3;
+                    $dv = Rut::calcularDigitoVerificador($rut);
+                    $cobroId = $deuda->cobro_id;
+
+                    //Consumir API
+                    $ApiExternaUrl = $this->ExternaUrl . $this->EndPoint. "/$rut/$dv";
+
+                    //Si el Rut y el  Dv no son vacíos continúa a consumir la API
+                    if(!empty($rut) && $dv != '')
+                    {
+
+                        $response = Http::withHeaders(
+                        [
+                            'Accept' => 'application/json',
+                            'debug' => true,
+                            'verifiy_host' => false,
+                            'Api-Version' => '1.0',
+                            'Cache-Control' => 'no-cache',
+                            'Authorization' => 'Bearer ' . $token,
+                            'Ocp-Apim-Subscription-Key' => $this->SubscriptionKey
+                        ])
+                        ->get($ApiExternaUrl);
+
+                        //Recibo resultado de la API
+                        $datos = $response->json();
+
+                        //Recibo el status de la petición
+                        $status = $response->status();                        
+                        
+                        //Convierto los resultados de Json a Matriz
+                        //$resultadosDatosApis = json_decode($datos);
+                        $resultadosDatosApis = $datos;
+
+                        //dd($status, $resultadosDatosApis);
+
+                        //Si la respuesta es exitosa ejecuto los siguientes procesos
+                        if($status == 200)
+                        {
+                            //Registro el consumo de la API para control los volúmenes
+                            $cliente = 'sura';
+                            $nombre = 'api personas';
+                            $codigo_1 = $rut;
+                            $codigo_2 = $dv;
+                            $codigo_3 = 'poblar base';
+                            $endpoint = $ApiExternaUrl;
+                            $fecha = NOW();
+                            $resultado_estado = $status;
+                            $resultado_texto = json_encode($datos);
+
+                            ApisConsumo::create([
+                                'cliente' => $cliente,
+                                'nombre' => $nombre,
+                                'codigo_1' => $codigo_1,
+                                'codigo_2' => $codigo_2,
+                                'codigo_3' => $codigo_3,
+                                'endpoint' => $endpoint,
+                                'fecha' => $fecha,
+                                'resultado_estado' => $resultado_estado,
+                                'resultado_texto' => $resultado_texto,
+                            ]);
+
+                            //Recorro los campos para construir el array UPDATE para actualizar los valores
+                            $update = [];
+
+
+                            $existeFechaNacimiento = array_key_exists('fechaNacimiento', $resultadosDatosApis);
+
+                            if($existeFechaNacimiento)
+                            {
+                                foreach($matrizDatos as $matrizDato)
+                                {
+                                    $id = $matrizDato['id'];
+                                    $titulo = $matrizDato['titulo'];
+                                    $nombre = $matrizDato['nombre'];
+                                    $actualizar_campo = $matrizDato['actualizar_campo'];
+
+                                    if($actualizar_campo == 'sexo')
+                                    {
+                                        $update[$nombre] = ($resultadosDatosApis[$actualizar_campo] == '1') ? 'M' : 'F';
+                                    }else
+                                    {
+                                        $update[$nombre] = $resultadosDatosApis[$actualizar_campo];
+                                    }
+                                }
+
+                                //Genero la actualización
+                                if(!empty($update))
+                                {
+                                    $update['estado_id'] = 7;//Finalizado
+
+                                    Deuda::where("id", "=", $deudaId)->update($update);
+                                    //ApisRut::where("rut", "=", $rut)->update(['estado' => '1', 'fecha' => NOW()]);
+
+                                    $nombres = $resultadosDatosApis['nombre'];
+                                    $apellidoPaterno = $resultadosDatosApis['apellidoPaterno'];
+                                    $apellidoMaterno = $resultadosDatosApis['apellidoMaterno'];
+                                    $rut =  $rut;
+                                    $dv =  $dv;
+                                    $codigo =  NULL;
+                                    $tipoPersona =  'natural';
+                                    $estadoId =  1;
+                                    $empresaId =  1;//Hacer que sea bariable
+                                    $cobroId =  $cobroId;
+                                    $nuevosContactos = '0';
+                                    $contactoCel = '1';
+                                    $contactoSms = '1';
+                                    $contactoWsp = '1';
+                                    $contactoEmail = '1';
+                                    $sexoCodigo =  $resultadosDatosApis['sexo'];
+                                    $sexo =  ($sexoCodigo == "1") ? "M" : "F";
+                                    $fechaNacimiento =  $resultadosDatosApis['fechaNacimiento'];
+                                    $codigoPais =  "CL";
+
+                                    Cliente::createClienteFull($nombres, $apellidoPaterno, $apellidoMaterno, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId, $nuevosContactos, $contactoCel, $contactoSms, $contactoWsp, $contactoEmail, $sexoCodigo, $sexo, $fechaNacimiento, $codigoPais);
+                                }
+
+                            }else
+                            {
+                                Deuda::where("id", "=", $deudaId)->update(['estado_id' => '17']);
+                                //ApisRut::where("rut", "=", $rut)->update(['estado' => '2', 'fecha' => NOW()]);
+                            }
+
+
+
+                        }else
+                        {
+                            //Registro el consumo de la API para control los volúmenes
+                            $cliente = 'sura';
+                            $nombre = 'api personas';
+                            $codigo_1 = $rut;
+                            $codigo_2 = $dv;
+                            $codigo_3 = 'poblar base';
+                            $endpoint = $ApiExternaUrl;
+                            $fecha = NOW();
+                            $resultado_estado = $status;
+                            $resultado_texto = json_encode($datos);
+
+                            ApisConsumo::create([
+                                'cliente' => $cliente,
+                                'nombre' => $nombre,
+                                'codigo_1' => $codigo_1,
+                                'codigo_2' => $codigo_2,
+                                'codigo_3' => $codigo_3,
+                                'endpoint' => $endpoint,
+                                'fecha' => $fecha,
+                                'resultado_estado' => $resultado_estado,
+                                'resultado_texto' => $resultado_texto,
+                            ]);
+
+                        }
+
+                    }//FIN: Si el Rut y el  Dv no son vacíos continúa a consumir la API
+
+                }//Fin Foreach - Recorre los registros del resultado de la Query y Consumo la API
+                
+            }else
+            {
+                
+                Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info('poblarDatosSubnominaProceso: no existe Subnómina para procesar');
+                return false;
+
+            }
+
+            Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info('poblarDatosSubnominaProceso: fin de ejecución');
+            return true;
+        
+        }catch(\Exception $e)
+        {
+            $msj = 'Excepción: ' . ExcepcionHelpers::getExcepcion($e);
+            Log::build(['driver' => 'single', 'path' => storage_path('logs/apiSuraMsg_'.date('Ymd').'.log')])->info('poblarDatosSubnominaProceso: ' . $msj);
+            return false;
+
+        }
+        
+    }     
     
     public function poblarDatosEspecial($cliente, $nombreApi, $offset = 0, $origen = NULL)
     {
