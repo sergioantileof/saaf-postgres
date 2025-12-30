@@ -260,9 +260,6 @@ class ClienteClass
                                             if(array_key_exists($campoTitulo, $valores))
                                             {
                                                 $update[$campoNombre] = $valores[$campoTitulo];
-                                            }else
-                                            {
-                                                Log::alert($campoTitulo);
                                             }
                                         }
 
@@ -299,5 +296,143 @@ class ClienteClass
         }
 
         return true;
-    }    
+    }  
+    
+    static public function generarProcesoActualizarClientesNominaEspecial($IdAgenda, $subnominaId, $categoriaAgenda, $estadoFinal = 16)
+    {
+
+        $categoria = 'actualización información clientes';
+
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Inica proceso de actualización de clientes.', $categoria, $categoriaAgenda);
+
+        $cantidad = 0;
+        $chunk = 10000;
+        $subnomina = Subnomina::find($subnominaId);
+        $cobroId = 26;  
+
+        /*
+            $matriz = [
+                    ["id" => "41", "titulo" => "Sexo", "nombre"  => "disponible_7", "actualizar_campo" => "sexo"],
+                    ["id" => "77", "titulo" => "Nombres", "nombre"  => "nombres_3", "actualizar_campo" => "nombre"],
+                    ["id" => "78", "titulo" => "Apellido Paterno", "nombre"  => "apellidos_p_3", "actualizar_campo" => "apellidoPaterno"],
+                    ["id" => "79", "titulo" => "Apellido Materno", "nombre"  => "apellidos_m_3", "actualizar_campo" => "apellidoMaterno"],
+                    ["id"  => "91", "titulo" => "FecNacimiento", "nombre" => "fecha_4", "actualizar_campo" => "fechaNacimiento"]
+            ];
+        */
+
+        $columnas = ColumnaNomina::leftJoin("columnas", "columnas.id", "=", "columna_nominas.columna_id")
+                                    ->select("columnas.nombre", "columna_nominas.columna_id", "columna_nominas.actualizar_campo")
+                                    ->where("columna_nominas.tipo", "=", "entrada")
+                                    ->where("columna_nominas.cobro_id", "=", $cobroId)
+                                    ->whereIn("columna_nominas.columna_id", [41, 77, 78, 79, 91])
+                                    ->get();
+
+        if($columnas->count() > 0)
+        {
+
+            $whereNull = [];
+            $camposActualiza = [];
+
+            foreach($columnas as $c => $columna)
+            {
+                $campoNombre = $columna->nombre;
+                $campoActualizarCampo = $columna->actualizar_campo;
+
+                $whereNull[] = "deudas.".$campoNombre; 
+                $camposActualiza[$c]['campoTitulo'] = $campoActualizarCampo;
+                $camposActualiza[$c]['campoNombre'] = $campoNombre;
+            }
+
+            $deudasContar = Deuda::leftJoin("clientes", "clientes.rut", "=", "deudas.rut_3")->where("deudas.subnomina_id", "=", $subnominaId)
+                            ->where(function($query) use ($whereNull){
+                                $query->orWhereNull($whereNull);
+                            })
+                            ->whereNotNull("clientes.rut")
+                            ->count();
+
+            if($deudasContar > 0)
+            {
+
+                Deuda::leftJoin("clientes", "clientes.rut", "=", "deudas.rut_3")
+                            ->select(
+                                    "deudas.id",
+                                    "deudas.rut_3",
+                                    "deudas.dv_3",
+                                    "clientes.nombres as nombres",
+                                    "clientes.apellidos as apellidoPaterno",
+                                    "clientes.apellido_materno as apellidoMaterno",
+                                    "clientes.sexo as sexo",
+                                    "clientes.fecha_nacimiento as fechaNacimiento"
+                            )
+                            ->where("deudas.subnomina_id", "=", $subnominaId)
+                            ->where(function($query) use ($whereNull){
+                                $query->orWhereNull($whereNull);
+                            })
+                            ->whereNotNull("deudas.rut_3")
+                            ->whereNotNull("clientes.rut")
+                            ->chunk($chunk, function($deudas) use($IdAgenda, $categoria, $categoriaAgenda, $camposActualiza, &$cantidad)
+                                {
+                                    foreach($deudas as $deuda)
+                                    {
+                                        $valores = [];
+                                        $update = [];
+                                        $id = $deuda->id;
+
+                                        $nombres = $deuda->nombres;
+                                        $apellidoPaterno = $deuda->apellidoPaterno;
+                                        $apellidoMaterno = $deuda->apellidoMaterno;
+                                        $sexo = $deuda->sexo;
+                                        $fechaNacimiento = $deuda->fechaNacimiento;
+
+                                        $valores['nombres'] = $nombres;
+                                        $valores['apellidoPaterno'] = $apellidoPaterno;
+                                        $valores['apellidoMaterno'] = $apellidoMaterno;
+                                        $valores['sexo'] = $sexo;
+                                        $valores['fechaNacimiento'] = $fechaNacimiento;
+
+                                        foreach($camposActualiza as $campoActualiz)
+                                        {
+                                            $campoTitulo = $campoActualiz['campoTitulo'];
+                                            $campoNombre = $campoActualiz['campoNombre'];
+
+                                            if(array_key_exists($campoTitulo, $valores))
+                                            {
+                                                $update[$campoNombre] = $valores[$campoTitulo];
+                                            }
+                                        }
+
+                                        if(!empty($update))
+                                        {
+                                            $update['estado_id'] = 7;
+                                            Deuda::where('id', $id)->update($update);
+                                        }
+
+                                        $cantidad++;
+                                    }
+                                            
+                                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Filas procesadas ' . number_format($cantidad, 0, ',', '.'), $categoria, $categoriaAgenda);
+
+                                    return $cantidad;
+                                }
+                            );
+
+
+                AgendaProceso::updateAgenda($IdAgenda, $estadoFinal, 'Finaliza iteración de clientes, registros: ' . number_format($cantidad, 0, ',', '.'), $categoria, $categoriaAgenda);
+
+            }else
+            {
+            
+                AgendaProceso::updateAgenda($IdAgenda, $estadoFinal, 'No existen coincidencias de clientes para actualizar', $categoria, $categoriaAgenda);
+            
+            }
+
+        }else
+        {
+
+            AgendaProceso::updateAgenda($IdAgenda, $estadoFinal, 'No existen columnas a actualizar desde la base de clientes', $categoria, $categoriaAgenda);
+
+        }
+
+        return true;
+    }      
 }
