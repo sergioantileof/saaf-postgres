@@ -42,7 +42,6 @@ class ExportarReporteInformeCommand extends Command
         $email_user = $proceso->user->email;
         $agenda_id = $proceso->id;
         $archivo = $proceso->archivo   ;
-        $cobro_id = $proceso->cobro_id;
         $periodo = $proceso->periodo;
         $fecha_entrega = $proceso->fecha_entrega;
         $subnomina_id = $proceso->subnomina_id;
@@ -53,8 +52,16 @@ class ExportarReporteInformeCommand extends Command
 
             if( empty($hora) || ($hora == $horaHoy)  )
             {
-                $importar = New ExportarExcelController();
-                $importar->reporteInformeDeuda($agenda_id, $matriz, $limitDescarga, $cobro_id, $informeId, $limitIninio);
+                if( $cobro_id === 26 )
+                {
+                    $importar = New ExportarExcelController();
+                    $importar->reporteInformeDeudaEspecial($agenda_id, $matriz, $limitDescarga, $cobro_id, $informeId, $limitIninio);
+                }else
+                {
+                    $importar = New ExportarExcelController();
+                    $importar->reporteInformeDeuda($agenda_id, $matriz, $limitDescarga, $cobro_id, $informeId, $limitIninio);
+                }
+
             }
         }
 
