@@ -6,8 +6,10 @@ use App\Models\AgendaProceso;
 use App\Models\Cobro;
 use App\Models\CobrosParametro;
 use App\Models\ColumnaNomina;
+use App\Models\Deuda;
 use App\Models\Subnomina;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -53,6 +55,9 @@ class SubnominaListadoActivas extends Component
     public $users;
     public $estados;
 
+    public $estadosDeudas;
+    public $registros;
+    public $subnomina;
 
     protected $rules = [
             'estado_idMod' => 'required'
@@ -98,7 +103,15 @@ class SubnominaListadoActivas extends Component
         $this->cobro_id = $Select->cobro_id;
         $this->estado_id = $Select->estado_id;
         $this->dispatch('modal', id:'formEliminarModal', estado:'show');
-    } 
+    }
+
+    public function formResumen($ide)
+    {
+        $this->subnomina = Subnomina::find($ide);
+        $this->registros = Deuda::select("id")->where("subnomina_id", "=", $ide)->count();
+        $this->estadosDeudas = Deuda::with(['estado'])->select("estado_id", DB::Raw("COUNT(*) as cantidad"))->where("subnomina_id", "=", $ide)->groupBy("estado_id")->orderBy("estado_id", "asc")->get();
+        $this->dispatch('modal', id:'formResumenModal', estado:'show');
+    }    
 
     public function agendarEliminacion()
     {

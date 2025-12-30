@@ -115,6 +115,8 @@
                                     <td>{{ucwords($subnomina->estado->titulo)}}</td>
                                     <td>
                                         <div>
+                                            <button type="button" class="btn btn-success-light m-2" wire:click="formResumen({{$subnomina->id}})">Resumen</button>
+
                                             @can('nominas.subnominas.reejecutar.procesos')
                                                 <a href="{{ route('subnominas.procesos', [$subnomina->id, $subnomina->cobro_id]) }}" class="btn btn-warning-light m-2">Procesos</a>
                                             @endcan
@@ -222,6 +224,51 @@
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div wire:ignore.self class="modal fade" id="formResumenModal" tabindex="-1" aria-labelledby="formResumenModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="formResumenModalLabel">
+                        Resumen Subnómina: {{$subnomina->archivo}}
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="table-responsive">
+                            <table id="file-export" class="table table-bordered text-nowrap" style="width:100%">
+                                <thead>
+                                    <tr>
+                                        <th colspan="2">
+                                            Total de registros: {{number_format($registros, 0, ',', '.')}}
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <th>Estados</th>
+                                        <th>Cantidad</th>
+                                    </tr>
+                                </thead>
+                                @empty(!$estadosDeudas)
+                                <tbody>
+                                    @foreach($estadosDeudas as $estadoDeuda)
+                                    <tr>
+                                        <td>{{ucwords($estadoDeuda->estado->titulo)}}</td>
+                                        <td>{{number_format($estadoDeuda->cantidad, 0, ',', '.')}}</td>
+                                    </tr>
+                                    @endforeach
+                                </tbody>
+                                @endempty
+                            </table>
+                        </div>                        
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
                 </div>
             </div>
         </div>
