@@ -53,7 +53,7 @@ class ExportarCartolaDiaCommand extends Command
             if($diaLaboral)
             {
                 $exportar = new ExportarExcelController();
-                $exportar->generarCartolaDelDia($fecha_entrega);
+                $exportar->generarCartolaDelDia($fecha_entrega, $agenda_id);
             }
         }
 
