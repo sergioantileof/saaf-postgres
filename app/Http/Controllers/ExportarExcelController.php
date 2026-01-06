@@ -1568,8 +1568,6 @@ class ExportarExcelController extends Controller
                                                 ->toArray();
                     }
 
-                    Log::info($select);
-                    
                     //Se imprime el detalle de la query
                     for($d = 0 , $fila = ($fila+1); $d < count($detalles) ; $d++, $fila++ )
                     {
