@@ -98,7 +98,7 @@ class CodigoOtpClass
             'user_id' => $this->userId,
             'cobro_id' => $this->cobroId,
             'empresa_id' => $this->empresaId,
-            'deuda_id' => 1,
+            'deuda_id' => NULL,
             'created_at' => NOW(),
             'updated_at' => NOW()
         ]);
