@@ -248,6 +248,7 @@
                                                                         </optgroup>
                                                                         <optgroup label="Texto">
                                                                             <option value="Separar-Nombre" @selected($columnaNomina->formateo_entrada == 'Separar-Nombre')>Separar Nombre</option>
+                                                                            <option value="Separar-Nombre-Inverso" @selected($columnaNomina->formateo_entrada == 'Separar-Nombre-Inverso')>Separar Nombre Inverso</option>
                                                                             <option value="General" @selected($columnaNomina->formateo_entrada == 'General')>General</option>
                                                                             <option value="MatrizReemplazo" @selected($columnaNomina->formateo_entrada == 'MatrizReemplazo')>Matriz de Reemplazo</option>
                                                                             <option value="Concatenar" @selected($columnaNomina->formateo_entrada == 'Concatenar')>Concatenar</option>
@@ -472,6 +473,7 @@
                                                                         </optgroup>
                                                                         <optgroup label="Texto">
                                                                             <option value="Separar-Nombre">Separar Nombre</option>
+                                                                            <option value="Separar-Nombre-Inverso">Separar Nombre Inverso</option>
                                                                             <option value="General">General</option>
                                                                             <option value="MatrizReemplazo">Matriz de Reemplazo</option>
                                                                         </optgroup>

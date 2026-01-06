@@ -327,6 +327,7 @@
                                                     </optgroup>
                                                     <optgroup label="Texto">
                                                         <option value="Separar-Nombre" @selected(old('formateo_entrada') == 'Separar-Nombre')>Separar Nombre</option>
+                                                        <option value="Separar-Nombre-Inverso" @selected(old('formateo_entrada') == 'Separar-Nombre-Inverso')>Separar Nombre Inverso</option>
                                                         <option value="General" @selected(old('formateo_entrada') == 'General')>General</option>
                                                         <option value="MatrizReemplazo" @selected(old('formateo_entrada') == 'MatrizReemplazo')>Matriz de Reemplazo</option>
                                                         <option value="Concatenar" @selected(old('formateo_entrada') == 'Concatenar')>Concatenar</option>
