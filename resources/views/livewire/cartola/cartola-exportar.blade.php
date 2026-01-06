@@ -2,7 +2,7 @@
     <div class="row">
         <form wire:submit="exportar">
             <div class="row">
-                <div class="col-sm-12 col-md-6 col-xl-3 my-1">
+                <div class="col-sm-12 col-md-6 col-xl-2 my-1">
                     <label for="cta_cte" class="form-label">Cuenta Bancaria</label>
                     <select class="form-select" wire:model="cta_cte">
                         <option value="">Todas</option>
@@ -12,13 +12,27 @@
                     </select>
                 </div>
                 <div class="col-sm-12 col-md-6 col-xl-2 my-1">
+                    <label for="tiempo" class="form-label">Tiempo</label>
+                    <select class="form-select" wire:model="tiempo">
+                        <option value="">Elegir...</option>
+                        <option value="0">Fecha Ingresada</option>
+                        <option value="1">Últimos 7 días</option>
+                        <option value="2">Últimos 30 días</option>
+                        <option value="3">Mes anterior</option>
+                        <option value="4">Últimos dos meses</option>
+                    </select>
+                    @error('tiempo')
+                        <span class="text-danger">{{$message}}</span>
+                    @enderror                    
+                </div>
+                <div class="col-sm-12 col-md-6 col-xl-2 my-1">
                     <label for="cargo_abono" class="form-label">Cargo/Abono</label>
                     <select class="form-select" wire:model="cargo_abono">
                         <option value="A">Abonos</option>
                         <option value="C">Cargos</option>
                     </select>
                 </div>
-                <div class="col-sm-12 col-md-6 col-xl-3 my-1">
+                <div class="col-sm-12 col-md-6 col-xl-2 my-1">
                     <label for="clasificacion" class="form-label">Clasificación</label>
                     <select class="form-select" wire:model="clasificacion">
                         <option value="">Todos</option>
@@ -30,8 +44,11 @@
                 <div class="col-sm-12 col-md-6 col-xl-2 my-1">
                     <label for="fecha" class="form-label">Fecha</label>
                     <input type="date" class="form-control" wire:model="fecha">
+                    @error('fecha')
+                        <span class="text-danger">{{$message}}</span>
+                    @enderror                     
                 </div>
-                <div class="col-sm-12 col-md-6 col-xl-2 my-1">
+                <div class="col-sm-12 col-md-6 col-xl-1 my-1">
                     <input type="submit" class="btn btn-primary mt-4" value=" Buscar " wire:loading.class="opacity-25" wire:loading.attr="disabled" wire:target="exportar">
                 </div>
             </div> 
