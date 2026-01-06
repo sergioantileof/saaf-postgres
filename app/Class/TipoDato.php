@@ -105,9 +105,12 @@ class TipoDato
     {
         $valorFinal = NULL;
         $valorFinal = str_replace([], [], strtolower(trim($valor)));
-        if(!empty($valor))
+        if($valor === '0')
         {
-            $valorFinal = substr($valor, 0, $LargoCampo);
+            $valorFinal = '0';
+        }elseif(!empty($valor))
+        {
+            $valorFinal = substr($valor, 0, $LargoCampo);            
         }else
         {
             $valorFinal = NULL;
