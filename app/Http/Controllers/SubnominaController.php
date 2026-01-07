@@ -312,8 +312,12 @@ class SubnominaController extends Controller
 
     public function eliminarSubnominaProceso($IdAgenda, $idSubnomina, $accion)
     {
-        
+
         try{
+
+            $limite = 5000;
+            $suma = 0;
+            $bloques = 0;
             
             $categoriaAgenda = "elimina subnómina";
 
@@ -330,15 +334,40 @@ class SubnominaController extends Controller
                 if(($totalNominasDetalles > 0) && ( ($accion == "1") || ($accion == "2") ) )
                 {
 
-                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Eliminando registros importados.', 'proceso', $categoriaAgenda);
+                    $arrayIds = [];
 
-                    foreach($subnomina->nominasDetalles as $nominaDetalle)
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Seleccionando registros importados.', 'proceso', $categoriaAgenda);
+
+                    $total = $subnomina->nominasDetalles->count();
+                    $bloques = intval($total / $limite);
+                    $totalBloques = $bloques * $limite;
+                    $diferencia = $total - $totalBloques;
+
+                    foreach($subnomina->nominasDetalles as $i => $nominaDetalle)
                     {
-                        $nominaDetalle->delete();
+                        if($i == 0)
+                        {
+                            AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia iteración de registros.', 'proceso', $categoriaAgenda);
+                        }
+
+                        $arrayIds[] = $nominaDetalle->id;
+
+                        if((count($arrayIds) == $limite) || ((count($arrayIds) == $diferencia) && (($i+1) == $total)))
+                        {
+                            Deuda::whereIn("deudas.id", $arrayIds)->delete();
+                            $suma = $i+1;
+                            AgendaProceso::updateAgenda($IdAgenda, 16, "Se han procesaron " . number_format($suma, 0, ',', '.') ." de " . number_format($total, 0, ',', '.'), 'proceso', $categoriaAgenda);
+                            $arrayIds = NULL;
+                        }
+
                     }
 
                     AgendaProceso::updateAgenda($IdAgenda, 16, 'Se eliminan ' . number_format($totalNominasDetalles, 0, ',', '.') . ' registros.', 'proceso', $categoriaAgenda);
 
+                    unset($total);
+                    unset($bloques);
+                    unset($totalBloques);
+                    unset($diferencia);
                 }else
                 {
                 
