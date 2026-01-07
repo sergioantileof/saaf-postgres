@@ -1801,15 +1801,23 @@ class ExportarExcelController extends Controller
                                             $arrayPolizas[$pol[0]] = $pol[1];
                                         }
 
-                                        if($arrayPolizas[$codigo] == 'fijo' || $arrayPolizas[$codigo] == 'fija')
+                                        if(array_key_exists($codigo, $arrayPolizas) == 1)
                                         {
-                                            $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
-                                            $valor = number_format($detalles[$d]['prima'], $decimal, '.', '');
+                                            if($arrayPolizas[$codigo] == 'fijo' || $arrayPolizas[$codigo] == 'fija')
+                                            {
+                                                $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
+                                                $valor = number_format($detalles[$d]['prima'], $decimal, '.', '');
+                                            }else
+                                            {
+                                                $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
+                                                $valor = number_format($detalles[$d][$Nombre], $decimal, '.', '');
+
+                                            }
+
                                         }else
                                         {
                                             $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
                                             $valor = number_format($detalles[$d][$Nombre], $decimal, '.', '');
-
                                         }
                                             
                                         $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
