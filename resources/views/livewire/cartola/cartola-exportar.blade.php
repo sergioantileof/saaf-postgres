@@ -51,7 +51,18 @@
                 <div class="col-sm-12 col-md-6 col-xl-1 my-1">
                     <input type="submit" class="btn btn-primary mt-4" value=" Buscar " wire:loading.class="opacity-25" wire:loading.attr="disabled" wire:target="exportar">
                 </div>
-            </div> 
+            </div>
+            <div class="row">
+                <div class="col-sm-12 col-md-6 col-xl-2 my-1">
+                    <label for="sucursal_id" class="form-label">Sucursal</label>
+                    <select class="form-select" wire:model="sucursal_id">
+                        <option value="">Todas</option>
+                        @foreach($sucursales as $sucursal)
+                            <option value="{{$sucursal->sucursal_id}}">{{ucwords($sucursal->sucursal->titulo)}}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
         </form>
     </div> 
     <div wire:loading wire:target="exportar" class="row">
