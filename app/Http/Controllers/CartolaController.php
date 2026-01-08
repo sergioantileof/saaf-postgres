@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Banco;
 use Illuminate\Http\Request;
 use App\Models\Cartola;
+use App\Models\CartolasSucursal;
 use App\Models\CartolaUser;
 use App\Models\Cobro;
+use App\Models\Sucursal;
 use App\Models\User;
 use Exception;
 use Illuminate\Support\Facades\Auth;
@@ -85,6 +87,8 @@ class CartolaController extends Controller
         $cartola = Cartola::find($cartola_id);
         $cartolaUsuarios = CartolaUser::where("cartola_id", $cartola_id)->get();
         $matrizUsuarios = [];
+        $matrizCartolasSucursales = [];
+
         foreach($cartolaUsuarios as $cartolaUsuario)
         {
             array_push($matrizUsuarios, $cartolaUsuario->user_id);
@@ -92,6 +96,12 @@ class CartolaController extends Controller
         $users = User::where("empresa_id", $cartola->empresa_id)->get();
         $bancos = Banco::all();
         $cobros = Cobro::where("empresa_id", $cartola->empresa_id)->get();
+        $sucursales = Sucursal::orderBy("titulo", "asc")->get();
+        $cartolasSucursales = CartolasSucursal::where("cartola_id", $cartola_id)->get();
+        foreach($cartolasSucursales as $cartolaSucursal)
+        {
+            array_push($matrizCartolasSucursales, $cartolaSucursal->sucursal_id);
+        }
 
         return view('web.cartolas.edit')
                         ->with('cartola', $cartola)
@@ -99,7 +109,9 @@ class CartolaController extends Controller
                         ->with('users', $users)
                         ->with('bancos', $bancos)
                         ->with('cobros', $cobros)
-                        ->with('cobros', $cobros);
+                        ->with('cobros', $cobros)
+                        ->with('sucursales', $sucursales)
+                        ->with('matrizCartolasSucursales', $matrizCartolasSucursales);
 
     }
 
@@ -124,6 +136,7 @@ class CartolaController extends Controller
         $empresa_id = $request['empresa_id'];
         $cobro_id = $request['cobro_id'];
         $usersCartola = $request['usersCartola'];
+        $cartolasSucursales = $request['cartolasSucursales'];
         $frecuenciaString = NULL;
 
         if( count($frecuencia) > 0 )
@@ -144,6 +157,13 @@ class CartolaController extends Controller
             array_push($matrizUsuarios, $cartolaUsuario->id);
         }
         
+        $cartolaSucursales = CartolasSucursal::where("cartola_id", $id)->get();
+        $matrizCartolasSucursales = [];
+        foreach($cartolaSucursales as $cartolaSucursal)
+        {
+            array_push($matrizCartolasSucursales, $cartolaSucursal->id);
+        }
+
         try{
 
             Cartola::where('id', $id)
@@ -176,6 +196,23 @@ class CartolaController extends Controller
                             'cartola_id' => $id,
                             'user_id' => $usersCartola[$i],
                             'empresa_id' => $empresa_id,
+                            'created_at' => NOW(),
+                            'updated_at' => NOW()
+                        ]);
+                    }
+                }
+            }
+
+            if( !empty($cartolasSucursales) )
+            {
+                for($c = 0 ; $c < count($cartolasSucursales) ; $c++)
+                {
+                    if( !in_array($cartolasSucursales[$c], $matrizCartolasSucursales) )
+                    {
+                        CartolasSucursal::create([
+                            'cartola_id' => $id,
+                            'sucursal_id' => $cartolasSucursales[$c],
+                            'estado_id' => 1,
                             'created_at' => NOW(),
                             'updated_at' => NOW()
                         ]);

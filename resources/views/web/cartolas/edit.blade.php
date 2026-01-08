@@ -198,6 +198,18 @@
                                                         <span class="text-danger">{{$message}}</span>
                                                     @enderror
                                                 </div>
+                                                <div class="col-sm-12 col-md-6 col-lg-4 my-2">
+                                                    <label for="cartolasSucursales[]" class="form-label">Sucursales</label>
+                                                    <br />
+                                                    <select name="cartolasSucursales[]" class="select-basico-multiple form-select" multiple required>
+                                                        @foreach ($sucursales as $sucursal)
+                                                            <option value="{{$sucursal->id}}" @selected(in_array($sucursal->id, $matrizCartolasSucursales)) >{{ucwords($sucursal->titulo)}}</option>
+                                                        @endforeach
+                                                    </select>
+                                                    @error('cartolasSucursales')
+                                                        <span class="text-danger">{{$message}}</span>
+                                                    @enderror
+                                                </div>                                                
                                             </div>
                                         </div>                                       
                                         
