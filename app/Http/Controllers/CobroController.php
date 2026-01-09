@@ -498,8 +498,8 @@ class CobroController extends Controller
                                             'columna_nominas.titulo',
                                             'columnas.nombre as nombre'
                                         )
-                                        ->where('columna_nominas.cobro_id', 1)//$id
-                                        ->where('columna_nominas.modulo', 'deudas')
+                                        ->where('columna_nominas.cobro_id', $cobro_id)//$id
+                                        ->whereIn('columna_nominas.modulo', ['deudas'])
                                         ->where('columna_nominas.tipo', 'entrada')
                                         ->where('columna_nominas.estado_id', 1)
                                         ->orderBy('columnas.nombre', 'asc')
