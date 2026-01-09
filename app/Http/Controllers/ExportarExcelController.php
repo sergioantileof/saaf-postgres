@@ -1971,7 +1971,7 @@ class ExportarExcelController extends Controller
 
     public function reporteInformeDeudaEspecial($IdAgenda, $MatrizWhere, $limitDescarga, $cobro_id, $informeId, $limitIninio = 0)
     {
-        ini_set('memory_limit', '3024M');
+        //ini_set('memory_limit', '3024M');
 
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso.');
 
@@ -2498,7 +2498,7 @@ class ExportarExcelController extends Controller
                             $fila++;
                         }
                         
-                        if((strtolower($detalles[$d]['plan']) == strtolower($detalles[$d]['agrupador_1'])) && !empty($detalles[$d]['rut_3']) && strtolower($detalles[$d]['subgrupo']) == 'grupo 1 conyuge' )
+                        if((strtolower($detalles[$d]['plan']) == strtolower($detalles[$d]['agrupador_1'])) && !empty($detalles[$d]['rut_3']) && (strtolower($detalles[$d]['subgrupo']) == 'grupo 1 conyuge' || strtolower($detalles[$d]['subgrupo']) == 'grupo 2 conyuge') )
                         {
                             
                             $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(0, $fila) , $detalles[$d]['numero_3'], 's');
