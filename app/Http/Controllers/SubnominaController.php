@@ -651,7 +651,7 @@ class SubnominaController extends Controller
             ];
 
             //$apiAcceso = ApisAcceso::where("cliente", "=", $cliente)->where("nombre", "=", $nombreApi)->first();
-            $limit = 15;
+            $limit = 100;
             //$limit = 50;
 
             $token = $this->getToken($cliente, $nombreApi);
@@ -677,6 +677,7 @@ class SubnominaController extends Controller
 
                 //Seleccionar Datos de tabla Deudas en estado 4, estado cambiado en ImportadorController método importarDebito línea 1740
                 $deudas = Deuda::where("deudas.cobro_id", "=", 26)
+                                ->whereNotNull("deudas.rut_3")
                                 ->where(function($query) use ($whereNull){
                                     $query->orWhereNull($whereNull);
                                 })
@@ -733,7 +734,7 @@ class SubnominaController extends Controller
                             $nombre = 'api personas';
                             $codigo_1 = $rut;
                             $codigo_2 = $dv;
-                            $codigo_3 = 'poblar base';
+                            $codigo_3 = 'poblar base especial';
                             $endpoint = $ApiExternaUrl;
                             $fecha = NOW();
                             $resultado_estado = $status;
