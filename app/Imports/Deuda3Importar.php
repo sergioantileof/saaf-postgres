@@ -772,7 +772,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                 }elseif($FormateoEntrada == 'Concatenar')
                 {
 
-                    $matrizSeparadores = ["espacio" => " ", "coma" => ",", "coma-espacio" => ", "];
+                    $matrizSeparadores = ["espacio" => " ", "coma" => ",", "coma-espacio" => ", ", "ninguno" => ""];
                     $matrizIndices = [];
                     list($_indices, $_stringSeparador) = explode(":", $ValorMatriz);
                     $matrizIndices = explode(",", $_indices);
