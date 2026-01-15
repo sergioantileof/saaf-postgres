@@ -290,6 +290,7 @@ class CobroController extends Controller
     {
         $request->validate(
                 [
+                    'posicion' => ['required'],
                     'titulo' => ['required', 'min:3', 'max:30'],
                     'fila_inicio' => ['required', 'integer', 'between:1,15'],
                     'logo' => ['nullable', 'max:255'],
@@ -306,6 +307,7 @@ class CobroController extends Controller
             );
 
         $informe_id = $request->input('informeId');
+        $posicion = $request->input('posicion');
         $titulo = $request->input('titulo');
         $fila_inicio = $request->input('fila_inicio');
         $logo = $request->input('logo');
@@ -332,6 +334,7 @@ class CobroController extends Controller
         $relleno_celda = (!empty($matrizRelleno)) ? json_encode($matrizRelleno) : NULL;
 
         ColumnaInformeHoja::create([
+            'posicion' => $posicion,
             'columna_informe_id' => $informe_id,
             'titulo' => $titulo,
             'fila_inicio' => $fila_inicio,
@@ -351,6 +354,7 @@ class CobroController extends Controller
     {
         $request->validate(
                 [
+                    'posicion' => ['required'],
                     'titulo' => ['required', 'min:3', 'max:30'],
                     'fila_inicio' => ['required', 'integer', 'between:1,15'],
                     'logo' => ['nullable', 'max:255'],
@@ -370,6 +374,7 @@ class CobroController extends Controller
 
         $hojaId = $request->input('hojaId');
         $informe_id = $request->input('informeId');
+        $posicion = $request->input('posicion');
         $titulo = $request->input('titulo');
         $fila_inicio = $request->input('fila_inicio');
         $logo = $request->input('logo');
@@ -397,6 +402,7 @@ class CobroController extends Controller
 
         ColumnaInformeHoja::where('id', '=', $hojaId)
             ->update([
+                'posicion' => $posicion,
                 'titulo' => $titulo,
                 'fila_inicio' => $fila_inicio,
                 'logo' => $logo,

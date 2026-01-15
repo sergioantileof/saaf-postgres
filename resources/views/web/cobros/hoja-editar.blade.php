@@ -40,6 +40,13 @@
                                 <div class="p-sm-3 p-0">
                                     <div class="row gy-4 mb-4">
                                         <div class="col-sm-12 col-md-6 col-lg-3">
+                                            <label for="posicion" class="form-label">Posición</label>
+                                            <input type="number" class="form-control" name="posicion" value="{{old('posicion', $hoja->posicion)}}">
+                                            @error('posicion')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3">
                                             <label for="titulo" class="form-label">Título</label>
                                             <input type="text" class="form-control" name="titulo" value="{{old('titulo', $hoja->titulo)}}">
                                             @error('titulo')
