@@ -201,7 +201,7 @@ class ValidaOrigenActualizaIndice implements ValidationRule
 
             }elseif($this->FormateoEntrada == 'Concatenar')
             {
-                $matrizSeparadores = ["espacio", "coma", "coma-espacio"];
+                $matrizSeparadores = ["espacio", "coma", "coma-espacio", "ninguno"];
                 $indices = (!isset($variables[0])) ? NULL : $variables[0];
                 $stringSeparador = (!isset($variables[1])) ? NULL : $variables[1];
                 $matrizIndices = explode(",", $indices);
