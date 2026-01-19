@@ -338,13 +338,34 @@
                                                 <span class="text-danger">{{$message}}</span>
                                             @enderror
                                         </div>
-                                        <div class="col-sm-12 col-md-6 col-lg-6">
+                                        <div class="col-sm-12 col-md-6 col-lg-4">
                                             <label for="observacion_importacion" class="form-label">Observación</label>
                                             <textarea class="form-control" rows="10" id="observacion_importacion" name="observacion_importacion" placeholder="Observación">{{$cobro->parametro->observacion_importacion}}</textarea>
                                             @error('observacion_importacion')
                                                 <span class="text-danger">{{$message}}</span>
                                             @enderror
                                         </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-3">
+                                            <label for="agrupador_alto" class="form-label">Segmentación de Nóminas</label>
+                                            <p>Nivel Alto</p>
+                                            <input type="text" class="form-control" id="agrupador_alto" name="agrupador_alto" placeholder="Agrupador 1" value="{{$cobro->parametro->agrupador_alto}}">
+                                            <br>
+                                            <p>Nivel Medio</p>
+                                            <input type="text" class="form-control" id="agrupador_medio" name="agrupador_medio" placeholder="Agrupador 1" value="{{$cobro->parametro->agrupador_medio}}">
+                                            <br>
+                                            <p>Nivel Bajo</p>
+                                            <input type="text" class="form-control" id="agrupador_bajo" name="agrupador_bajo" placeholder="Agrupador 1" value="{{$cobro->parametro->agrupador_bajo}}">
+                                            @error('agrupador_alto')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror                                            
+                                        </div>
+                                        <div class="col-sm-12 col-md-6 col-lg-2">
+                                            <label for="agrupador_alto" class="form-label">Agrupadores</label>
+                                            <input type="text" class="form-control" id="limite_descarga" name="limite_descarga" placeholder="Límite Descarga" value="{{$cobro->parametro->limite_descarga}}">
+                                            @error('limite_descarga')
+                                                <span class="text-danger">{{$message}}</span>
+                                            @enderror
+                                        </div>                                        
                                     </div>
                                 </div>
                             </div>

@@ -99,7 +99,9 @@ class CobroController extends Controller
             'recauda' => 'required',
             'imagenes' => 'required',
             'imagenes_ruta' => 'required_if:imagenes,1',
-            'observacion_importacion' => 'required_if:aprobacion_importacion,1'
+            'observacion_importacion' => 'required_if:aprobacion_importacion,1',
+            'agrupador_alto' => 'required',
+            'limite_descarga' => 'required',
         ];
 
         $mensajes = [
@@ -156,6 +158,10 @@ class CobroController extends Controller
         ->update([
             'aprobacion_importacion' => $request['aprobacion_importacion'],
             'observacion_importacion' => $request['observacion_importacion'],
+            'agrupador_alto' => $request['agrupador_alto'],
+            'agrupador_medio' => $request['agrupador_medio'],
+            'agrupador_bajo' => $request['agrupador_bajo'],
+            'limite_descarga' => $request['limite_descarga'],
             'updated_at' => NOW(),
         ]);
 
