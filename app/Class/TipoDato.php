@@ -25,11 +25,11 @@ class TipoDato
             
             }elseif($FormateoEntrada == 'AAAAMMDD' && (count($v) == 8)){
 
-                $valorFinal = $valor;
+                $valorFinal = $v[0].$v[1].$v[2].$v[3] . '-' . $v[4].$v[5] . '-' . $v[6].$v[7];
 
             }elseif($FormateoEntrada == 'AAAA-MM-DD' && (count($v) == 10)){
 
-                $valorFinal = $valor;
+                $valorFinal = $v[0].$v[1].$v[2].$v[3] . '-' . $v[5].$v[6] . '-' . $v[8].$v[9];
 
             }elseif($FormateoEntrada == 'AAAA/MM/DD' && (count($v) == 10)){
 
