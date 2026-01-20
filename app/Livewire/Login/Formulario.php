@@ -86,6 +86,9 @@ class Formulario extends Component
         $this->driverSMS = "sentraland";
         $this->driverEMAIL = "brevo";
         $this->urlLogo = asset('assets/images/brand-logos/'.config('app.logo_cliente'));
+        
+        //dd(session('url.intended'));
+
         $this->iniciaSesionAutomatica();
     }
 
@@ -149,6 +152,10 @@ class Formulario extends Component
                 if($this->forzarPassword == '1')
                 {
                     return redirect()->route($this->redireccionCambioPassword);
+
+                }elseif(!empty(session('url.intended')))
+                {
+                    return redirect(session('url.intended'));                    
                 }else
                 {
                     return redirect()->route($this->redireccion);
