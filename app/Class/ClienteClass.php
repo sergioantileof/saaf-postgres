@@ -62,11 +62,12 @@ class ClienteClass
                 {
 
                     $nombres = $razonSocial;
-                    $apellidos = NULL;
+                    $paterno = NULL;
+                    $materno = NULL;
                     $codigo = $poliza;
                     $tipoPersona = ($rut <= 30000000) ? 'natural' : 'juridica';
 
-                    $cliente_id = Cliente::createCliente($nombres, $apellidos, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId);
+                    $cliente_id = Cliente::createCliente($nombres, $paterno, $materno, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId);
 
                     if($cliente_id > 0)
                     {
@@ -134,7 +135,8 @@ class ClienteClass
                 $rut = $deuda->rut_2;
                 $dv = $deuda->dv_2;
                 $nombres = $deuda->nombres;
-                $apellidos = $deuda->apellidos_1 . ' ' . $deuda->apellidos_2;
+                $paterno = $deuda->apellidos_1;
+                $materno = $deuda->apellidos_2;
                 $empresaId = $deuda->empresa_id;
                 $poliza = $deuda->poliza;
 
@@ -153,7 +155,7 @@ class ClienteClass
                     $codigo = $poliza;
                     $tipoPersona = ($rut <= 30000000) ? 'natural' : 'juridica';
 
-                    $cliente_id = Cliente::createCliente($nombres, $apellidos, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId);
+                    $cliente_id = Cliente::createCliente($nombres, $paterno, $materno, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId);
 
                     Deuda::where('id', $id)->update(['cliente_id' => $cliente_id, 'updated_at' => now()]);
                 }
