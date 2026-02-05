@@ -2,6 +2,7 @@
 
 namespace App\Class;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
 class TipoDato 
@@ -208,6 +209,28 @@ class TipoDato
         return $valorFinal;
     }    
 
+    static public function textoObtenerNombre($valor): string
+    {
+        $valorFinal = NULL;
+        $valor = str_replace([","], [""], strtolower(trim($valor)));
+        $valor = preg_replace("/\\s+/", " ", $valor);
+        $Nombre = [];
+        $Cantidad = 0;
+
+        if(!empty($valor))
+        {
+            $Nombres = explode(' ', $valor);
+            $Cantidad = count($Nombres);
+            if($Cantidad > 0)
+            {
+                $valorFinal = strtolower(trim($Nombres[0]));
+            }
+
+        }
+
+        return $valorFinal;
+    }
+
     static public function numero($valor, $FormateoEntrada, $LargoCampo = NULL, $ValorFijo = NULL, $ufs = [])
     {
         $valorFinal = NULL;
@@ -234,7 +257,7 @@ class TipoDato
             
             }
         }
-        return $valorFinal;
+        return (int)$valorFinal;
     }
 
     static public function decimal($valor, $FormateoEntrada, $LargoCampo = NULL, $ValorFijo = NULL, $ufs = [])
@@ -268,6 +291,42 @@ class TipoDato
             }            
         }
         return $valorFinal;
+    }
+
+    static public function getDatoTipado($valor, $tipoDato)
+    {
+        $value = $valor;
+
+        if(empty($value) && $value <> '0')
+        {
+            
+            $value = NULL;
+
+        }else
+        {
+            switch($tipoDato)
+            {
+                case 'text':
+                    $value = (string)$valor;
+                    break;
+                case 'number':
+                    $value = (int)$valor;
+                    break;
+                case 'array':
+                    $value = json_decode($valor);
+                    break;
+                case 'date':
+                    $value = Carbon::parse($valor);
+                    break;
+                case 'boolean':
+                    $value = filter_var($valor, FILTER_VALIDATE_BOOLEAN);
+                    break;                                                    
+                default:
+                    $value = NULL;
+            }
+        }
+
+        return $value;
     }
 
 }
