@@ -64,7 +64,7 @@
 
                                         @can('nominas.subnominas.generar.archivos')
                                             @if($nomina->categoria == 'empresa')
-                                                @if( $periodoActual === $subnomina->periodo)
+                                                @if( $periodoActual === \Carbon\Carbon::parse($subnomina->periodo)->format('Y-m'))
                                                     <form method="POST" id="formularioGenerarArchivos_{{$subnomina->id}}" action="{{ route('deudas.archivo.generar') }}">
                                                         @csrf
                                                         <input type="hidden" name="subnomina_id" value="{{ $subnomina->id }}" />
@@ -77,10 +77,9 @@
                                         @endcan
 
                                         @can('nominas.subnominas.generar.envio.emails')
-                                            
                                             @if($nomina->categoria == 'empresa' && $nomina->email_empresa == 1)
 
-                                                @if( $periodoActual === $subnomina->periodo)
+                                                @if( $periodoActual ===  \Carbon\Carbon::parse($subnomina->periodo)->format('Y-m'))
                                                     <form method="POST" id="formularioEnviarEmails_{{$subnomina->id}}" action="{{route('agenda.envio.emails.empleador.proceso', [true, $subnomina->cobro_id, $subnomina->periodo]) }}">
                                                         @csrf
                                                         <input type="hidden" name="subnomina_id" value="{{$subnomina->id}}">
@@ -92,7 +91,7 @@
 
                                             @elseif($nomina->categoria == 'campaña' && $nomina->email_cliente == 1 && $nomina->email_cliente_tipo == 'template único')
 
-                                                @if( $periodoActual === $subnomina->periodo)
+                                                @if( $periodoActual ===  \Carbon\Carbon::parse($subnomina->periodo)->format('Y-m'))
                                                     <form method="POST" id="formularioEnviarEmails_{{$subnomina->id}}" action="{{ route('comunicaciones.email.procesar.campana') }}">
                                                         @csrf
                                                         <input type="hidden" name="categoria" value="{{ $subnomina->nomina->categoria }}" />
@@ -106,7 +105,7 @@
 
                                             @elseif($nomina->categoria == 'campaña' && $nomina->email_cliente == 1 && $nomina->email_cliente_tipo == 'template dinámico')
 
-                                                @if( $periodoActual === $subnomina->periodo)
+                                                @if( $periodoActual === \Carbon\Carbon::parse($subnomina->periodo)->format('Y-m'))
                                                     <form method="POST" id="formularioEnviarEmails_{{$subnomina->id}}" action="{{ route('comunicaciones.email.procesar.campana') }}">
                                                         @csrf
                                                         <input type="hidden" name="categoria" value="{{ $subnomina->nomina->categoria }}" />
@@ -118,7 +117,7 @@
                                                     </form>
                                                 @endif
 
-                                                @if( $periodoActual === $subnomina->periodo)
+                                                @if( $periodoActual === \Carbon\Carbon::parse($subnomina->periodo)->format('Y-m'))
                                                     <form method="POST" id="formularioEnviarSMS_{{$subnomina->id}}" action="{{ route('comunicaciones.sms.procesar.campana') }}">
                                                         @csrf
                                                         <input type="hidden" name="categoria" value="{{ $subnomina->nomina->categoria }}" />

@@ -51,7 +51,7 @@ class SubnominaListado extends Component
     {
         $this->subnominas = Subnomina::where("subnominas.cobro_id", $this->cobro_id)->orderBy("subnominas.periodo", "desc")->get();
         $this->nomina = Cobro::find($this->cobro_id);
-        $this->periodoActual = date("Y-m-01", time());
+        $this->periodoActual = date("Y-m", time());
     }
 
     public function formEditar($ide)
