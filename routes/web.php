@@ -1,4 +1,6 @@
 <?php
+
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 // ===== RUTAS SAML + DIAGNÓSTICO, TODAS CON MIDDLEWARE 'web' =====
@@ -29,6 +31,25 @@ Route::middleware(['web'])->group(function () {
     })->middleware('auth')->name('intranet');
 });
 
+Route::get('/health/db', function () {
+    $start = microtime(true);
+
+    try {
+        DB::statement('SELECT 1');
+        $time = round((microtime(true) - $start) * 1000, 2);
+
+        return response()->json([
+            'status'      => 'OK DB',
+            'latency_ms'  => $time,
+        ], 200);
+    } catch (\Throwable $e) {
+        return response()->json([
+            'status'  => 'ERROR DB',
+            'message' => $e->getMessage(),
+        ], 500);
+    }
+})->name('health.db');
+
 Route::get('/', function(){ return view('web.login.index');})->name('login');
 Route::middleware(['auth:sanctum'])->get('dropzone', [App\Http\Controllers\MainController::class, 'index']);
 Route::middleware(['auth:sanctum'])->post('dropzone/store', [App\Http\Controllers\MainController::class, 'store'])->name('dropzone.store');
@@ -38,6 +59,8 @@ Route::post('brevoRespuestas', [App\Http\Controllers\EmailEnvioController::class
 Route::get('enviaEmailApi', [App\Http\Controllers\EmailApiController::class, 'enviaEmailApi'])->name('envia.email.api');
 Route::post('estadosEmailApi', [App\Http\Controllers\EmailApiController::class, 'estadosEmailApi'])->name('estados.email.api');
 Route::get('carga', [App\Http\Controllers\ImportadorController::class, 'importarCartolaAutomatica'])->name('carga');
+Route::get('/ocr-ci', [App\Http\Controllers\OcrCiChileController::class, 'showForm'])->name('ocr.ci.form');
+Route::post('/ocr-ci', [App\Http\Controllers\OcrCiChileController::class, 'analyze'])->name('ocr.ci.analyze');
 
 Route::prefix('productos')->group(function(){
     Route::get('/', [App\Http\Controllers\PublicoController::class, 'productos'])->name('productos');
@@ -48,11 +71,8 @@ Route::prefix('productos')->group(function(){
     Route::get('/contratar/medioPago/{slug}/{userId}', [App\Http\Controllers\PublicoController::class, 'contratarMedioPago'])->name('productos.contratar.medio.pago');
 
     Route::middleware(['auth:sanctum'])->group(function(){
-    
         Route::get('misproductos', [App\Http\Controllers\ProductoController::class, 'misproductos'])->name('productos.mis.productos');
-
     });
-
 });
 
 Route::prefix('transbank')->group(function(){
@@ -343,6 +363,7 @@ Route::middleware(['auth:sanctum'])->prefix('agendaProcesos')->group(function ()
     Route::get('agendaCartolaDiaForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaCartolaDiaForm'])->name('agenda.cartola.dia.form');
     Route::post('agendaCartolaDiaProceso', [App\Http\Controllers\AgendaProcesoController::class, 'agendaCartolaDiaProceso'])->name('agenda.cartola.dia.form.proceso');
     Route::get('agendaUnificadorForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaUnificadorForm'])->name('agenda.unificador.form');
+    Route::get('agendaReporteSeguroForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaReporteSeguroForm'])->name('agenda.reporte.seguros.form');
 });
 
 Route::middleware(['auth:sanctum'])->prefix('exportar')->group(function () {
@@ -525,4 +546,22 @@ Route::middleware(['auth:sanctum'])->prefix('recaudacion')->group(function () {
     Route::get('socios', [App\Http\Controllers\RecaudacionController::class, 'socios'])->name('recaudacion.menu.socios');
     Route::get('recaudar', [App\Http\Controllers\RecaudacionController::class, 'recaudar'])->name('recaudacion.menu.recaudar');
     Route::get('seguimiento', [App\Http\Controllers\RecaudacionController::class, 'seguimiento'])->name('recaudacion.menu.seguimiento');
+});
+
+// RUTAS DEL MÓDULO PARA ADMINISTRAR MEDIOS DE PAGOS
+Route::middleware(['auth:sanctum'])->prefix('mediopago')->group(function () {
+    Route::get('inscribir', [App\Http\Controllers\MedioPagoController::class, 'inscribir'])->name('mediopago.inscribir');
+    Route::get('inscribirScaner', [App\Http\Controllers\MedioPagoController::class, 'inscribirScaner'])->name('mediopago.inscribir.scaner');
+    Route::get('listado', [App\Http\Controllers\MedioPagoController::class, 'listado'])->name('mediopago.listado');
+    Route::get('detalleInscripcion/{clienteId}/{medioPagoClienteId}', [App\Http\Controllers\MedioPagoController::class, 'detalleInscripcion'])->name('mediopago.detalle.inscripcion');
+});
+
+// RUTAS DEL MÓDULO PARA ADMINISTRAR MEDIOS DE PAGOS
+Route::prefix('mediopago')->group(function () {
+    Route::get('tokenizacion/{medioPagoClienteId}', [App\Http\Controllers\MedioPagoController::class, 'tokenizacion'])->name('mediopago.tokenizacion');
+    Route::get('respuesta/{medioPagoClienteId}/{clienteId}/{suscripcionId}', [App\Http\Controllers\MedioPagoController::class, 'respuesta'])->name('mediopago.respuesta');
+    Route::get('comprobante/{medioPagoClienteId}/{clienteId}/{suscripcionId}', [App\Http\Controllers\MedioPagoController::class, 'comprobante'])->name('mediopago.comprobante');
+    Route::get('epacPaso1/{medioPagoClienteId}', [App\Http\Controllers\MedioPagoController::class, 'epacPaso1'])->name('mediopago.epac.paso1');//Fotos CI
+    Route::get('epacPaso2/{medioPagoClienteId}', [App\Http\Controllers\MedioPagoController::class, 'epacPaso2'])->name('mediopago.epac.paso2');//Fotos Rostro
+    Route::get('epacPaso3/{medioPagoClienteId}', [App\Http\Controllers\MedioPagoController::class, 'epacPaso3'])->name('mediopago.epac.paso3');//Preguntas
 });
