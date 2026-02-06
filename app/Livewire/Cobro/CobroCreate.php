@@ -59,7 +59,7 @@ class CobroCreate extends Component
         'importar' => 'required',
         'importar_formato' => 'required',
         'importar_delimitador' => 'required',
-        'categoria' => 'required',
+        'categoria' => 'required|max:30',
         'respuesta' => 'required',
         'respuesta_formato' => 'required',
         'respuesta_delimitador' => 'required',
@@ -140,7 +140,8 @@ class CobroCreate extends Component
             'recauda' => $this->recauda,
             'imagenes' => $this->imagenes,
             'imagenes_ruta' => $this->imagenes_ruta,
-            'empresa_id' => $this->empresa_ide
+            'empresa_id' => $this->empresa_ide,
+            'estado_id' => 1
         ]);
 
         if(!empty($cobro))
@@ -170,7 +171,7 @@ class CobroCreate extends Component
                 $modulo = $proceso->modulo;
                 $titulo = $proceso->titulo;
                 $indice = $proceso->indice;
-                $estado_id = $proceso->estado_id;
+                $estado_id = 2;
 
                 ProcesoSeleccionado::create([
                     'modulo' => $modulo,
