@@ -80,6 +80,7 @@
                                                                     <option value="individual">Individual</option>
                                                                     <option value="masivo">Masivo</option>
                                                                     <option value="suscripcion">Suscripción</option>
+                                                                    <option value="suscripcion-cliente">Suscribir Clientes </option>
                                                                     <option value="recaudación">Recaudación</option>
                                                                     <option value="mandatos">Mandato Bancario</option>
                                                                     <option value="campaña">Campaña</option>
@@ -136,6 +137,7 @@
                                                                     <option value="campaña">Campaña</option>
                                                                     <option value="campaña-cobranza">Campaña Cobranza</option>
                                                                     <option value="sponsor">Sponsor</option>
+                                                                    <option value="suscripcion-cliente">Suscribir Cliente</option>
                                                                 </select>
                                                                 <label for="panel">Dashboard</label>
                                                             @error('panel')
@@ -466,7 +468,7 @@
                                                         </div>
                                                         <div class="col-xl-6">
                                                             <div class="form-floating">
-                                                                <input type="password" class="form-control" id="disco_nombre" placeholder="Nombre del Espacio" wire:model="disco_nombre">
+                                                                <input type="text" class="form-control" id="disco_nombre" placeholder="Nombre del Espacio" wire:model="disco_nombre">
                                                                 <label for="disco_nombre">Nombre del Espacio</label>
                                                                 @error('disco_nombre')
                                                                     <span class="text-danger">{{$message}}</span>

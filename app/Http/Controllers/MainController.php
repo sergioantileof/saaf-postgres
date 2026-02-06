@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Helpers\Procesos;
 use Illuminate\Http\Request;
-use App\Models\Configuracione;
 use App\Models\ProcesoSeleccionado;
 use Illuminate\Http\JsonResponse;
 
@@ -13,15 +12,7 @@ class MainController extends Controller
 {
     public function main()
     {
-        $configuraciones = Configuracione::all();
-        foreach ($configuraciones as $configuracion){
-            if( !session()->has($configuracion->name) ){
-                session([$configuracion->name => $configuracion->value]);
-            }
-    
-            return redirect()->route('dashboard');
-        }
-
+        return redirect()->route('dashboard');
     }
 
     public function procesos()

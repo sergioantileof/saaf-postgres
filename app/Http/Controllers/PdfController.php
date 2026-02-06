@@ -6,6 +6,7 @@ use App\Helpers\Columnas;
 use App\Helpers\Rut;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
+use App\Models\ClienteMedioPago;
 use App\Models\Cobro;
 use App\Models\CobroComprobante;
 use App\Models\ComprobanteDetalle;
@@ -515,5 +516,45 @@ class PdfController extends Controller
         }
 
         return $rutaDescarga;
+    } 
+
+    public function generarComprobantePDFDescuentoPlanilla($medioPagoClienteId, $disk, $ruta)
+    {
+
+        $medioPagoCliente = ClienteMedioPago::with(['user', 'estado', 'medio_pago', 'cliente', 'suscripcion', 'pagable'])->where("id", "=", $medioPagoClienteId)->first();
+
+        $rutaDescarga = Storage::disk('raiz')->path($ruta);
+
+        $appCliente = config('app.cliente');
+        $rutPersona = number_format($medioPagoCliente->cliente->rut, 0, ',', '.') . '-' . strtoupper($medioPagoCliente->cliente->dv);
+        $paterno = $medioPagoCliente->cliente->apellidos;
+        $materno = $medioPagoCliente->cliente->apellido_materno;
+        $nombres = $medioPagoCliente->cliente->nombres;
+        $fechaNacimiento = $medioPagoCliente->cliente->fecha_nacimiento;
+        $montoDescuento = number_format($medioPagoCliente->monto, 0, ',', '.');
+        $codigoContrato = NULL;
+        $rutEmpresa = number_format($medioPagoCliente->pagable->rut, 0, ',', '.') . '-' . strtoupper($medioPagoCliente->pagable->dv);
+        $razonSocial = $medioPagoCliente->pagable->razon_social;
+        $emailEmpresa = $medioPagoCliente->pagable->email;
+        $logo = config('app.logo_cliente');
+
+        $datos = [
+            'cliente' => $appCliente,
+            'rutPersona' => $rutPersona,
+            'paterno' => $paterno,
+            'materno' => $materno,
+            'nombres' => $nombres,
+            'fechaNacimiento' => $fechaNacimiento,
+            'montoDescuento' => $montoDescuento,
+            'codigoContrato' => $codigoContrato,
+            'rutEmpresa' => $rutEmpresa,
+            'razonSocial' => $razonSocial,
+            'emailEmpresa' => $emailEmpresa,
+            'logo' => $logo,
+        ];
+
+        $pdf = Pdf::loadView("web.pdf.comprobante_descuento_planilla", compact("datos"))->setPaper('letter', 'portrait')->setOption(['dpi' => 180]);//landscape / portrait
+        $pdf->save(storage_path("app/public/".$ruta));
+
     } 
 }

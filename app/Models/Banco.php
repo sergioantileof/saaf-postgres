@@ -22,5 +22,10 @@ class Banco extends Model
     public function cartola(){
         return $this->hasOne(Cartola::class, 'banco_id');
     }
+
+    public function clienteMedioPago()
+    {
+        return $this->morphOne(ClienteMedioPago::class, 'pagable', 'pagable_id');
+    }    
     
 }

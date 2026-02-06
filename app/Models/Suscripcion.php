@@ -12,8 +12,9 @@ class Suscripcion extends Model
     protected $table = 'suscripciones'; 
 
     protected $fillable = [
-        'proveedor',
         'cliente_medio_pago_id',
+        'email_user',
+        'proveedor',
         'codigo_autorizacion',
         'tipo_tarjeta',
         'numero_tarjeta',
@@ -46,4 +47,9 @@ class Suscripcion extends Model
     public function estado(){
         return $this->hasOne(Estado::class, "id", "estado_id");
     }
+
+    public function clienteMedioPago(){
+        return $this->belongsTo(ClienteMedioPago::class, "id", "cliente_medio_pago_id");
+    }    
+
 }

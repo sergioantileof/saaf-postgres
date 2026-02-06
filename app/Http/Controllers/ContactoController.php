@@ -95,7 +95,7 @@ class ContactoController extends Controller
             $tipoPersona = ($rut <= 30000000) ? 'natural' : 'juridica';
             $estadoId = 1;
 
-            $clienteId = Cliente::createCliente($nombres, $apellidos, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId);
+            $clienteId = Cliente::createCliente($nombres, $apellidos_1, $apellidos_2, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId);
 
                 if( ($clienteId > 0) && (!empty($telefono)) )
                 {

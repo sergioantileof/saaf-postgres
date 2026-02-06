@@ -600,6 +600,31 @@
                 </li>
             @endcan
 
+            @can('mediopago.lateral')
+                <li class="slide has-sub">
+                    <a href="javascript:void(0);" class="side-menu__item">
+                        <i class="bx bx-user-pin side-menu__icon"></i>
+                        <span class="side-menu__label">Suscripciones</span>
+                        <i class="fe fe-chevron-right side-menu__angle"></i>
+                    </a>
+                    <ul class="slide-menu child1 {{App\Helpers\RutaHelpers::activo('mediopago')}}">
+                        <li class="slide side-menu__label1">
+                            <a href="javascript:void(0)">Suscripciones</a>
+                        </li>
+                        @can('mediopago.lateral.inscribir')
+                        <li class="slide">
+                            <a href="{{ route('mediopago.inscribir') }}" class="side-menu__item">Inscribir</a>
+                        </li>
+                        @endcan
+                        @can('mediopago.lateral.listado')
+                        <li class="slide">
+                            <a href="{{ route('mediopago.listado') }}" class="side-menu__item">Listado</a>
+                        </li>
+                        @endcan
+                    </ul>
+                </li>
+            @endcan
+
             <!-- Start::slide__category -->
             <li class="slide__category"><span class="category-name">administrador</span></li>
             <!-- End::slide__category -->
@@ -819,12 +844,10 @@
             <!-- End::slide -->
         </ul>
         <div class="slide-right" id="slide-right">
-            <svg 
-                xmlns="http://www.w3.org/2000/svg" 
-                fill="#7b8191" 
-                width="50" 
-                height="50" 
-                viewBox="0 0 24 24"> <path d="M10.707 17.707 16.414 12l-5.707-5.707-1.414 1.414L13.586 12l-4.293 4.293z"></path> </svg></div>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="#7b8191" width="50" height="50" viewBox="0 0 24 24">
+                <path d="M10.707 17.707 16.414 12l-5.707-5.707-1.414 1.414L13.586 12l-4.293 4.293z"></path>
+            </svg>
+        </div>
     </nav>
     <!-- End::nav -->
 

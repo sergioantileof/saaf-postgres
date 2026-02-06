@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -33,6 +34,42 @@ class Cliente extends Model
         'updated_at',
     ];
 
+    protected function contactoCelular(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => ($this->contacto_cel == '0') ? 'No' : 'Si'
+        );
+    }
+
+    protected function nombreCompleto(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => $this->nombres . ' ' . $this->apellidos . ' ' . $this->apellido_materno 
+        );
+    }    
+    /*
+    protected function contactoSms(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => ($this->contacto_sms == '0') ? 'No' : 'Si'
+        );
+    }
+
+    protected function contactoWsp(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => ($this->contacto_wsp == '0') ? 'No' : 'Si'
+        );
+    }
+    
+    protected function contactoEmail(): Attribute
+    {
+        return Attribute::make(
+            get: fn() => ($this->contacto_email == '0') ? 'No' : 'Si'
+        );
+    }
+    */
+    
     public function empresa()
     {
         return $this->hasOne(Empresa::class, "id", "empresa_id");
@@ -51,7 +88,18 @@ class Cliente extends Model
     //Relación uno a muchos
     public function contactos()
     {
-        return $this->hasMany(Contacto::class, "id", "cliente_id");
+        return $this->hasMany(Contacto::class, "cliente_id", "id");
+    }
+
+    //Relación uno a muchos
+    public function contactosEmails()
+    {
+        return $this->hasMany(Contacto::class, "cliente_id", "id")->where("tipo", "=", "email");
+    }
+
+    public function contactosCelulares()
+    {
+        return $this->hasMany(Contacto::class, "cliente_id", "id")->where("tipo", "=", "celular");
     }
 
     //Relación uno a muchos
@@ -60,7 +108,7 @@ class Cliente extends Model
         return $this->hasMany(ClienteParametro::class, "id", "cliente_id");
     }
 
-    public static function createCliente($nombres, $apellidos, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId, $nuevosContactos = '0')
+    public static function createCliente($nombres, $paterno, $materno, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId, $nuevosContactos = '0')
     {
         $id = 0;
         $existeCliente = Cliente::where("rut", "=", $rut)->first();
@@ -69,7 +117,8 @@ class Cliente extends Model
         {
             $cliente = Cliente::create([
                     'nombres' => strtolower($nombres),
-                    'apellidos' => strtolower($apellidos),
+                    'apellidos' => strtolower($paterno),
+                    'apellido_materno' => strtolower($materno),
                     'rut' => $rut,
                     'dv' => strtolower($dv),
                     'codigo' => $codigo,
