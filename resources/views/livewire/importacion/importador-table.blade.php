@@ -1,7 +1,7 @@
 <div>
     <div class="row">
         <div class="col-2">
-            <a href="{{route('roles')}}" class="btn btn-secondary-light m-1" >Listado de Importaciones y Exportaciones</a>
+            <a href="{{route('monitor.index')}}" class="btn btn-secondary-light m-1" >Monitor de Procesos</a>
         </div>
     </div>
     <div class="row my-3">
@@ -13,6 +13,7 @@
                         <th>Título</th>
                         <th>Ejecución</th>
                         <th>Formato</th>
+                        <th>Tipo</th>
                         <th>Módulo</th>
                         <th>Acciones</th>
                     </tr>
@@ -24,12 +25,13 @@
                             <td>{{ucwords($dato->titulo)}}</td>
                             <td>{{ucwords($dato->ejecucion)}}</td>
                             <td>{{ucwords($dato->formato)}}</td>
+                            <td>{{ucwords($dato->tipo)}}</td>
                             <td>{{ucwords($dato->modulo)}}</td>
                             <td>
                                 @if( $dato->ruta_parametro == 1)
-                                    <a class="btn btn-secondary-light m-1"  href="{{ route($dato->ruta_vista, $dato->cobro_id) }}">Importar</a>
+                                    <a class="btn btn-secondary-light m-1"  href="{{ route($dato->ruta_vista, $dato->cobro_id) }}">{{ucwords($dato->tipo)}}</a>
                                 @else
-                                    <a class="btn btn-secondary-light m-1"  href="{{ route($dato->ruta_vista) }}">Importar</a>
+                                    <a class="btn btn-secondary-light m-1"  href="{{ route($dato->ruta_vista) }}">{{ucwords($dato->tipo)}}</a>
                                 @endif                                
                             </td>
                         </tr>
@@ -51,9 +53,9 @@
                 ],
                 scrollX: true,
                 order: [[1, 'asc']],
-                search: {
-                    return: true
-                },
+                //search: {
+                //    return: true
+                //},
                 lengthMenu: [
                     [20, 40, 60, -1],
                     [20, 40, 60, 'All']
