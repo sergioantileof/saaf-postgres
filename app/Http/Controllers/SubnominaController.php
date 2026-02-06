@@ -364,6 +364,31 @@ class SubnominaController extends Controller
 
                     AgendaProceso::updateAgenda($IdAgenda, 16, 'Se eliminan ' . number_format($totalNominasDetalles, 0, ',', '.') . ' registros.', 'proceso', $categoriaAgenda);
 
+
+                    /************** PROCESAMIENTO SI EXISTEN DEBITOS *************************/
+                    $totalDebitosDetalles = $subnomina->debitosDetalles->count();
+
+                    if(($totalDebitosDetalles > 0) && ( ($accion == "1") || ($accion == "2") ) )
+                    {
+                        foreach($subnomina->debitosDetalles as $i => $debitoDetalle)
+                        {
+                            if($i == 0)
+                            {
+                                AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia iteración de registros de débitos.', 'proceso', $categoriaAgenda);
+                            }
+
+                            $arrayDebIds[] = $debitoDetalle->id;
+
+                            if((count($arrayDebIds) == $limite) || ((count($arrayDebIds) == $diferencia) && (($i+1) == $total)))
+                            {
+                                Debito::whereIn("debitos.id", $arrayDebIds)->delete();
+                                $suma = $i+1;
+                                AgendaProceso::updateAgenda($IdAgenda, 16, "Se han procesado Debitos " . number_format($suma, 0, ',', '.') ." de " . number_format($total, 0, ',', '.'), 'proceso', $categoriaAgenda);
+                                $arrayDebIds = NULL;
+                            }
+                        }
+                    }
+
                     unset($total);
                     unset($bloques);
                     unset($totalBloques);
