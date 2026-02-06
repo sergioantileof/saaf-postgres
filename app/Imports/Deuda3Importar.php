@@ -784,10 +784,22 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     {
                         $indiceFinal = (int)($_indice-1);
                         $nuevoString .= ($k == 0) ? "" : $separador;
-                        $nuevoString .= trim($row[$indiceFinal]);
+                        if($TipoDato == 'numero')
+                        {
+                            $nuevoString .= (int)trim($row[$indiceFinal]);
+                        }else
+                        {
+                            $nuevoString .= trim($row[$indiceFinal]);
+                        }
                     }
 
-                    $insert[$NombreCampo] = strtolower(trim($nuevoString));
+                    if($TipoDato == 'numero')
+                    {
+                        $insert[$NombreCampo] = (int)(trim($nuevoString));                        
+                    }else
+                    {
+                        $insert[$NombreCampo] = strtolower(trim($nuevoString));
+                    }
 
                 }elseif($FormateoEntrada == 'SepararDatos')
                 {
@@ -894,6 +906,13 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
             //    }
             //}
 
+            //$insertArray[] = $insert;
+            //if(count($insertArray) == 3)
+            //{
+            //Log::info($insert);
+            //dd($insert);                
+            //}
+            
             if ($errorFila == false) {
                 try {
                     //$deudaExiste = Deuda::where('deudas.key', '=', $key)->exists();
