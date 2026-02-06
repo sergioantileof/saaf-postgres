@@ -118,6 +118,7 @@ class Deuda extends Model
         'cliente_id',
         'created_at',
         'updated_at',
+        'medio_pago_id'
     ];
 
     protected static function booted()
@@ -192,6 +193,11 @@ class Deuda extends Model
     public function templateScript()
     {
         return $this->hasOne(Template::class, "id", "template_id")->where("tipo", "=", "campaña-script");
+    }
+
+    public function medioPago()
+    {
+        return $this->hasOne(MedioPago::class, "id", "medio_pago_id");
     }
 
     //Relación uno a muchos
