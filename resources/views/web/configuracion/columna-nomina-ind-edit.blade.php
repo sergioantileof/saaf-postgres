@@ -204,7 +204,27 @@
                                                 @error('indice')
                                                     <span class="text-danger">{{$message}}</span>
                                                 @enderror                                            
-                                            </div>                                            
+                                            </div>
+                                            @if($tipo == 'reporte')                            
+                                                <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                                    <label for="relleno" class="form-label">Relleno</label>
+                                                    <input class="form-control" type="text" size="4" name="relleno" value="{{old('relleno', $columna->relleno)}}">
+                                                    @error('relleno')
+                                                        <span class="text-danger">{{$message}}</span>
+                                                    @enderror
+                                                </div>
+                                                <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                                    <label for="direccion" class="form-label">Orientación</label>
+                                                    <select class="form-control" name="direccion">
+                                                        <option value="">Elegir...</option>
+                                                        <option value="izq" @selected(old('direccion') == 'izq' || $columna->direccion == 'izq')>Izquierda</option>
+                                                        <option value="der" @selected(old('direccion') == 'der' || $columna->direccion == 'der')>Derecha</option>
+                                                    </select>
+                                                    @error('direccion')
+                                                        <span class="text-danger">{{$message}}</span>
+                                                    @enderror
+                                                </div>
+                                            @endif
                                             @if($tipo == 'entrada')                            
                                                 <div class="col-sm-12 col-md-6 col-lg-3 my-2">
                                                     <label for="formato" class="form-label">Agrega caracteres que deseas eliminar en la entrada</label>
@@ -366,6 +386,7 @@
                                                         <option value="Minúscula" @selected(old('formateo_salida') == 'Minúscula' || $columna->formateo_salida == 'Minúscula')>Minúscula</option>
                                                         <option value="Primera-Mayúscula" @selected(old('formateo_salida') == 'Primera-Mayúscula' || $columna->formateo_salida == 'Primera-Mayúscula')>Primera Mayúscula</option>
                                                         <option value="Primeras-Mayúsculas" @selected(old('formateo_salida') == 'Primeras-Mayúsculas' || $columna->formateo_salida == 'Primeras-Mayúsculas')>Primeras Mayúsculas</option>
+                                                        <option value="Concatenar" @selected(old('formateo_salida') == 'Concatenar' || $columna->formateo_salida == 'Concatenar')>Concatenar</option>
                                                     </optgroup>
                                                     <optgroup label="Rellenos">
                                                         <option value="0-Izquierda" @selected(old('formateo_salida') == '0-Izquierda' || $columna->formateo_salida == '0-Izquierda')>0 Izquierda</option>
@@ -377,7 +398,7 @@
                                                         <option value="99.999.999" @selected(old('formateo_salida') == '99.999.999' || $columna->formateo_salida == '99.999.999')>99.999.999</option>
                                                         <option value="99,999,999" @selected(old('formateo_salida') == '99,999,999' || $columna->formateo_salida == '99,999,999')>99,999,999</option>
                                                         <option value="Decimal" @selected(old('formateo_salida') == 'Decimal' || $columna->formateo_salida == 'Decimal')>Decimal</option>
-                                                        <option value="Decimal-4" @selected(old('formateo_salida') == 'Decimal-4' || $columna->formateo_salida == 'Decimal-4')>Decimal 4</option>                                                        
+                                                        <option value="Decimal-4" @selected(old('formateo_salida') == 'Decimal-4' || $columna->formateo_salida == 'Decimal-4')>Decimal 4</option>                                               
                                                         <option value="Entero" @selected(old('formateo_salida') == 'Entero' || $columna->formateo_salida == 'Entero')>Entero</option>
                                                         <option value="Division100" @selected(old('formateo_salida') == 'Division100' || $columna->formateo_salida == 'Division100')>Eliminar Decimal</option>
                                                         <option value="ConvertirUF" @selected(old('formateo_salida') == 'ConvertirUF' || $columna->formateo_salida == 'ConvertirUF')>Convertir UF</option>
@@ -385,7 +406,8 @@
                                                     <optgroup label="Auxiliares">
                                                         <option value="Tabla-Auxiliar" @selected($columna->formateo_salida == "Tabla-Auxiliar")>Tabla-Auxiliar</option>
                                                         <option value="MatrizRangoValores" @selected($columna->formateo_salida == "MatrizRangoValores")>Matriz Rango Valores</option>
-                                                    </optgroup>                                                      
+                                                        <option value="EvaluaCampoNulo" @selected($columna->formateo_salida == "EvaluaCampoNulo")>Evalúa Campo Nulo</option>
+                                                    </optgroup>
                                                 </select>
                                                 @error('formateo_salida')
                                                     <span class="text-danger">{{$message}}</span>

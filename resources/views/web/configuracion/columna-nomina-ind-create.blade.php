@@ -370,6 +370,7 @@
                                                         <option value="Minúscula" @selected(old('formateo_salida') == 'Minúscula')>Minúscula</option>
                                                         <option value="Primera-Mayúscula" @selected(old('formateo_salida') == 'Primera-Mayúscula')>Primera Mayúscula</option>
                                                         <option value="Primeras-Mayúsculas" @selected(old('formateo_salida') == 'Primeras-Mayúsculas')>Primeras Mayúsculas</option>
+                                                        <option value="Concatenar" @selected(old('formateo_salida') == 'Concatenar')>Concatenar</option>
                                                     </optgroup>
                                                     <optgroup label="Rellenos">
                                                         <option value="0-Izquierda" @selected(old('formateo_salida') == '0-Izquierda')>0 Izquierda</option>
@@ -389,6 +390,7 @@
                                                     <optgroup label="Auxiliares">
                                                         <option value="Tabla-Auxiliar" @selected(old('formateo_salida') == "Tabla-Auxiliar")>Tabla-Auxiliar</option>
                                                         <option value="MatrizRangoValores" @selected(old('formateo_salida') == "MatrizRangoValores")>Matriz Rango Valores</option>
+                                                        <option value="EvaluaCampoNulo" @selected(old('formateo_salida') == "EvaluaCampoNulo")>Evalúa Campo Nulo</option>
                                                     </optgroup>                                                      
                                                 </select>
                                                 @error('formateo_salida')

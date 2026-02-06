@@ -66,36 +66,50 @@
                                     <input type="hidden" name="tipo" value="{{$tipo}}" />
                                     <input type="hidden" name="estado_id" value="1" />
 
-                                    <div class="col-12 text-center m-4">
-                                        <button class="btn btn-success-light m2"  type="submit">
-                                            @if($informe_id == 0)
-                                                Crear {{ucwords($tipo)}}
-                                            @else
-                                                Modificar {{ucwords($tipo)}}
-                                            @endif
-                                        </button>
+                                    <div class="col-12 text-center m-2">
                                         <a class="btn btn-danger-light my-3 mx-3" href="{{ route('cobros.configuracion', $cobro->id) }}">Configuraciones</a>
                                         <a class="btn btn-secondary-light my-3 mx-3" href="{{ route('empresas') }}">Listado Empresas</a>
                                         <a class="btn btn-primary-light my-3 mx-3" href="{{ route('cobros', $empresa_id) }}">Listado Cobros</a>
                                     </div>
-                        
+                                    
+                                    <div class="col-12 text-center m-2">
+                                        <button class="btn btn-success-light m2"  type="submit">
+                                            @if($informe_id == 0)
+                                                Crear 
+                                            @else
+                                                Modificar 
+                                            @endif
+                                            @if($tipo == 'reporte')
+                                                 Informe
+                                            @elseif($tipo == 'resumen')
+                                                 Informe
+                                            @elseif($tipo == 'grafico')
+                                                 Gráfico                                                    
+                                            @endif
+                                        </button>
+                                    </div>
+
                                     <div class="row">
                                         <div class="col-md-6 col-sm-12 mt-1 mb-1">
                                             <label for="titulo" class="form-label">
                                                 @if($tipo == 'reporte')
                                                     Título Informe
+                                                @elseif($tipo == 'resumen')
+                                                    Título Informe
                                                 @elseif($tipo == 'grafico')
-                                                    Título Gráfico
+                                                    Título Gráfico                                                    
                                                 @endif
                                             </label>
-                                            <input class="form-control" name="titulo" placeholder="Ingresa un título para crear el {{$tipo}}" value="{{$titulo}}" />
+                                            <input class="form-control" name="titulo" placeholder="Ingresa un título" value="{{$titulo}}" />
                                         </div>
                                         <div class="col-md-6 col-sm-12 mt-1 mb-1">
                                             <label for="titulo_reporte" class="form-label">
                                                 @if($tipo == 'reporte')
-                                                    Título Reporte
+                                                    Título Archivo
+                                                @elseif($tipo == 'resumen')
+                                                    Título Archivo
                                                 @elseif($tipo == 'grafico')
-                                                    Título Gráfico
+                                                    Título Gráfico 
                                                 @endif
                                             </label>
                                             <input class="form-control" name="titulo_reporte" value="{{$titulo_reporte}}" />
@@ -125,38 +139,42 @@
                                             <label for="separador" class="form-label">Separador</label>
                                             <select class="form-select" name="separador">
                                                 <option value="">Elegir...</option>
+                                                <option value=" " @selected($separador == ' ')>Sin Separador</option>
+                                                <option value=" " @selected($separador == ' ')>Ancho Fijo</option>
                                                 <option value=";" @selected($separador == ';')>Punto y Coma</option>
                                                 <option value="," @selected($separador == ',')>Coma</option>
                                             </select>
                                         </div>
 
+                                            <!--
                                             <div class="col-md-6 col-sm-12 my-4">
                                                 <div class="row">
                                                     <label for="hojas_excel" class="form-label">
-                                                        @if($tipo == 'reporte')
+                                                        if($tipo == 'reporte')
                                                             Hojas de Excel
-                                                        @elseif($tipo == 'grafico')
+                                                        elseif($tipo == 'grafico')
                                                             Paneles
-                                                        @endif
+                                                        endif
                                                     </label>
-                                                    @empty(!$hojas_excel)
-                                                        @foreach($hojas_excel as $key => $hoja_excel)
+                                                    empty(!$hojas_excel)
+                                                        foreach($hojas_excel as $key => $hoja_excel)
                                                             <div class="col-12 my-1">
-                                                                <input class="form-control" name="hojas_excel[]" value="{{$hoja_excel}}" placeholder="Nombre hoja excel">
+                                                                <input class="form-control" name="hojas_excel[]" value="{$hoja_excel}}" placeholder="Nombre hoja excel">
                                                             </div>
-                                                        @endforeach
-                                                    @endempty
-                                                    @php
-                                                    $key = (isset($key)) ? $key : -1;
-                                                    $placeholder = ($tipo == 'reporte') ? 'Nombre hoja excel' : 'Nombre panel';
-                                                    @endphp
-                                                    @for($i = ($key+1) ; $i < 5 ; $i++)
+                                                        endforeach
+                                                    endempty
+                                                    php
+                                                    key = (isset(key)) ? key : -1;
+                                                    placeholder = (tipo == 'reporte') ? 'Nombre hoja excel' : 'Nombre panel';
+                                                    endphp
+                                                    for($i = ($key+1) ; $i < 5 ; $i++)
                                                         <div class="col-12 my-1">
-                                                            <input class="form-control" name="hojas_excel[]" placeholder="{{$placeholder}}">
+                                                            <input class="form-control" name="hojas_excel[]" placeholder="{$placeholder}}">
                                                         </div>
-                                                    @endfor
+                                                    endfor
                                                 </div>
                                             </div>
+                                            -->
                                         
                                     </div>
                                 </form>

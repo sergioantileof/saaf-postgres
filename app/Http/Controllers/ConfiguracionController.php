@@ -118,6 +118,8 @@ class ConfiguracionController extends Controller
         $filtro_exportar = $request['filtro_exportar'];
         $valor_fijo = $request['valor_fijo'];
         $ancho = $request['ancho'];
+        $relleno = (isset($request['relleno'])) ? $request['relleno'] : NULL;
+        $direccion = (isset($request['direccion'])) ? $request['direccion'] : NULL;
         $grilla = $request['grilla'];
         $key = $request['key'];
         $nulo = $request['nulo'];
@@ -147,6 +149,8 @@ class ConfiguracionController extends Controller
                     'valor_fijo' => $valor_fijo,
                     'valor_matriz' => $valor_matriz,
                     'ancho' => $ancho,
+                    'relleno' => $relleno,
+                    'direccion' => $direccion,
                     'grilla' => $grilla,
                     'key' => $key,
                     'nulo' => $nulo,
@@ -712,7 +716,7 @@ class ConfiguracionController extends Controller
         $ruta_disco = $request['ruta_disco'];
         $formato = $request['formato'];
         $separador = $request['separador'];
-        $hojas_excel = $request['hojas_excel'];
+        $hojas_excel = (isset($request['hojas_excel'])) ? $request['hojas_excel'] : [];
         $hojas = [];
 
         foreach($hojas_excel as $hoja)
