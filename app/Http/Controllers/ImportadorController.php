@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Class\ActualizacionEstadosDeudasClass;
 use Exception;
 use Illuminate\Http\Request;
 use App\Class\AsignacionCarteraClass;
@@ -1775,7 +1776,7 @@ class ImportadorController extends Controller
             }
 
             /*
-                N = Actualizar campos desde Base Histórica
+                39 = Actualizar campos desde Base Histórica
             */
             if(in_array(39, $procesosEjecutar))
             {    
@@ -1783,6 +1784,16 @@ class ImportadorController extends Controller
                 $baseHistorica = new OrigenHistoricoClass($IdAgenda, $tipo, $cobro_id, $subnomina_id, $categoriaAgenda);
                 $baseHistorica->generarConsumo();
             }
+
+            /*
+                40 = verificar y asignar estado por edad
+            */
+            if(in_array(40, $procesosEjecutar))
+            {    
+                $actualizacionEstado = new ActualizacionEstadosDeudasClass($IdAgenda, $cobro_id, $subnomina_id, $categoriaAgenda);
+                $actualizacionEstado->generarConsumo(16);
+            }
+
 
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Generación bitácora de proceso.', 'bitácora proceso', $categoriaAgenda);
             $totalArchivo = $totalArchivo;
