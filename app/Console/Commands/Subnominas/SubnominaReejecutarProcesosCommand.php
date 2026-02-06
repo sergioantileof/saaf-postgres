@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands\Subnominas;
 
+use App\Class\ActualizacionEstadosDeudasClass;
 use App\Class\ClienteClass;
 use App\Class\OrigenHistoricoClass;
-use App\Http\Controllers\SubnominaController;
 use App\Models\AgendaProceso;
 use Illuminate\Console\Command;
 
@@ -54,7 +54,6 @@ class SubnominaReejecutarProcesosCommand extends Command
 
             if( empty($hora) || ($hora == $horaHoy)  )
             {
-
                 if( $parametro1 == 37)
                 {
                     ClienteClass::generarProcesoActualizarClientes($agenda_id, $subnomina_id, $parametro2, $estadoFinal = 7);
@@ -66,10 +65,13 @@ class SubnominaReejecutarProcesosCommand extends Command
                     $baseHistorica = new OrigenHistoricoClass($agenda_id, $tipo, $cobro_id, $subnomina_id, $parametro2);
                     $baseHistorica->generarConsumo();
 
+                }elseif( $parametro1 == 40)
+                {
+                    
+                    $actualizacionEstado = new ActualizacionEstadosDeudasClass($agenda_id, $cobro_id, $subnomina_id, $parametro2);
+                    $actualizacionEstado->generarConsumo(7);
+
                 }
-
-
-
             }
         }
 
