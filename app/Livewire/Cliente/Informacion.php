@@ -8,9 +8,6 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Transbank\Webpay\Oneclick\MallInscription;
-use Transbank\Webpay\Oneclick\MallTransaction;
-use Transbank\Webpay\Oneclick;
-
 
 class Informacion extends Component
 {
@@ -47,7 +44,7 @@ class Informacion extends Component
                 $usuario = $medioPagoId . "-" . $clienteId . "-" . $identificador . "-" . $rut;
 
                 $response = (new MallInscription)->finish($this->tbkToken);
-                $cliente_medio_pago_id = $this->idCMP;
+                //$cliente_medio_pago_id = $this->idCMP;
                 $codigo_autorizacion = $response->getAuthorizationCode();
                 $tipo_tarjeta = $response->getCardType();
                 $numero_tarjeta = $response->getCardNumber();
@@ -60,7 +57,7 @@ class Informacion extends Component
                 {
 
                     $insert['proveedor'] = 'transbank';
-                    $insert['cliente_medio_pago_id'] = $cliente_medio_pago_id;
+                    //$insert['cliente_medio_pago_id'] = $cliente_medio_pago_id;
                     $insert['codigo_autorizacion'] = $codigo_autorizacion;
                     $insert['tipo_tarjeta'] = $tipo_tarjeta;
                     $insert['numero_tarjeta'] = $numero_tarjeta;
