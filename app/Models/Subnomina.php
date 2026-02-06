@@ -43,5 +43,10 @@ class Subnomina extends Model
     public function nominasDetalles()
     {
         return $this->hasMany(Deuda::class, "subnomina_id", "id");
+    }
+
+    public function debitosDetalles()
+    {
+        return $this->hasMany(Debito::class, "subnomina_id", "id");
     }    
 }
