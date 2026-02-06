@@ -60,94 +60,98 @@
                         <th>&nbsp;</th>
                     </tr>
                 </thead>
-                <tbody>
-                    @foreach($agendas as $agenda)
-                        <tr scope="row">
-                            <td>{{$agenda->id}}</td>
-                            <td>{{ $agenda->proceso }}</td>
-                            <td>
-                                {{ucwords($agenda->nomina->id)}} - {{ucwords($agenda->nomina->titulo)}}
-                                @if(!empty($agenda->subnomina->id))
-                                    <br>
-                                    <br>
-                                    {{$agenda->subnomina->id}} - {{$agenda->subnomina->archivo}}
-                                @endif
-                            </td>
-                            <td>{{ $agenda->fecha }}</td>
-                            <td>{{ $agenda->archivo }}</td>
-                            <td>{{ $agenda->periodo }}</td>
-                            <td>{{ $agenda->fecha_entrega }}</td>
-                            <td class="text-center">
-                                {{ ucwords($agenda->estado->titulo) }}
-                                @can('monitor.procesos.aprobacion')
-                                    @if($agenda->estado->id == 4)
-                                        <br>
-                                        <br>
-                                        <button onclick="fn_cambioEstadoProceso({{$agenda->id}}, 1)" class="btn btn-teal-light m-2">Autorizar</button>
-                                        <button onclick="fn_cambioEstadoProceso({{$agenda->id}}, 12)" class="btn btn-danger-light m-2">Anular</button>
+                @empty(!$agendas)
+                    <tbody>
+                        @foreach($agendas as $agenda)
+                            <tr scope="row">
+                                <td>{{$agenda->id}}</td>
+                                <td>{{ $agenda->proceso }}</td>
+                                <td>
+                                    @if(!empty($agenda->nomina))
+                                    {{ucwords($agenda->nomina->id)}} - {{ucwords($agenda->nomina->titulo)}}
                                     @endif
-                                @endcan
-                            </td>
-                            <td>
-                                {{$agenda->created_at->format('Y-m-d')}}
-                                <br><br>
-                                {{$agenda->created_at->format('H:i:s')}}
-                            </td>
-                            <td>
-                                {{$agenda->updated_at->format('Y-m-d')}}
-                                <br><br>
-                                {{$agenda->updated_at->format('H:i:s')}}
-                            </td>
-                            <td>{{ ucwords($agenda->user->name.' '.$agenda->user->lastname) }}</td>
-                            <td>
-                                @if(count($agenda->agenda_detalles) > 0)
-                                    <button class="btn btn-success-light m-1" type="button" wire:click="verDetalle({{$agenda->id}})">Detalle</button>
-                                @endif
-                            </td>
-                        </tr>
-                        @if(!empty($agenda->parametro1) || !empty($agenda->parametro2) || !empty($agenda->parametro3))
-                            <tr scope="row" class="bg-light border-top">
-                                <td colspan="4" class="text-wrap">
-                                    @if(!empty($agenda->parametro1))
-                                        Parámetro 1:
+                                    @if(!empty($agenda->subnomina->id))
                                         <br>
                                         <br>
-                                        <strong>{{$agenda->parametro1}}</strong>
+                                        {{$agenda->subnomina->id}} - {{$agenda->subnomina->archivo}}
                                     @endif
                                 </td>
-                                <td colspan="4" class="text-wrap">
-                                    @if(!empty($agenda->parametro2))
-                                        Parámetro 2: 
-                                        <br>
-                                        <br>
-                                        <strong>{{$agenda->parametro2}}</strong>
-                                    @endif
+                                <td>{{ $agenda->fecha }}</td>
+                                <td>{{ $agenda->archivo }}</td>
+                                <td>{{ $agenda->periodo }}</td>
+                                <td>{{ $agenda->fecha_entrega }}</td>
+                                <td class="text-center">
+                                    {{ ucwords($agenda->estado->titulo) }}
+                                    @can('monitor.procesos.aprobacion')
+                                        @if($agenda->estado->id == 4)
+                                            <br>
+                                            <br>
+                                            <button onclick="fn_cambioEstadoProceso({{$agenda->id}}, 1)" class="btn btn-teal-light m-2">Autorizar</button>
+                                            <button onclick="fn_cambioEstadoProceso({{$agenda->id}}, 12)" class="btn btn-danger-light m-2">Anular</button>
+                                        @endif
+                                    @endcan
                                 </td>
-                                <td colspan="4" class="text-wrap">
-                                    @if(!empty($agenda->parametro3))
-                                        Parámetro 3:
-                                        <br>
-                                        <br>
-                                        <strong>{{$agenda->parametro3}}</strong>
+                                <td>
+                                    {{$agenda->created_at->format('Y-m-d')}}
+                                    <br><br>
+                                    {{$agenda->created_at->format('H:i:s')}}
+                                </td>
+                                <td>
+                                    {{$agenda->updated_at->format('Y-m-d')}}
+                                    <br><br>
+                                    {{$agenda->updated_at->format('H:i:s')}}
+                                </td>
+                                <td>{{ ucwords($agenda->user->name.' '.$agenda->user->lastname) }}</td>
+                                <td>
+                                    @if(count($agenda->agenda_detalles) > 0)
+                                        <button class="btn btn-success-light m-1" type="button" wire:click="verDetalle({{$agenda->id}})">Detalle</button>
                                     @endif
                                 </td>
                             </tr>
-                        @endif
-                        @empty(!$agenda->matriz)
+                            @if(!empty($agenda->parametro1) || !empty($agenda->parametro2) || !empty($agenda->parametro3))
+                                <tr scope="row" class="bg-light border-top">
+                                    <td colspan="4" class="text-wrap">
+                                        @if(!empty($agenda->parametro1))
+                                            Parámetro 1:
+                                            <br>
+                                            <br>
+                                            <strong>{{$agenda->parametro1}}</strong>
+                                        @endif
+                                    </td>
+                                    <td colspan="4" class="text-wrap">
+                                        @if(!empty($agenda->parametro2))
+                                            Parámetro 2: 
+                                            <br>
+                                            <br>
+                                            <strong>{{$agenda->parametro2}}</strong>
+                                        @endif
+                                    </td>
+                                    <td colspan="4" class="text-wrap">
+                                        @if(!empty($agenda->parametro3))
+                                            Parámetro 3:
+                                            <br>
+                                            <br>
+                                            <strong>{{$agenda->parametro3}}</strong>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endif
+                            @empty(!$agenda->matriz)
+                                <tr scope="row" class="bg-light border-top">
+                                    <td colspan="12" class="text-wrap">
+                                        @foreach(json_decode($agenda->matriz) as $matriz)
+                                        {!! str_replace(["[","]", "\"", ","], ["","",""," "], json_encode($matriz)) !!}   
+                                        <br>           
+                                        @endforeach
+                                    </td>
+                                </tr>
+                            @endempty
                             <tr scope="row" class="bg-light border-top">
-                                <td colspan="12" class="text-wrap">
-                                    @foreach(json_decode($agenda->matriz) as $matriz)
-                                    {!! str_replace(["[","]", "\"", ","], ["","",""," "], json_encode($matriz)) !!}   
-                                    <br>           
-                                    @endforeach
-                                </td>
+                                <td colspan="12" class="text-wrap">{!! $agenda->observacion !!}</td>
                             </tr>
-                        @endempty
-                        <tr scope="row" class="bg-light border-top">
-                            <td colspan="12" class="text-wrap">{!! $agenda->observacion !!}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
+                        @endforeach
+                    </tbody>
+                @endempty
             </table>
         </div>
     </div>
