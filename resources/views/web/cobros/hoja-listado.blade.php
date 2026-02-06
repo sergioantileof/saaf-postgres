@@ -46,6 +46,9 @@
                                                 Título
                                             </th>
                                             <th scope="col" class="px-6 py-3">
+                                                Posición
+                                            </th>
+                                            <th scope="col" class="px-6 py-3">
                                                 Filia Inicio
                                             </th>
                                             <th scope="col" class="px-6 py-3">
@@ -64,6 +67,7 @@
                                         <tr>
                                             <td>{{$hoja->id}}</td>
                                             <td>{{$hoja->titulo}}</td>
+                                            <td>{{$hoja->posicion}}</td>
                                             <td>{{$hoja->fila_inicio}}</td>
                                             <td>{{$hoja->unionGet}}</td>
                                             <td>{{ucwords($hoja->estado->titulo)}}</td>
