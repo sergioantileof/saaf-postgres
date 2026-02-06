@@ -38,6 +38,10 @@ class PolizasCreate extends Component
     public $cobro_id;
     public $disabled;
 
+    public int $edad_ingreso;
+    public int $edad_permanencia;
+    public int $edad_permanencia_dias;
+
     protected $rules = [
         'codigo' => 'required',
         'contratante_rut' => 'required|integer',
@@ -60,7 +64,10 @@ class PolizasCreate extends Component
         'forma_pago' => 'nullable|max:50',
         'vigente' => 'nullable|max:10',
         'estado' => 'nullable|max:50',
-        'grupo_principal' => 'nullable|max:50',    
+        'grupo_principal' => 'nullable|max:50',
+        'edad_ingreso' => 'required|integer',
+        'edad_permanencia' => 'required|integer',
+        'edad_permanencia_dias' => 'required|integer',
     ];
 
     public function mount()
@@ -96,6 +103,9 @@ class PolizasCreate extends Component
                 'vigente' => $this->vigente,
                 'estado' => $this->estado,
                 'grupo_principal' => $this->grupo_principal,
+                'edad_ingreso' => $this->edad_ingreso,
+                'edad_permanencia' => $this->edad_permanencia,
+                'edad_permanencia_dias' => $this->edad_permanencia_dias,
                 'estado_id' => 1,
                 'cobro_id' => 1,
                 'created_at' => NOW(),
@@ -124,6 +134,9 @@ class PolizasCreate extends Component
             'forma_pago',
             'vigente',
             'estado',
+            'edad_ingreso',
+            'edad_permanencia',
+            'edad_permanencia_dias',            
         ]);
 
         $this->dispatch('actualizaTable');

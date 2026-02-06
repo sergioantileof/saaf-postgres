@@ -24,6 +24,10 @@ class PolizasGruposCreate extends Component
     public $subgrupo;
     public $disabled;
 
+    public int $edad_ingreso;
+    public int $edad_permanencia;
+    public int $edad_permanencia_dias;
+
     protected $rules = [
 	    'codigo' => 'required|max:25',
 	    'grupo' => 'required|max:30',
@@ -32,6 +36,9 @@ class PolizasGruposCreate extends Component
 	    'capital' => 'required|numeric|min:0',
 	    'prorrateo' => 'required|numeric|min:0.0001|max:100',
 	    'edad_hijo_maxima' => 'required|numeric|min:1|max:99',
+        'edad_ingreso' => 'required|integer',
+        'edad_permanencia' => 'required|integer',
+        'edad_permanencia_dias' => 'required|integer',
     ];
 
     public function mount()
@@ -55,6 +62,9 @@ class PolizasGruposCreate extends Component
             'prima' => $this->prima,
             'prorrateo' => $this->prorrateo,
             'edad_hijo_maxima' => $this->edad_hijo_maxima,
+            'edad_ingreso' => $this->edad_ingreso,
+            'edad_permanencia' => $this->edad_permanencia,
+            'edad_permanencia_dias' => $this->edad_permanencia_dias,            
             'subgrupo' => $this->subgrupo,
             'estado_id' => 1,
             'cobro_id' => 1,
@@ -72,6 +82,9 @@ class PolizasGruposCreate extends Component
             'prima',
             'prorrateo',
             'edad_hijo_maxima',
+            'edad_ingreso',
+            'edad_permanencia',
+            'edad_permanencia_dias',
             'subgrupo',
         ]);
 

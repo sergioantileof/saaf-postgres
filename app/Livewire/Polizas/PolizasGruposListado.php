@@ -25,6 +25,10 @@ class PolizasGruposListado extends Component
 	public $edad_hijo_maxima;
     public $disabled;
 
+    public int $edad_ingreso;
+    public int $edad_permanencia;
+    public int $edad_permanencia_dias;    
+
     protected $rules = [
 	    'codigo' => 'required',
 	    'grupo' => 'required',
@@ -33,6 +37,9 @@ class PolizasGruposListado extends Component
 	    'capital' => 'required',
 	    'prorrateo' => 'required',
 	    'edad_hijo_maxima' => 'required',
+        'edad_ingreso' => 'required|integer',
+        'edad_permanencia' => 'required|integer',
+        'edad_permanencia_dias' => 'required|integer',        
     ];
 
     protected $listeners = [
@@ -67,6 +74,9 @@ class PolizasGruposListado extends Component
         $this->prorrateo = $polizaGrupoSelect->prorrateo;
         $this->edad_hijo_maxima = $polizaGrupoSelect->edad_hijo_maxima;
         $this->subgrupo = $polizaGrupoSelect->subgrupo;
+        $this->edad_ingreso = $polizaGrupoSelect->edad_ingreso;
+        $this->edad_permanencia = $polizaGrupoSelect->edad_permanencia;
+        $this->edad_permanencia_dias = $polizaGrupoSelect->edad_permanencia_dias;        
 
         $this->dispatch('abrir-modal');
 
@@ -89,6 +99,9 @@ class PolizasGruposListado extends Component
         $this->prorrateo = $polizaGrupoSelect->prorrateo;
         $this->edad_hijo_maxima = $polizaGrupoSelect->edad_hijo_maxima;
         $this->subgrupo = $polizaGrupoSelect->subgrupo;
+        $this->edad_ingreso = $polizaGrupoSelect->edad_ingreso;
+        $this->edad_permanencia = $polizaGrupoSelect->edad_permanencia;
+        $this->edad_permanencia_dias = $polizaGrupoSelect->edad_permanencia_dias;        
 
         $this->dispatch('abrir-modal');
 
@@ -110,6 +123,9 @@ class PolizasGruposListado extends Component
             'prima' => $this->prima,
             'prorrateo' => $this->prorrateo,
             'edad_hijo_maxima' => $this->edad_hijo_maxima,
+            'edad_ingreso' => $this->edad_ingreso,
+            'edad_permanencia' => $this->edad_permanencia,
+            'edad_permanencia_dias' => $this->edad_permanencia_dias,
             'subgrupo' => $this->subgrupo,
             'updated_at' => NOW()
         ]);
@@ -124,6 +140,9 @@ class PolizasGruposListado extends Component
             'prima',
             'prorrateo',
             'edad_hijo_maxima',
+            'edad_ingreso',
+            'edad_permanencia',
+            'edad_permanencia_dias',
             'subgrupo'
         ]);
 

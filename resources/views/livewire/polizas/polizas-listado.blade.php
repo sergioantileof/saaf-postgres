@@ -27,6 +27,7 @@
                             <th>Segmento</th>
                             <th>Tipo Cobro</th>
                             <th>Forma Pago</th>
+                            <th>Edades</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
@@ -43,6 +44,13 @@
                                     <td>{{ucwords($poliza->tipo_cobro)}}</td>
                                     <td>{{ucwords($poliza->forma_pago)}}</td>
                                     <td>
+                                        Ingreso: {{ucwords($poliza->edad_ingreso)}}
+                                        <br>
+                                        Permanencia: {{ucwords($poliza->edad_permanencia)}}
+                                        <br>
+                                        Permanencia (días): {{ucwords($poliza->edad_permanencia_dias)}}
+                                    </td>
+                                    <td>
                                         @can('configuracion.polizas.modificar')
                                             <button type="button" class="btn btn-warning-light m-1" wire:click="formActualizar({{$poliza->id}})">Editar</button> 
                                         @endcan
@@ -57,6 +65,7 @@
             </div>
         </div>
     </div>
+
     <div wire:ignore.self class="modal fade" id="formActualizarModal" tabindex="-1" aria-labelledby="formActualizarModalLabel" data-bs-keyboard="false" aria-hidden="true">
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
@@ -216,6 +225,27 @@
                                 <label for="vigente" class="form-label">Vigente</label>
                                 <input type="text" class="form-control" wire:model="vigente" {{$disabled}}>
                                 @error('vigente')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="edad_ingreso" class="form-label">Edad Igreso</label>
+                                <input type="number" class="form-control" wire:model="edad_ingreso" {{$disabled}}>
+                                @error('edad_ingreso')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="edad_permanencia" class="form-label">Edad Permanencia</label>
+                                <input type="number" class="form-control" wire:model="edad_permanencia" {{$disabled}}>
+                                @error('edad_permanencia')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="edad_permanencia_dias" class="form-label">Edad Permanencia (Días)</label>
+                                <input type="number" class="form-control" wire:model="edad_permanencia_dias" {{$disabled}}>
+                                @error('edad_permanencia_dias')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>

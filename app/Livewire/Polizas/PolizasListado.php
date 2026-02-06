@@ -48,6 +48,10 @@ class PolizasListado extends Component
     public $cobro_id;
     public $disabled;
 
+    public int $edad_ingreso;
+    public int $edad_permanencia;
+    public int $edad_permanencia_dias;
+
     protected $rules = [
         //'codigo' => 'required',
         'contratante_rut' => 'required',
@@ -70,7 +74,10 @@ class PolizasListado extends Component
         //'medio_pago' => 'required',
         //'forma_pago' => 'required',
         //'vigente' => 'required',
-        //'estado' => 'required',        
+        //'estado' => 'required',
+        'edad_ingreso' => 'required|integer',
+        'edad_permanencia' => 'required|integer',
+        'edad_permanencia_dias' => 'required|integer',         
     ];
 
     protected $listeners = [
@@ -127,6 +134,9 @@ class PolizasListado extends Component
         $this->estado = $polizaSelect->estado;
         $this->grupo_principal = $polizaSelect->grupo_principal;        
         $this->cobro_id = $polizaSelect->cobro_id;
+        $this->edad_ingreso = $polizaSelect->edad_ingreso;
+        $this->edad_permanencia = $polizaSelect->edad_permanencia;
+        $this->edad_permanencia_dias = $polizaSelect->edad_permanencia_dias;        
 
         $this->dispatch('abrir-modal');
 
@@ -162,6 +172,9 @@ class PolizasListado extends Component
         $this->estado = $polizaSelect->estado;
         $this->grupo_principal = $polizaSelect->grupo_principal;
         $this->cobro_id = $polizaSelect->cobro_id;
+        $this->edad_ingreso = $polizaSelect->edad_ingreso;
+        $this->edad_permanencia = $polizaSelect->edad_permanencia;
+        $this->edad_permanencia_dias = $polizaSelect->edad_permanencia_dias;
 
         $this->dispatch('abrir-modal');
 
@@ -195,6 +208,9 @@ class PolizasListado extends Component
                 'forma_pago' => $this->forma_pago,
                 'vigente' => $this->vigente,
                 'estado' => $this->estado,
+                'edad_ingreso' => $this->edad_ingreso,
+                'edad_permanencia' => $this->edad_permanencia,
+                'edad_permanencia_dias' => $this->edad_permanencia_dias,
                 'grupo_principal' => $this->grupo_principal,
                 'updated_at' => NOW()
         ]);
@@ -222,6 +238,9 @@ class PolizasListado extends Component
             'vigente',
             'estado',
             'grupo_principal',
+            'edad_ingreso',
+            'edad_permanencia',
+            'edad_permanencia_dias',
         ]);
 
         $this->dispatch('cerrar-modal');

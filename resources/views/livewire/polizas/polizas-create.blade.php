@@ -171,6 +171,27 @@
                                 @enderror
                             </div>
                             <div class="col-xl-6 my-2">
+                                <label for="edad_ingreso" class="form-label">Edad Igreso</label>
+                                <input type="number" class="form-control" wire:model="edad_ingreso" {{$disabled}}>
+                                @error('edad_ingreso')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="edad_permanencia" class="form-label">Edad Permanencia</label>
+                                <input type="number" class="form-control" wire:model="edad_permanencia" {{$disabled}}>
+                                @error('edad_permanencia')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="edad_permanencia_dias" class="form-label">Edad Permanencia (Días)</label>
+                                <input type="number" class="form-control" wire:model="edad_permanencia_dias" {{$disabled}}>
+                                @error('edad_permanencia_dias')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-6 my-2">
                                 <label for="estado" class="form-label">Estado</label>
                                 <input type="text" class="form-control" wire:model="estado" {{$disabled}}>
                                 @error('estado')
