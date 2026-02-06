@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Livewire;
+namespace App\Livewire\Glosa;
 
 use App\Models\GlosaHistorico;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
