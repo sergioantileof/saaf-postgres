@@ -44,6 +44,7 @@ class Cobro extends Model
         'imagenes',
         'imagenes_ruta',
         'empresa_id',
+        'estado_id',
     ];
 
     //uno a uno
