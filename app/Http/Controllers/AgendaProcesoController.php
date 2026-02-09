@@ -590,4 +590,9 @@ class AgendaProcesoController extends Controller
     {
         return view('web.agenda-procesos.agenda-unificadores');
     }
+
+    public function agendaReporteSeguroForm()
+    {
+        return view('web.agenda-procesos.agenda-reporte-seguro');
+    }    
 }

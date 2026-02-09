@@ -3983,12 +3983,18 @@ class ExportarExcelController extends Controller
 
         $limitCantidad = (empty($limitDescarga)) ? 25000 : $limitDescarga;
 
+        $disk = Storage::class;
         $cobro = Cobro::find($cobro_id);
         $separador = ";";
-        $rutaDisco = "";
+        $rutaDisco = "reportes/";
         $storage = storage_path("app/public/");
-        $archivo = "Reporte_Segurro_".$IdAgenda.".txt";
+        $archivo = "Reporte_Segurro_".$IdAgenda."_".date("YmdHis").".txt";
         $MatrizWhere = json_decode($MatrizWhere);
+
+        $nominas = (isset($MatrizWhere->nominas)) ? $MatrizWhere->nominas : [];
+        $polizas = (isset($MatrizWhere->polizas)) ? $MatrizWhere->polizas : [];
+        $periodos = (isset($MatrizWhere->periodos)) ? $MatrizWhere->periodos : [];
+        $anio = (isset($MatrizWhere->anio)) ? $MatrizWhere->anio : NULL;
 
         if( $cobro->importar == 'sftp' )
         {
@@ -4043,8 +4049,16 @@ class ExportarExcelController extends Controller
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Seleccionando información');
 
             $detalles = Deuda::select($select)->leftJoin("polizas", "polizas.codigo", "=", "deudas.poliza")
-                                            ->whereIn("deudas.cobro_id", $MatrizWhere)
-                                            ->limit(1000)
+                                            ->whereIn("deudas.cobro_id", $nominas)
+                                            ->when(count($polizas) > 0, fn($query) =>
+                                                $query->whereIn("deudas.poliza", $polizas)
+                                            )
+                                            ->when(count($periodos) > 0, fn($query) =>
+                                                $query->whereIn("deudas.periodo", $periodos)
+                                            )
+                                            ->when(!empty($anio), fn($query) =>
+                                                $query->where(DB::Raw("DATE_FORMAT(deudas.periodo, '%Y')"), "=", $anio)
+                                            )
                                             ->get();
 
             $totalRegistros = (!empty($detalles)) ? $detalles->count() : 0;
@@ -4132,7 +4146,8 @@ class ExportarExcelController extends Controller
             $contenido .= 'Numero_Cuota_Paga'. $separador;
             $contenido .= PHP_EOL;
 
-            file_put_contents($storage.$archivo, $contenido, FILE_APPEND);
+            $contenidoSave = iconv('UTF-8', 'Windows-1252', $contenido);
+            file_put_contents($storage.$archivo, $contenidoSave, FILE_APPEND);
 
             $contenido = NULL;
 
@@ -4237,14 +4252,14 @@ class ExportarExcelController extends Controller
                 $contenido .= '' . $separador;//Numero_Cuota_Paga
                 $contenido .= PHP_EOL;//SALTO_DE_LINEA
 
-                file_put_contents($storage.$archivo, $contenido, FILE_APPEND);
+                $contenidoSave = iconv('UTF-8', 'Windows-1252', $contenido);
+                file_put_contents($storage.$archivo, $contenidoSave, FILE_APPEND);
                 $contenido = NULL;
 
             }
 
-            //$disk->put($rutaDisco.$archivo, Storage::disk('public')->get($archivo));
-            
-            //unlink($rutaGuardado);
+            $disk->put($rutaDisco.$archivo, Storage::disk('public')->get($archivo));
+            unlink($storage.$archivo);
             
             $msj  = 'Proceso finalizado con éxito.';
             $msj .= "<br /><br />";
