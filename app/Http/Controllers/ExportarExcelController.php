@@ -3164,7 +3164,8 @@ class ExportarExcelController extends Controller
                         $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(4, $fila) , strtoupper($detalles[$d]['apellidos_1']), 's');
                         $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(5, $fila) , strtoupper($detalles[$d]['apellidos_2']), 's');
                         $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(6, $fila) , $sexos[$detalles[$d]['disponible_1']], 's');
-                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(7, $fila) , $detalles[$d]['fecha_1'], 's');
+                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(7, $fila) , $detalles[$d]['fecha_1'], 'd');
+                        $hoja->getStyle(ExcelHelpers::columnaFila(7, $fila))->getNumberFormat()->setFormatCode('dd-mm-yyyy');
                         $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(8, $fila) , 'CL', 's');
                         $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(9, $fila) , '', 's');
                         $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(10, $fila) , '', 's');
@@ -3196,7 +3197,8 @@ class ExportarExcelController extends Controller
                             $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(4, $fila) , strtoupper($detalles[$d]['apellidos_p_3']), 's');
                             $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(5, $fila) , strtoupper($detalles[$d]['apellidos_m_3']), 's');
                             $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(6, $fila) , $sexos[$detalles[$d]['disponible_7']], 's');
-                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(7, $fila) , $detalles[$d]['fecha_4'], 's');
+                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(7, $fila) , $detalles[$d]['fecha_4'], 'd');
+                            $hoja->getStyle(ExcelHelpers::columnaFila(7, $fila))->getNumberFormat()->setFormatCode('dd-mm-yyyy');
                             $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(8, $fila) , 'CL', 's');
                             $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(9, $fila) , '', 's');
                             $hoja->setCellValueExplicit(ExcelHelpers::columnaFila(10, $fila) , '', 's');
