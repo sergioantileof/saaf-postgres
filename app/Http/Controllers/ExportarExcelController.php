@@ -2766,8 +2766,6 @@ class ExportarExcelController extends Controller
                             }
                         }
                         
-                        //$contenidoSave = $contenidoSave . PHP_EOL;
-                        
                         file_put_contents($storage.$archivo, $contenidoSave, FILE_APPEND);
 
                         $contenidoSave = NULL;
@@ -2790,13 +2788,9 @@ class ExportarExcelController extends Controller
                 
                 AgendaProceso::updateAgenda($IdAgenda, 16, 'Escribiendo archivo excel: ' . $archivo);
 
-                //$writer = IOFactory::createWriter($excel, 'Xlsx');
                 $rutaGuardado = $storage.$archivo;
-
-                //$writer->save($rutaGuardado);
-                
-                //$disk->put($rutaDisco.$archivo, Storage::disk('public')->get($rutaGuardado));
-                //unlink($rutaGuardado);
+                $disk->put($rutaDisco.$archivo, Storage::disk('public')->get($archivo));
+                unlink($rutaGuardado);
                 
                 $msj  = 'Proceso finalizado con éxito, se procesaron '.$contarHojas.' hoja(s).';
                 $msj .= "<br /><br />";
