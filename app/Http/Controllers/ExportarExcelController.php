@@ -2047,7 +2047,7 @@ class ExportarExcelController extends Controller
         }
     }
 
-    /*
+    
     public function reporteInformeDeudaTxt($IdAgenda, $MatrizWhere, $limitDescarga, $cobro_id, $informeId, $limitIninio = 0)
     {
         ini_set('memory_limit', '5024M');
@@ -2061,6 +2061,10 @@ class ExportarExcelController extends Controller
         $fechaIniUf = date('Y-m-d', strtotime('-4 month', strtotime($fechaini)));
         $ufsSelects = Indicadore::where("codigo", "=", "uf")->where("fecha", ">=", $fechaIniUf)->get();
         $informe = ColumnaInforme::find($informeId);
+
+        $salidaFormato = $informe->formato;
+        $salidaSeparador = (empty($informe->separador)) ? '' : $informe->separador;
+
         $informeHojasExcel = ColumnaInformeHoja::where('columna_informe_id', '=', $informeId)->orderBy("posicion", "asc")->get();
         $TablasAuxiliares = Auxiliar::all();
         $informeTitulo = $informe->titulo;
@@ -2071,7 +2075,7 @@ class ExportarExcelController extends Controller
         $cobro = Cobro::find($cobro_id);
         $Actual = date("Ymd_His");
         $storage = storage_path("app/public/");
-        $archivo = $informeTituloReporte."_".$informeId."_".$Actual.".xlsx";
+        //$archivo = $informeTituloReporte."_".$informeId."_".$Actual.".txt";
         $contarHojas = 0;
         $matrizBusqueda = [" ", "  ", "á", "é", "í", "ó", "ú", "ñ", "/", "-"];
         $matrizReemplazo = ["_", "_", "a", "e", "i", "o", "u", "n", "", "_"];
@@ -2132,16 +2136,18 @@ class ExportarExcelController extends Controller
 
             $poliza = (empty($detalle->poliza)) ? NULL : $detalle->poliza;
 
-            $excel = new Spreadsheet();
-            $excel->getProperties()->setCreator("K-LEU SpA")->setLastModifiedBy("K-LEU SpA")->setTitle($informeTitulo)->setSubject($informeTitulo)->setDescription($informeTitulo);
-
             foreach($informeHojasExcel as $key => $HojasExcel)
             {
+                
+                $contenidoSave = NULL;
+
                 $HojaTitulo = $HojasExcel->titulo;
                 $HojaFilaInicio = $HojasExcel->fila_inicio;
                 $HojaUnion = $HojasExcel->union;
                 $HojaUnionVariables = $HojasExcel->union_variables;
                 $HojaMatrizCeldasRellenos = (!empty($HojasExcel->relleno_celda)) ? json_decode($HojasExcel->relleno_celda) : NULL;
+                
+                $archivo = $informeTituloReporte."_".$informeId."_".$Actual.".txt";
 
                 AgendaProceso::updateAgenda($IdAgenda, 16, 'Construyendo hoja: ' . $HojaTitulo);
 
@@ -2150,20 +2156,6 @@ class ExportarExcelController extends Controller
                 
                 if($totalColumnas > 0)
                 {
-
-                    if($key == 0)
-                    {
-
-                        $hoja = $excel->getActiveSheet();
-                    
-                    }elseif($key > 0)
-                    {
-                    
-                        $excel->createSheet($key);
-                        $hoja = $excel->setActiveSheetIndex($key);
-                    
-                    }
-                    $hoja->setTitle(ucwords($HojaTitulo));
 
                     $select = NULL;
                     $iSe = 1;
@@ -2199,6 +2191,8 @@ class ExportarExcelController extends Controller
                         $matrizValidacion[$indice]['origen'] = trim($columna->origen);
                         $matrizValidacion[$indice]['inicio'] = trim($columna->inicio);
                         $matrizValidacion[$indice]['ancho'] = trim($columna->ancho);
+                        $matrizValidacion[$indice]['relleno'] = trim($columna->relleno);
+                        $matrizValidacion[$indice]['direccion'] = trim($columna->direccion);
                         $matrizValidacion[$indice]['valor_fijo'] = trim($columna->valor_fijo);
                         $matrizValidacion[$indice]['auxiliar_nombre'] = trim($columna->auxiliar_nombre);
                         $matrizValidacion[$indice]['auxiliar_campo'] = trim($columna->auxiliar_campo);
@@ -2274,15 +2268,26 @@ class ExportarExcelController extends Controller
                         {
                             $celdaKey = $celdaRelleno->celda;
                             $valorCelda = $celdaRelleno->valor;
-                            $hoja->setCellValue($celdaKey , $valorCelda);
+                            //$hoja->setCellValue($celdaKey , $valorCelda);
                         }
                     }
 
                     $fila = $HojaFilaInicio;
-                    //Se imprimen los títulos de la nómina
-                    for($i = 0; $i < count($matrizValidacion) ; $i++)
+                    
+                    //Si $fila == 0 entonces no se escribirán los títulos
+                    if( $fila >= 1)
                     {
-                        $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila) , $matrizValidacion[$i]['titulo']);    
+                    
+                        //Se imprimen los títulos de la nómina
+                        for($i = 0; $i < count($matrizValidacion) ; $i++)
+                        {
+                            $Separador = (($i+1) == count($matrizValidacion)) ? PHP_EOL : $salidaSeparador;
+                            $contenidoSave .= $matrizValidacion[$i]['titulo'] . $Separador; 
+                        }
+                        //$contenidoSave = $contenidoSave . PHP_EOL;
+
+                        file_put_contents($storage.$archivo, $contenidoSave, FILE_APPEND);
+
                     }
 
                     $autoIncrement = 1;
@@ -2317,6 +2322,8 @@ class ExportarExcelController extends Controller
                                                 ->toArray();
                     }
 
+                    $contenidoSave = NULL;
+
                     //Se imprime el detalle de la query
                     for($d = 0 , $fila = ($fila+1); $d < count($detalles) ; $d++, $fila++ )
                     {
@@ -2325,7 +2332,9 @@ class ExportarExcelController extends Controller
                             $Titulo = $matrizValidacion[$i]['titulo'];
                             $Nombre = $matrizValidacion[$i]['nombre'];
                             $Inicio = $matrizValidacion[$i]['inicio'];
-                            $Ancho = $matrizValidacion[$i]['ancho'];
+                            $Ancho = (empty($matrizValidacion[$i]['ancho'])) ? 10 : $matrizValidacion[$i]['ancho'];
+                            $Relleno = (empty($matrizValidacion[$i]['relleno'])) ? '0' : $matrizValidacion[$i]['relleno'];
+                            $Direccion = (empty($matrizValidacion[$i]['direccion'])) ? 'izq' : $matrizValidacion[$i]['direccion'];
                             $FormateoSalida = $matrizValidacion[$i]['formateo_salida'];
                             $FormatoSalida = $matrizValidacion[$i]['formato'];
                             $AuxiliarNombre = $matrizValidacion[$i]['auxiliar_nombre'];
@@ -2740,11 +2749,28 @@ class ExportarExcelController extends Controller
                                     }
 
                                 }
+
+                                if(strtolower($Direccion) == 'izq')
+                                {
+                                    $valor = Str::padLeft($valor, $Ancho, $Relleno);
+                                }elseif(strtolower($Direccion) == 'der')
+                                {
+                                    $valor = Str::padRight($valor, $Ancho, $Relleno);
+                                }else
+                                {
+                                    $valor = Str::padLeft($valor, $Ancho, $Relleno); 
+                                }
+
+                                $Separador = (($i+1) == count($matrizValidacion)) ? PHP_EOL : $salidaSeparador;
+                                $contenidoSave .= $valor . $Separador;
                             }
-
-
-                            $valor = Str::padLeft($valor, 6, '0');
                         }
+                        
+                        //$contenidoSave = $contenidoSave . PHP_EOL;
+                        
+                        file_put_contents($storage.$archivo, $contenidoSave, FILE_APPEND);
+
+                        $contenidoSave = NULL;
                         $autoIncrement++;
                     }
                     
@@ -2766,9 +2792,11 @@ class ExportarExcelController extends Controller
 
                 //$writer = IOFactory::createWriter($excel, 'Xlsx');
                 $rutaGuardado = $storage.$archivo;
+
                 //$writer->save($rutaGuardado);
-                $disk->put($rutaDisco.$archivo, Storage::disk('public')->get($archivo));
-                unlink($rutaGuardado);
+                
+                //$disk->put($rutaDisco.$archivo, Storage::disk('public')->get($rutaGuardado));
+                //unlink($rutaGuardado);
                 
                 $msj  = 'Proceso finalizado con éxito, se procesaron '.$contarHojas.' hoja(s).';
                 $msj .= "<br /><br />";
@@ -2777,7 +2805,7 @@ class ExportarExcelController extends Controller
                 
             }elseif($metodoEntrega == 'descarga')
             {
-                $this->descargar($excel, $archivo);
+                //$this->descargar($excel, $archivo);
             }
 
         }catch(Exception $e)
@@ -2788,8 +2816,7 @@ class ExportarExcelController extends Controller
 
         }
     }
-    */
-    
+     
 
     public function reporteInformeDeudaEspecial($IdAgenda, $MatrizWhere, $limitDescarga, $cobro_id, $informeId, $limitIninio = 0)
     {

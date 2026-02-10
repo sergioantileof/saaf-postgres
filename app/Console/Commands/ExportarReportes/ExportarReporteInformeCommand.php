@@ -49,6 +49,7 @@ class ExportarReporteInformeCommand extends Command
         $informeId = $proceso->parametro1;
         $limitIninio = $proceso->parametro2;
         $limitDescarga = $proceso->parametro3;
+        $salida = $proceso->salida;
 
             if( empty($hora) || ($hora == $horaHoy)  )
             {
@@ -58,8 +59,17 @@ class ExportarReporteInformeCommand extends Command
                     $importar->reporteInformeDeudaEspecial($agenda_id, $matriz, $limitDescarga, $cobro_id, $informeId, $limitIninio);
                 }else
                 {
-                    $importar = New ExportarExcelController();
-                    $importar->reporteInformeDeuda($agenda_id, $matriz, $limitDescarga, $cobro_id, $informeId, $limitIninio);
+
+                    if(strtolower($salida) == 'excel')
+                    {
+                        $importar = New ExportarExcelController();
+                        $importar->reporteInformeDeuda($agenda_id, $matriz, $limitDescarga, $cobro_id, $informeId, $limitIninio);
+                    }elseif(strtolower($salida) == 'txt')
+                    {
+                        $importar = New ExportarExcelController();
+                        $importar->reporteInformeDeudaTxt($agenda_id, $matriz, $limitDescarga, $cobro_id, $informeId, $limitIninio);                        
+                    }
+
                 }
 
             }

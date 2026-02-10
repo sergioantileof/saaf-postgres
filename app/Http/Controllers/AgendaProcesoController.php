@@ -130,11 +130,12 @@ class AgendaProcesoController extends Controller
             $Matriz = $matrizWhere;
             $Parametro1 = $informeId;
             $Parametro3 = $limiteDescarga;
+            $Salida = $informe->formato;
 
             foreach($agendasMatriz as $agendaMatriz)
             {
                 $Parametro2 = $agendaMatriz;
-                AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, NULL, $Parametro1, $Parametro2, $Parametro3, NULL, $Matriz);
+                AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, NULL, $Parametro1, $Parametro2, $Parametro3, NULL, $Matriz, 'ejecutar', NULL, 1, $Salida);
             }
                 
             $msj = 'Se agendó el proceso para exportar el informe configurado.';

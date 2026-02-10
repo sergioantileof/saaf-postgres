@@ -632,6 +632,8 @@ class ColumnaNomina extends Model
                                     'columna_nominas.origen',
                                     'columna_nominas.valor_fijo',
                                     'columna_nominas.ancho',
+                                    'columna_nominas.relleno',
+                                    'columna_nominas.direccion',
                                     'columna_nominas.grilla',
                                     'columna_nominas.key',
                                     'columna_nominas.key_cuadratura',
