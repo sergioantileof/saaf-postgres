@@ -3,6 +3,8 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('passport:purge')->dailyAt('08:45');
 
+Schedule::command('exportar:exportar-reporte-seguro-txt-command')->everyMinute();
+
 Schedule::command('subnomina:subnomina-eliminar-command')->everyMinute();
 
 Schedule::command('importar:importar-maestro-cuentas-command')->everyMinute()->runInBackground();
