@@ -4075,7 +4075,7 @@ class ExportarExcelController extends Controller
             $contenido .= 'Numero_Cuota_Paga'. $separador;
             $contenido .= PHP_EOL;
 
-            $contenidoSave = iconv('UTF-8', 'Windows-1252', $contenido);
+            $contenidoSave = mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252');            
             file_put_contents($storage.$archivo, $contenidoSave, FILE_APPEND);
 
             $contenido = NULL;
@@ -4181,7 +4181,7 @@ class ExportarExcelController extends Controller
                 $contenido .= '' . $separador;//Numero_Cuota_Paga
                 $contenido .= PHP_EOL;//SALTO_DE_LINEA
 
-                $contenidoSave = iconv('UTF-8', 'Windows-1252', $contenido);
+                $contenidoSave = mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252');
                 file_put_contents($storage.$archivo, $contenidoSave, FILE_APPEND);
                 $contenido = NULL;
 
