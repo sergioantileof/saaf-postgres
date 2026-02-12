@@ -49,6 +49,7 @@ class CreditosCartolasExportar implements FromCollection, WithCustomStartCell, R
             'Fecha',
             'Monto',
             'Sucursal',
+            'Número Documento',
             'Cargo/Abono',
             'Clasificación',
             'Rut',
@@ -70,6 +71,7 @@ class CreditosCartolasExportar implements FromCollection, WithCustomStartCell, R
             $datos->fecha,
             $datos->monto,
             ucwords($datos->sucursal),
+            $datos->documento,
             $datos->cargo_abono,
             ucwords($datos->clasificacion),
             $datos->rut.'-'.strtoupper($datos->dv),
@@ -93,11 +95,12 @@ class CreditosCartolasExportar implements FromCollection, WithCustomStartCell, R
             'C' => 12,
             'D' => 12,
             'E' => 20,
-            'F' => 12,
-            'G' => 45,
-            'H' => 18,
-            'I' => 15,
-            'J' => 20,
+            'F' => 20,
+            'G' => 12,
+            'H' => 45,
+            'I' => 18,
+            'J' => 15,
+            'K' => 20,
         ];
     }
 /*
@@ -119,13 +122,13 @@ class CreditosCartolasExportar implements FromCollection, WithCustomStartCell, R
         //$sheet->mergeCells('A5:F5');
         //$sheet->setCellValue('I5', '=5+4');
 
-        $sheet->getStyle('A1:J1')->applyFromArray([
+        $sheet->getStyle('A1:K1')->applyFromArray([
             'font' => ['bold' => true, 'name' => 'Arial', 'size' => '11'],
             'alignment' => ['hotizontal' => 'center'],
             'fill' => ['fillType' => 'solid', 'startColor' => ['argb' => 'FFA0A0A0']],
         ]);
 
-        $sheet->getStyle('A1:J'.$sheet->getHighestRow())->applyFromArray([
+        $sheet->getStyle('A1:K'.$sheet->getHighestRow())->applyFromArray([
             'borders' => ['allBorders' => ['borderStyle' => 'thin']],
         ]);
 
