@@ -19,10 +19,10 @@ class AppServiceProvider extends ServiceProvider
                 $__v = include storage_path('secrets/db.php');
                 if (is_array($__v)) {
                     config([
-                        'database.connections.mysql.host'     => $__v['host']     ?? config('database.connections.mysql.host'),
-                        'database.connections.mysql.database' => $__v['database'] ?? config('database.connections.mysql.database'),
-                        'database.connections.mysql.username' => $__v['username'] ?? config('database.connections.mysql.username'),
-                        'database.connections.mysql.password' => $__v['password'] ?? config('database.connections.mysql.password'),
+                        'database.connections.pgsql.host'     => $__v['host']     ?? config('database.connections.pgsql.host'),
+                        'database.connections.pgsql.database' => $__v['database'] ?? config('database.connections.pgsql.database'),
+                        'database.connections.pgsql.username' => $__v['username'] ?? config('database.connections.pgsql.username'),
+                        'database.connections.pgsql.password' => $__v['password'] ?? config('database.connections.pgsql.password'),
                     ]);
                 }
             }
