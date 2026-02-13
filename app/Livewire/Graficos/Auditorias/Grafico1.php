@@ -63,7 +63,7 @@ class Grafico1 extends Component
                                         "auditorias_detalles.valor",
                                         DB::Raw("COUNT(*) AS cantidad")
                                     )
-                                    ->where(DB::Raw("DATE_FORMAT(auditorias_detalles.created_at, '%Y-%m-01')"), "=", $this->periodoActual)
+                                    ->where(DB::Raw("to_char(auditorias_detalles.created_at, '%Y-%m-01')"), "=", $this->periodoActual)
                                     ->where("auditorias_detalles.auditoria_concepto_id", "=", $this->conceptoId)
                                     ->groupBy(["auditorias_detalles.valor"])
                                     ->orderBy("auditorias_conceptos.id", "ASC")

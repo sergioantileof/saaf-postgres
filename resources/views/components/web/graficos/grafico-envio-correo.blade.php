@@ -1,7 +1,7 @@
 @php
 $seguimientos = DB::table("envio_emails")->leftJoin("grupos", "grupos.titulo", "envio_emails.evento")
 ->select(
-    DB::Raw("CONCAT(UCASE(LEFT(envio_emails.evento, 1)), LCASE(SUBSTRING(envio_emails.evento, 2))) as evento"),
+    DB::Raw("CONCAT(UPPER(LEFT(envio_emails.evento, 1)), LOWER(SUBSTRING(envio_emails.evento, 2))) as evento"),
 
     DB::Raw("COUNT(envio_emails.id) as cantidad")
 )

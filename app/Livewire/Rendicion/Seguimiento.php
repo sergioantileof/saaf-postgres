@@ -34,35 +34,35 @@ class Seguimiento extends Component
         $this->idEncabRend = $idEncabRend;
         $this->dashboardFechasHoras = DB::select(
                                 "SELECT 
-                                    DATE_FORMAT(rendiciones.fecha_conciliacion, '%Y-%m-%d - %H') AS fechahora,
+                                    to_char(rendiciones.fecha_conciliacion, '%Y-%m-%d - %H') AS fechahora,
                                     COUNT(rendiciones.id) AS cantidad
                                 FROM rendiciones 
                                 WHERE rendiciones.rendicion_encabezado_id = $idEncabRend
-                                GROUP BY DATE_FORMAT(rendiciones.fecha_conciliacion, '%Y-%m-%d - %H')
+                                GROUP BY to_char(rendiciones.fecha_conciliacion, '%Y-%m-%d - %H')
                                 ");
 
         $this->dashboardFechasHorasTodos = DB::select(
                                 "SELECT 
                                     users.name AS usuario,
-                                    DATE_FORMAT(rendiciones.fecha_conciliacion, '%Y-%m-%d') AS fecha,
-                                        DATE_FORMAT(rendiciones.fecha_conciliacion, '%H') AS hora,
+                                    to_char(rendiciones.fecha_conciliacion, '%Y-%m-%d') AS fecha,
+                                        to_char(rendiciones.fecha_conciliacion, '%H') AS hora,
                                     COUNT(*) AS cantidad
                                 FROM rendiciones 
                                 LEFT JOIN users ON users.id = rendiciones.user_id
                                 WHERE rendiciones.fecha_rendicion >= '".$this->periodo."'
                                 AND rendiciones.fecha_conciliacion IS NOT NULL 
-                                GROUP BY users.name, DATE_FORMAT(rendiciones.fecha_conciliacion, '%Y-%m-%d'), DATE_FORMAT(rendiciones.fecha_conciliacion, '%H') 
+                                GROUP BY users.name, to_char(rendiciones.fecha_conciliacion, '%Y-%m-%d'), to_char(rendiciones.fecha_conciliacion, '%H') 
                                 ORDER BY users.name ASC, rendiciones.fecha_conciliacion ASC
                                 ");
 
         $this->dashboardSLAPromedios = DB::select(
                                 "SELECT 
-                                    DATE_FORMAT(rendiciones.fecha_conciliacion, '%Y-%m-%d - %H') AS fechahora,
+                                    to_char(rendiciones.fecha_conciliacion, '%Y-%m-%d - %H') AS fechahora,
                                     COUNT(rendiciones.id) AS cantidad,
                                     ROUND(AVG(rendiciones.sla), 1) AS promediosla
                                 FROM rendiciones 
                                 WHERE rendiciones.rendicion_encabezado_id = $idEncabRend
-                                GROUP BY DATE_FORMAT(rendiciones.fecha_conciliacion, '%Y-%m-%d - %H')
+                                GROUP BY to_char(rendiciones.fecha_conciliacion, '%Y-%m-%d - %H')
                                 ");
 
         $this->dashboardDistribucionEstados = DB::select(
@@ -86,15 +86,15 @@ class Seguimiento extends Component
         $this->dashboardFechasHorasTodos = DB::select(
                                 "SELECT 
                                     users.name AS usuario,
-                                    DATE_FORMAT(rendiciones.fecha_conciliacion, '%Y-%m-%d') AS fecha,
-                                        DATE_FORMAT(rendiciones.fecha_conciliacion, '%H') AS hora,
+                                    to_char(rendiciones.fecha_conciliacion, '%Y-%m-%d') AS fecha,
+                                        to_char(rendiciones.fecha_conciliacion, '%H') AS hora,
                                     COUNT(*) AS cantidad,
                                     ROUND(AVG(rendiciones.sla), 1) AS promediosla
                                 FROM rendiciones 
                                 LEFT JOIN users ON users.id = rendiciones.user_id
                                 WHERE rendiciones.fecha_rendicion >= '".$this->periodo."'
                                 AND rendiciones.fecha_conciliacion >= '".$this->fechaCierre."' 
-                                GROUP BY users.name, DATE_FORMAT(rendiciones.fecha_conciliacion, '%Y-%m-%d'), DATE_FORMAT(rendiciones.fecha_conciliacion, '%H') 
+                                GROUP BY users.name, to_char(rendiciones.fecha_conciliacion, '%Y-%m-%d'), to_char(rendiciones.fecha_conciliacion, '%H') 
                                 ORDER BY users.name ASC, rendiciones.fecha_conciliacion ASC
                                 ");
 
@@ -106,7 +106,7 @@ class Seguimiento extends Component
                                     COUNT(rendiciones.id) AS cantidad
                                 FROM rendiciones 
                                 LEFT JOIN estados ON estados.id = rendiciones.estado_id
-                                WHERE DATE_FORMAT(rendiciones.fecha_rendicion, '%Y-%m-01') = '".$this->periodo."'
+                                WHERE to_char(rendiciones.fecha_rendicion, '%Y-%m-01') = '".$this->periodo."'
                                 GROUP BY estados.titulo, rendiciones.estado_id
                                 ");
 
@@ -123,8 +123,8 @@ class Seguimiento extends Component
                                         rendicion_encabezados.archivo,
                                         rendicion_encabezados.cantidad,
                                         rendicion_encabezados.total,
-                                        DATE_FORMAT(rendicion_encabezados.created_at, '%d-%m-%Y') AS 'fechacarga',
-                                        DATE_FORMAT(rendicion_encabezados.fecha_cierre, '%d-%m-%Y') AS 'fechacierre',
+                                        to_char(rendicion_encabezados.created_at, '%d-%m-%Y') AS 'fechacarga',
+                                        to_char(rendicion_encabezados.fecha_cierre, '%d-%m-%Y') AS 'fechacierre',
                                         CONCAT(users.name, ' ',users.lastname) AS 'usuario',
                                         estados.titulo AS estado,
                                         (SELECT COUNT(*) FROM rendiciones r2 WHERE r2.rendicion_encabezado_id = rendicion_encabezados.id AND r2.estado_id = 4) AS 'pendientes',
@@ -134,7 +134,7 @@ class Seguimiento extends Component
                                     FROM rendicion_encabezados
                                     LEFT JOIN users ON users.id = rendicion_encabezados.user_id
                                     LEFT JOIN estados ON estados.id = rendicion_encabezados.estado_id
-                                    WHERE DATE_FORMAT(rendicion_encabezados.fecha, '%Y-%m-01') = '".$this->periodo."' 
+                                    WHERE to_char(rendicion_encabezados.fecha, '%Y-%m-01') = '".$this->periodo."' 
                                     "
                                 );
 

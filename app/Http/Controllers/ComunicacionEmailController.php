@@ -396,13 +396,13 @@ class ComunicacionEmailController extends Controller
 
         $pendienteFechas = Email::leftJoin("email_bandejas", "email_bandejas.id", "=", "emails.email_bandeja_id")
                                     ->select(
-                                        DB::raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d') AS fecha"),
+                                        DB::raw("to_char(emails.fecha, '%Y-%m-%d') AS fecha"),
                                         DB::raw("COUNT(emails.id) as cantidad"),
                                         DB::raw("(AVG(DATEDIFF(NOW(), emails.fecha))) AS sla"),
                                     )
                                     ->where("emails.estado_id", "=", 4)
                                     ->where("email_bandejas.visible", "=", 1)
-                                    ->groupBy(DB::raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d')"))
+                                    ->groupBy(DB::raw("to_char(emails.fecha, '%Y-%m-%d')"))
                                     ->get();
 
         $pendienteAgrupados = Email::leftJoin("email_bandejas", "email_bandejas.id", "=", "emails.email_bandeja_id")
@@ -410,7 +410,7 @@ class ComunicacionEmailController extends Controller
                                     ->select(
                                         DB::raw("email_bandejas.titulo AS bandeja"),
                                         DB::raw("CONCAT(users.name, ' ', users.lastname) AS usuario"),
-                                        DB::raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d') AS fecha"),
+                                        DB::raw("to_char(emails.fecha, '%Y-%m-%d') AS fecha"),
                                         DB::raw("COUNT(emails.id) as cantidad"),
                                         DB::raw("(AVG(DATEDIFF(NOW(), emails.fecha))) AS sla"),
                                     )
@@ -418,7 +418,7 @@ class ComunicacionEmailController extends Controller
                                     ->where("email_bandejas.visible", "=", 1)
                                     ->groupBy(DB::raw("email_bandejas.titulo"))
                                     ->groupBy(DB::raw("CONCAT(users.name, ' ', users.lastname)"))
-                                    ->groupBy(DB::raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d')"))
+                                    ->groupBy(DB::raw("to_char(emails.fecha, '%Y-%m-%d')"))
                                     ->get();
 
 
@@ -608,19 +608,19 @@ class ComunicacionEmailController extends Controller
         $periodoAnterior = date("Y-m-01 00:00:00", strtotime(date("Y-m-d") . "-11 month")); 
 
         $datos = CampaignRequirement::select(
-                                        DB::Raw("DATE_FORMAT(campaign_requirements.createdAt, '%Y-%m') AS periodo"),
+                                        DB::Raw("to_char(campaign_requirements.createdAt, '%Y-%m') AS periodo"),
                                         DB::Raw("COUNT(*) AS cantidad"),
                                         DB::Raw("SUM(CASE WHEN campaign_requirements.isSigned = 1 THEN 1 ELSE 0 END) AS firmado"),
                                         DB::Raw("SUM(CASE WHEN campaign_requirements.isSigned = 0 THEN 1 ELSE 0 END) AS nofirmado"),
                                         DB::Raw("SUM(CASE WHEN campaign_requirements.isSent = 1 THEN 1 ELSE 0 END) AS enviadoconsorcio")
                                     )
                                     ->where("campaign_requirements.createdAt", ">=", $periodoAnterior)
-                                    ->groupBy(DB::Raw("DATE_FORMAT(campaign_requirements.createdAt, '%Y-%m')"))
+                                    ->groupBy(DB::Raw("to_char(campaign_requirements.createdAt, '%Y-%m')"))
                                     ->orderBy("campaign_requirements.createdAt", "DESC")
                                     ->get();
 
         $datos1 = CampaignRequirement::select(
-                                        DB::Raw("DATE_FORMAT(campaign_requirements.updatedAt, '%Y-%m') AS periodo"),
+                                        DB::Raw("to_char(campaign_requirements.updatedAt, '%Y-%m') AS periodo"),
                                         DB::Raw("COUNT(*) AS cantidad"),
                                         DB::Raw("SUM(CASE WHEN campaign_requirements.isSigned = 1 THEN 1 ELSE 0 END) AS firmado"),
                                         DB::Raw("SUM(CASE WHEN campaign_requirements.isSigned = 0 THEN 1 ELSE 0 END) AS nofirmado"),
@@ -628,7 +628,7 @@ class ComunicacionEmailController extends Controller
                                     )
                                     ->where("campaign_requirements.updatedAt", ">=", $periodoAnterior)
                                     ->where("campaign_requirements.isSent", "=", "1")
-                                    ->groupBy(DB::Raw("DATE_FORMAT(campaign_requirements.updatedAt, '%Y-%m')"))
+                                    ->groupBy(DB::Raw("to_char(campaign_requirements.updatedAt, '%Y-%m')"))
                                     ->orderBy("campaign_requirements.updatedAt", "DESC")
                                     ->get();                                    
 

@@ -1023,8 +1023,8 @@ class RequerimientosListado extends Component
                                 ->select(
                                         "emails.id",
                                         "emails.asunto",
-                                        DB::Raw("DATE_FORMAT(emails.fecha, '%d-%m-%Y') AS fecha"),
-                                        DB::Raw("DATE_FORMAT(emails.fecha, '%H:%i:%s') AS hora"),
+                                        DB::Raw("to_char(emails.fecha, '%d-%m-%Y') AS fecha"),
+                                        DB::Raw("to_char(emails.fecha, '%H:%i:%s') AS hora"),
                                         "requerimiento_subcategorias.titulo as subcategoria",
                                         "requerimiento_categorias.titulo as categoria",
                                         "users.name as name",
@@ -1044,7 +1044,7 @@ class RequerimientosListado extends Component
                                     $query->where("emails.asunto", "like", "%$this->asuntoEmail%")
                                 )
                                 ->when(!empty($this->fechaEmail), fn ($query) => 
-                                    $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d')"), "=", $this->fechaEmail)
+                                    $query->where(DB::Raw("to_char(emails.fecha, '%Y-%m-%d')"), "=", $this->fechaEmail)
                                 )
                                 ->when(!empty($this->estadoIdEmail), fn ($query) => 
                                     $query->where("emails.estado_id", "=", $this->estadoIdEmail)
@@ -1104,13 +1104,13 @@ class RequerimientosListado extends Component
                                 $query->where("emails.asunto", "like", "%$this->asuntoEmail%")
                             )
                             ->when(!empty($this->fechaEmail), fn ($query) => 
-                                $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d')"), "=", $this->fechaEmail)
+                                $query->where(DB::Raw("to_char(emails.fecha, '%Y-%m-%d')"), "=", $this->fechaEmail)
                             )
                             ->when(!empty($this->estadoIdEmail), fn ($query) => 
                                 $query->where("emails.estado_id", "=", $this->estadoIdEmail)
                             )
                             ->when(!empty($this->periodo), fn ($query) => 
-                                $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-01')"), "=", $this->periodo)
+                                $query->where(DB::Raw("to_char(emails.fecha, '%Y-%m-01')"), "=", $this->periodo)
                             )
                             ->when(!empty($this->userId), fn ($query) => 
                                 $query->where("emails.user_id", "=", $this->userId)

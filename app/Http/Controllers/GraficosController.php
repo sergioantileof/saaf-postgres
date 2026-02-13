@@ -112,39 +112,39 @@ class GraficosController extends Controller
         $p = $request->input('p');
         $periodo = (empty($p)) ? date("Y-m") : $p;
         $user = Auth::user();
-        $existePeriodo = Subnomina::where("subnominas.cobro_id", "=", $cobro_id)->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodo)->count();
+        $existePeriodo = Subnomina::where("subnominas.cobro_id", "=", $cobro_id)->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodo)->count();
         $periodo = ($existePeriodo == 0) ? date('Y-m', strtotime( $periodo."-1 month")) : $periodo;
         $nomina = Cobro::find($cobro_id);
         $periodoAnterior = date('Y-m', strtotime( $periodo."-01 -1 month"));
 
-        $periodos = Subnomina::select(DB::Raw("DISTINCT DATE_FORMAT(subnominas.periodo, '%Y-%m') as periodo"))
+        $periodos = Subnomina::select(DB::Raw("DISTINCT to_char(subnominas.periodo, '%Y-%m') as periodo"))
                                         ->where("subnominas.cobro_id", "=", $cobro_id)
                                         ->distinct("subnominas.periodo")
                                         ->orderBy("periodo", "desc")
                                         ->get();
 
         $subnominaUltima = Subnomina::select(
-                                                DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"),
+                                                DB::Raw("to_char(subnominas.periodo, '%Y-%m')"),
                                                 DB::Raw("SUM(subnominas.cantidad) as cantidad"),
                                                 DB::Raw("SUM(subnominas.total) as total"),
                                                 DB::Raw("SUM(subnominas.asegurados) as asegurados"),
                                                 DB::Raw("SUM(subnominas.polizas) as polizas")
                                         )
                                         ->where("subnominas.cobro_id", "=", $cobro_id)
-                                        ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodo)
-                                        ->groupBy(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"))
+                                        ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodo)
+                                        ->groupBy(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"))
                                         ->first();
 
         $subnominaAnterior = Subnomina::select(
-                                                DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"),
+                                                DB::Raw("to_char(subnominas.periodo, '%Y-%m')"),
                                                 DB::Raw("SUM(subnominas.cantidad) as cantidad"),
                                                 DB::Raw("SUM(subnominas.total) as total"),
                                                 DB::Raw("SUM(subnominas.asegurados) as asegurados"),
                                                 DB::Raw("SUM(subnominas.polizas) as polizas")
                                         )
                                         ->where("subnominas.cobro_id", "=", $cobro_id)
-                                        ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodoAnterior)
-                                        ->groupBy(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"))
+                                        ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodoAnterior)
+                                        ->groupBy(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"))
                                         ->first();
                                                         
         $subnominas = Subnomina::select(
@@ -155,7 +155,7 @@ class GraficosController extends Controller
                                         "subnominas.polizas"
                                     )
                                     ->where("subnominas.cobro_id", "=", $cobro_id)
-                                    ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodo)
+                                    ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodo)
                                     ->get();
 
         $estadosHistoricoPorPeriodo = Deuda::select(
@@ -175,7 +175,7 @@ class GraficosController extends Controller
                                         DB::Raw("(SELECT COUNT(deudas.id) FROM deudas WHERE deudas.periodo = subnominas.periodo AND deudas.cobro_id = subnominas.cobro_id AND deudas.estado = 'en proceso') AS enproceso"),
                                     )
                                     ->where("subnominas.cobro_id", "=", $cobro_id)
-                                    ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodo)
+                                    ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodo)
                                     ->get();
 
         $estadosMesActual = Deuda::select(
@@ -183,7 +183,7 @@ class GraficosController extends Controller
                                         DB::Raw("COUNT(deudas.id) as cantidad")
                                 )
                                 ->where("deudas.cobro_id", "=", $cobro_id)
-                                ->where(DB::Raw("DATE_FORMAT(deudas.periodo,'%Y-%m')"), "=", $periodo)
+                                ->where(DB::Raw("to_char(deudas.periodo,'%Y-%m')"), "=", $periodo)
                                 ->groupBy("deudas.estado")
                                 ->get();
         
@@ -192,7 +192,7 @@ class GraficosController extends Controller
                                         DB::Raw("COUNT(deudas.id) as cantidad")
                                         )
                                 ->where("deudas.cobro_id", "=", $cobro_id)
-                                ->where(DB::Raw("DATE_FORMAT(deudas.periodo,'%Y-%m')"), "=", $periodoAnterior)
+                                ->where(DB::Raw("to_char(deudas.periodo,'%Y-%m')"), "=", $periodoAnterior)
                                 ->groupBy("deudas.estado")
                                 ->get();
 
@@ -251,9 +251,9 @@ class GraficosController extends Controller
         $request = request();
         $p = $request->input('p');
 
-        $periodoUltimo = Subnomina::select(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m') as periodo"))
+        $periodoUltimo = Subnomina::select(DB::Raw("to_char(subnominas.periodo, '%Y-%m') as periodo"))
                                                                         ->where("subnominas.cobro_id", "=", $cobro_id)
-                                                                        ->groupBy(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"))
+                                                                        ->groupBy(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"))
                                                                         ->first();
 
         if(!empty($p))
@@ -271,20 +271,20 @@ class GraficosController extends Controller
 
 
         $user = Auth::user();
-        //$existePeriodo = Subnomina::where("subnominas.cobro_id", "=", $cobro_id)->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodo)->count();
+        //$existePeriodo = Subnomina::where("subnominas.cobro_id", "=", $cobro_id)->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodo)->count();
         //$periodo = ($existePeriodo == 0) ? date('Y-m', strtotime( $periodo."-1 month")) : $periodo;
         $nomina = Cobro::find($cobro_id);
         $periodoAnterior = date('Y-m', strtotime( $periodo."-01 -1 month"));
         $estados = ["finalizado"];
 
         $llamadasOUTFechas = AlodeskLlamada::select(
-                                                        DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m-%d') AS periodo"),
+                                                        DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m-%d') AS periodo"),
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS cantidad"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
                                                 ->where("alodesk_llamadas.type", "=", "out")
-                                                ->groupBy(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m-%d')"))
-                                                ->orderBy(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m-%d')"), "asc")
+                                                ->groupBy(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m-%d')"))
+                                                ->orderBy(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m-%d')"), "asc")
                                                 ->get();
 
         $llamadasOUTEstados = AlodeskLlamada::select(
@@ -301,7 +301,7 @@ class GraficosController extends Controller
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
-                                                ->where(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoFiltroCall)
+                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoFiltroCall)
                                                 ->where("alodesk_llamadas.type", "=", "out")
                                                 ->first();
 
@@ -309,7 +309,7 @@ class GraficosController extends Controller
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
-                                                ->where(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoAnterior)
+                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoAnterior)
                                                 ->where("alodesk_llamadas.type", "=", "out")
                                                 ->first();
 
@@ -317,7 +317,7 @@ class GraficosController extends Controller
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
-                                                ->where(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoFiltroCall)
+                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoFiltroCall)
                                                 ->where("alodesk_llamadas.estado", "=", "Contestada")
                                                 ->where("alodesk_llamadas.type", "=", "out")
                                                 ->first();
@@ -326,7 +326,7 @@ class GraficosController extends Controller
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
-                                                ->where(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoAnterior)
+                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoAnterior)
                                                 ->where("alodesk_llamadas.estado", "=", "Contestada")
                                                 ->where("alodesk_llamadas.type", "=", "out")
                                                 ->first();
@@ -335,7 +335,7 @@ class GraficosController extends Controller
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
-                                                ->where(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoFiltroCall)
+                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoFiltroCall)
                                                 ->where("alodesk_llamadas.type", "=", "in")
                                                 ->first();
 
@@ -343,38 +343,38 @@ class GraficosController extends Controller
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
-                                                ->where(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoAnterior)
+                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoAnterior)
                                                 ->where("alodesk_llamadas.type", "=", "in")
                                                 ->first();                                                
 
-        $periodos = Subnomina::select(DB::Raw("DISTINCT DATE_FORMAT(subnominas.periodo, '%Y-%m') as periodo"))
+        $periodos = Subnomina::select(DB::Raw("DISTINCT to_char(subnominas.periodo, '%Y-%m') as periodo"))
                                         ->where("subnominas.cobro_id", "=", $cobro_id)
                                         ->distinct("subnominas.periodo")
                                         ->orderBy("periodo", "desc")
                                         ->get();
 
         $subnominaUltima = Subnomina::select(
-                                                DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"),
+                                                DB::Raw("to_char(subnominas.periodo, '%Y-%m')"),
                                                 DB::Raw("SUM(subnominas.cantidad) as cantidad"),
                                                 DB::Raw("SUM(subnominas.total) as total"),
                                                 DB::Raw("SUM(subnominas.asegurados) as asegurados"),
                                                 DB::Raw("SUM(subnominas.polizas) as polizas")
                                         )
                                         ->where("subnominas.cobro_id", "=", $cobro_id)
-                                        ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodo)
-                                        ->groupBy(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"))
+                                        ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodo)
+                                        ->groupBy(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"))
                                         ->first();
 
         $subnominaAnterior = Subnomina::select(
-                                                DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"),
+                                                DB::Raw("to_char(subnominas.periodo, '%Y-%m')"),
                                                 DB::Raw("SUM(subnominas.cantidad) as cantidad"),
                                                 DB::Raw("SUM(subnominas.total) as total"),
                                                 DB::Raw("SUM(subnominas.asegurados) as asegurados"),
                                                 DB::Raw("SUM(subnominas.polizas) as polizas")
                                         )
                                         ->where("subnominas.cobro_id", "=", $cobro_id)
-                                        ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodoAnterior)
-                                        ->groupBy(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"))
+                                        ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodoAnterior)
+                                        ->groupBy(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"))
                                         ->first();
 
                                         
@@ -382,7 +382,7 @@ class GraficosController extends Controller
                                                 DB::Raw("COUNT(deudas.id) as cantidad"),
                                         )
                                         ->where("deudas.cobro_id", "=", $cobro_id)
-                                        ->where(DB::Raw("DATE_FORMAT(deudas.periodo, '%Y-%m')"), "=", $periodo)
+                                        ->where(DB::Raw("to_char(deudas.periodo, '%Y-%m')"), "=", $periodo)
                                         ->whereIn("deudas.estado", $estados)
                                         ->first();
 
@@ -390,7 +390,7 @@ class GraficosController extends Controller
                                                 DB::Raw("COUNT(deudas.id) as cantidad"),
                                         )
                                         ->where("deudas.cobro_id", "=", $cobro_id)
-                                        ->where(DB::Raw("DATE_FORMAT(deudas.periodo, '%Y-%m')"), "=", $periodoAnterior)
+                                        ->where(DB::Raw("to_char(deudas.periodo, '%Y-%m')"), "=", $periodoAnterior)
                                         ->whereIn("deudas.estado", $estados)
                                         ->first();
 
@@ -495,13 +495,13 @@ class GraficosController extends Controller
         $estados2 = ["anulada"];
 
         $llamadasOUTFechas = AlodeskLlamada::select(
-                                                        DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m-%d') AS periodo"),
+                                                        DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m-%d') AS periodo"),
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS cantidad"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
                                                 ->where("alodesk_llamadas.type", "=", "out")
-                                                ->groupBy(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m-%d')"))
-                                                ->orderBy(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m-%d')"), "asc")
+                                                ->groupBy(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m-%d')"))
+                                                ->orderBy(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m-%d')"), "asc")
                                                 ->get();
 
         $llamadasOUTEstados = AlodeskLlamada::select(
@@ -518,7 +518,7 @@ class GraficosController extends Controller
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
-                                                ->where(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoFiltroCall)
+                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoFiltroCall)
                                                 ->where("alodesk_llamadas.type", "=", "out")
                                                 ->first();
 
@@ -526,7 +526,7 @@ class GraficosController extends Controller
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
-                                                ->where(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoAnterior)
+                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoAnterior)
                                                 ->where("alodesk_llamadas.type", "=", "out")
                                                 ->first();
 
@@ -534,7 +534,7 @@ class GraficosController extends Controller
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
-                                                ->where(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoFiltroCall)
+                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoFiltroCall)
                                                 ->where("alodesk_llamadas.estado", "=", "Contestada")
                                                 ->where("alodesk_llamadas.type", "=", "out")
                                                 ->first();
@@ -543,7 +543,7 @@ class GraficosController extends Controller
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
-                                                ->where(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoAnterior)
+                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoAnterior)
                                                 ->where("alodesk_llamadas.estado", "=", "Contestada")
                                                 ->where("alodesk_llamadas.type", "=", "out")
                                                 ->first();
@@ -552,7 +552,7 @@ class GraficosController extends Controller
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
-                                                ->where(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoFiltroCall)
+                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoFiltroCall)
                                                 ->where("alodesk_llamadas.type", "=", "in")
                                                 ->first();
 
@@ -560,11 +560,11 @@ class GraficosController extends Controller
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
-                                                ->where(DB::Raw("DATE_FORMAT(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoAnterior)
+                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, '%Y-%m')"), "=", $periodoAnterior)
                                                 ->where("alodesk_llamadas.type", "=", "in")
                                                 ->first();                                                
 
-        $periodos = Subnomina::select(DB::Raw("DISTINCT DATE_FORMAT(subnominas.periodo, '%Y-%m-%d') as periodo"))
+        $periodos = Subnomina::select(DB::Raw("DISTINCT to_char(subnominas.periodo, '%Y-%m-%d') as periodo"))
                                         ->where("subnominas.cobro_id", "=", $cobro_id)
                                         ->distinct("subnominas.periodo")
                                         ->orderBy("periodo", "desc")
@@ -747,13 +747,13 @@ class GraficosController extends Controller
         $envioEmailSeguimientos = EnvioEmailSeguimiento::select(
                                                     "email",
                                                     "evento",
-                                                    DB::Raw("DATE_FORMAT(fecha,'%d-%m-%Y') as fecha"),
-                                                    DB::Raw("DATE_FORMAT(fecha,'%H:%i') as hora"),
+                                                    DB::Raw("to_char(fecha,'%d-%m-%Y') as fecha"),
+                                                    DB::Raw("to_char(fecha,'%H:%i') as hora"),
                                                 )->orderBy("id", "desc")->limit(5)->get();
 
         $seguimientos = EnvioEmail::leftJoin("grupos", "grupos.titulo", "envio_emails.evento")
                                         ->select(
-                                            DB::Raw("CONCAT(UCASE(LEFT(envio_emails.evento, 1)), LCASE(SUBSTRING(envio_emails.evento, 2))) as evento"),
+                                            DB::Raw("CONCAT(UPPER(LEFT(envio_emails.evento, 1)), LOWER(SUBSTRING(envio_emails.evento, 2))) as evento"),
                                             DB::Raw("COUNT(envio_emails.id) as cantidad"),
                                             DB::Raw("SUM(1) as total"),
                                         )
@@ -802,9 +802,9 @@ class GraficosController extends Controller
 
     public function graficoColectivoBajas($cobro_id, $fecha, $corredor)
     {
-        $periodos = Subnomina::select(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m-01') as periodo"))
-                                ->groupBy(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m-01')"))
-                                ->orderBy(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m-01')"), "DESC")
+        $periodos = Subnomina::select(DB::Raw("to_char(subnominas.periodo, '%Y-%m-01') as periodo"))
+                                ->groupBy(DB::Raw("to_char(subnominas.periodo, '%Y-%m-01')"))
+                                ->orderBy(DB::Raw("to_char(subnominas.periodo, '%Y-%m-01')"), "DESC")
                                 ->get();
 
         $periodo = request()->input('periodo');
@@ -840,7 +840,7 @@ class GraficosController extends Controller
 
         $cumplimientoSLActual = Deuda::select(DB::Raw("deudas.sla_estado"), DB::Raw("COUNT(deudas.id) as cantidad"))
                             ->where("deudas.cobro_id", "=", $cobro_id)
-                            ->where(DB::Raw("DATE_FORMAT(deudas.periodo, '%Y-%m')"), "=", $periodoActual)
+                            ->where(DB::Raw("to_char(deudas.periodo, '%Y-%m')"), "=", $periodoActual)
                             ->when(!empty($corredor), fn ($query) => 
                                     $query->where("deudas.intermediario", "=", $corredor)
                             )
@@ -848,7 +848,7 @@ class GraficosController extends Controller
 
         $cumplimientoSLAnterior = Deuda::select(DB::Raw("deudas.sla_estado"), DB::Raw("COUNT(deudas.id) as cantidad"))
                             ->where("deudas.cobro_id", "=", $cobro_id)
-                            ->where(DB::Raw("DATE_FORMAT(deudas.periodo, '%Y-%m')"), "=", $periodoAnterior)
+                            ->where(DB::Raw("to_char(deudas.periodo, '%Y-%m')"), "=", $periodoAnterior)
                             ->when(!empty($corredor), fn ($query) => 
                                     $query->where("deudas.intermediario", "=", $corredor)
                             )
@@ -870,7 +870,7 @@ class GraficosController extends Controller
         }
 
          $evolucionDiariaSla = Deuda::select(
-                                    DB::Raw("DATE_FORMAT(deudas.periodo, '%d-%m') as fecha_proceso"), 
+                                    DB::Raw("to_char(deudas.periodo, '%d-%m') as fecha_proceso"), 
                                     DB::Raw("AVG(deudas.sla) as sla_promedio"), 
                                     DB::Raw($select1)
                                     )
@@ -886,7 +886,7 @@ class GraficosController extends Controller
                                     DB::Raw("COUNT(deudas.id) as cantidad")
                                 )
                         ->where("deudas.cobro_id", "=", $cobro_id)
-                        ->where(DB::Raw("DATE_FORMAT(deudas.periodo, '%Y-%m')"), "=", $periodoActual)
+                        ->where(DB::Raw("to_char(deudas.periodo, '%Y-%m')"), "=", $periodoActual)
                         ->when(!empty($corredor), fn ($query) => 
                                     $query->where("deudas.intermediario", "=", $corredor)
                             )
@@ -899,7 +899,7 @@ class GraficosController extends Controller
                                 DB::Raw("SUM(subnominas.empresas) as titulares")
                                 )
                         ->where("subnominas.cobro_id", "=", $cobro_id)
-                        ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodoActual)
+                        ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodoActual)
                         ->first();
 
         $subnominaAnterior = Subnomina::select(
@@ -909,7 +909,7 @@ class GraficosController extends Controller
                                 DB::Raw("SUM(subnominas.empresas) as titulares")
                             )
                     ->where("subnominas.cobro_id", "=", $cobro_id)
-                    ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodoAnterior)
+                    ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodoAnterior)
                     ->first();                        
 
         return view('web.dashboard.colectivo-bajas')
@@ -932,9 +932,9 @@ class GraficosController extends Controller
 
     public function graficoColectivoPreexistencias($cobro_id, $fecha, $corredor)
     {
-        $periodos = Subnomina::select(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m-01') as periodo"))
-                                ->groupBy(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m-01')"))
-                                ->orderBy(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m-01')"), "DESC")
+        $periodos = Subnomina::select(DB::Raw("to_char(subnominas.periodo, '%Y-%m-01') as periodo"))
+                                ->groupBy(DB::Raw("to_char(subnominas.periodo, '%Y-%m-01')"))
+                                ->orderBy(DB::Raw("to_char(subnominas.periodo, '%Y-%m-01')"), "DESC")
                                 ->get();
 
         $periodo = request()->input('periodo');
@@ -980,7 +980,7 @@ class GraficosController extends Controller
                                     DB::Raw("COUNT(deudas.id) as cantidad")
                                 )
                         ->where("deudas.cobro_id", "=", $cobro_id)
-                        ->where(DB::Raw("DATE_FORMAT(deudas.periodo, '%Y-%m')"), "=", $periodoActual)
+                        ->where(DB::Raw("to_char(deudas.periodo, '%Y-%m')"), "=", $periodoActual)
                         ->when(!empty($corredor), fn ($query) => 
                                     $query->where("deudas.intermediario", "=", $corredor)
                             )
@@ -993,7 +993,7 @@ class GraficosController extends Controller
                                 DB::Raw("SUM(subnominas.empresas) as titulares")
                                 )
                         ->where("subnominas.cobro_id", "=", $cobro_id)
-                        ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodoActual)
+                        ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodoActual)
                         ->first();
 
         $subnominaAnterior = Subnomina::select(
@@ -1003,7 +1003,7 @@ class GraficosController extends Controller
                                 DB::Raw("SUM(subnominas.empresas) as titulares")
                             )
                     ->where("subnominas.cobro_id", "=", $cobro_id)
-                    ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodoAnterior)
+                    ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodoAnterior)
                     ->first();                        
 
         return view('web.dashboard.colectivo-preexistencias')
@@ -1022,9 +1022,9 @@ class GraficosController extends Controller
 
     public function graficoColectivo($cobro_id, $fecha, $corredor)
     {
-        $periodos = Subnomina::select(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m-01') as periodo"))
-                                ->groupBy(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m-01')"))
-                                ->orderBy(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m-01')"), "DESC")
+        $periodos = Subnomina::select(DB::Raw("to_char(subnominas.periodo, '%Y-%m-01') as periodo"))
+                                ->groupBy(DB::Raw("to_char(subnominas.periodo, '%Y-%m-01')"))
+                                ->orderBy(DB::Raw("to_char(subnominas.periodo, '%Y-%m-01')"), "DESC")
                                 ->get();
 
         $periodo = request()->input('periodo');
@@ -1071,7 +1071,7 @@ class GraficosController extends Controller
 
         $cumplimientoSLActual = Deuda::select(DB::Raw("deudas.sla_estado"), DB::Raw("COUNT(deudas.id) as cantidad"))
                             ->where("deudas.cobro_id", "=", $cobro_id)
-                            ->where(DB::Raw("DATE_FORMAT(deudas.fecha_2, '%Y-%m')"), "=", $periodoActual)
+                            ->where(DB::Raw("to_char(deudas.fecha_2, '%Y-%m')"), "=", $periodoActual)
                             ->when(!empty($corredor), fn ($query) => 
                                     $query->where("deudas.intermediario", "=", $corredor)
                             )
@@ -1079,7 +1079,7 @@ class GraficosController extends Controller
 
         $cumplimientoSLAnterior = Deuda::select(DB::Raw("deudas.sla_estado"), DB::Raw("COUNT(deudas.id) as cantidad"))
                             ->where("deudas.cobro_id", "=", $cobro_id)
-                            ->where(DB::Raw("DATE_FORMAT(deudas.fecha_2, '%Y-%m')"), "=", $periodoAnterior)
+                            ->where(DB::Raw("to_char(deudas.fecha_2, '%Y-%m')"), "=", $periodoAnterior)
                             ->when(!empty($corredor), fn ($query) => 
                                     $query->where("deudas.intermediario", "=", $corredor)
                             )
@@ -1109,7 +1109,7 @@ class GraficosController extends Controller
         }
 
          $evolucionDiariaSla = Deuda::select(
-                                    DB::Raw("DATE_FORMAT(deudas.fecha_2, '%d-%m') as fecha_proceso"), 
+                                    DB::Raw("to_char(deudas.fecha_2, '%d-%m') as fecha_proceso"), 
                                     DB::Raw("AVG(deudas.sla) as sla_promedio"), 
                                     DB::Raw($select1)
                                     )
@@ -1125,7 +1125,7 @@ class GraficosController extends Controller
                                     DB::Raw("COUNT(deudas.id) as cantidad")
                                 )
                         ->where("deudas.cobro_id", "=", $cobro_id)
-                        ->where(DB::Raw("DATE_FORMAT(deudas.fecha_2, '%Y-%m')"), "=", $periodoActual)
+                        ->where(DB::Raw("to_char(deudas.fecha_2, '%Y-%m')"), "=", $periodoActual)
                         ->when(!empty($corredor), fn ($query) => 
                                     $query->where("deudas.intermediario", "=", $corredor)
                             )
@@ -1138,7 +1138,7 @@ class GraficosController extends Controller
                                 DB::Raw("SUM(subnominas.empresas) as titulares")
                                 )
                         ->where("subnominas.cobro_id", "=", $cobro_id)
-                        ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodoActual)
+                        ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodoActual)
                         ->first();
 
         $subnominaAnterior = Subnomina::select(
@@ -1148,7 +1148,7 @@ class GraficosController extends Controller
                                 DB::Raw("SUM(subnominas.empresas) as titulares")
                             )
                     ->where("subnominas.cobro_id", "=", $cobro_id)
-                    ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodoAnterior)
+                    ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodoAnterior)
                     ->first();                        
 
         return view('web.dashboard.colectivo')
@@ -1174,9 +1174,9 @@ class GraficosController extends Controller
     public function graficoRecaudacion($cobro_id)
     {
 
-        $periodoUltimo = Credito::select(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m-01') as periodo"))
-                                                ->groupBy(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m-01')"))
-                                                ->orderBy(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m-01')"), "DESC")
+        $periodoUltimo = Credito::select(DB::Raw("to_char(creditos.fecha, '%Y-%m-01') as periodo"))
+                                                ->groupBy(DB::Raw("to_char(creditos.fecha, '%Y-%m-01')"))
+                                                ->orderBy(DB::Raw("to_char(creditos.fecha, '%Y-%m-01')"), "DESC")
                                                 ->first();
 
         $request = request();
@@ -1223,7 +1223,7 @@ class GraficosController extends Controller
                                         ->leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
                                         ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
                                         ->where("creditos.empresa_id", "=", $empresa_id)
-                                        ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m')"), "=", $periodoActual)
+                                        ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m')"), "=", $periodoActual)
                                         ->where("creditos.cargo_abono", "=", "A")
                                         ->when(!empty($cta_cte), fn ($query) => 
                                                 $query->where("creditos.cta_cte", "=", $cta_cte)
@@ -1238,7 +1238,7 @@ class GraficosController extends Controller
                                         ->leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
                                         ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
                                         ->where("creditos.empresa_id", "=", $empresa_id)
-                                        ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m')"), "=", $periodoAnterior)
+                                        ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m')"), "=", $periodoAnterior)
                                         ->where("creditos.cargo_abono", "=", "A")
                                         ->when(!empty($cta_cte), fn ($query) => 
                                                 $query->where("creditos.cta_cte", "=", $cta_cte)
@@ -1312,7 +1312,7 @@ class GraficosController extends Controller
                                 DB::Raw("SUM(subnominas.empresas) as titulares")
                                 )
                         ->where("subnominas.cobro_id", "=", $cobro_id)
-                        ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodoActual)
+                        ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodoActual)
                         ->first();
 
         $subnominaAnterior = Subnomina::select(
@@ -1322,7 +1322,7 @@ class GraficosController extends Controller
                                 DB::Raw("SUM(subnominas.empresas) as titulares")
                             )
                     ->where("subnominas.cobro_id", "=", $cobro_id)
-                    ->where(DB::Raw("DATE_FORMAT(subnominas.periodo, '%Y-%m')"), "=", $periodoAnterior)
+                    ->where(DB::Raw("to_char(subnominas.periodo, '%Y-%m')"), "=", $periodoAnterior)
                     ->first();
 
         //OK
@@ -1330,7 +1330,7 @@ class GraficosController extends Controller
                                         ->leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
                                         ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
                                         ->where("creditos.empresa_id", "=", $empresa_id)
-                                        ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m')"), "=", $periodoActual)
+                                        ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m')"), "=", $periodoActual)
                                         ->where("creditos.cargo_abono", "=", "A")
                                         ->when(!empty($cta_cte), fn ($query) => 
                                                 $query->where("creditos.cta_cte", "=", $cta_cte)
@@ -1344,7 +1344,7 @@ class GraficosController extends Controller
                                         ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
                                         ->select(DB::Raw("SUM(creditos.monto) AS total"), DB::Raw("COUNT(creditos.id) AS cantidad"))
                                         ->where("creditos.empresa_id", "=", $empresa_id)
-                                        ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m')"), "=", $periodoAnterior)
+                                        ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m')"), "=", $periodoAnterior)
                                         ->where("creditos.cargo_abono", "=", "A")
                                         ->when(!empty($cta_cte), fn ($query) => 
                                                 $query->where("creditos.cta_cte", "=", $cta_cte)
@@ -1358,7 +1358,7 @@ class GraficosController extends Controller
                                         ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
                                         ->select(DB::Raw("SUM(creditos.monto) AS total"), DB::Raw("COUNT(creditos.id) AS cantidad"))
                                         ->where("creditos.empresa_id", "=", $empresa_id)
-                                        ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m')"), "=", $periodoActual)
+                                        ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m')"), "=", $periodoActual)
                                         ->where("creditos.cargo_abono", "=", "A")
                                         ->whereIn("creditos.estado_id", $estado_credito_finalizado)
                                         ->when(!empty($cta_cte), fn ($query) => 
@@ -1373,7 +1373,7 @@ class GraficosController extends Controller
                                         ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")        
                                         ->select(DB::Raw("SUM(creditos.monto) AS total"), DB::Raw("COUNT(creditos.id) AS cantidad"))
                                         ->where("creditos.empresa_id", "=", $empresa_id)
-                                        ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m')"), "=", $periodoAnterior)
+                                        ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m')"), "=", $periodoAnterior)
                                         ->where("creditos.estado_id", $estado_credito_finalizado)
                                         ->when(!empty($cta_cte), fn ($query) => 
                                                 $query->where("creditos.cta_cte", "=", $cta_cte)
@@ -1387,7 +1387,7 @@ class GraficosController extends Controller
                                         ->leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
                                         ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
                                         ->where("creditos.empresa_id", "=", $empresa_id)
-                                        ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m')"), "=", $periodoActual)
+                                        ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m')"), "=", $periodoActual)
                                         ->where("creditos.cargo_abono", "=", "A")
                                         ->groupBy("bancos.abreviado")
                                         ->get();
@@ -1396,14 +1396,14 @@ class GraficosController extends Controller
                                                 DB::Raw("SUM(rendiciones.monto) AS total"), 
                                                 DB::Raw("COUNT(rendiciones.id) AS cantidad")
                                         )
-                                        ->where(DB::Raw("DATE_FORMAT(rendiciones.fecha_rendicion, '%Y-%m')"), "=", $periodoActual)
+                                        ->where(DB::Raw("to_char(rendiciones.fecha_rendicion, '%Y-%m')"), "=", $periodoActual)
                                         ->first();
 
         $rendicionesPendientesMesActual = Rendicion::select(
                                                 DB::Raw("SUM(rendiciones.monto) AS total"), 
                                                 DB::Raw("COUNT(rendiciones.id) AS cantidad")
                                         )
-                                        ->where(DB::Raw("DATE_FORMAT(rendiciones.fecha_rendicion, '%Y-%m')"), "=", $periodoActual)
+                                        ->where(DB::Raw("to_char(rendiciones.fecha_rendicion, '%Y-%m')"), "=", $periodoActual)
                                         ->whereIn("rendiciones.estado_id", [4])
                                         ->first();
 
@@ -1437,7 +1437,7 @@ class GraficosController extends Controller
                                                 DB::Raw("COUNT(rendiciones.id) AS cantidad")
                                         )
                                         ->leftJoin("estados", "estados.id", "=", "rendiciones.estado_id")
-                                        ->where(DB::Raw("DATE_FORMAT(rendiciones.fecha_rendicion, '%Y-%m')"), "=", $periodoActual)
+                                        ->where(DB::Raw("to_char(rendiciones.fecha_rendicion, '%Y-%m')"), "=", $periodoActual)
                                         ->orderBy("estados.titulo", "ASC")
                                         ->groupBy("estados.titulo")
                                         ->get();  
@@ -1445,7 +1445,7 @@ class GraficosController extends Controller
         $rendicionesDiarias = Rendicion::select(DB::Raw("rendiciones.fecha_rendicion AS fecha"), DB::Raw("COUNT(rendiciones.id) AS cantidad"))
                                         //->leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
                                         //->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
-                                        ->where(DB::Raw("DATE_FORMAT(rendiciones.fecha_rendicion, '%Y-%m')"), "=", $periodoActual)
+                                        ->where(DB::Raw("to_char(rendiciones.fecha_rendicion, '%Y-%m')"), "=", $periodoActual)
                                         //->where("creditos.cargo_abono", "=", "A")
                                         ->orderBy("rendiciones.fecha_rendicion", "ASC")
                                         ->groupBy("rendiciones.fecha_rendicion")
@@ -1459,14 +1459,14 @@ class GraficosController extends Controller
                                         )
                                         ->leftJoin("estados", "estados.id", "=", "rendiciones.estado_id")
                                         //->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
-                                        ->where(DB::Raw("DATE_FORMAT(rendiciones.fecha_rendicion, '%Y-%m')"), "=", $periodoActual)
+                                        ->where(DB::Raw("to_char(rendiciones.fecha_rendicion, '%Y-%m')"), "=", $periodoActual)
                                         //->where("creditos.cargo_abono", "=", "A")
                                         ->orderBy("rendiciones.fecha_rendicion", "ASC")
                                         ->groupBy(["rendiciones.fecha_rendicion", "rendiciones.estado_id", "estados.titulo"])
                                         ->get();  
 
         $rendicionesDiariasTotales = Rendicion::select(DB::Raw("rendiciones.fecha_rendicion AS periodo"), DB::Raw("SUM(rendiciones.monto) AS total"))
-                                        ->where(DB::Raw("DATE_FORMAT(rendiciones.fecha_rendicion, '%Y-%m')"), "=", $periodoActual)
+                                        ->where(DB::Raw("to_char(rendiciones.fecha_rendicion, '%Y-%m')"), "=", $periodoActual)
                                         ->groupBy(["rendiciones.fecha_rendicion"])
                                         ->orderBy("rendiciones.fecha_rendicion", "ASC")
                                         ->get();
@@ -1529,8 +1529,8 @@ class GraficosController extends Controller
 
     public function requerimientos($idBandeja)
     {
-        $StringFiltroMes = "DATE_FORMAT(emails.fecha, '%Y-%m-01')";
-        $StringSelectFecha = "DATE_FORMAT(emails.fecha, '%Y-%m-%d')";
+        $StringFiltroMes = "to_char(emails.fecha, '%Y-%m-01')";
+        $StringSelectFecha = "to_char(emails.fecha, '%Y-%m-%d')";
         $StringSelectUser = "CONCAT(CONCAT(UPPER(LEFT(users.name, 1)), LOWER(SUBSTRING(users.name, 2))),' ',CONCAT(UPPER(LEFT(users.lastname, 1)), LOWER(SUBSTRING(users.lastname, 2))))";
 
         $request = request();
@@ -1540,9 +1540,9 @@ class GraficosController extends Controller
         $periodoAnterior = date("Y-m-01", strtotime($periodoActual . "- 1 month"));
         $idBandeja = (empty($ib)) ? $idBandeja : $ib;
 
-        $periodos = Email::select(DB::Raw("DISTINCT DATE_FORMAT(fecha, '%Y-%m-%01') as periodo"))
-                                ->groupBy(DB::Raw("DATE_FORMAT(fecha, '%Y-%m-%01')"))
-                                ->orderBy(DB::Raw("DATE_FORMAT(fecha, '%Y-%m-%01')"), "DESC")
+        $periodos = Email::select(DB::Raw("DISTINCT to_char(fecha, '%Y-%m-%01') as periodo"))
+                                ->groupBy(DB::Raw("to_char(fecha, '%Y-%m-%01')"))
+                                ->orderBy(DB::Raw("to_char(fecha, '%Y-%m-%01')"), "DESC")
                                 ->get();
 
         $bandeja = EmailBandeja::find($idBandeja);
@@ -1760,10 +1760,10 @@ class GraficosController extends Controller
 
         $auditoriasConceptos = AuditoriasConcepto::where("auditoria_id", "=", $auditoriaId)->get();
 
-        $periodos = AuditoriasDetalle::select(DB::Raw("DATE_FORMAT(auditorias_detalles.created_at, '%Y-%m-01') as periodo"))
+        $periodos = AuditoriasDetalle::select(DB::Raw("to_char(auditorias_detalles.created_at, '%Y-%m-01') as periodo"))
                         ->where("auditoria_id", "=", $auditoriaId)
-                        ->groupBy(DB::Raw("DATE_FORMAT(auditorias_detalles.created_at, '%Y-%m-01')"))
-                        ->orderBy(DB::Raw("DATE_FORMAT(auditorias_detalles.created_at, '%Y-%m-01')"), "DESC")
+                        ->groupBy(DB::Raw("to_char(auditorias_detalles.created_at, '%Y-%m-01')"))
+                        ->orderBy(DB::Raw("to_char(auditorias_detalles.created_at, '%Y-%m-01')"), "DESC")
                         ->get();
         $periodo = request()->input("periodo");
         $nomina = Cobro::find($cobro_id);

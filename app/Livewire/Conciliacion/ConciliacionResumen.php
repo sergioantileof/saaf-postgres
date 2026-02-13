@@ -28,7 +28,7 @@ class ConciliacionResumen extends Component
         $estados = ($formato == 1) ? [7] : [5, 6, 7];
 
         $creditoTotal = Credito::where("creditos.cargo_abono", "=", "A")
-                                        ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
+                                        ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
                                         ->when(!empty($this->user_id), fn ($query) => 
                                             $query->where("creditos.user_id", "=", $this->user_id)
                                         )
@@ -36,7 +36,7 @@ class ConciliacionResumen extends Component
 
         $creditoFinalizado = Credito::whereIn("creditos.estado_id", $estados)
                                         ->where("creditos.cargo_abono", "=", "A")
-                                        ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
+                                        ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
                                         ->when(!empty($this->user_id), fn ($query) => 
                                             $query->where("creditos.user_id", "=", $this->user_id)
                                         )
@@ -59,7 +59,7 @@ class ConciliacionResumen extends Component
 
         $creditoTotal = Credito::select(DB::Raw("SUM(creditos.monto) as total"))
                                         ->where("creditos.cargo_abono", "=", "A")
-                                        ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
+                                        ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
                                         ->when(!empty($this->user_id), fn ($query) => 
                                             $query->where("creditos.user_id", "=", $this->user_id)
                                         )
@@ -68,7 +68,7 @@ class ConciliacionResumen extends Component
         $creditoFinalizado = Credito::select(DB::Raw("SUM(creditos.monto) as total"))
                                         ->whereIn("creditos.estado_id", $estados)
                                         ->where("creditos.cargo_abono", "=", "A")
-                                        ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
+                                        ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
                                         ->when(!empty($this->user_id), fn ($query) => 
                                             $query->where("creditos.user_id", "=", $this->user_id)
                                         )
@@ -90,7 +90,7 @@ class ConciliacionResumen extends Component
                             ->leftJoin("estado_modulos", "estado_modulos.estado_id", "=", "estados.id")
                             ->leftJoin("users", "users.id", "=", "creditos.user_id")
                             ->select(
-                                DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m') as periodo"),
+                                DB::Raw("to_char(creditos.fecha, '%Y-%m') as periodo"),
                                 "estados.titulo",
                                 "estado_modulos.color",
                                 "users.name",
@@ -98,17 +98,17 @@ class ConciliacionResumen extends Component
                                 DB::Raw("SUM(creditos.monto) as total")
                             )
                             ->where("creditos.cargo_abono", "=", "A")
-                            ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
+                            ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
                             ->when(!empty($this->user_id), fn ($query) => 
                                 $query->where("creditos.user_id", "=", $this->user_id)
                             )
                             ->groupBy([
-                                DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m')"),
+                                DB::Raw("to_char(creditos.fecha, '%Y-%m')"),
                                 "estados.titulo",
                                 "estado_modulos.color",
                                 "users.name"
                             ])
-                            ->orderBy(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m')"), "DESC")
+                            ->orderBy(DB::Raw("to_char(creditos.fecha, '%Y-%m')"), "DESC")
                             ->get();
         return $creditos;
     }
@@ -122,10 +122,10 @@ class ConciliacionResumen extends Component
                                         "users.name",
                                         "users.lastname", 
                                         DB::Raw("COUNT(creditos.id) as cantidad"),
-                                        DB::Raw("(SELECT COUNT(c.id) FROM creditos c WHERE c.user_id = creditos.user_id AND c.estado_id = 7 AND DATE_FORMAT(c.fecha, '%Y-%m-01') = '$periodo') as finalizados")
+                                        DB::Raw("(SELECT COUNT(c.id) FROM creditos c WHERE c.user_id = creditos.user_id AND c.estado_id = 7 AND to_char(c.fecha, '%Y-%m-01') = '$periodo') as finalizados")
                                 )
                                 ->where("creditos.cargo_abono", "=", "A")
-                                ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
+                                ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
                                 ->when(!empty($this->user_id), fn ($query) => 
                                     $query->where("creditos.user_id", "=", $this->user_id)
                                 )
@@ -147,7 +147,7 @@ class ConciliacionResumen extends Component
                                         DB::Raw("COUNT(creditos.id) as cantidad")
                                 )
                                 ->where("creditos.cargo_abono", "=", "A")
-                                ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
+                                ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
                                 ->groupBy(["creditos.user_id", "users.name", "users.lastname"])
                                 ->get();
 
@@ -158,7 +158,7 @@ class ConciliacionResumen extends Component
     {
 
         $creditos = Credito::where("creditos.cargo_abono", "=", "A")
-                                ->where(DB::Raw("DATE_FORMAT(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
+                                ->where(DB::Raw("to_char(creditos.fecha, '%Y-%m-01')"), "=", $periodo)
                                 ->count();
 
         return $creditos;

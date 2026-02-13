@@ -38,16 +38,16 @@ class Requerimientos extends Component
 
     public function filtrar()
     {
-        $StringFiltroMes = "DATE_FORMAT(emails.fecha, '%Y-%m-01')";
-        $StringSelectFecha = "DATE_FORMAT(emails.fecha, '%Y-%m-%d')";
+        $StringFiltroMes = "to_char(emails.fecha, '%Y-%m-01')";
+        $StringSelectFecha = "to_char(emails.fecha, '%Y-%m-%d')";
         $StringSelectUser = "CONCAT(CONCAT(UPPER(LEFT(users.name, 1)), LOWER(SUBSTRING(users.name, 2))),' ',CONCAT(UPPER(LEFT(users.lastname, 1)), LOWER(SUBSTRING(users.lastname, 2))))";
 
         $this->fecha_inicio = date("Y-m-01");
         //$this->periodoActual = date("Y-m-01", strtotime($this->fecha_inicio));
         //$this->periodoActual = date("Y-m-01");
         $this->periodoAnterior = date("Y-m-01", strtotime($this->periodoActual . "- 1 month"));
-        $this->periodos = Email::select(DB::Raw("DISTINCT DATE_FORMAT(fecha, '%Y-%m-%01') as periodo"))->groupBy(DB::Raw("DATE_FORMAT(fecha, '%Y-%m-%01')"))
-                                    ->orderBy(DB::Raw("DATE_FORMAT(fecha, '%Y-%m-%01')"), "DESC")->get();
+        $this->periodos = Email::select(DB::Raw("DISTINCT to_char(fecha, '%Y-%m-%01') as periodo"))->groupBy(DB::Raw("to_char(fecha, '%Y-%m-%01')"))
+                                    ->orderBy(DB::Raw("to_char(fecha, '%Y-%m-%01')"), "DESC")->get();
 
         $this->bandeja = EmailBandeja::find($this->idBandeja);
         $this->bandejas = EmailBandeja::where("visible", "=", 1)->where("estado_id", "=", 1)->get();
@@ -105,8 +105,8 @@ class Requerimientos extends Component
 
     public function mount()
     {
-        $StringFiltroMes = "DATE_FORMAT(emails.fecha, '%Y-%m-01')";
-        $StringSelectFecha = "DATE_FORMAT(emails.fecha, '%Y-%m-%d')";
+        $StringFiltroMes = "to_char(emails.fecha, '%Y-%m-01')";
+        $StringSelectFecha = "to_char(emails.fecha, '%Y-%m-%d')";
         $StringSelectUser = "CONCAT(CONCAT(UPPER(LEFT(users.name, 1)), LOWER(SUBSTRING(users.name, 2))),' ',CONCAT(UPPER(LEFT(users.lastname, 1)), LOWER(SUBSTRING(users.lastname, 2))))";
 
         $this->fecha_inicio = date("Y-m-01");
@@ -114,8 +114,8 @@ class Requerimientos extends Component
         $this->periodoActual = date("Y-m-01");
         $periodoActual = date("Y-m-01");
         $this->periodoAnterior = date("Y-m-01", strtotime($this->periodoActual . "- 1 month"));
-        $this->periodos = Email::select(DB::Raw("DISTINCT DATE_FORMAT(fecha, '%Y-%m-%01') as periodo"))->groupBy(DB::Raw("DATE_FORMAT(fecha, '%Y-%m-%01')"))
-                                    ->orderBy(DB::Raw("DATE_FORMAT(fecha, '%Y-%m-%01')"), "DESC")->get();
+        $this->periodos = Email::select(DB::Raw("DISTINCT to_char(fecha, '%Y-%m-%01') as periodo"))->groupBy(DB::Raw("to_char(fecha, '%Y-%m-%01')"))
+                                    ->orderBy(DB::Raw("to_char(fecha, '%Y-%m-%01')"), "DESC")->get();
 
         $this->bandeja = EmailBandeja::find($this->idBandeja);
         $this->bandejas = EmailBandeja::where("visible", "=", 1)->where("estado_id", "=", 1)->get();
@@ -172,8 +172,8 @@ class Requerimientos extends Component
     public function render()
     {
         /*
-        $StringFiltroMes = "DATE_FORMAT(emails.fecha, '%Y-%m-01')";
-        $StringSelectFecha = "DATE_FORMAT(emails.fecha, '%Y-%m-%d')";
+        $StringFiltroMes = "to_char(emails.fecha, '%Y-%m-01')";
+        $StringSelectFecha = "to_char(emails.fecha, '%Y-%m-%d')";
         $StringSelectUser = "CONCAT(CONCAT(UPPER(LEFT(users.name, 1)), LOWER(SUBSTRING(users.name, 2))),' ',CONCAT(UPPER(LEFT(users.lastname, 1)), LOWER(SUBSTRING(users.lastname, 2))))";
 
         $emailRecibidoUsuarios = Email::leftJoin("users", "users.id", "=", "emails.user_id")

@@ -114,7 +114,7 @@ class ChatBandeja extends Component
                                             "users.id as user_asigna_id",
                                             "users.name as user_asigna_name",
                                             "users.name as user_asigna_lastname",
-                                            DB::Raw("DATE_FORMAT(chats_mensajes.created_at, '%d-%m-%Y') AS fecha_creacion")
+                                            DB::Raw("to_char(chats_mensajes.created_at, '%d-%m-%Y') AS fecha_creacion")
                                         )
                                         ->leftJoin("chats", "chats.id", "=", "chats_mensajes.chat_id")
                                         ->leftJoin("users", "users.id", "=", "chats_mensajes.user_asigna_id")

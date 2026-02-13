@@ -65,9 +65,9 @@
                                                 <option value="" @selected($columna->formato == "")>Elegir...</option>
                                                 <option value="LPAD([valor],[largo],'0')" @selected($columna->formato == "LPAD([valor],[largo],'0')")>0 Izq</option>
                                                 <option value="RPAD([valor],[largo],'0')" @selected($columna->formato == "RPAD([valor],[largo],'0')")>0 Der</option>
-                                                <option value="DATE_FORMAT([valor], '%Y-%m')" @selected($columna->formato == "DATE_FORMAT([valor], '%Y-%m')")>AAAAMM</option>
-                                                <option value="DATE_FORMAT([valor], '%d-%m-%Y')" @selected($columna->formato == "DATE_FORMAT([valor], '%d-%m-%Y')")>DD-MM-AAAA</option>
-                                                <option value="DATE_FORMAT([valor], '%m-%Y')" @selected($columna->formato == "DATE_FORMAT([valor], '%m-%Y')")>MM-AAAA</option>
+                                                <option value="to_char([valor], '%Y-%m')" @selected($columna->formato == "to_char([valor], '%Y-%m')")>AAAAMM</option>
+                                                <option value="to_char([valor], '%d-%m-%Y')" @selected($columna->formato == "to_char([valor], '%d-%m-%Y')")>DD-MM-AAAA</option>
+                                                <option value="to_char([valor], '%m-%Y')" @selected($columna->formato == "to_char([valor], '%m-%Y')")>MM-AAAA</option>
                                             </select>
                                         </div>
                                         <div class="col-sm-12 col-md-6 col-lg-4 my-2">

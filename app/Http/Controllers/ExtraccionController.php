@@ -99,7 +99,7 @@ class ExtraccionController extends Controller
         $existeDirFecha = $disk->exists($dirFechaName);
 
         $emailsUsers = Email::with("user")->select("user_id")
-                        ->where(DB::Raw("DATE_FORMAT(fecha, '%Y-%m-%d')"), "=", $fecha)
+                        ->where(DB::Raw("to_char(fecha, '%Y-%m-%d')"), "=", $fecha)
                         ->where("email_bandeja_id", "=", $bandejaId)
                         ->where("origen", "=", "email")
                         ->where("tipo", "=", "email")
@@ -133,7 +133,7 @@ class ExtraccionController extends Controller
 
 
                 $emails = Email::where("user_id", "=", $userId)
-                            ->where(DB::Raw("DATE_FORMAT(fecha, '%Y-%m-%d')"), "=", $fecha)
+                            ->where(DB::Raw("to_char(fecha, '%Y-%m-%d')"), "=", $fecha)
                             ->where("email_bandeja_id", "=", $bandejaId)
                             ->where("origen", "=", "email")
                             ->where("tipo", "=", "email")
