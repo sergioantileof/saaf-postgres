@@ -49,6 +49,7 @@ Route::get('/health/db', function () {
         ], 500);
     }
 })->name('health.db');
+Route::get('/health/sura', [\App\Http\Controllers\HealthController::class, 'persona'])->name('health.sura');
 
 Route::get('/', function(){ return view('web.login.index');})->name('login');
 Route::middleware(['auth:sanctum'])->get('dropzone', [App\Http\Controllers\MainController::class, 'index']);

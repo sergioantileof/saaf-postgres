@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'sura_health' => [
+        'rut' => env('SURA_HEALTH_RUT'),
+        'dv'  => env('SURA_HEALTH_DV'),
+    ],
+
 ];
