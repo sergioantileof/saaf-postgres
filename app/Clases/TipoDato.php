@@ -183,8 +183,6 @@ class TipoDato
                 $valorUF = $ufs[$fecha];
                 $valor = $valor / $valorUF;
                 $valorFinal = round($valor, 4);
-
-                dd($fecha, $valorUF, $valor, $valorFinal);                
             }else
             {
                 $valorFinal = $valor;

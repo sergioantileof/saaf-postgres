@@ -331,7 +331,7 @@ class CCAImportar
         {
             AgendaProceso::updateAgenda($this->agendaId, 16, 'Actualización encabezado de rendición', 'rendición', $this->categoriaAgenda);
 
-            $rendEncab = Rendicion::select(DB::Raw("COUNT(*) as cantidad"), DB::Raw("IFNULL(SUM(rendiciones.monto), 0) as total"))
+            $rendEncab = Rendicion::select(DB::Raw("COUNT(*) as cantidad"), DB::Raw("COALESCE(SUM(rendiciones.monto), 0) as total"))
                 ->where("rendiciones.rendicion_encabezado_id", "=", $this->rendicionEncabezadoId)
                 ->first();
 

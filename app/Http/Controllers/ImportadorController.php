@@ -2134,7 +2134,7 @@ class ImportadorController extends Controller
 
                 $rendEncab = Rendicion::select(
                                 DB::Raw("COUNT(*) as cantidad"),
-                                DB::Raw("IFNULL(SUM(rendiciones.monto), 0) as total")
+                                DB::Raw("COALESCE(SUM(rendiciones.monto), 0) as total")
                             )
                             ->where("rendiciones.rendicion_encabezado_id", "=", $rendicionEncabezadoId)
                             ->first();

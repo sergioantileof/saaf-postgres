@@ -869,7 +869,7 @@
         {
 
             var options = {
-                series: [datos[0].porcentaje],
+                series: [datos],
                 chart: {
                     type: 'radialBar',
                     height: 320,

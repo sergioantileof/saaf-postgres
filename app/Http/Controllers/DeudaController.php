@@ -438,8 +438,8 @@ class DeudaController extends Controller
                                 DB::raw("DISTINCT deudas.poliza AS poliza"),
                                 DB::raw("CAST(deudas.rut AS SIGNED) AS rut"),
                                 DB::raw("clientes.id AS cliente_id"),
-                                DB::raw("IFNULL(cliente_parametros.generar_comprobante, 0) AS envio_pdf"),
-                                DB::raw("IFNULL(cliente_parametros.generar_nomina_asegurado, 1) AS envio_excel"),
+                                DB::raw("COALESCE(cliente_parametros.generar_comprobante, 0) AS envio_pdf"),
+                                DB::raw("COALESCE(cliente_parametros.generar_nomina_asegurado, 1) AS envio_excel"),
                                 DB::raw("
                                 (SELECT 
                                         COUNT(columna_nominas.id) 
@@ -729,9 +729,9 @@ class DeudaController extends Controller
                             DB::raw("deudas.rut as rut"),
                             DB::raw("deudas.razon_social as razon_social"),
                             DB::raw("clientes.id as cliente_id"),
-                            DB::raw("IFNULL(cliente_parametros.dia_aviso, 0) as dia_aviso"),
-                            DB::raw("IFNULL(cliente_parametros.generar_comprobante, 0) as envio_pdf"),
-                            DB::raw("IFNULL(cliente_parametros.generar_nomina_asegurado, 1) as envio_excel"),
+                            DB::raw("COALESCE(cliente_parametros.dia_aviso, 0) as dia_aviso"),
+                            DB::raw("COALESCE(cliente_parametros.generar_comprobante, 0) as envio_pdf"),
+                            DB::raw("COALESCE(cliente_parametros.generar_nomina_asegurado, 1) as envio_excel"),
                             DB::raw("
                                     (SELECT 
                                             COUNT(contactos.id) 

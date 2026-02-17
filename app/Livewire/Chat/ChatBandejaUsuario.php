@@ -85,7 +85,7 @@ class ChatBandejaUsuario extends Component
                                             "users.id as user_asigna_id",
                                             "users.name",
                                             "users.lastname",
-                                            DB::Raw("to_char(chats_mensajes.created_at, '%d-%m-%Y') AS fecha_creacion")
+                                            DB::Raw("to_char(chats_mensajes.created_at, 'DD-MM-YYYY') AS fecha_creacion")
                                         )
                                         ->leftJoin("chats", "chats.id", "=", "chats_mensajes.chat_id")
                                         ->leftJoin("users", "users.id", "=", "chats.user_asigna_id")

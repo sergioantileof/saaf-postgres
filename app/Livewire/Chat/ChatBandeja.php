@@ -87,10 +87,10 @@ class ChatBandeja extends Component
                     //    $query->select(DB::raw(1))->from("chats")->whereRaw("chats.user_id = users.id");
                     //})
                     ->where(function($query){
-                        $query->selectRaw("IFNULL(COUNT(*), 0)")->from('chats')->whereRaw("chats.user_id = users.id")->whereRaw("chats.estado_id = '1'");
+                        $query->selectRaw("COALESCE(COUNT(*), 0)")->from('chats')->whereRaw("chats.user_id = users.id")->whereRaw("chats.estado_id = '1'");
                     }, '=', 0)
                     ->where(function($query){
-                        $query->selectRaw("IFNULL(COUNT(*), 0)")->from('chats')->whereRaw("chats.user_id = users.id")->whereRaw("chats.estado_id = '7'");
+                        $query->selectRaw("COALESCE(COUNT(*), 0)")->from('chats')->whereRaw("chats.user_id = users.id")->whereRaw("chats.estado_id = '7'");
                     }, '>=', 1)
                     ->get();
     }    
@@ -114,7 +114,7 @@ class ChatBandeja extends Component
                                             "users.id as user_asigna_id",
                                             "users.name as user_asigna_name",
                                             "users.name as user_asigna_lastname",
-                                            DB::Raw("to_char(chats_mensajes.created_at, '%d-%m-%Y') AS fecha_creacion")
+                                            DB::Raw("to_char(chats_mensajes.created_at, 'DD-MM-YYYY') AS fecha_creacion")
                                         )
                                         ->leftJoin("chats", "chats.id", "=", "chats_mensajes.chat_id")
                                         ->leftJoin("users", "users.id", "=", "chats_mensajes.user_asigna_id")
