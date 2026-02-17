@@ -38,7 +38,7 @@ class Requerimientos extends Component
 
     public function filtrar()
     {
-        $StringFiltroMes = "to_char(emails.fecha, YYYY-MM-01')";
+        $StringFiltroMes = "to_char(emails.fecha, 'YYYY-MM-01')";
         $StringSelectFecha = "to_char(emails.fecha, 'YYYY-MM-DD')";
         $StringSelectUser = "CONCAT(CONCAT(UPPER(LEFT(users.name, 1)), LOWER(SUBSTRING(users.name, 2))),' ',CONCAT(UPPER(LEFT(users.lastname, 1)), LOWER(SUBSTRING(users.lastname, 2))))";
 
@@ -105,7 +105,7 @@ class Requerimientos extends Component
 
     public function mount()
     {
-        $StringFiltroMes = "to_char(emails.fecha, YYYY-MM-01')";
+        $StringFiltroMes = "to_char(emails.fecha, 'YYYY-MM-01')";
         $StringSelectFecha = "to_char(emails.fecha, 'YYYY-MM-DD')";
         $StringSelectUser = "CONCAT(CONCAT(UPPER(LEFT(users.name, 1)), LOWER(SUBSTRING(users.name, 2))),' ',CONCAT(UPPER(LEFT(users.lastname, 1)), LOWER(SUBSTRING(users.lastname, 2))))";
 
@@ -172,7 +172,7 @@ class Requerimientos extends Component
     public function render()
     {
         /*
-        $StringFiltroMes = "to_char(emails.fecha, YYYY-MM-01')";
+        $StringFiltroMes = "to_char(emails.fecha, 'YYYY-MM-01')";
         $StringSelectFecha = "to_char(emails.fecha, 'YYYY-MM-DD')";
         $StringSelectUser = "CONCAT(CONCAT(UPPER(LEFT(users.name, 1)), LOWER(SUBSTRING(users.name, 2))),' ',CONCAT(UPPER(LEFT(users.lastname, 1)), LOWER(SUBSTRING(users.lastname, 2))))";
 

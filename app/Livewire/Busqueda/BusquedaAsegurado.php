@@ -50,37 +50,32 @@ class BusquedaAsegurado extends Component
 
     public function columnasCampos(): array
     {
-        $columnaNominas = ColumnaNomina::getColunaNominaBusqueda($this->cobro_id);
-
-        $matrizCampos = array();
-
-        foreach ($columnaNominas as $columnaNomina) {
-
-            array_push($matrizCampos, $columnaNomina->nombre);
-
-        }
+        $matrizCampos = [];
+        if(!empty($this->cobro_id) )
+        {
+            $columnaNominas = ColumnaNomina::getColunaNominaBusqueda($this->cobro_id);
+            foreach ($columnaNominas as $columnaNomina)
+            {
+                array_push($matrizCampos, $columnaNomina->nombre);
+            }
             array_push($matrizCampos, "id");
-
+        }
         return $matrizCampos;
-
     }
 
     public function columnasTitulos(): array
     {
-        $columnaNominas = ColumnaNomina::getColunaNominaBusqueda($this->cobro_id);
-
-        $matrizTitulos = array();
-
-        foreach ($columnaNominas as $columnaNomina) {
-
-            array_push($matrizTitulos, $columnaNomina->titulo);
-
-        }
-
+        $matrizTitulos = [];        
+        if(!empty($this->cobro_id) )
+        {
+            $columnaNominas = ColumnaNomina::getColunaNominaBusqueda($this->cobro_id);
+            foreach ($columnaNominas as $columnaNomina)
+            {
+                array_push($matrizTitulos, $columnaNomina->titulo);
+            }
             array_push($matrizTitulos, "id");
-
+        }
         return $matrizTitulos;
-
     }
 
 

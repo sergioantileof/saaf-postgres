@@ -138,7 +138,7 @@
                                                                     <option value="LPAD([valor],[largo],'0')" @if($columnaNomina->formato == "LPAD([valor],[largo],'0')") selected @endif>0 Izq</option>
                                                                     <option value="RPAD([valor],[largo],'0')" @if($columnaNomina->formato == "RPAD([valor],[largo],'0')") selected @endif>0 Der</option>
                                                                     <option value="to_char([valor], 'YYYY-MM')" @if($columnaNomina->formato == "to_char([valor], 'YYYY-MM')") selected @endif>AAAAMM</option>
-                                                                    <option value="to_char([valor], '%d-%m-%Y')" @if($columnaNomina->formato == "to_char([valor], '%d-%m-%Y')") selected @endif>DD-MM-AAAA</option>
+                                                                    <option value="to_char([valor],'DD-MM-YYYY')" @if($columnaNomina->formato == "to_char([valor],'DD-MM-YYYY')") selected @endif>DD-MM-AAAA</option>
                                                                     <option value="to_char([valor], '%m-%Y')" @if($columnaNomina->formato == "to_char([valor], '%m-%Y')") selected @endif>MM-AAAA</option>
                                                                 </select>
                                                             </td>
@@ -213,7 +213,7 @@
                                                                     <option value="LPAD([valor],[largo],'0')">0 Izq</option>
                                                                     <option value="RPAD([valor],[largo],'0')">0 Der</option>
                                                                     <option value="to_char([valor], 'YYYY-MM')">AAAAMM</option>
-                                                                    <option value="to_char([valor], '%d-%m-%Y')">DD-MM-AAAA</option>
+                                                                    <option value="to_char([valor],'DD-MM-YYYY')">DD-MM-AAAA</option>
                                                                     <option value="to_char([valor], '%m-%Y')">MM-AAAA</option>
                                                                 </select>
                                                             </td>

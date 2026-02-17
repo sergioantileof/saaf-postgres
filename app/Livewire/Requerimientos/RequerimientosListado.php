@@ -1023,7 +1023,7 @@ class RequerimientosListado extends Component
                                 ->select(
                                         "emails.id",
                                         "emails.asunto",
-                                        DB::Raw("to_char(emails.fecha, '%d-%m-%Y') AS fecha"),
+                                        DB::Raw("to_char(emails.fecha,'DD-MM-YYYY') AS fecha"),
                                         DB::Raw("to_char(emails.fecha, HH24:MI:%s') AS hora"),
                                         "requerimiento_subcategorias.titulo as subcategoria",
                                         "requerimiento_categorias.titulo as categoria",
@@ -1110,7 +1110,7 @@ class RequerimientosListado extends Component
                                 $query->where("emails.estado_id", "=", $this->estadoIdEmail)
                             )
                             ->when(!empty($this->periodo), fn ($query) => 
-                                $query->where(DB::Raw("to_char(emails.fecha, YYYY-MM-01')"), "=", $this->periodo)
+                                $query->where(DB::Raw("to_char(emails.fecha, 'YYYY-MM-01')"), "=", $this->periodo)
                             )
                             ->when(!empty($this->userId), fn ($query) => 
                                 $query->where("emails.user_id", "=", $this->userId)

@@ -115,7 +115,7 @@ class CartolaExportar extends Component
     {
         $this->cuentas = Cartola::all();
         $this->clasificaciones = Credito::select("creditos.clasificacion")->distinct("creditos.clasificacion")->orderBy("creditos.clasificacion", "ASC")->get();
-        $this->sucursales = CartolasSucursal::with(['sucursal'])->select("sucursal_id")->distinct("sucursar_id")->orderBy("sucursal_id", "ASC")->get();
+        $this->sucursales = CartolasSucursal::with(['sucursal'])->select("sucursal_id")->distinct("sucursal_id")->orderBy("sucursal_id", "ASC")->get();
 
         return view('livewire.cartola.cartola-exportar');
     }
