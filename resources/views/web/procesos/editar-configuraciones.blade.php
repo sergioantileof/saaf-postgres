@@ -31,7 +31,7 @@
                         </li>
                     </ul>
                 </div>
-
+                
                 <div class="card-body">
                     <form action="{{ route('procesos.update.configuraciones') }}" method="POST">
                         <input type="hidden" name="cobroId" value="{{$cobroId}}" />

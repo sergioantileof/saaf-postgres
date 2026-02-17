@@ -28,4 +28,8 @@ class ProcesoSeleccionado extends Model
         return $this->hasOne(Estado::class, "id", "estado_id");
     }
 
+    public function configuraciones(){
+    	return $this->hasMany(Configuracion::class, 'proceso_id', 'proceso_id');
+    }
+        
 }

@@ -459,6 +459,8 @@ Route::middleware(['auth:sanctum'])->prefix('columnanominas')->group(function ()
 Route::middleware(['auth:sanctum'])->prefix('procesos')->group(function () {
     Route::get('edit/{id}', [App\Http\Controllers\ProcesoController::class, 'edit'])->name('procesos.edit');
     Route::post('update', [App\Http\Controllers\ProcesoController::class, 'update'])->name('procesos.update');
+    Route::get('editar/configuraciones/{procesoId}/{cobroId}', [App\Http\Controllers\ProcesoController::class, 'editarConfiguraciones'])->name('procesos.editar.configuraciones');
+    Route::post('updateConfiguraciones', [App\Http\Controllers\ProcesoController::class, 'updateConfiguraciones'])->name('procesos.update.configuraciones');
 });
 
 // RUTAS DEL MÓDULO PARA ADMINISTRAR DATOS DE BITACORAS

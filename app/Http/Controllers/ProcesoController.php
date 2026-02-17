@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cobro;
+use App\Models\Configuracion;
 use App\Models\Proceso;
 use App\Models\ProcesoSeleccionado;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ class ProcesoController extends Controller
 
         $cobro = Cobro::find($cobro_id);
 
-        $procesos = $procesoSeleccionado::with(['proceso', 'estado'])
+        $procesos = $procesoSeleccionado::with(['proceso', 'estado', 'configuraciones'])
                                     ->when(!empty($titulo), function($query) use($titulo){ 
                                         $query->where("proceso_seleccionados.titulo", "LIKE", "%".$titulo."%");
                                     })
@@ -45,7 +46,7 @@ class ProcesoController extends Controller
 
     }
 
-    public function update(Request $request, Proceso $proceso)
+    public function update(Request $request)
     {
         $request = $request->all();
 
@@ -58,8 +59,6 @@ class ProcesoController extends Controller
         $estado_ids = $request['estado_id'];
         $estado_id_actuals = $request['estado_id_actual'];
         $contar = 0;
-
-        dd($estado_ids, $estado_id_actuals);
 
         for ($i = 0 ; $i < count($ids) ; $i++)
         { 
@@ -78,5 +77,36 @@ class ProcesoController extends Controller
         return redirect()->route('cobros', $empresa_id);
 
     }
+    
+    public function editarConfiguraciones(int $procesoId, int $cobroId)
+    {
 
+        $nomina = Cobro::find($cobroId);
+        $configuraciones = Configuracion::where("proceso_id", "=", $procesoId)->where("cobro_id", "=", $cobroId)->orderBy("id", 'asc')->get();
+
+        return view('web.procesos.editar-configuraciones', compact('procesoId', 'cobroId', 'nomina', 'configuraciones'));
+    }
+
+    public function updateConfiguraciones(Request $request)
+    {
+        
+        $ids = $request->input('ids');
+        $valores = $request->input('valores');
+        $cobroId = $request->input('cobroId');
+        $procesoId = $request->input('procesoId');
+        
+        $cobro = Cobro::find($cobroId);
+        $empresa_id = $cobro->empresa_id;
+        $contar = 0;
+
+        for ($i = 0 ; $i < count($ids) ; $i++)
+        { 
+            Configuracion::where('id', $ids[$i])->update(['valor' => $valores[$i]]);
+            $contar++;
+        }
+
+        session()->flash('mensaje', 'Configuraciones actualizadas: ' . $contar);
+        return redirect()->route('procesos.edit', $cobroId);
+
+    }
 }

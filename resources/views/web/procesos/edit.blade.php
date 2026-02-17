@@ -40,7 +40,7 @@
                             </div>    
                             <div class="col-sm-12 col-md-3 col-xl-2">
                                 <select class="form-select m-2 @empty(!$categoria) border-success  @endempty" name="categoria">
-                                    <option value="">Elegir Estado...</option>
+                                    <option value="">Elegir Módulo...</option>
                                     @foreach($modulos as $modulo)
                                     <option value="{{$modulo->modulo}}" @selected($modulo->modulo == $categoria)>{{ucwords($modulo->modulo)}}</option>
                                     @endforeach
@@ -78,6 +78,9 @@
                                             <th scope="col" class="px-6 py-3">
                                                 Encendido
                                             </th>
+                                            <th scope="col" class="px-6 py-3">
+                                                Configuraciones
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -99,6 +102,11 @@
                                                         <input class="form-check-input estadoId" type="checkbox" role="switch" name="estado_id[]" id="{{$proceso->id}}" value="{{$proceso->estado_id}}" @checked($proceso->estado_id == 1)>
                                                     </div>
                                                 </td>
+                                                <td>
+                                                    @if($proceso->configuraciones->count() > 0)
+                                                        <a href={{route('procesos.editar.configuraciones', [$proceso->proceso_id, $proceso->cobro_id])}} class="btn btn-success-light">Configurar</a>
+                                                    @endif
+                                                </td>
                                             </tr>
                                         @endforeach
                                     </tbody>
@@ -116,9 +124,7 @@
     </div>
 @push('js')
     <script>
-
         $(document).ready(function(){
-
             $('.estadoId').on('click', function(e){
                 var id = $(this).attr("id");
                 var estado = $(this).val();
@@ -186,7 +192,6 @@
                     }
                 });
             })
-
         });
     </script>
 @endpush
