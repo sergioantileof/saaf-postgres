@@ -12,7 +12,7 @@ class LeeEmailBandejaRezagadoViernesCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'email:lee-email-bandeja-command';
+    protected $signature = 'email:lee-email-bandeja-rezagado-viernes-command';
 
     /**
      * The console command description.
