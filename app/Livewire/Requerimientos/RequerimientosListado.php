@@ -976,8 +976,8 @@ class RequerimientosListado extends Component
             $EmpresaId = $nomina->empresa_id;
             $SubnominaId = NULL;
             $Archivo = NULL;
-            $Periodo = $Fecha;
-            $FechaEntrega = $Fecha;
+            $Periodo = $this->fechaEmail;
+            $FechaEntrega = $this->fechaEmail;
             $Parametro1 = $this->bandejaId;
             $Parametro2 = $this->categoriaIdFiltro;
             $Parametro3 = $this->subcategoriaIdFiltro;
