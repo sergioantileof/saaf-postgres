@@ -302,7 +302,7 @@ class BitacoraController extends Controller
         $cobroId = $deuda->cobro_id;
 
         $apps = App::where("key", "=", "estado-bloqueo-bitácoras")->where("appsable_id", "=", $cobroId)->where("appsable_type", "=", "App\\Models\\Cobro")->first();
-        $appBloqueoBitacoras = json_decode($apps->valor);
+        $appBloqueoBitacoras = (isset($apps->valor) && !empty($apps->valor)) ? json_decode($apps->valor) : [];        
 
         $urlPrevia = rawurldecode(URL::previous());
         $existeQuery = strpos($urlPrevia, "?");
