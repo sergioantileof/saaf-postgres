@@ -130,25 +130,14 @@ class Inscribir extends Component
 
         $this->appCliente = config('app.cliente');
         $this->appLogoCliente = asset('assets/images/brand-logos/'.config('app.logo_cliente'));
-        $this->nominas = Cobro::where("categoria", "=", "suscripcion-cliente")->get();
         $this->mediosPagos = MedioPago::where("flujo_inscripcion", "=", "1")->where("estado_id", "=", 1)->get();
         $this->bancos = Banco::orderBy("abreviado", "asc")->get();
-        $this->nominasTotales = $this->nominas->count();
 
-        $configuraciones = Configuracion::where("grupo", "=", "suscripcion_venta")->whereIn("subgrupo", ["form_inicial", "form_termino"])->get();
-
-        foreach($configuraciones as $configuracion)
-        {
-            $atributo = $configuracion->atributo;
-            $valor = $configuracion->valor;
-            $tipoDato = $configuracion->tipo_dato;
-            $this->configuraciones[$atributo] = TipoDato::getDatoTipado($valor, $tipoDato);
-        }
-
-        $this->moneda = (!empty($this->configuraciones['moneda'])) ? $this->configuraciones['moneda'] : NULL; 
         $this->empresaId = 1; 
         $this->estadoId = 4;
         $this->user = Auth::user();
+
+        $this->getConfiguraciones($this->nominaId);
 
         $rut  = request()->input('rut');
         $nombres  = request()->input('nombres');
@@ -165,21 +154,6 @@ class Inscribir extends Component
             $this->paterno = $paterno;;
             $this->materno = $materno;;
             $this->fechaNacimiento = $fechaNacimiento;            
-        }
-
-        if(($this->configuraciones['inicioScaner'] == true) && ($origen == NULL) )
-        {
-            return redirect()->route('mediopago.inscribir.scaner');   
-        }
-
-        if(!empty($this->configuraciones['diaCargo']) && (count($this->configuraciones['diaCargo']) == 1))
-        {
-            $this->diaCargo = $this->configuraciones['diaCargo'][0];
-        }
-
-        if($this->nominasTotales === 1)
-        {
-            $this->nominaId = $this->nominas[0]->id;
         }
         
         if($this->ciclo == 'paso1')
@@ -210,9 +184,58 @@ class Inscribir extends Component
         }
     }
 
+    public function updatedNominaId($value)
+    {
+        $this->nominaId = $value;    
+        $this->getConfiguraciones($value);
+    }
+
+    public function getConfiguraciones(int|null $nominaId)
+    {
+        if(!empty($nominaId))
+        {
+            $configuraciones = Configuracion::where("grupo", "=", "suscripcion_venta")->where("cobro_id", "=", $nominaId)->get();
+
+            foreach($configuraciones as $configuracion)
+            {
+                $atributo = $configuracion->atributo;
+                $valor = $configuracion->valor;
+                $tipoDato = $configuracion->tipo_dato;
+                $this->configuraciones[$atributo] = TipoDato::getDatoTipado($valor, $tipoDato);
+            }
+            $this->moneda = (!empty($this->configuraciones['moneda'])) ? $this->configuraciones['moneda'] : NULL; 
+            
+            // if(($this->configuraciones['inicioScaner'] == true) && ($origen == NULL) )
+            // {
+            //     return redirect()->route('mediopago.inscribir.scaner');   
+            // }
+
+            if(!empty($this->configuraciones['diaCargo']) && (count($this->configuraciones['diaCargo']) == 1))
+            {
+                $this->diaCargo = $this->configuraciones['diaCargo'][0];
+            }
+        }else 
+        {
+            $this->configuraciones = [];
+
+        }
+
+        $this->configuraciones;
+    }
+
     public function render()
     {
-        return view('livewire.medio-pago.inscribir');
+
+        $nominas = Cobro::select('cobros.id', 'cobros.titulo', 'configuraciones.atributo', 'configuraciones.valor')
+                            ->leftJoin('configuraciones', function ($join) {
+                                $join->on('configuraciones.cobro_id', '=', 'cobros.id')
+                                    ->where('configuraciones.atributo', '=', 'activarNomina'); // Condición extra opcional
+                            })
+                            ->get();
+        $this->nominasTotales = $nominas->count();
+        $this->nominaId = ($this->nominasTotales === 1) ? $nominas[0]->id : $this->nominaId;
+
+        return view('livewire.medio-pago.inscribir', compact('nominas'));
     }
 
     /* MÉTODOS DE FLUJO DE INSCRIPCIÓN */
@@ -441,8 +464,6 @@ class Inscribir extends Component
                 {
                     $this->folio = ClienteMedioPago::getNuevoFolioMedioPago($this->configuraciones['generarFolioInicio']);
                 }
-
-
 
                 $medioPagoCliente = ClienteMedioPago::create([
                     'cliente_id' => $this->clienteId,
@@ -714,104 +735,9 @@ class Inscribir extends Component
             ])
             ->get($this->getServicioUrl());
 
-        //Recibo resultado de la API
         $datos = $response->json();
         */
         return true;
 
     }
-
-    /*
-    public function procesarInscripcion()
-    {
-    
-        $this->resetValidation();
-
-        $emailRequerido = ($this->configuraciones['emailRequerido'] == true) ? 'required' : 'nullable' ;
-        $celularRequerido = ($this->configuraciones['celularRequerido'] == true) ? 'required' : 'nullable' ;
-        $maternoRequerido = ($this->configuraciones['maternoRequerido'] == true) ? 'required' : 'nullable' ;
-        $fechaNacimientoRequerido = ($this->configuraciones['fechaNacimientoRequerido'] == true) ? 'required' : 'nullable' ;
-
-        $validaReglas = [
-            'nominaId' => ['required'],
-            'medioPagoId' => ['required'],
-            'monto' => ['required'],
-            'nombres' => ['required', 'max:60'],
-            'paterno' => ['required', 'max:60'],
-            'materno' => [$maternoRequerido, 'max:60'],
-            'fechaNacimiento' => [$fechaNacimientoRequerido, 'date'],
-            'email' => [$emailRequerido, 'email'],
-            'celular' => [$celularRequerido, new ValidaCelularRule()]
-        ];
-
-        $this->validate($validaReglas);
-        
-        $ruts = Rut::dividirRut(str_replace([".", ","], ["", ""], $this->rutDv));
-        $rut = $ruts['rut'];
-        $dv = $ruts['dv'];
-
-        $tipoPersona = "natural";
-        $estadoId = $this->estadoId;
-        $empresaId = 1;
-        $nuevosContactos = '0';
-        $contactoCel = '1';
-        $contactoSms = '1';
-        $contactoWsp = '1';
-        $contactoEmail = '1';
-        $sexoCodigo = NULL;
-        $sexo = NULL;
-        $codigoPais = 'CP';
-
-        $this->clienteId = Cliente::createClienteFull($this->nombres, $this->paterno, $this->materno, $rut, $dv, $rut, $tipoPersona, $estadoId, $empresaId, $this->nominaId, $nuevosContactos, $contactoCel, $contactoSms, $contactoWsp, $contactoEmail, $sexoCodigo, $sexo, $this->fechaNacimiento, $codigoPais);
-
-        if(($this->clienteId > 0))
-        {
-
-            $codigo = $rut;
-            $nombre = $this->nombres . ' ' . $this->paterno . ' ' . $this->materno;
-            $destino = 'para';
-            $clienteId = $this->clienteId;
-            $estadoId = $this->estadoId;
-            $empresaId = $this->empresaId;
-            $cobroId = $this->nominaId;
-            $observacion = 'creado en proceso de inscripción';
-            $nuevo = '1';
-
-            if(!empty($this->email))
-            {
-                $valor = $this->email;
-                $tipo = 'email';
-                Contacto::createContacto($codigo, $nombre, $valor, $destino, $tipo, $clienteId, $estadoId, $empresaId, $cobroId, $observacion, $nuevo);
-            }
-
-            if(!empty($this->celular))
-            {
-                $valor = $this->celular;
-                $tipo = 'celular';
-                Contacto::createContacto($codigo, $nombre, $valor, $destino, $tipo, $clienteId, $estadoId, $empresaId, $cobroId, $observacion, $nuevo);
-            }
-
-            $this->ciclo = 'paso3';
-            $this->mensaje = 'Se registró el cliente';
-            $this->vPaso1 = 'd-none';
-            $this->vPaso2 = 'd-none';
-            $this->vPaso3 = '';
-            $this->vPaso4 = 'd-none';
-
-        }else
-        {
-
-            $this->ciclo = 'paso2';
-            $this->mensaje = 'No se registró el cliente';
-            $this->vPaso1 = 'd-none';
-            $this->vPaso2 = '';
-            $this->vPaso3 = 'd-none';
-            $this->vPaso4 = 'd-none';
-
-            $this->dispatch('alerta', titulo: 'No se puedo crear al cliente, inténtelo más tarde.');
-
-        }
-
-    }
-    */
 }

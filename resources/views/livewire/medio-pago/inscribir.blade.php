@@ -12,18 +12,23 @@
 
         <div class="row {{$vPaso1}}">
 
-            <h5>
-                Inscripción de <strong>{{ucwords($this->configuraciones['persona'])}}</strong>
+           <h5>
+                Inscripción de:
+                @if(isset($configuraciones['persona']) && empty($configuraciones['persona']))
+                    <strong>{{ucwords($this->configuraciones['persona'])}}</strong>
+                @endif
             </h5>
             <p>&nbsp;</p>
 
             @if($nominasTotales == 0 OR $nominasTotales > 1)
                 <div class="col-md-6 mb-3">
-                    <label for="nominaId" class="form-label">Nómina</label>
-                    <select class="form-select" wire:model="nominaId">
+                    <label for="nominaId" class="form-label">Nóminas</label>
+                    <select class="form-select" wire:model.live="nominaId">
                         <option value="">Elegir...</option>
                         @foreach($nominas as $nomina)
-                            <option value="{{ucwords($nomina->id)}}">{{ucwords($nomina->titulo)}}</option>
+                            @if( ($nomina->atributo == 'activarNomina') && ($nomina->valor == 'true') )
+                                <option value="{{ucwords($nomina->id)}}" @selected($nomina->id == $nominaId)>{{ucwords($nomina->titulo)}}</option>
+                            @endif
                         @endforeach
                     </select>
                     @error('nominaId')
@@ -46,7 +51,7 @@
                     <span class="text-danger">{{$message}}</span>
                 @enderror        
             </div>
-            @if(empty($configuraciones['moneda']))
+            @if(isset($configuraciones['moneda']) && !empty($configuraciones['moneda']))
                 <div class="col-md-6 mb-3">
                     <label class="form-label">Moneda</label>
                     <select class="form-select" wire:model="moneda">
@@ -63,7 +68,8 @@
             @endif
 
                 <div class="col-md-6 mb-3">
-                    <label for="medioPagoId" class="form-label">Medio de Pago</label>
+                    <label for="medioPagoId" class="form-label">Medio de Pago </label>
+                    @if(isset($configuraciones['mediosPagos']) && !empty($configuraciones['mediosPagos']))
                         @foreach($mediosPagos as $medioPago)
                             @if(in_array($medioPago->id, $configuraciones['mediosPagos']))
                                 <div class="border p-2 m-1">
@@ -74,6 +80,7 @@
                                 </div>
                             @endif
                         @endforeach
+                    @endif
                     @error('medioPagoId')
                         <span class="text-danger">{{$message}}</span>
                     @enderror        
@@ -98,7 +105,10 @@
         <div class="row {{$vPaso2}}">
 
             <h5>
-                Completa los datos del <strong>{{ucwords($this->configuraciones['persona'])}}</strong>
+                Completa los datos del 
+                @if(isset($configuraciones['persona']) && empty($configuraciones['persona']))
+                    <strong>{{ucwords($this->configuraciones['persona'])}}</strong>
+                @endif
             </h5>
             <p>&nbsp;</p>
 
@@ -146,7 +156,10 @@
             </div>
             <div class="col-md-12">
                 <button type="submit" class="btn btn-primary-light my-1" wire:click="procesarInscripcion" wire:loading.attr="disabled" wire:target="procesarInscripcion">
-                    Registrar {{ucwords($this->configuraciones['persona'])}}
+                    Registrar 
+                    @if(isset($configuraciones['persona']) && empty($configuraciones['persona']))
+                        {{ucwords($this->configuraciones['persona'])}}
+                    @endif
                 </button>
             </div>
             <div class="col-md-12">
@@ -189,9 +202,11 @@
                         <label for="diaCargo" class="form-label">Día de Cargo</label>
                         <select class="form-select" wire:model="diaCargo">
                             <option value="">Elegir...</option>
-                            @foreach($this->configuraciones['diaCargo'] as $diaCargo)
-                                <option value="{{$diaCargo}}">Día {{$diaCargo}}</option>
-                            @endforeach
+                            @if(isset($configuraciones['diaCargo']) && empty($configuraciones['diaCargo']))
+                                @foreach($this->configuraciones['diaCargo'] as $diaCargo)
+                                    <option value="{{$diaCargo}}">Día {{$diaCargo}}</option>
+                                @endforeach
+                            @endif
                         </select>
                         @error('diaCargo')
                             <span class="text-danger">{{$message}}</span>

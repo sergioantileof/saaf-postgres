@@ -18,7 +18,7 @@ class ProcesoController extends Controller
 
         $cobro = Cobro::find($cobro_id);
 
-        $procesos = $procesoSeleccionado::with(['proceso', 'estado', 'configuraciones'])
+        $procesos = $procesoSeleccionado::with(['proceso', 'estado'])
                                     ->when(!empty($titulo), function($query) use($titulo){ 
                                         $query->where("proceso_seleccionados.titulo", "LIKE", "%".$titulo."%");
                                     })
@@ -35,10 +35,12 @@ class ProcesoController extends Controller
                                     ->orderBy('proceso_seleccionados.modulo', 'asc')
                                     ->get();
 
+        $configuraciones = Configuracion::where("cobro_id", "=", $cobro_id)->orderBy("id", 'asc')->get();
+
         $empresa_id = $cobro->empresa_id;
         $tituloNomina = $cobro->titulo;
 
-        return view('web.procesos.edit', compact('titulo', 'categoria', 'tituloNomina', 'modulos', 'procesos'))
+        return view('web.procesos.edit', compact('titulo', 'categoria', 'tituloNomina', 'modulos', 'procesos', 'configuraciones'))
                             ->with('empresa_id', $empresa_id)
                             ->with('cobro_id', $cobro_id)
                             ->with('titulo', $titulo)

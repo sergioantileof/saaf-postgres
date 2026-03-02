@@ -67,6 +67,9 @@
                                     <thead>
                                         <tr>
                                             <th scope="col" class="px-6 py-3">
+                                                Id
+                                            </th>
+                                            <th scope="col" class="px-6 py-3">
                                                 Índice
                                             </th>
                                             <th scope="col" class="px-6 py-3">
@@ -89,6 +92,9 @@
                                                 <th scope="row" class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
                                                     <x-input type="hidden" name="id[]" id="id{{$proceso->id}}" value="{{ $proceso->id }}" />
                                                     <x-input type="hidden" name="estado_id_actual[]" value="{{ $proceso->estado_id }}" />
+                                                    {{ $proceso->id }}
+                                                </th>
+                                                <th scope="row" class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap dark:text-white">
                                                     {{ $proceso->indice }}
                                                 </th>
                                                 <td class="px-6 py-4">

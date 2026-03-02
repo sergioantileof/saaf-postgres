@@ -31,7 +31,7 @@
                         </li>
                     </ul>
                 </div>
-                
+
                 <div class="card-body">
                     <form action="{{ route('procesos.update.configuraciones') }}" method="POST">
                         <input type="hidden" name="cobroId" value="{{$cobroId}}" />
@@ -48,6 +48,12 @@
                                 <thead>
                                     <tr>
                                         <th scope="col" class="px-6 py-3">
+                                            Id
+                                        </th>
+                                        <th scope="col" class="px-6 py-3">
+                                            Título
+                                        </th>
+                                        <th scope="col" class="px-6 py-3">
                                             Atributo
                                         </th>
                                         <th scope="col" class="px-6 py-3">
@@ -56,6 +62,9 @@
                                         <th scope="col" class="px-6 py-3">
                                             Valor
                                         </th>
+                                        <th scope="col" class="px-6 py-3">
+                                            Valores Posibles
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -63,6 +72,12 @@
                                         <tr class="bg-white border-b dark:bg-gray-900 dark:border-gray-700">
                                             <td class="px-6 py-4">
                                                 <input type="hidden" name="ids[]" value="{{$configuracion->id}}">
+                                                {{$configuracion->id}}
+                                            </td>
+                                            <td class="px-6 py-4">
+                                                {{ucwords($configuracion->titulo)}}
+                                            </td>
+                                            <td class="px-6 py-4">
                                                 {{$configuracion->atributo}}
                                             </td>
                                             <td class="px-6 py-4">
@@ -91,6 +106,9 @@
                                                     <input type="text" name="valores[]" class="form-control" value="{{$configuracion->valor}}">                                                                                                        
 
                                                 @endif
+                                            </td>
+                                            <td class="px-6 py-4">
+                                                {{$configuracion->valor_posible}}
                                             </td>
                                         </tr>
                                     @endforeach
