@@ -4,6 +4,7 @@ namespace App\Livewire\Cobro;
 
 use App\Models\Cobro;
 use App\Models\CobrosParametro;
+use App\Models\Configuracion;
 use App\Models\Proceso;
 use App\Models\ProcesoSeleccionado;
 use App\Models\UserCobro;
@@ -80,6 +81,7 @@ class NominaClonar extends Component
                 'imagenes' => $this->nomina->imagenes,
                 'imagenes_ruta' => $this->nomina->imagenes_ruta,
                 'empresa_id' => $this->nomina->empresa_id,
+                'estado_id' => $this->nomina->estado_id,
                 'created_at' => NOW(),
                 'updated_at' => NOW(), 
             ]);
@@ -124,6 +126,24 @@ class NominaClonar extends Component
                         'update_at' => NOW()
                     ]);
                 }
+
+                $configuraciones = Configuracion::where('cobro_id', $this->nominaId)->get();
+
+                foreach($configuraciones as $configuracion)
+                {   
+                    Configuracion::create([
+                            'grupo' => $configuracion->grupo,
+                            'subgrupo' =>  $configuracion->subgrupo,
+                            'tipo_dato' => $configuracion->tipo_dato,
+                            'atributo' => $configuracion->atributo,
+                            'valor' => $configuracion->valor,
+                            'proceso_id' => $configuracion->proceso_id,
+                            'cobro_id' => $cobro->id,
+                            'nomina_id' => NULL
+                        ]);
+                }
+
+
             }
 
             if(!empty($cobro))
