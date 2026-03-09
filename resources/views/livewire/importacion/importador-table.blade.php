@@ -29,7 +29,7 @@
                             <td>{{ucwords($dato->modulo)}}</td>
                             <td>
                                 @if( $dato->ruta_parametro == 1)
-                                    <a class="btn btn-secondary-light m-1"  href="{{ route($dato->ruta_vista, $dato->cobro_id) }}">{{ucwords($dato->tipo)}}</a>
+                                    <a class="btn btn-secondary-light m-1"  href="{{ route($dato->ruta_vista, 0) }}">{{ucwords($dato->tipo)}}</a>
                                 @else
                                     <a class="btn btn-secondary-light m-1"  href="{{ route($dato->ruta_vista) }}">{{ucwords($dato->tipo)}}</a>
                                 @endif                                
