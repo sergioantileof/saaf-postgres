@@ -20,22 +20,22 @@
             </h5>
             <p>&nbsp;</p>
 
-            @if($nominasTotales == 0 OR $nominasTotales > 1)
-                <div class="col-md-6 mb-3">
-                    <label for="nominaId" class="form-label">Nóminas</label>
-                    <select class="form-select" wire:model.live="nominaId">
-                        <option value="">Elegir...</option>
+            <div class="col-md-6 mb-3">
+                <label for="nominaId" class="form-label">Nóminas {{ $nominaId }}</label>
+                <select class="form-select" wire:model.live="nominaId">
+                    <option value="">Elegir...</option>
+                    @empty(!$nominas)
                         @foreach($nominas as $nomina)
                             @if( ($nomina->atributo == 'activarNomina') && ($nomina->valor == 'true') )
                                 <option value="{{ucwords($nomina->id)}}" @selected($nomina->id == $nominaId)>{{ucwords($nomina->titulo)}}</option>
                             @endif
                         @endforeach
                     </select>
-                    @error('nominaId')
-                        <span class="text-danger">{{$message}}</span>
-                    @enderror        
-                </div>
-            @endif
+                    @endempty
+                @error('nominaId')
+                    <span class="text-danger">{{$message}}</span>
+                @enderror        
+            </div>
 
             <div class="col-md-6 mb-3">
                 <label class="form-label">Rut-Dv</label>
@@ -45,7 +45,7 @@
                 @enderror        
             </div>        
             <div class="col-md-6 mb-3">
-                <label class="form-label">Monto Aporte</label>
+                <label class="form-label">Monto Aporte {{ $configuraciones['aporteMinimo'] }}</label>
                 <input type="number" class="form-control" placeholder="Monto" aria-label="Monto" wire:model="monto">
                 @error('monto')
                     <span class="text-danger">{{$message}}</span>
@@ -95,8 +95,8 @@
 
             @empty($vPaso1)
                 <div class="col-12 my-2">
-                    <a href="{{route('mediopago.inscribir.scaner')}}" type="submit" class="btn btn-success-light my-3 w-100">
-                        Inscribir Con Scaner CI
+                    <a href="{{route('mediopago.inscribir.escaner')}}" type="submit" class="btn btn-success-light my-3 w-100">
+                        Inscribir Escáner
                     </a>
                 </div>
             @endempty
@@ -390,4 +390,4 @@
 
     </script>
     @endpush
-</div> 
+</div>

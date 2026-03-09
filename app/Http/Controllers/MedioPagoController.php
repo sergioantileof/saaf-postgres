@@ -25,7 +25,7 @@ class MedioPagoController extends Controller
         return view('web.mediopago.inscribir');
     }
 
-    public function inscribirScaner()
+    public function inscribirEscaner()
     {
         return view('web.mediopago.inscribir-scaner');
     }    

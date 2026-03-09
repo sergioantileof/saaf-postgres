@@ -615,6 +615,9 @@
                         <li class="slide">
                             <a href="{{ route('mediopago.inscribir') }}" class="side-menu__item">Inscribir</a>
                         </li>
+                        <li class="slide">
+                            <a href="{{ route('mediopago.inscribir.escaner') }}" class="side-menu__item">Inscribir Escáner</a>
+                        </li>                        
                         @endcan
                         @can('mediopago.lateral.listado')
                         <li class="slide">

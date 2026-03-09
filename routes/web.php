@@ -554,7 +554,7 @@ Route::middleware(['auth:sanctum'])->prefix('recaudacion')->group(function () {
 // RUTAS DEL MÓDULO PARA ADMINISTRAR MEDIOS DE PAGOS
 Route::middleware(['auth:sanctum'])->prefix('mediopago')->group(function () {
     Route::get('inscribir', [App\Http\Controllers\MedioPagoController::class, 'inscribir'])->name('mediopago.inscribir');
-    Route::get('inscribirScaner', [App\Http\Controllers\MedioPagoController::class, 'inscribirScaner'])->name('mediopago.inscribir.scaner');
+    Route::get('inscribirEscaner', [App\Http\Controllers\MedioPagoController::class, 'inscribirEscaner'])->name('mediopago.inscribir.escaner');
     Route::get('listado', [App\Http\Controllers\MedioPagoController::class, 'listado'])->name('mediopago.listado');
     Route::get('detalleInscripcion/{clienteId}/{medioPagoClienteId}', [App\Http\Controllers\MedioPagoController::class, 'detalleInscripcion'])->name('mediopago.detalle.inscripcion');
 });

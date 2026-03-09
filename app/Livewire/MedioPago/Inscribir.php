@@ -91,7 +91,7 @@ class Inscribir extends Component
     public string $mensajeColor;    
 
     public object $user;
-    public object $nominas;
+    // public object $nominas;
     public object $mediosPagos;
     public object $bancos;
 
@@ -188,6 +188,7 @@ class Inscribir extends Component
     {
         $this->nominaId = $value;    
         $this->getConfiguraciones($value);
+        $this->render();
     }
 
     public function getConfiguraciones(int|null $nominaId)
@@ -207,7 +208,7 @@ class Inscribir extends Component
             
             // if(($this->configuraciones['inicioScaner'] == true) && ($origen == NULL) )
             // {
-            //     return redirect()->route('mediopago.inscribir.scaner');   
+            //     return redirect()->route('mediopago.inscribir.escaner');   
             // }
 
             if(!empty($this->configuraciones['diaCargo']) && (count($this->configuraciones['diaCargo']) == 1))
@@ -234,6 +235,8 @@ class Inscribir extends Component
                             ->get();
         $this->nominasTotales = $nominas->count();
         $this->nominaId = ($this->nominasTotales === 1) ? $nominas[0]->id : $this->nominaId;
+        $this->getConfiguraciones($this->nominaId);
+
 
         return view('livewire.medio-pago.inscribir', compact('nominas'));
     }
@@ -244,15 +247,22 @@ class Inscribir extends Component
     {
         $this->resetValidation();
 
+        $aporteMinimo = (isset($this->configuraciones['aporteMinimo']) && !empty($this->configuraciones['aporteMinimo'])) ? $this->configuraciones['aporteMinimo'] : 1;
+
         $validaReglas = [
             'nominaId' => ['required'],
             'medioPagoId' => ['required'],
-            'monto' => ['required'],
+            'monto' => ['required', 'numeric', 'min:'.$aporteMinimo],
             'moneda' => ['required'],
             'rutDv' => ['required', new ValidaRutRule()]
         ];
 
-        $this->validate($validaReglas);
+        $validaReglasMensajes = [
+            'monto.min' => 'El monto debe ser mayor o igual a '.$aporteMinimo,
+            'medioPagoId.required' => 'Debes seleccionar un medio de pago',
+        ];
+
+        $this->validate($validaReglas, $validaReglasMensajes);
 
         $respuestaApiCliente = $this->consumirServicioCliente();
 
@@ -309,11 +319,12 @@ class Inscribir extends Component
         $celularRequerido = ($this->configuraciones['celularRequerido'] == true) ? 'required' : 'nullable' ;
         $maternoRequerido = ($this->configuraciones['maternoRequerido'] == true) ? 'required' : 'nullable' ;
         $fechaNacimientoRequerido = ($this->configuraciones['fechaNacimientoRequerido'] == true) ? 'required' : 'nullable' ;
+        $aporteMinimo = (isset($this->configuraciones['aporteMinimo']) && !empty($this->configuraciones['aporteMinimo'])) ? $this->configuraciones['aporteMinimo'] : 1;
 
         $validaReglas = [
             'nominaId' => ['required'],
             'medioPagoId' => ['required'],
-            'monto' => ['required'],
+            'monto' => ['required', 'numeric', 'min:'.$aporteMinimo],
             'nombres' => ['required', 'max:60'],
             'paterno' => ['required', 'max:60'],
             'materno' => [$maternoRequerido, 'max:60'],
@@ -322,7 +333,11 @@ class Inscribir extends Component
             'celular' => [$celularRequerido, new ValidaCelularRule()]
         ];
 
-        $this->validate($validaReglas);
+        $validaReglasMensajes = [
+            'monto.min' => 'El monto debe ser mayor o igual a '.$aporteMinimo,
+        ];
+
+        $this->validate($validaReglas, $validaReglasMensajes);
         
         $this->ciclo = 'paso3';
         $this->mensaje = 'Se registró el cliente';
