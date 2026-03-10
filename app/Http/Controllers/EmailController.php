@@ -8,7 +8,6 @@ use App\Helpers\MailEntrada;
 use App\Helpers\ExcepcionHelpers;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
-use App\Models\Cobro;
 use App\Models\Disco;
 use App\Models\Email;
 use App\Models\EmailBandeja;
@@ -18,7 +17,6 @@ use App\Models\ProcesoUser;
 use App\Models\RequerimientoSubcategoria;
 use Webklex\PHPIMAP\ClientManager;
 use Exception;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -462,7 +460,7 @@ class EmailController extends Controller
     public function leerBandejasIMAP2($fechaProceso)
     {
 
-        ini_set('max_execution_time', 600);
+        ini_set('max_execution_time', 180);
         ini_set('memory_limit', '5024M');
 
         try {
@@ -516,6 +514,7 @@ class EmailController extends Controller
                     $bandeja_id = $bandeja->id;
                     $emailFolder = $bandeja->bandeja;
                 
+                    Log::error('[IMAP] INICIO bandeja_id=' . $bandeja_id . ' usuario=' . $usuario . ' folder=' . $emailFolder . ' host=' . $bandeja->servidor . ' puerto=' . $bandeja->puerto . ' protocolo=' . $bandeja->protocolo . ' encryption=' . $bandeja->encriptacion . ' fechaFiltro=' . $fechaFiltro);
                     $cliente = new ClientManager();
                     $client = $cliente->make([
                         'host'          => $bandeja->servidor,
@@ -527,7 +526,9 @@ class EmailController extends Controller
                         'protocol'      => $bandeja->protocolo
                     ]);
                     
+                    Log::error('[IMAP] Antes connect bandeja_id=' . $bandeja_id);
                     $client->connect();
+                    Log::error('[IMAP] Antes getFolder bandeja_id=' . $bandeja_id . ' folder=' . $emailFolder);
                     $folder = $client->getFolder($emailFolder);
 
                     //$messages = $folder->query()->since("$fechaFiltro")->get();
@@ -544,13 +545,21 @@ class EmailController extends Controller
                         array_push($matrizUsers, $default_user_id);
                     }
                     
+                    Log::error('[IMAP] Antes chunked bandeja_id=' . $bandeja_id . ' fechaFiltro=' . $fechaFiltro);
                     $folder->query()->since("$fechaFiltro")->chunked(function($messages, $chunk) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $disco, $directorio)
                     {
+                        Log::error('[IMAP] En chunk bandeja_id=' . $bandeja_id . ' chunk=' . $chunk . ' total=' . (is_countable($messages) ? count($messages) : -1));
 
                         $messages->each(function($message) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $disco, $directorio)
                         {
+                            Log::error('[IMAP] Antes getAttributes bandeja_id=' . $bandeja_id);
 
                             $header = $message->getAttributes();
+                            $uidLog = $header['uid'] ?? 'NA';
+                            $msgnLog = $header['msgn'] ?? 'NA';
+                            $mensajeIdLog = $header['message_id'] ?? 'NA';
+                            Log::error('[IMAP] Despues getAttributes bandeja_id=' . $bandeja_id . ' uid=' . $uidLog . ' msgn=' . $msgnLog . ' mensaje_id=' . $mensajeIdLog);
+                            Log::error('[IMAP] Antes getAttachments bandeja_id=' . $bandeja_id . ' uid=' . $uidLog);
                             $attachments = $message->getAttachments();
 
                             $id_rand = array_rand($matrizUsers);
@@ -558,9 +567,12 @@ class EmailController extends Controller
                             $msgn = $header['msgn'];
                             $mensajeId = ( isset($header['message_id']) ) ? $header['message_id'] : NULL; 
                             //$asunto = Str::limit($message->getSubject(), 255, NULL);
+                            Log::error('[IMAP] Antes getSubject bandeja_id=' . $bandeja_id . ' uid=' . $uidLog);
                             $asunto = Str::limit(\App\Support\Rfc2047::decode($message->getSubject() ?? ''), 255, NULL);
+                            Log::error('[IMAP] Antes getHTMLBody bandeja_id=' . $bandeja_id . ' uid=' . $uidLog);
                             $cuerpoHTML = $message->getHTMLBody();
-                            $cuerpoTEXT = $message->getTEXTBody(); 
+                            Log::error('[IMAP] Antes getTEXTBody bandeja_id=' . $bandeja_id . ' uid=' . $uidLog);
+                            $cuerpoTEXT = $message->getTEXTBody();
                             if(!empty($cuerpoHTML))
                             {
                                 $cuerpo = $cuerpoHTML;
@@ -577,6 +589,7 @@ class EmailController extends Controller
                             $respuesta_a = ( isset($header['in_reply_to']) ) ? str_replace(array("<", ">"), array("", ""), $header['in_reply_to']) : NULL;
                             $estadoId = ($respuesta_a) ? 20 : $defaultEstadoId;//20 respondido
 
+                            Log::error('[DB] Antes existeEmail bandeja_id=' . $bandeja_id . ' uid=' . $uid . ' mensaje_id=' . $mensajeId);
                             $existeEmail = Email::where("emails.mensaje_id", "=", $mensajeId)->where("emails.email_bandeja_id", "=", $bandeja_id)->first();
 
                             if( empty($existeEmail) )
@@ -735,7 +748,7 @@ class EmailController extends Controller
         }catch(Exception $e)
         {
             $mensaje = ExcepcionHelpers::getExcepcion($e);
-            Log::info($mensaje);
+            Log::error($mensaje);
         }
 
     }
