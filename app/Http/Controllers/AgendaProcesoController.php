@@ -595,5 +595,10 @@ class AgendaProcesoController extends Controller
     public function agendaReporteSeguroForm()
     {
         return view('web.agenda-procesos.agenda-reporte-seguro');
-    }    
+    }
+
+    public function agendaReporteSeguroCmfForm()
+    {
+        return view('web.agenda-procesos.agenda-reporte-seguro-cmf');
+    }
 }

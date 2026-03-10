@@ -365,6 +365,7 @@ Route::middleware(['auth:sanctum'])->prefix('agendaProcesos')->group(function ()
     Route::post('agendaCartolaDiaProceso', [App\Http\Controllers\AgendaProcesoController::class, 'agendaCartolaDiaProceso'])->name('agenda.cartola.dia.form.proceso');
     Route::get('agendaUnificadorForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaUnificadorForm'])->name('agenda.unificador.form');
     Route::get('agendaReporteSeguroForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaReporteSeguroForm'])->name('agenda.reporte.seguros.form');
+    Route::get('agendaReporteSeguroCmfForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaReporteSeguroCmfForm'])->name('agenda.reporte.seguros.cmf.form');
 });
 
 Route::middleware(['auth:sanctum'])->prefix('exportar')->group(function () {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Class\BrevoComunicacion;
 use App\Class\FormateoSalidaClass;
+use App\Class\NotificacionesClass;
 use App\Exports\CreditosCartolasExportar;
 use App\Exports\CreditosCartolasExportarBancoChile;
 use App\Helpers\ExcelHelpers;
@@ -21,6 +22,7 @@ use App\Models\ColumnaInforme;
 use App\Models\ColumnaInformeHoja;
 use App\Models\Disco;
 use App\Models\EmailArchivo;
+use App\Models\Importador;
 use App\Models\Indicadore;
 use App\Models\PolizaGrupo;
 use App\Models\Rendicion;
@@ -4203,6 +4205,212 @@ class ExportarExcelController extends Controller
             AgendaProceso::updateAgenda($IdAgenda, 17, $msj);
 
         }
+    }
+
+    public function exportarReporteSeguroCmf($IdAgenda, $MatrizWhere, $limitDescarga, $cobroId, $informeId, $limitIninio = 0)
+    {
+
+        /*
+
+            NÚMERO DE PÓLIZAS CONTRATADAS EN EL PERIODO
+            TOTAL DE PÓLIZAS VIGENTES
+            NÚMERO DE ÍTEMS CONTRATADOS EN EL PERIODO
+            NÚMERO DE ÍTEMS VIGENTES
+            MONTO ASEGURADO AL TÉRMINO DEL PERIODO (UF)
+            NÚMERO DE PÓLIZAS NO VIGENTES POR RAMO
+            NÚMERO DE ASEGURADOS DEL PERIODO POR RAMO
+            NÚMERO DE ASEGURADOS POR RAMO
+
+
+        */
+
+        ini_set('memory_limit', '4024M');
+
+        $agenda = AgendaProceso::with(['user'])->where("id", "=", $IdAgenda)->first();
+        $EmailUsers = [$agenda->user->email];
+
+        $categoriaAgenda = 'exportar reporte seguro cmf';
+        $ClienteApp = config('app.app_cliente');
+        $Proceso = 'Generación de reporte de seguiro CMF';
+        $Asunto = "Generación de reporte de seguiro CMF"; 
+        $Tags = ["Reporte"];
+        $limitCantidad = (empty($limitDescarga)) ? 25000 : $limitDescarga;
+
+        $Titulo = "Inicio";
+        $EstadoId = 16;
+        $Mensaje = "Inicio del proceso de generación del reporte";
+        $Contenido = ['Proceso: ', $Proceso, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+        NotificacionesClass::enviarNotificacionProceso($cobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+
+
+        $disk = Storage::class;
+        $diskPublic= Storage::disk('public');
+        $archivo = "Reporte_Segurro_CMF_".$IdAgenda."_".date("YmdHis").".xlsx";
+        $MatrizWhere = json_decode($MatrizWhere);
+
+        $nominas = (isset($MatrizWhere->nominas)) ? $MatrizWhere->nominas : [];
+        $polizas = (isset($MatrizWhere->polizas)) ? $MatrizWhere->polizas : [];
+        $periodos = (isset($MatrizWhere->periodos)) ? $MatrizWhere->periodos : [];
+        $anio = (isset($MatrizWhere->anio)) ? $MatrizWhere->anio : NULL;
+
+
+        $importador = Importador::with(['disco'])->where("ruta_vista", "=", "agenda.reporte.seguros.cmf.form")->first(); 
+        $discoId = $importador->disco_id;
+
+        if(empty($discoId))
+        {
+            $Titulo = "Error en disco conexión";
+            $EstadoId = 17;
+            $Mensaje = "No existe disco de conexión, crea un disco de conexión y asígnalo en el importador";
+            $Contenido = ['Proceso: ', $Proceso, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($cobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+            return false;        
+        }
+
+        $respuestaDisco = $this->getDiscoById($discoId);
+        $disk = $respuestaDisco['disk'];
+        $rutaDisco = $respuestaDisco['ruta'];
+
+        $select = [
+            "deudas.id", 
+            "deudas.periodo", 
+            "deudas.poliza",
+            "deudas.rut", 
+            "deudas.dv", 
+            "deudas.rut_2",
+            "deudas.dv_2",
+            "deudas.nombres", 
+            "deudas.apellidos_1", 
+            "deudas.apellidos_2",
+            "deudas.disponible_1",
+            "deudas.fecha_1",
+            "deudas.numero_documento",
+            "polizas.intermediario_rut",
+            "polizas.intermediario_dv",
+            "polizas.intermediario_nombre",
+        ];
+
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Seleccionando información', 'selección de datos', $categoriaAgenda);
+
+        $detalles = Deuda::select($select)
+                                        ->leftJoin("polizas", "polizas.codigo", "=", "deudas.poliza")
+                                        ->leftJoin("poliza_grupos", "poliza_grupos.poliza_id", "=", "polizas.id")
+                                        ->whereIn("deudas.cobro_id", $nominas)
+                                        ->when(count($polizas) > 0, fn($query) =>
+                                            $query->whereIn("deudas.poliza", $polizas)
+                                        )
+                                        ->when(count($periodos) > 0, fn($query) =>
+                                            $query->whereIn("deudas.periodo", $periodos)
+                                        )
+                                        ->when(!empty($anio), fn($query) =>
+                                            $query->where(DB::Raw("DATE_FORMAT(deudas.periodo, '%Y')"), "=", $anio)
+                                        )
+                                        ->get();
+
+        $totalRegistros = (!empty($detalles)) ? $detalles->count() : 0;
+        
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Se seleccionaron ' . $totalRegistros . ' registros', 'selección de datos', $categoriaAgenda);
+
+        $styleCell = [
+            'font' => [ 'bold' => false ],
+            'fill' => [ 'fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F0FC73'] ],
+        ];
+
+        $styleHead = [
+            'font' => [ 'bold' => true ],
+            'fill' => [ 'fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '73cafc'] ],
+        ];
+
+        $styleAllBordes = [
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
+                    'color' => ['rgb' => '000000'],
+                ],
+            ],
+        ];
+
+        $excel = new Spreadsheet();
+        $excel->getProperties()->setCreator("K-LEU SpA")->setLastModifiedBy("K-LEU SpA")->setTitle("Excel-Detalle")->setSubject("Nómina-ID-".$cobroId)->setDescription("Nómina-ID-".$cobroId);
+        
+        $hoja1 = $excel->getActiveSheet();
+        $hoja1->setTitle("Detalle");
+
+        //Se imprimen los títulos de la nómina
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(0, 1), "Id Rendición");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(1, 1), "Banco");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(2, 1), "Cuenta");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(3, 1), "Fecha Cartola");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(4, 1), "N° Deposito");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(5, 1), "Monto");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(6, 1), "Tipo Deposito");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(7, 1), "Canal");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(8, 1), "Oficina");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(9, 1), "Entrega");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(10, 1), "Observación");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(11, 1), "ID. Cliente");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(12, 1), "Rendición");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(13, 1), "Estado");
+        $hoja1->setCellValue(ExcelHelpers::columnaFila(14, 1), "Comentario");
+
+        
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia la construcción del reporte', 'generación excel', $categoriaAgenda);
+
+        $fila = 1;
+        //Se imprime el detalle de la query
+        for($d = 0 , $fila = ($fila+1); $d < count($detalles) ; $d++, $fila++ ) {
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(0, $fila), $detalles[$d]['id_cliente'] );
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(1, $fila), $detalles[$d]['codigo_banco'] );
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(2, $fila), $detalles[$d]['cta_cte'] );
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(3, $fila), Carbon::parse($detalles[$d]['fecha_cartola'])->format('d-m-Y') );
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(4, $fila), substr($detalles[$d]['nro_deposito'], 0, 18) );
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(6, $fila), $detalles[$d]['tipo_deposito'] );
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(7, $fila), ucwords($detalles[$d]['proceso_carga']) . ' ' . ucwords($detalles[$d]['proceso']) );//G
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(8, $fila), $detalles[$d]['sucursal'] );
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(9, $fila), Carbon::parse($detalles[$d]['fecha_rendicion'])->format('dmY')  );//formatear
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(10, $fila), $detalles[$d]['codigo_personal'] );
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(11, $fila), $detalles[$d]['sucursal_codigo'] );//id_cliente
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(12, $fila), strtoupper($detalles[$d]['clasificacion']) );
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(13, $fila), strtoupper($detalles[$d]['titulo']) );
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(14, $fila), strtoupper($detalles[$d]['comentario']) );
+        }
+
+        $excel->getActiveSheet()->getColumnDimension('A')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('B')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('C')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('D')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('E')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('F')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('G')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('H')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('I')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('J')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('K')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('L')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('M')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('N')->setAutoSize(true);
+        $excel->getActiveSheet()->getColumnDimension('O')->setAutoSize(true);
+        
+        //Aplicar estilos
+        $columnaFinal = 14;
+        $hoja1->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, 1))->applyFromArray($styleHead);
+        $hoja1->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, $fila-1))->applyFromArray($styleAllBordes);
+
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Finaliza la construcción del reporte', 'generación excel', $categoriaAgenda);
+
+        $writer = IOFactory::createWriter($excel, 'Xlsx');
+        $rutaGuardado = $diskPublic->path($archivo);
+        $writer->save($rutaGuardado);
+        
+        $disk->put($rutaDisco.$archivo, $diskPublic->get($archivo));
+
+        $Titulo = "Finalización";
+        $EstadoId = 7;
+        $Mensaje = "Proceso finalizado con éxito, se genero el archivo <strong>$archivo</strong>, almacenado en la ruta <strong>$rutaDisco</strong>";
+        $Contenido = ['Proceso: ', $Proceso, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+        NotificacionesClass::enviarNotificacionProceso($cobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+        return true;
+
     }
     
     public function descargarStorage()

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Clases;
+namespace App\Class;
 
 use App\Models\AgendaProceso;
 
