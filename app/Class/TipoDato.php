@@ -302,6 +302,8 @@ class TipoDato
 
         }else
         {
+            Log::info($tipoDato . ' => ' . $value);
+
             switch($tipoDato)
             {
                 case 'text':
@@ -311,7 +313,10 @@ class TipoDato
                     $value = (int)$valor;
                     break;
                 case 'array':
-                    $value = json_decode($valor);
+                    $value = (!empty($valor)) ? explode(",", $valor) : [];
+                    break;
+                case 'date':
+                    $value = Carbon::parse($valor);
                     break;
                 case 'date':
                     $value = Carbon::parse($valor);
@@ -326,5 +331,4 @@ class TipoDato
 
         return $value;
     }
-
 }

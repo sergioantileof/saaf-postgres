@@ -20,14 +20,15 @@ class DebitoClass
         if( $recauda == 1)
         {
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia evaluación de generación de débitos.', 'débitos', $categoriaAgenda);
+
             $debitos = Deuda::select(
-                        "deudas.rut",
-                        "deudas.poliza",
-                        "deudas.razon_social",
-                        "deudas.folio_documento",
-                        "deudas.periodo",
-                        DB::Raw("ROUND(SUM(deudas.total), 0) as total"),
-                        DB::Raw("DATE_ADD(deudas.periodo, INTERVAL $plazoVencimiento DAY) as vencimiento"),
+                        "deudas.rut as rut",
+                        "deudas.poliza as poliza",
+                        "deudas.razon_social as razon_social",
+                        "deudas.folio_documento as folio_documento",
+                        "deudas.periodo as periodo",
+                        DB::Raw("ROUND(SUM(deudas.total)::numeric, 0) as total"),
+                        DB::Raw("(deudas.periodo + INTERVAL '$plazoVencimiento days') as vencimiento"),
                         )
                     ->where('deudas.subnomina_id', '=', $subnominaId)
                     ->where('deudas.created_at', '>=', date("Y-m-d 00:00:00"))
@@ -40,6 +41,11 @@ class DebitoClass
                         ])
                     ->get();
 
+            $totalDebitos = $debitos->count();
+
+            if($totalDebitos > 0){
+
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso de generración de débitos.', 'débitos', $categoriaAgenda);
                 foreach($debitos as $debito)
                 {
                     $folio_documento = ($debito->folio_documento == 0) ? (substr(str_replace("-", "", $debito->periodo), 0, 6).$debito->poliza): $debito->folio_documento;
@@ -95,11 +101,29 @@ class DebitoClass
                     }
 
                 }
+
+                if( $contar > 0)
+                {
+               
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Finaliza proceso de generación de débitos, se generaron ' . $contar . ' registros', 'débitos', $categoriaAgenda);                
+               
+                }else
+                {
+
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Finaliza proceso de generación de débitos, no se generaron nuevos registros', 'débitos', $categoriaAgenda);  
+
+                }
+            
+            }else
+            {
+                
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Finaliza evaluación de generación de débitos, se generaron registros', 'débitos', $categoriaAgenda);                
+
+            }
+
         }
 
         return $contar;
     }
-
-
     
 }

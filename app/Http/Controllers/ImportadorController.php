@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Class\ActualizacionEstadosDeudasClass;
 use Exception;
+use App\Class\ActualizacionEstadosDeudasClass;
+use App\Class\HelpersClass;
+use App\Class\NotificacionesClass;
 use Illuminate\Http\Request;
 use App\Class\AsignacionCarteraClass;
 use App\Class\ClienteClass;
@@ -20,6 +22,7 @@ use App\Helpers\Rut;
 use App\Imports\ContactosImportar;
 use App\Imports\Deuda3Importar;
 use App\Imports\DeudaImportar;
+use App\Imports\DeudaMultipleImportarMain;
 use App\Imports\DeudaTxtAnchoFijoImportar;
 use App\Imports\RendicionTxtAnchoFijoImportar;
 use App\Imports\DeudaTxtImportar;
@@ -1405,9 +1408,326 @@ class ImportadorController extends Controller
         return view('web.importaciones.importar-rendiciones')->with('nominas', $nominas);
     }
 
-    public function importarDebito($IdAgenda, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega = NULL, $accion)
+    public function importarDebitoMultiHojas($IdAgenda, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega = NULL, $accion, $matrizConfig = [])
+    {
+
+        ini_set('memory_limit', '3024M');
+
+        //Variables globales
+        $disk = Storage::class;
+        $ClienteApp = config('app.app_cliente');
+        $pathLocal = "debitosTemporal/";
+        $CategoriaNomina = 'multi archivos';
+        $CategoriaAgenda = 'importar débito';
+        $Proceso = 'Importación Debitos Multiarchivos';
+        $CobroId = $cobro_id;
+        $Asunto = "Importación de Debitos Multiarchivos $periodo"; 
+        $Tags = ["Debitos"];
+        $EmailUsers = [$email_user];
+        $AgendaId = $IdAgenda;
+        $Titulo = "validaciones";
+
+        $EstadoId = 16;
+        $Mensaje = "Proceso iniciado";
+        $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Archivo: ', $archivo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+        NotificacionesClass::enviarNotificacionProceso($CobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $AgendaId, $EstadoId, $Mensaje, $Titulo, $CategoriaAgenda);
+
+
+        // Obtención de Querys
+        $procesoBitacora = ProcesoSeleccionado::select('estado_id')->where('proceso_id', '=', 28)->where('cobro_id', '=', $cobro_id)->first();
+        $generaBitacora = $procesoBitacora->estado_id;// 1 o 2
+
+        $procesosEjecutar = [];
+        $procesos = ProcesoSeleccionado::select('proceso_id')->where('cobro_id', '=', $cobro_id)->where('estado_id', '=', 1)->get();
+        foreach($procesos as $proceso)
+        {
+            $procesosEjecutar[] = $proceso->proceso_id;
+        }
+        //Selecciono datos de los modelos Cobrp y ColumnaNomina
+        $nomina = Cobro::where('id', $CobroId)->first();
+
+        //Si no existe el disco de sale del proceso finalizandolo con error
+        if( empty($nomina) )
+        {
+            $EstadoId = 17;
+            $Mensaje = "No existe nóminma con el ID: $CobroId";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Archivo: ', $archivo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($CobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $AgendaId, $EstadoId, $Mensaje, $Titulo, $CategoriaAgenda);
+            return false;
+        }
+
+        $actualizaCartera = $nomina->actualizar_cartera;
+        $categoria = $nomina->categoria;
+        $empresa_id = $nomina->empresa_id;
+        $plazo_vencimiento = $nomina->plazo_vencimiento;
+        $tipo_documento = $nomina->tipo_documento;
+        $recauda = $nomina->recauda;
+        $categoria = $nomina->categoria;
+
+        // Validaciones
+        $matrizConfig = (array)$matrizConfig;
+        $idDiscoAlmacenamiento = $matrizConfig['idDiscoAlmacenamiento'];
+        $rutaAlmacenamiento = $matrizConfig['rutaAlmacenamiento'];
+        $filaInicioLectura = $matrizConfig['filaInicioLectura'];
+        $columnaInicioLectura = $matrizConfig['columnaInicioLectura'];
+        $hojasLectura = $matrizConfig['hojasLectura'];
+        $expresionRegularArchivo = $matrizConfig['expresionRegularArchivo']; //'/^Cobranza_\d+_\d+.xlsx+$/';
+
+        //Obtener el Storage
+        $diskRespuesta = $this->getDiscoById($idDiscoAlmacenamiento);
+        $disk = $diskRespuesta['disk'];
+        $rutaDisco = ( (($diskRespuesta['ruta'] === '/' || empty($diskRespuesta['ruta'])) && !empty($rutaAlmacenamiento) ) ) ? $rutaAlmacenamiento : $diskRespuesta['ruta'];
+        $rutaFormateada = HelpersClass::generarNombreArchivos($periodo, $rutaDisco);
+
+        //Si no existe el disco de sale del proceso finalizandolo con error
+        if($disk == null)
+        {
+            $EstadoId = 17;
+            $Mensaje = "No existe el disco de conexión con el ID: $idDiscoAlmacenamiento";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Archivo: ', $archivo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($CobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $AgendaId, $EstadoId, $Mensaje, $Titulo, $CategoriaAgenda);
+            return false;
+        }
+
+        $existeDirrectorio = $disk->exists($rutaFormateada);
+
+        //Si no existe el directorio definido de sale del proceso finalizándolo con error
+        if( !$existeDirrectorio )
+        {
+            $EstadoId = 17;
+            $Mensaje = "No existe el directorio: $rutaFormateada";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Archivo: ', $archivo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($CobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $AgendaId, $EstadoId, $Mensaje, $Titulo, $CategoriaAgenda);
+            return false;
+        }
+
+        $archivo = (empty($archivo)) ? $rutaFormateada : $archivo;
+        $subnomina_id = SubNominaClass::generarSubNomina($IdAgenda, $cobro_id, $empresa_id = 1, $periodo, $user_id = 1, $archivo, $CategoriaAgenda);
+
+        //Obtener los archivos del storage
+        $archivos = $disk->files($rutaFormateada);
+
+        foreach($hojasLectura as $hoja)
+        {
+       
+            $cantidadArchivos = 0;
+            $cantidadGrabados = 0;
+
+            foreach($archivos as $archivo)
+            {
+                $archivoPath = $archivo; 
+                $archivoName = basename($archivo);
+                $archivoPatron = preg_match($expresionRegularArchivo, $archivoName);
+                $rutaDescarga = $pathLocal . $archivoName;
+
+                //Verifica que el archivo cumpla con los el patrón de nombrre
+                if( $archivoPatron )
+                {
+
+                    $importar = $disk->path($archivoPath);
+
+                    $descarga = Storage::disk('public')->put($rutaDescarga, $disk->get($archivoPath));
+
+                    if( $descarga )
+                    {
+
+                        $importar = Storage::disk('public')->path($rutaDescarga);
+        
+                        $ejecutar = new DeudaMultipleImportarMain($IdAgenda, $cobro_id, $user_id, $estado_id = 4, $empresa_id, $periodo, $fecha_entrega, $plazo_sla = 10, $CategoriaNomina, $subnomina_id, $CategoriaAgenda, $accion, $generaBitacora, $filaInicioLectura, $columnaInicioLectura, $archivoName);
+                        
+                        $ejecutar->onlySheets($hoja);
+        
+                        Excel::import($ejecutar, $importar);
+      
+                        //Elimina el archivo poara no acumular en el servidor
+                        Storage::disk('public')->delete($rutaDescarga);
+
+                    }else
+                    {
+                        AgendaProceso::updateAgenda($IdAgenda, 16, "Archivo no descargado: $archivo", $CategoriaNomina, $CategoriaAgenda);
+                    }
+
+                    $cantidadGrabados++;
+
+                }//FIN if( $archivoPatron )
+
+                $cantidadArchivos++;
+
+            }//FIN foreach($archivos as $archivo)
+
+
+        }//FIN foreach($hojasLectura as $hoja)
+
+        //Siempre se actualiza la subnomina
+        SubNominaClass::actualizaSubNomina($IdAgenda, $subnomina_id, $cobro_id, $periodo, $CategoriaAgenda);
+
+        $totalRegistrosProcesados = Deuda::getTotalBySubNomina($subnomina_id);
+
+        //Si no existen registros insertados en tabla Deuda se dispara un término
+        if( $totalRegistrosProcesados === 0 )
+        {
+            $EstadoId = 7;
+            $Mensaje = "Proceso finaliza sin ingresar registros de los archivos de la ruta: $rutaFormateada";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Archivo: ', $archivo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($CobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $AgendaId, $EstadoId, $Mensaje, $Titulo, $CategoriaAgenda);
+            return false;
+        }        
+
+
+        //Actualiza los campos asignados como base-poliza
+        PolizaClass::generarActualizacionCampos($IdAgenda, 'entrada', $cobro_id, $subnomina_id, $CategoriaAgenda);
+
+        //Siempre se evalúa la generación de débitos
+        DebitoClass::generarDebitos($IdAgenda, $CobroId, $empresa_id, $subnomina_id, $user_id, $categoria, $tipo_documento, $plazo_vencimiento, $recauda, $CategoriaAgenda);
+
+
+        //Genera el proceso de creación de cliente y contacto | 23 = actualización de cartera de clientes
+        if(in_array(23, $procesosEjecutar))
+        {
+            PolizaClass::generarActualizacionCartera($IdAgenda, $subnomina_id, $actualizaCartera, $categoria, [], $CategoriaAgenda);
+        }
+
+        //Genera el proceso de creación de cliente y contacto | 5 = importar contactos a la plataforma
+        if(in_array(5, $procesosEjecutar))
+        {
+            ContactoController::generaContactoDebitoImportado($IdAgenda, $subnomina_id, $empresa_id, $cobro_id, $CategoriaAgenda);
+        }
+
+        //31 = Crear cliente automáticamente con rut
+        if(in_array(31, $procesosEjecutar))
+        {
+            ClienteClass::generarProcesoCrearClientePrimario($IdAgenda, $subnomina_id, $CategoriaAgenda);
+        }
+
+        //37 = actualizar información clientes
+        if(in_array(37, $procesosEjecutar))
+        {
+            ClienteClass::generarProcesoActualizarClientes($IdAgenda, $subnomina_id, $CategoriaAgenda);
+
+            if((int)$cobro_id == 26)
+            {
+                ClienteClass::generarProcesoActualizarClientesNominaEspecial($IdAgenda, $subnomina_id, $CategoriaAgenda);
+            }
+        }
+            
+        //32 = crear clientes secundarios en carga débitos
+        if(in_array(32, $procesosEjecutar))
+        {
+            ClienteClass::generarProcesoCrearClienteSecundario($IdAgenda, $subnomina_id, $CategoriaAgenda);
+        }
+
+        //33 = Asignar campaña a usuario dinámicamente
+        if(in_array(33, $procesosEjecutar))
+        {
+            AsignacionCarteraClass::generarProcesoAsignacion($IdAgenda, $subnomina_id, $CategoriaAgenda);
+        }
+
+        //38 = Actualizar Información clientes API
+        if(in_array(38, $procesosEjecutar))
+        {
+            $matriz = [
+                    ["id" => "35", "titulo" => "Sexo", "nombre"  => "disponible_1", "actualizar_campo" => "sexo"],
+                    ["id" => "44", "titulo" => "Nombres", "nombre"  => "nombres", "actualizar_campo" => "nombre"],
+                    ["id" => "45", "titulo" => "Apellido Paterno", "nombre"  => "apellidos_1", "actualizar_campo" => "apellidoPaterno"],
+                    ["id" => "46", "titulo" => "Apellido Materno", "nombre"  => "apellidos_2", "actualizar_campo" => "apellidoMaterno"],
+                    ["id"  => "49", "titulo" => "FecNacimiento", "nombre" => "fecha_1", "actualizar_campo" => "fechaNacimiento"]
+            ];
+            $matrizDatos = $matriz;
+            $whereNull = [];
+
+            //Genero Matriz Or Where
+            foreach($matrizDatos as $dato)
+            {
+                $whereNull[] = $dato['nombre'];
+            }
+
+            //Seleccionar Datos de tabla Deudas
+            $deudas = Deuda::where("deudas.estado_id", "=", "1")->where("deudas.subnomina_id", "=", $subnomina_id)->where(function($query) use ($whereNull){
+                    $query->orWhereNull($whereNull);
+                })->get();
+
+            foreach($deudas as $deuda)
+            {
+                $deudaId = $deuda->id;
+                $update['estado_id'] = 4;//Pendiente
+                Deuda::where("id", "=", $deudaId)->update($update);   
+            }
+        }
+
+        //39 = Actualizar campos desde Base Histórica
+        if(in_array(39, $procesosEjecutar))
+        {    
+            $tipo = 'entrada';
+            $baseHistorica = new OrigenHistoricoClass($IdAgenda, $tipo, $cobro_id, $subnomina_id, $CategoriaAgenda);
+            $baseHistorica->generarConsumo();
+        }
+
+        //40 = verificar y asignar estado por edad
+        if(in_array(40, $procesosEjecutar))
+        {    
+            $actualizacionEstado = new ActualizacionEstadosDeudasClass($IdAgenda, $cobro_id, $subnomina_id, $CategoriaAgenda);
+            $actualizacionEstado->generarConsumo(16);
+        }
+
+        // Inicio Generación de bitácora
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Generación bitácora de proceso.', 'bitácora proceso', $CategoriaAgenda);
+
+        $totalArchivo = $cantidadArchivos;
+        $totalGuardado = $cantidadGrabados;
+        $totalErrores = ($totalArchivo - $totalGuardado);
+
+        $datoBitacoraProceso = [
+            'categoria' => 'débitos',
+            'fecha' => now(),
+            'glosa' => 'Carga Débito: Ruta ' . $rutaFormateada . ' Período '. $periodo . ' Subnómina ID '. $subnomina_id,
+            'parametro1' => $rutaFormateada,
+            'parametro2' => $periodo,
+            'parametro3' => 'Total: ' . number_format($totalArchivo, 0, ',', '.') . ' | Cargados: '.number_format($totalGuardado, 0, ',', '.') . ' | Errores: ' .number_format($totalErrores, 0, ',', '.'),
+            'parametro4' => NULL,
+            'texto' => 'Carga Débito: Ruta ' . $rutaFormateada . ' Período '. $periodo . ' Subnómina ID '. $subnomina_id,
+            'modulo' =>'deudas',
+            'cobro_id' => $cobro_id
+        ];
+        BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
+        // Fin Generación de bitácora
+
+        if($accion == 'ejecutar')
+        {
+            $msj  = 'Proceso finalizado con éxito';
+        }elseif($accion == 'validar'){
+            $msj  = 'Proceso de validación finalizado con éxito';
+        }
+        
+        $msj .= "<br /><br />";
+        $msj .= "Total Archivos Leídos: " . $totalArchivo;
+        
+        if($accion == 'ejecutar')
+        {
+            $msj .= "<br />Total Grabados: " . $totalGuardado;
+        }
+
+        $EstadoId = 7;
+        $Mensaje = $msj;
+        $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Archivo: ', $archivo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+        NotificacionesClass::enviarNotificacionProceso($CobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $AgendaId, $EstadoId, $Mensaje, $Titulo, $CategoriaAgenda);
+
+        return true;
+
+    }
+
+    public function importarDebito($IdAgenda, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega = NULL, $accion, $matrizConfig = [])
     {
         ini_set('memory_limit', '3024M');
+
+        /*
+            Atributos de matriz: $matrizConfig 
+            idDiscoAlmacenamiento: 1
+            rutaAlmacenamiento: "Cobranzas/[AAAA-MM-DD]/"
+            filaInicioLectura: 6
+            archivoMultiHoja: true
+            columnaInicioLectura: 2
+            hojasLectura: array:2 [0 => "Cobranza", 1 => "Movimientos"]
+        */
 
         $emailProceso = new BrevoComunicacion();
         $emailProceso->setTemplateHTML(1);
@@ -1416,7 +1736,7 @@ class ImportadorController extends Controller
         $emailProceso->setAsunto('Importación de Debitos '.$periodo);
 
         $categoriaAgenda = 'importar débito';
-
+        
         $matrizMesesNombres = [
             "01" => "enero",
             "02" => "febrero",
@@ -1439,18 +1759,13 @@ class ImportadorController extends Controller
             $emailProceso->setTo($email_user);
             $emailProceso->enviarEmailBrevo();
 
-            //Log::build(['driver' => 'single', 'path' => storage_path('logs/importacion.log')])->info('Proceso iniciado.');
-
             $procesoBitacora = ProcesoSeleccionado::select('estado_id')->where('proceso_id', '=', 28)->where('cobro_id', '=', $cobro_id)->first();
             $generaBitacora = $procesoBitacora->estado_id;// 1 o 2
 
             $procesosEjecutar = [];
-            $procesos = ProcesoSeleccionado::select('proceso_id')
-                                            ->where('cobro_id', '=', $cobro_id)
-                                            ->where('estado_id', '=', 1)//1=activo
-                                            ->get();
-
-            foreach($procesos as $proceso) {
+            $procesos = ProcesoSeleccionado::select('proceso_id')->where('cobro_id', '=', $cobro_id)->where('estado_id', '=', 1)->get();
+            foreach($procesos as $proceso)
+            {
                 $procesosEjecutar[] = $proceso->proceso_id;
             }
 

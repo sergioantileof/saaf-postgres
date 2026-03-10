@@ -4,13 +4,17 @@ namespace App\Livewire\Importacion;
 
 use App\Models\AgendaProceso;
 use App\Models\Cobro;
+use App\Models\Configuracion;
 use App\Models\ProcesoSeleccionado;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class ImportarDebitos extends Component
 {
+    public int $procesoId = 4;
+    public string $grupo = "importar_debitos_plataforma";
+    public $configuraciones;
+
     public $procesoDebito;
     public $nominas;
     public $cobroId;
@@ -38,19 +42,34 @@ class ImportarDebitos extends Component
 
     public function updatedCobroId($value)
     {
+        if(!empty($value))
+        {
+            $this->configuraciones = Configuracion::getConfiguraciones($this->grupo, (int)$value, $this->procesoId);
+            $nomina = Cobro::with(['parametro'])->find($value);
+            $proceso = ProcesoSeleccionado::where("proceso_id", "=", 4)->where("cobro_id", "=", $value)->first();
+            $this->procesoDebito = $proceso->estado_id;
+            $this->importar = $nomina->importar;
+            $this->importar_formato = $nomina->importar_formato;
+            $this->disco_archivo = $nomina->disco_archivo;
+            $this->disco_ruta = $nomina->disco_ruta;
+            $this->categoria = $nomina->categoria;
+    
+            $this->aprobacion_importacion = $nomina->parametro->aprobacion_importacion;
+            $this->observacion_importacion = $nomina->parametro->observacion_importacion;
 
-        $nomina = Cobro::with(['parametro'])->find($value);
-        $proceso = ProcesoSeleccionado::where("proceso_id", "=", 4)->where("cobro_id", "=", $value)->first();
-        $this->procesoDebito = $proceso->estado_id;
-        $this->importar = $nomina->importar;
-        $this->importar_formato = $nomina->importar_formato;
-        $this->disco_archivo = $nomina->disco_archivo;
-        $this->disco_ruta = $nomina->disco_ruta;
-        $this->categoria = $nomina->categoria;
-
-        $this->aprobacion_importacion = $nomina->parametro->aprobacion_importacion;
-        $this->observacion_importacion = $nomina->parametro->observacion_importacion;
-
+        }else{
+            
+            $this->configuraciones = [];
+            $this->procesoDebito = NULL;
+            $this->importar = NULL;
+            $this->importar_formato = NULL;
+            $this->disco_archivo = NULL;
+            $this->disco_ruta = NULL;
+            $this->categoria = NULL;
+            $this->aprobacion_importacion = NULL;
+            $this->observacion_importacion = NULL;
+            
+        }
     }
 
     public function agendarCargaDebito()
@@ -94,13 +113,32 @@ class ImportarDebitos extends Component
 
         }else
         {
+            $matrizConfiguraciones = [];
 
+            foreach($this->configuraciones as $key => $configuracion)
+            {
+                $atributo = $key;
+                $valor = $configuracion['valor'];
+                $tipoDato = $configuracion['tipoDato'];
+                $matrizConfiguraciones[$atributo] = $valor;
+            }
+                    
             $Proceso = "importar-debito";
             $SubnominaId = NULL;
             $EmpresaId = $nomina->empresa_id;
             $Fecha = date("Y-m-d");
+            $UserAsignaId = NULL;
+            $Parametro1 = $this->configuraciones['archivoMultiHoja']['valor'];
+            $Parametro2 = NULL;
+            $Parametro3 = NULL;
+            $Observacion = NULL;
+            $Matriz = $matrizConfiguraciones;
+            $Accion = 'ejecutar';
+            $Hora = NULL;
+            $Estado = 1;
+            $Salida = NULL;
 
-            $agenda = AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, NULL, NULL, NULL, NULL, NULL, NULL, $Accion);
+            $agenda = AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, $UserAsignaId, $Parametro1, $Parametro2, $Parametro3, $Observacion, $Matriz, $Accion, $Hora, $Estado, $Salida);
 
             if( !empty($agenda) )
             {

@@ -45,11 +45,26 @@ class ImportarNominaCommand extends Command
             $periodo = $proceso->periodo;
             $fecha_entrega = $proceso->fecha_entrega;
             $hora = $proceso->hora;
+            $parametro1 = (boolean)$proceso->parametro1;
+            $matriz = json_decode($proceso->matriz);
 
             if( empty($hora) || ($hora == $horaHoy)  )
             {
-                $importar = new ImportadorController();
-                $importar->importarDebito($agenda_id, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega, $accion);
+
+                if( $parametro1 )
+                {
+
+                    $importar = new ImportadorController();
+                    $importar->importarDebitoMultiHojas($agenda_id, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega, $accion, $matriz);
+
+                }elseif( !$parametro1)
+                {
+
+                    $importar = new ImportadorController();
+                    $importar->importarDebito($agenda_id, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega, $accion, $matriz);
+                
+                }
+
             }
         }
 

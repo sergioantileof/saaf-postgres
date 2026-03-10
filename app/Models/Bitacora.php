@@ -31,7 +31,6 @@ class Bitacora extends Model
         'user_id',
         'cobro_id',
         'empresa_id',
-        'deuda_id',
         'created_at',
         'updated_at'
     ];
@@ -89,7 +88,6 @@ class Bitacora extends Model
                 'user_id' => $user_id,
                 'empresa_id' => $empresa_id,
                 'cobro_id' => $cobro_id,
-                'deuda_id' => 1,
                 'created_at' => now(),
                 'updated_at' => now()
         ]);
@@ -97,37 +95,4 @@ class Bitacora extends Model
         return $bitacora->id;
 
     }
-
-    public static function crearBitacora($campos = array(), $tipo)
-    {
-        $sql = Bitacora::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
-                                ->select(
-                                    'columna_nominas.id',
-                                    'columna_nominas.columna_id',
-                                    'columna_nominas.indice',
-                                    'columna_nominas.titulo',
-                                    'columna_nominas.formato',
-                                    'columna_nominas.origen',
-                                    'columna_nominas.valor_fijo',
-                                    'columna_nominas.ancho',
-                                    'columna_nominas.grilla',
-                                    'columna_nominas.key',
-                                    'columna_nominas.estado_id',
-                                    'columnas.nombre as nombre',
-                                    'columnas.posicion as posicion',
-                                    'columnas.nulo',
-                                    'columnas.tipo_dato',
-                                    'columnas.largo',
-                                    'columnas.matriz',
-                                )
-                                ->where('columna_nominas.cobro_id', 1)
-                                ->where('columna_nominas.tipo', $tipo)
-                                ->where('columna_nominas.modulo', 'deudas')
-                                ->where('columna_nominas.estado_id', 1)//1=activo
-                                ->orderBy('columna_nominas.estado_id', 'asc')
-                                ->orderBy('columna_nominas.indice', 'asc')
-                                ->get();
-        return $sql;
-    }
-
 }

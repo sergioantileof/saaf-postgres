@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Class\TipoDato;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -20,5 +21,28 @@ class Configuracion extends Model
         'atributo',
         'valor',
     ];
+
+    public static function getConfiguraciones(string $grupo, int|null $nominaId, int|null $procesoId)
+    {
+        $matrizConfiguraciones = [];
+
+        if(!empty($grupo) && !empty($nominaId) && !empty($procesoId))
+        {
+            $configuraciones = Configuracion::where("grupo", "=", $grupo)->where("cobro_id", "=", $nominaId)->where("proceso_id", "=", $procesoId)->get();
+
+            foreach($configuraciones as $configuracion)
+            {
+                $atributo = $configuracion->atributo;
+                $valor = $configuracion->valor;
+                $titulo = $configuracion->titulo;
+                $tipoDato = $configuracion->tipo_dato;
+                $matrizConfiguraciones[$atributo]["titulo"] = $titulo;
+                $matrizConfiguraciones[$atributo]["tipoDato"] = $tipoDato;
+                $matrizConfiguraciones[$atributo]["valor"] = TipoDato::getDatoTipado($valor, $tipoDato);
+            }
+        }
+
+        return $matrizConfiguraciones;
+    }
 
 }

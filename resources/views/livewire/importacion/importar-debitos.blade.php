@@ -86,6 +86,38 @@
                     <div class="col-sm-12 col-md-12 col-xl-4">Categoría</div>
                     <div class="col-sm-12 col-md-12 col-xl-8">: <span class="font-weight-bold">{{$categoria}}</span></div>
                 </div>
+
+                <br>
+
+                @empty(!$configuraciones)
+                    @foreach($configuraciones as $key => $configuracion)
+                        <div class="row mb-2">
+                            <div class="col-sm-12 col-md-12 col-xl-4">{{ucwords($configuracion['titulo'])}}</div>
+                            <div class="col-sm-12 col-md-12 col-xl-8">: 
+                                <span class="font-weight-bold">
+                                    @if($configuracion['tipoDato'] == 'array')
+                                    
+                                        @if(is_array($configuracion['valor']))
+                                        
+                                            @foreach($configuracion['valor'] as $val)
+                                            
+                                                {{trim($val)}}
+                                                <br>
+                                            
+                                            @endforeach
+                                        
+                                        @endif  
+                                    
+                                    @else
+
+                                        {{$configuracion['valor']}}
+                                    
+                                     @endif
+                                </span>
+                            </div>
+                        </div>
+                    @endforeach
+                @endempty
             </div>
         </div>
     </div>

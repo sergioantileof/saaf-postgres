@@ -294,4 +294,9 @@ class Deuda extends Model
         return Deuda::create($datos);
     }
 
+    public static function getTotalBySubNomina(int $SubnominaId)
+    {
+        $cantidad = Deuda::where('subnomina_id', $SubnominaId)->count();
+        return $cantidad;
+    }    
 }
