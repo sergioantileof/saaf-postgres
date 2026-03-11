@@ -25,9 +25,9 @@ class PolizasGruposListado extends Component
 	public $edad_hijo_maxima;
     public $disabled;
 
-    public int $edad_ingreso;
-    public int $edad_permanencia;
-    public int $edad_permanencia_dias;    
+    public int|null $edad_ingreso;
+    public int|null $edad_permanencia;
+    public int|null $edad_permanencia_dias;    
 
     protected $rules = [
 	    'codigo' => 'required',
