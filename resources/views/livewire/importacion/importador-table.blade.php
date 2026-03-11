@@ -19,23 +19,25 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach($datos as $dato)
-                        <tr scope="row">
-                            <td>{{$dato->id}}</td>
-                            <td>{{ucwords($dato->titulo)}}</td>
-                            <td>{{ucwords($dato->ejecucion)}}</td>
-                            <td>{{ucwords($dato->formato)}}</td>
-                            <td>{{ucwords($dato->tipo)}}</td>
-                            <td>{{ucwords($dato->modulo)}}</td>
-                            <td>
-                                @if( $dato->ruta_parametro == 1)
-                                    <a class="btn btn-secondary-light m-1"  href="{{ route($dato->ruta_vista, 0) }}">{{ucwords($dato->tipo)}}</a>
-                                @else
-                                    <a class="btn btn-secondary-light m-1"  href="{{ route($dato->ruta_vista) }}">{{ucwords($dato->tipo)}}</a>
-                                @endif                                
-                            </td>
-                        </tr>
-                    @endforeach
+                    @empty(!$datos)
+                        @foreach($datos as $dato)
+                            <tr scope="row">
+                                <td>{{$dato->id}}</td>
+                                <td>{{ucwords($dato->titulo)}}</td>
+                                <td>{{ucwords($dato->ejecucion)}}</td>
+                                <td>{{ucwords($dato->formato)}}</td>
+                                <td>{{ucwords($dato->tipo)}}</td>
+                                <td>{{ucwords($dato->modulo)}}</td>
+                                <td>
+                                    @if( $dato->ruta_parametro == 1)
+                                        <a class="btn btn-secondary-light m-1"  href="{{ route($dato->ruta_vista, $dato->id) }}">{{ucwords($dato->tipo)}}</a>
+                                    @else
+                                        <a class="btn btn-secondary-light m-1"  href="{{ route($dato->ruta_vista) }}">{{ucwords($dato->tipo)}}</a>
+                                    @endif                                
+                                </td>
+                            </tr>
+                        @endforeach
+                    @endempty
                 </tbody>
             </table>
         </div>
