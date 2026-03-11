@@ -82,8 +82,9 @@ class ImportarDebitos extends Component
         $Periodo = $this->periodo;
         $Accion = $this->accion;
         $FechaEntrega = $this->fecha_entrega;
-        
-        $agenda = AgendaProceso::where("agenda_procesos.estado_id", "=", 1)->where("agenda_procesos.cobro_id", "=", $this->cobroId)->first();
+        $Proceso = "importar-debito";
+
+        $agenda = AgendaProceso::where("agenda_procesos.estado_id", "=", 1)->where("agenda_procesos.cobro_id", "=", $this->cobroId)->where("agenda_procesos.proceso", "=", $Proceso)->first();
         if( !empty($agenda) ) {
         $agendaEstado = $agenda->estado_id;
         }
@@ -123,12 +124,12 @@ class ImportarDebitos extends Component
                 $matrizConfiguraciones[$atributo] = $valor;
             }
                     
-            $Proceso = "importar-debito";
+
             $SubnominaId = NULL;
             $EmpresaId = $nomina->empresa_id;
             $Fecha = date("Y-m-d");
             $UserAsignaId = NULL;
-            $Parametro1 = $this->configuraciones['archivoMultiHoja']['valor'];
+            $Parametro1 = ( !isset($this->configuraciones['archivoMultiHoja']['valor'] ) ? false : $this->configuraciones['archivoMultiHoja']['valor'] );
             $Parametro2 = NULL;
             $Parametro3 = NULL;
             $Observacion = NULL;
