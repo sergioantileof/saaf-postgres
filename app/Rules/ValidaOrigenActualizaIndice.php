@@ -26,7 +26,7 @@ class ValidaOrigenActualizaIndice implements ValidationRule
     {
         if($this->Origen == 'actualizar-indice')
         {
-            $arrayOrigenes = ['ConvertirUF', 'MatrizReemplazo', 'Concatenar', 'SepararDatos', 'DiasEntreFechas'];
+            $arrayOrigenes = ['ConvertirUF', 'ConvertirCLP', 'MatrizReemplazo', 'Concatenar', 'SepararDatos', 'DiasEntreFechas'];
             $matrizValorBruto = ['si', 'no'];
             $matrizFactorOrigen = ['factor', 'auxiliar'];
             $matrizIndiceAuxiliar = ['valor_1', 'valor_2', 'valor_3', 'valor_4'];
@@ -35,6 +35,11 @@ class ValidaOrigenActualizaIndice implements ValidationRule
             {
                 $fail('Debes configurar los valores para el procesamiento, formato de llenado: Indice:DiaUF:Decimales');
             }
+
+            if($this->FormateoEntrada == 'ConvertirCLP' && empty($value))
+            {
+                $fail('Debes configurar los valores para el procesamiento, formato de llenado: Indice:DiaUF:Decimales');
+            }            
             
             if($this->FormateoEntrada == 'MatrizReemplazo' && empty($value))
             {
@@ -162,6 +167,58 @@ class ValidaOrigenActualizaIndice implements ValidationRule
                 }                
                 
 
+            }elseif($this->FormateoEntrada == 'ConvertirCLP')
+            {
+
+                $indice = (isset($variables[0])) ? $variables[0] : NULL;
+                $diaUf = (isset($variables[1])) ? $variables[1] : NULL;
+                $decimales = (isset($variables[2])) ? $variables[2] : NULL;
+
+                if(empty($indice))
+                {
+                    $fail('Índice es obligatorio, formato de llenado: Indice:DiaUF:Decimales' );
+                }
+
+                if(empty($diaUf))
+                {
+                    $fail('Día UF es obligatorio, formato de llenado: Indice:DiaUF:Decimales' );
+                }
+
+                if(empty($decimales))
+                {
+                    $fail('Decimales es obligatorio, formato de llenado: Indice:DiaUF:Decimales' );
+                }
+
+                if(!is_numeric($indice))
+                {
+                    $fail('Índice debe ser un número, formato de llenado: Indice:DiaUF:Decimales' );
+                }
+
+                if(is_numeric($indice) && ($indice < 0))
+                {
+                    $fail('Índice debe ser un número mayor que cero, formato de llenado: Indice:DiaUF:Decimales' );                    
+                }
+
+                if(!is_numeric($diaUf) && (strtolower($diaUf) != 'd30'))
+                {
+                    $fail('El día de UF debe ser un número o el valor "d30", formato de llenado: Indice:DiaUF:Decimales' );                    
+                }
+
+                if(is_numeric($diaUf) && (($diaUf <= 0) || ($diaUf > 30)))
+                {
+                    $fail('El día de UF debe ser un número entre 1 y 30, formato de llenado: Indice:DiaUF:Decimales' );                    
+                }
+
+                if(!is_numeric($decimales))
+                {
+                    $fail('Decimales debe ser un número, formato de llenado: Indice:DiaUF:Decimales' );                    
+                }
+
+                if(is_numeric($decimales) && (($decimales <= 0) || ($decimales > 7)))
+                {
+                    $fail('Decimales debe ser un número entre 1 y 7, formato de llenado: Indice:DiaUF:Decimales' );                    
+                }
+               
             }elseif($this->FormateoEntrada == 'MatrizReemplazo')
             {
 

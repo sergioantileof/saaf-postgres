@@ -735,6 +735,37 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     $valorUF = $this->ufs[$fecha];
                     $insert[$NombreCampo] = round($valorNeto / $valorUF, $decimales); 
 
+                }elseif($FormateoEntrada == 'ConvertirCLP')
+                {
+
+                    list($indi, $diaUF, $decimales) = explode(":", $ValorMatriz);
+                    $indi = trim($indi)-1;
+                    $diaUF = str_pad(abs($diaUF), 2, "0", STR_PAD_LEFT);
+
+                    if( (is_numeric($diaUF) == true) && (($diaUF*1) > 0))
+                    {
+                        $fecha = $this->ufPeriodoActual ."-" . $diaUF;
+                    
+                    }elseif((is_numeric($diaUF) == true) && (($diaUF*1) < 0))
+                    {
+                        $fecha = $this->ufPeriodoAnterior ."-" . $diaUF;
+
+                    }elseif((is_numeric($diaUF) == true) && (($diaUF*1) == 0))
+                    {
+                        $fecha = $this->ufPeriodoActual ."-" . date("d");
+
+                    }elseif(strtolower($diaUF) == "d30")
+                    {
+                        $fecha = $this->ufPeriodoActual ."-" . $this->ufPeriodoUltimoDia;                        
+                        
+                    }
+
+                    $catidadUF = $row[$indi];
+                    $valorUF = $this->ufs[$fecha];
+                    $clp = round($catidadUF * $valorUF, $decimales);
+                    Log::info($NombreCampo .' => ' . $valorUF . ' => ' . $catidadUF . ' => ' . $clp);
+                    $insert[$NombreCampo] = $clp; 
+
                 }elseif($FormateoEntrada == 'MatrizReemplazo')
                 {
                     list($indi, $valores) = explode(":", $ValorMatriz);
@@ -873,46 +904,6 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
 
             }
 
-            //RRG: Mejora lectura excel 01/12/2025
-            //if( $errorFila == false)
-            //{
-            //    try{
-            //        $deuda = Deuda::where("deudas.key", "=", $key)->count();
-            //        if(($deuda == 0) && ($this->accion == 'ejecutar'))
-            //        {
-            //            $deu = Deuda::create($insert);
-            //
-            //                if(($this->generaBitacora == 1) && (!empty($deu)))
-            //                {
-            //                    $this->generaBitacora($rut, $rut_2, $rut_3, $deu->id);
-            //                }
-            //            
-            //            $this->rowsGuardados++;
-            //    
-            //        }elseif(($deuda == 0) && ($this->accion == 'validar'))
-            //        {
-            //            $this->rowsGuardados++;
-            //            $this->stringArchivo .= $this->filaRecorrida.';0;Validación;'.$rut.';;;;registro válido'.PHP_EOL;
-            //    
-            //        }elseif(($deuda > 0) && (($this->accion == 'ejecutar') || ($this->accion == 'validar')))
-            //        {
-            //            $this->stringArchivo .= $this->filaRecorrida.';0;Control Duplicidad;'.$rut.';;;;registro repetido según la definición de Key'.PHP_EOL;                        
-            //        }
-            //    }catch(\Exception $e){
-            //    
-            //        $msj = 'Excepción 1: '.$e->getMessage() . ' Línea: ' . $e->getLine();
-            //        Log::info($msj);
-            //        AgendaProceso::updateAgenda($this->IdAgenda, 17, $msj, 'error', $this->categoriaAgenda);
-            //    }
-            //}
-
-            //$insertArray[] = $insert;
-            //if(count($insertArray) == 3)
-            //{
-            //Log::info($insert);
-            //dd($insert);                
-            //}
-            
             if ($errorFila == false) {
                 try {
                     //$deudaExiste = Deuda::where('deudas.key', '=', $key)->exists();

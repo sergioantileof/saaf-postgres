@@ -260,6 +260,7 @@
                                                                             <option value="Entero" @selected($columnaNomina->formateo_entrada == 'Entero')>Entero</option>
                                                                             <option value="Division100" @selected($columnaNomina->formateo_entrada == 'Division100')>Eliminar Decimal</option>
                                                                             <option value="ConvertirUF" @selected($columnaNomina->formateo_entrada == 'ConvertirUF')>Convertir UF</option>
+                                                                            <option value="ConvertirCLP" @selected($columnaNomina->formateo_entrada == 'ConvertirCLP')>Convertir CLP</option>
                                                                         </optgroup>
                                                                     </select>
                                                                     @error('formateo_entrada.'.$pos)
@@ -485,6 +486,7 @@
                                                                             <option value="Entero">Entero</option>
                                                                             <option value="Division100">Eliminar Decimal</option>
                                                                             <option value="ConvertirUF">Convertir UF</option>
+                                                                            <option value="ConvertirCLP">Convertir CLP</option>
                                                                         </optgroup>                                                                        
                                                                     </select>
                                                                     @error('formateo_entrada.'.$pos)

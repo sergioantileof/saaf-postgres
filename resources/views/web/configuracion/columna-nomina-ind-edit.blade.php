@@ -355,6 +355,7 @@
                                                         <option value="Entero" @selected(old('formateo_entrada') == 'Entero' || $columna->formateo_entrada == 'Entero')>Entero</option>
                                                         <option value="Division100" @selected(old('formateo_entrada') == 'Division100' || $columna->formateo_entrada == 'Division100')>Eliminar Decimal</option>
                                                         <option value="ConvertirUF" @selected(old('formateo_entrada') == 'ConvertirUF' || $columna->formateo_entrada == 'ConvertirUF')>Convertir UF</option>
+                                                        <option value="ConvertirCLP" @selected(old('formateo_entrada') == 'ConvertirCLP' || $columna->formateo_entrada == 'ConvertirCLP')>Convertir CLP</option>
                                                     </optgroup>
                                                     <optgroup label="Fórmulas">
                                                         <option value="FuncionSI" @selected(old('formateo_entrada') == 'FuncionSI' || $columna->formateo_entrada == 'FuncionSI')>Funcion SI</option>

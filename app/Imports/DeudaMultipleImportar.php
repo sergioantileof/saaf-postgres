@@ -723,6 +723,37 @@ class DeudaMultipleImportar implements ToCollection, WithBatchInserts, WithChunk
                     $valorUF = $this->ufs[$fecha];
                     $insert[$NombreCampo] = round($valorNeto / $valorUF, $decimales); 
 
+                }elseif($FormateoEntrada == 'ConvertirCLP')
+                {
+
+                    list($indi, $diaUF, $decimales) = explode(":", $ValorMatriz);
+                    $indi = trim($indi)-1;
+                    $diaUF = str_pad(abs($diaUF), 2, "0", STR_PAD_LEFT);
+
+                    if( (is_numeric($diaUF) == true) && (($diaUF*1) > 0))
+                    {
+                        $fecha = $this->ufPeriodoActual ."-" . $diaUF;
+                    
+                    }elseif((is_numeric($diaUF) == true) && (($diaUF*1) < 0))
+                    {
+                        $fecha = $this->ufPeriodoAnterior ."-" . $diaUF;
+
+                    }elseif((is_numeric($diaUF) == true) && (($diaUF*1) == 0))
+                    {
+                        $fecha = $this->ufPeriodoActual ."-" . date("d");
+
+                    }elseif(strtolower($diaUF) == "d30")
+                    {
+                        $fecha = $this->ufPeriodoActual ."-" . $this->ufPeriodoUltimoDia;                        
+                        
+                    }
+
+                    $catidadUF = $row[$indi];
+                    $valorUF = $this->ufs[$fecha];
+                    $clp = round($catidadUF * $valorUF, $decimales);
+                    Log::info($NombreCampo .' => ' . $valorUF . ' => ' . $catidadUF . ' => ' . $clp);
+                    $insert[$NombreCampo] = $clp; 
+
                 }elseif($FormateoEntrada == 'MatrizReemplazo')
                 {
                     list($indi, $valores) = explode(":", $ValorMatriz);
