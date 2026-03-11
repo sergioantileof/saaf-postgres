@@ -460,6 +460,8 @@ class EmailController extends Controller
     public function leerBandejasIMAP2($fechaProceso)
     {
 
+        Log::build(['driver' => 'single', 'path' => storage_path('logs/imap.log')])->info("Inicio: " . NOW());
+
         ini_set('max_execution_time', 180);
         ini_set('memory_limit', '5024M');
 
@@ -741,6 +743,8 @@ class EmailController extends Controller
 
                 }
 
+                Log::build(['driver' => 'single', 'path' => storage_path('logs/imap.log')])->info("Fin: " . NOW());
+
                 return true;
             
             }
@@ -749,7 +753,7 @@ class EmailController extends Controller
         {
             $mensaje = ExcepcionHelpers::getExcepcion($e);
             Log::error($mensaje);
+            Log::build(['driver' => 'single', 'path' => storage_path('logs/imap.log')])->info("Fin Error: " . NOW());
         }
-
     }
 }
