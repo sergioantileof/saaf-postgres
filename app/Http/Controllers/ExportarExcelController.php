@@ -829,7 +829,7 @@ class ExportarExcelController extends Controller
             $codigos = Deuda::select("deudas.".$tipoAcceso." as campo")
                             ->where("deudas.cobro_id", "=", 1)
                             ->whereNotExists(function ($query) use ($tipoAcceso) {
-                                $query->from("user_codigos")->whereColumn("user_codigos.codigo", "deudas.".$tipoAcceso);
+                                $query->select(DB::raw(1))->from('user_codigos')->whereColumn(DB::raw("CAST(user_codigos.codigo AS NUMERIC)"), DB::raw("CAST(deudas.$tipoAcceso AS NUMERIC)"));
                             })
                             ->groupBy("deudas.".$tipoAcceso)
                             ->get()
@@ -1954,7 +1954,6 @@ class ExportarExcelController extends Controller
 
         }
     }
-
     
     public function reporteInformeDeudaTxt($IdAgenda, $MatrizWhere, $limitDescarga, $cobro_id, $informeId, $limitIninio = 0)
     {
@@ -2718,7 +2717,6 @@ class ExportarExcelController extends Controller
 
         }
     }
-     
 
     public function reporteInformeDeudaEspecial($IdAgenda, $MatrizWhere, $limitDescarga, $cobro_id, $informeId, $limitIninio = 0)
     {

@@ -11,8 +11,7 @@ use Livewire\Component;
 
 class ImportarDebitos extends Component
 {
-    public int $procesoId = 4;
-    public string $grupo = "importar_debitos_plataforma";
+    public array $procesoId = [4];
     public $configuraciones;
 
     public $procesoDebito;
@@ -44,7 +43,7 @@ class ImportarDebitos extends Component
     {
         if(!empty($value))
         {
-            $this->configuraciones = Configuracion::getConfiguraciones($this->grupo, (int)$value, $this->procesoId);
+            $this->configuraciones = Configuracion::getConfiguraciones((int)$value, $this->procesoId);
             $nomina = Cobro::with(['parametro'])->find($value);
             $proceso = ProcesoSeleccionado::where("proceso_id", "=", 4)->where("cobro_id", "=", $value)->first();
             $this->procesoDebito = $proceso->estado_id;
@@ -53,7 +52,6 @@ class ImportarDebitos extends Component
             $this->disco_archivo = $nomina->disco_archivo;
             $this->disco_ruta = $nomina->disco_ruta;
             $this->categoria = $nomina->categoria;
-    
             $this->aprobacion_importacion = $nomina->parametro->aprobacion_importacion;
             $this->observacion_importacion = $nomina->parametro->observacion_importacion;
 
@@ -124,7 +122,6 @@ class ImportarDebitos extends Component
                 $matrizConfiguraciones[$atributo] = $valor;
             }
                     
-
             $SubnominaId = NULL;
             $EmpresaId = $nomina->empresa_id;
             $Fecha = date("Y-m-d");
@@ -143,15 +140,13 @@ class ImportarDebitos extends Component
 
             if( !empty($agenda) )
             {
-                $this->reset(['importar', 'cobroId', 'periodo', 'archivo', 'accion', 'importar_formato', 'disco_archivo', 'disco_ruta', 'categoria']);
+                $this->reset(['importar', 'cobroId', 'periodo', 'archivo', 'accion', 'importar_formato', 'disco_archivo', 'disco_ruta', 'categoria', 'configuraciones']);
                 $this->dispatch('alerta', titulo: 'El proceso de carga de ha agendado con éxito, ID: '.$agenda->id);
                 $this->mount();
             }else{
                 $this->dispatch('alerta', titulo: 'El proceso de carga no se puedo agendar, inténtalo más tarde.');
             }
-
         }
-
     }
 
     public function render()

@@ -3,7 +3,6 @@
 namespace App\Console\Commands\Debitos;
 
 use App\Http\Controllers\DeudaController;
-use App\Http\Controllers\ExportarExcelController;
 use App\Models\AgendaProceso;
 use Illuminate\Console\Command;
 
@@ -45,11 +44,22 @@ class GenerarArchivosDebitosCommand extends Command
             $periodo = $proceso->periodo;
             $fecha_entrega = $proceso->fecha_entrega;
             $subnomina_id = $proceso->subnomina_id;
+            $parametro1 = $proceso->parametro1;
+            $matriz = json_decode($proceso->matriz);
 
             $proceso = new DeudaController();
-            $proceso->generarArchivoEmpleador($agenda_id, $cobro_id, $subnomina_id, $periodo, $user_id);
+            
+            if( $parametro1 == 'generacion')
+            {
+
+                $proceso->generarArchivoEmpleador($agenda_id, $cobro_id, $subnomina_id, $periodo, $user_id, $matriz);
+
+            }elseif( $parametro1 == 'asignacion')
+            {
+
+                $proceso->asignacionArchivoEmpleador($agenda_id, $cobro_id, $subnomina_id, $periodo, $user_id, (array)$matriz);
+
+            }
         }
-
-
     }
 }

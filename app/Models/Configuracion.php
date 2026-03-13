@@ -22,13 +22,15 @@ class Configuracion extends Model
         'valor',
     ];
 
-    public static function getConfiguraciones(string $grupo, int|null $nominaId, int|null $procesoId)
+    public static function getConfiguraciones(int|null $nominaId, array|null $procesoId)
     {
         $matrizConfiguraciones = [];
 
-        if(!empty($grupo) && !empty($nominaId) && !empty($procesoId))
+        if(!empty($nominaId) && !empty($procesoId))
         {
-            $configuraciones = Configuracion::where("grupo", "=", $grupo)->where("cobro_id", "=", $nominaId)->where("proceso_id", "=", $procesoId)->get();
+            $configuraciones = Configuracion::where("cobro_id", "=", $nominaId)->whereIn("proceso_id", $procesoId)
+                                            ->orderBy("grupo", "asc")->orderBy("subgrupo", "asc")->orderBy("proceso_id", "asc")->orderBy("id", "asc")
+                                            ->get();
 
             foreach($configuraciones as $configuracion)
             {

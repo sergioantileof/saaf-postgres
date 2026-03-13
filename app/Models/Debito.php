@@ -27,6 +27,8 @@ class Debito extends Model
         'subnomina_id',
         'cobro_id',
         'empresa_id',
+        'observacion',
+        'estado',
         'created_at',
         'updated_at'
     ];

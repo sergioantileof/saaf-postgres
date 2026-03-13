@@ -44,18 +44,20 @@ class EnviarEmailsEmpleadoresCommand extends Command
             $agenda_id = $proceso->id;
             $archivo = $proceso->archivo   ;
             $cobro_id = $proceso->cobro_id;
+            $subnomina_id = $proceso->subnomina_id;
             $periodo = $proceso->periodo;
             $fecha_entrega = $proceso->fecha_entrega;
             $hora = $proceso->hora;
             $user_id = $proceso->user_id;
             $parametro1 = $proceso->parametro1;
             $ejecutar = true;
+            $matriz = json_decode($proceso->matriz);
 
             if( empty($hora) || ($hora == $horaHoy)  )
             {
                 $masivo = true;
                 $enviarEmails = new DeudaController();
-                $enviarEmails->emailProcesar($agenda_id, $masivo, $cobro_id, $periodo);
+                $enviarEmails->emailProcesar($agenda_id, $masivo, $cobro_id, $subnomina_id, $periodo, (array)$matriz);
                 
             }
         }

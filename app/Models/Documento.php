@@ -10,6 +10,7 @@ class Documento extends Model
     use HasFactory;
 
     protected $fillable = [
+        'storage',
         'titulo',
         'extension',
         'ruta',

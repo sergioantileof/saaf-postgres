@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Class\BrevoComunicacion;
+use App\Class\HelpersClass;
+use App\Class\NotificacionesClass;
 use App\Models\Deuda;
+use App\Models\Debito;
 use App\Models\Cliente;
 use App\Models\Cobro;
 use App\Models\Contacto;
@@ -16,6 +19,7 @@ use App\Models\AgendaProceso;
 use App\Models\BitacoraTipo;
 use App\Models\User;
 use App\Models\BitacoraProceso;
+use App\Traits\DiscoConexion;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\ExcelEmpresaExportar;
@@ -32,6 +36,9 @@ use Exception;
 
 class DeudaController extends Controller
 {
+
+    use DiscoConexion;
+
     public function archivoShow($id)
     {
         $cobro = Cobro::where('id', $id)->first();
@@ -372,7 +379,7 @@ class DeudaController extends Controller
 
     }
 
-    public function generarArchivoEmpleador($IdAgenda, $cobro_id, $subnomina_id, $periodo, $user_id)
+    public function generarArchivoEmpleador($IdAgenda, $cobro_id, $subnomina_id, $periodo, $user_id, $matriz = [])
     {
 
         $emailProceso = new BrevoComunicacion();
@@ -615,84 +622,419 @@ class DeudaController extends Controller
 
     }
 
+    public function asignacionArchivoEmpleador($IdAgenda, $cobro_id, $subnomina_id, $periodo, $user_id, $matriz = [])
+    {
+
+        $diskPublic = Storage::disk('public');
+
+        $idDiscoAlmacenamiento = ( isset($matriz['idDiscoAlmacenamiento']) ) ? (int)$matriz['idDiscoAlmacenamiento'] : NULL;
+        $rutaAlmacenamiento = ( isset($matriz['rutaAlmacenamiento']) ) ? (string)$matriz['rutaAlmacenamiento'] : NULL;
+        $rutaAlmacenamientoServer = ( isset($matriz['rutaAlmacenamientoServer']) ) ? (string)$matriz['rutaAlmacenamientoServer'] : NULL;
+        $idDiscoAlmacenamientoServer = ( isset($matriz['idDiscoAlmacenamientoServer']) ) ? (int)$matriz['idDiscoAlmacenamientoServer'] : NULL;
+        $atributoNombreArchivo = ( isset($matriz['atributoNombreArchivo']) ) ? (string)$matriz['atributoNombreArchivo'] : NULL;
+
+        $agenda = AgendaProceso::with(['user'])->where("id", "=", $IdAgenda)->first();
+        $EmailUsers = [$agenda->user->email];
+
+        $categoriaAgenda = 'asignar reporte empresas';
+        $ClienteApp = config('app.app_cliente');
+        $Proceso = 'Asignación de archivos para proceso de notificación';
+        $Asunto = "Asignación de archivos para proceso de notificación"; 
+        $Tags = ["Empresa"];
+
+        $Titulo = "Inicio";
+        $EstadoId = 16;
+        $Mensaje = "Inicio del proceso de asignación de archivos";
+        $Contenido = ['Proceso: ', $Proceso, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+        NotificacionesClass::enviarNotificacionProceso($cobro_id, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+
+
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Validaciones en proceso', 'validaciones', $categoriaAgenda);
+        
+        //Obtener el Storage
+        $diskRespuesta = $this->getDiscoById($idDiscoAlmacenamiento);
+        $disk = $diskRespuesta['disk'];
+        $rutaDisco = ( (($diskRespuesta['ruta'] === '/' || empty($diskRespuesta['ruta'])) && !empty($rutaAlmacenamiento) ) ) ? $rutaAlmacenamiento : $diskRespuesta['ruta'];
+        $rutaFormateada = HelpersClass::generarNombreArchivos($periodo, $rutaDisco);
+
+        //Si no existe el disco de sale del proceso finalizandolo con error
+        if($disk == null)
+        {
+            $EstadoId = 17;
+            $Mensaje = "No existe el disco de conexión con el ID: $idDiscoAlmacenamiento";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($cobro_id, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+            return false;
+        }
+
+        //Obtener el Storage
+        $diskServerRespuesta = $this->getDiscoById($idDiscoAlmacenamientoServer);
+        $diskServer = $diskServerRespuesta['disk'];
+        $rutaDiscoServer = ( (($diskServerRespuesta['ruta'] === '/' || empty($diskServerRespuesta['ruta'])) && !empty($rutaAlmacenamientoServer) ) ) ? $rutaAlmacenamientoServer : $diskServerRespuesta['ruta'];
+        $rutaFormateadaServer = HelpersClass::generarNombreArchivos($periodo, $rutaDiscoServer);
+
+        //Si no existe el disco de sale del proceso finalizandolo con error
+        if($diskServer == null)
+        {
+            $EstadoId = 17;
+            $Mensaje = "No existe el disco de conexión de Servidor con el ID: $idDiscoAlmacenamientoServer";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($cobro_id, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+            return false;
+        }
+
+        $existeDirrectorio = $disk->exists($rutaFormateada);
+
+        //Si no existe el directorio definido de sale del proceso finalizándolo con error
+        if( !$existeDirrectorio )
+        {
+            $EstadoId = 17;
+            $Mensaje = "No existe el directorio: $rutaFormateada";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Ruta: ', $rutaFormateada, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($cobro_id, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+            return false;
+        }
+                
+        $cobro = Cobro::where('id', $cobro_id)->first();
+        $empresa_id = $cobro->empresa_id;
+
+        $poliza = NULL;
+        $rut = NULL;
+        $cantidadDetalle = NULL;
+
+        try {
+
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Seleccionando información de clientes y archivos', 'query', $categoriaAgenda);
+
+            $Select = [$atributoNombreArchivo, "poliza", "rut", "cliente_id"];
+
+            $clientesPeriodos = DB::table('deudas')
+                            ->select($Select)
+                            ->groupBy($Select)
+                            ->where('deudas.cobro_id', $cobro_id)
+                            ->where('deudas.subnomina_id', $subnomina_id)
+                            ->where('deudas.periodo', $periodo)
+                            ->get();
+
+
+            $archivosProcesados = 0;
+            $archivosGrabados = 0;
+
+            $totalRegistros = $clientesPeriodos->count();
+
+            if( $totalRegistros > 0 )
+            {
+
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia iteración de clientes y archivos, se encontrarron '. $totalRegistros .' registros', 'query', $categoriaAgenda);
+
+                foreach ($clientesPeriodos as $clientePeriodo)
+                {
+
+                    $archivoName = $clientePeriodo->$atributoNombreArchivo;
+                    $archivoPath = $rutaFormateada . $archivoName;
+                    $existeArchivo = $disk->exists($archivoPath);
+                    $poliza = $clientePeriodo->poliza;
+                    $rut = $clientePeriodo->rut;
+                    $cliente_id = $clientePeriodo->cliente_id;
+                    
+                    if( $existeArchivo )
+                    {
+                        
+                        $titulo = basename($archivoPath);
+                        $rutaDescarga = "debitosTemporal/" . $titulo;
+                        $descargaLocal = $diskPublic->put($rutaDescarga, $disk->get($archivoPath));
+
+
+                        if( $descargaLocal )
+                        {
+
+                            $archivoLocal = $diskPublic->path($rutaDescarga);
+                            $tamano = ceil((filesize($archivoLocal) / 1024));
+                            $cargaServer = $disk->put($rutaFormateadaServer.$titulo, $diskPublic->get($rutaDescarga));
+
+                            if( $cargaServer )
+                            {
+
+                                $existeArchivo = Documento::where("titulo", "=", $titulo)->where("parametro1", "=", $poliza)->where("parametro2", "=", $rut)->where("parametro3", "=", $periodo)->count();
+
+                                if( $existeArchivo === 0 )
+                                {
+
+                                    $docto = Documento::create([
+                                        'storage' => 'disco',
+                                        'titulo' => $titulo,
+                                        'extension' => 'xlsx',
+                                        'ruta' => $rutaFormateada,
+                                        'tamano' => $tamano,
+                                        'cantidad' => 0,
+                                        'parametro1' => $poliza,
+                                        'parametro2' => $rut,
+                                        'parametro3' => $periodo,
+                                        'parametro4' => NULL,
+                                        'rut' => $rut,
+                                        'modulo' => 'deuda',
+                                        'modulo_id' => $cobro_id,
+                                        'modulo_type' => 'App\Models\Deuda',
+                                        'user_id' => $user_id,
+                                        'cobro_id' => $cobro_id,
+                                        'empresa_id' => $empresa_id,
+                                        'deuda_id' => NULL,
+                                        'created_at' => NOW(),
+                                        'updated_at' => NOW()
+                                    ]);
+
+                                    //INICIO Generar registro de bitácora
+                                    $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "generar-archivo-debito")->where("cobro_id", "=", $cobro_id)->first();
+                                    $datoBitacora = [
+                                        'bitacora_tipo_id' => $bitacoraTipo->id,
+                                        'categoria' => $bitacoraTipo->descripcion,
+                                        'fecha' => now(),
+                                        'glosa' => "Período: $periodo Rut: $rut Archivo: $titulo",
+                                        'parametro1' => $titulo,
+                                        'parametro2' => $periodo,
+                                        'parametro3' => $cantidadDetalle,
+                                        'parametro4' => NULL,
+                                        'rut' => $rut,
+                                        'texto' => "Período: $periodo Rut: $rut Archivo: $titulo",
+                                        'clasificacion' => 'archivo',
+                                        'modulo' => 'documentos',
+                                        'modulo_id' => $docto->id,
+                                        'modulo_type' => 'App\Models\Documento',
+                                    ];
+                                    Bitacora::createBitacora($datoBitacora);
+                                    //FIN Generar registro de bitácora
+
+                                    //Elimina el archivo poara no acumular en el servidor
+                                    Storage::disk('public')->delete($rutaDescarga);
+
+                                    $archivosGrabados++;
+
+                                }
+                            }
+                        }
+                    }
+
+                    $archivosProcesados++;
+                } 
+
+                $Glosa = 'Asignación de Archivos: Período ' . $periodo . ' Registros '. $archivosProcesados . ' Grabados '. $archivosGrabados;
+                $datoBitacoraProceso = [
+                    'categoria' => 'asignación archivos',
+                    'fecha' => now(),
+                    'glosa' => $Glosa,
+                    'parametro1' => $rutaFormateada,
+                    'parametro2' => $periodo,
+                    'parametro3' => 'Procesados: ' . number_format($archivosProcesados, 0, ',', '.') . ' | ' . 'Grabados: ' . number_format($archivosGrabados, 0, ',', '.'),
+                    'parametro4' => $rutaFormateadaServer,
+                    'texto' => $Glosa,
+                    'modulo' =>'deudas',
+                    'cobro_id' => $cobro_id
+                ];
+                BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
+                
+
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Se procesaron '. $archivosProcesados .' registros', 'termino', $categoriaAgenda);
+ 
+                $EstadoId = 7;
+                $Mensaje = "Proceso finalizado con éxito.";
+                $Mensaje .= "<br><br>".$Glosa;
+                $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Ruta: ', $rutaFormateada, 'Ruta Servidor: ', $rutaFormateadaServer, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+                NotificacionesClass::enviarNotificacionProceso($cobro_id, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+
+                return true;
+            
+            }else
+            {
+
+                $EstadoId = 7;
+                $Mensaje = "Proceso finalizado, no se encontraron registros para procesar.";
+                $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Ruta: ', $rutaFormateada, 'Ruta Servidor: ', $rutaFormateadaServer, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+                NotificacionesClass::enviarNotificacionProceso($cobro_id, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+
+                return false;
+            }
+
+        } catch (Exception $e) {
+
+            $Error = 'Proceso fallido: '.$e->getMessage() . ' Línea: ' . $e->getLine() . ' File: ' . $e->getFile();
+            $EstadoId = 17;
+            $Mensaje = $Error;
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Ruta: ', $rutaFormateada, 'Ruta Servidor: ', $rutaFormateadaServer, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($cobro_id, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+
+            return false;
+       }
+    }    
+
     public function archivoGenerar(Request $request)
     {
 
         $user = Auth::user();
-        $request = $request->all();
+        
+        $tratamientoArchivo = $request->input('tratamientoArchivo');
+        $idDiscoAlmacenamiento = $request->input('idDiscoAlmacenamiento');
+        $idDiscoAlmacenamientoServer = $request->input('idDiscoAlmacenamientoServer');
+        $rutaAlmacenamientoServer = $request->input('rutaAlmacenamientoServer');
+        $rutaAlmacenamiento = $request->input('rutaAlmacenamiento');
+        $atributoNombreArchivo = $request->input('atributoNombreArchivo');
+
+        $matriz = [
+            "tratamientoArchivo" => $tratamientoArchivo, 
+            "idDiscoAlmacenamiento" => $idDiscoAlmacenamiento,
+            "idDiscoAlmacenamientoServer" => $idDiscoAlmacenamientoServer,
+            "rutaAlmacenamientoServer" => $rutaAlmacenamientoServer,
+            "rutaAlmacenamiento" => $rutaAlmacenamiento,
+            "atributoNombreArchivo" => $atributoNombreArchivo 
+        ];
+
+        $Estados = [1, 16];
         $Proceso = "genera-archivo-debito";
         $UserId = $user->id;
         $EmpresaId = $user->empresa_id;
-        $CobroId = $request['cobro_id'];
-        $SubnominaId = $request['subnomina_id'];
+        $CobroId = $request->input('cobro_id');
+        $SubnominaId = $request->input('subnomina_id');
         $Fecha = date("Y-m-d");
         $Archivo = NULL;
-        $Periodo = $request['periodo'];
+        $Periodo = $request->input('periodo');
         $FechaEntrega = NULL;
+        $UserAsignaId = NULL;
+        $Parametro1 = $tratamientoArchivo;
+        $Parametro2 = NULL;
+        $Parametro3 = NULL;
+        $Observacion = NULL;
+        $Matriz = $matriz;
+        $Accion = 'ejecutar';
+        $Hora = NULL;
+        $Estado = 1;
+        $Salida = NULL;
 
-        $agenda = AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega);
+        $existeProceso = AgendaProceso::verificaAgendamiento($Proceso, $CobroId, $Estados);
 
-        $msj = 'Se agendó correctamente la ejecución del proceso, ID del proceso: '. $agenda->id;
-        Session::flash('mensaje', $msj);
-        return redirect()->route('subnominas', $CobroId);
-
+        if( $existeProceso )
+        {
+            $agenda = AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, $UserAsignaId, $Parametro1, $Parametro2, $Parametro3, $Observacion, $Matriz, $Accion, $Hora, $Estado, $Salida);
+            $msj = 'Se agendó correctamente la ejecución del proceso, ID del proceso: '. $agenda->id;
+            $alerta = 'success';
+        }else
+        {
+            $alerta = 'danger';
+            $msj = 'No se agendó el proceso dado que ya existe un proceso activo o en ejecución';
+        }
+                
+        return redirect()->route('subnominas', $CobroId)->with('mensaje', $msj)->with('alerta', $alerta);
     }
 
-    public function emailProcesar($IdAgenda, $masivo, $cobroId, $periodo)
+    public function emailProcesar($IdAgenda, $masivo, $cobroId, $subnominaId, $periodo, $matriz = [])
     {
 
-        $agendaProceso = AgendaProceso::find($IdAgenda);
+        $diskServer = Storage::class;
+        $diskPublic = Storage::disk('public');
+        $rutaPublic = "debitosTemporal/";
 
-        $Categoria = 'envío email empleador';
+        $atributoNombreArchivo = ( isset($matriz['atributoNombreArchivo']) ) ? (string)$matriz['atributoNombreArchivo'] : NULL;
+        $tratamientoArchivo = ( isset($matriz['tratamientoArchivo']) ) ? (string)$matriz['tratamientoArchivo'] : NULL;
+        $senderEmail = ( isset($matriz['senderEmail']) ) ? (string)$matriz['senderEmail'] : NULL;
+        $senderName = ( isset($matriz['senderName']) ) ? (string)$matriz['senderName'] : NULL;
+        $replyToEmail = ( isset($matriz['replyToEmail']) ) ? (string)$matriz['replyToEmail'] : NULL;
+        $replyToName = ( isset($matriz['replyToName']) ) ? (string)$matriz['replyToName'] : NULL;
+        $idTemplateEnvio = ( isset($matriz['idTemplateEnvio']) ) ? (int)$matriz['idTemplateEnvio'] : NULL;
+        $tagsEmail = ( isset($matriz['tagsEmail']) ) ? (array)explode(",", $matriz['tagsEmail']) : NULL;
+        $asuntoEmail = ( isset($matriz['asuntoEmail']) ) ? (string)$matriz['asuntoEmail'] : NULL;
+        $rutaAlmacenamientoServer = ( isset($matriz['rutaAlmacenamientoServer']) ) ? (string)$matriz['rutaAlmacenamientoServer'] : NULL;
+        $idDiscoAlmacenamientoServer = ( isset($matriz['idDiscoAlmacenamientoServer']) ) ? (string)$matriz['idDiscoAlmacenamientoServer'] : NULL;
 
-        AgendaProceso::updateAgenda($IdAgenda, 16, 'Proceso iniciado', 'inicio', $Categoria);
+        $categoriaAgenda = 'envío email empleador';
+        $ClienteApp = config('app.app_cliente');
+        $Proceso = 'Envío de emails a empleadores / empresas';
+        $Asunto = "Envío de emails a empleadores / empresas"; 
+        $Tags = ["Empresa", "Notificaciones"];
 
-        $user = $agendaProceso->user;
+        $agenda = AgendaProceso::with(['user'])->where("id", "=", $IdAgenda)->first();
+        $EmailUsers = [$agenda->user->email];
+        $user = $agenda->user;
         $userId = $user->id; 
 
-        $cobro_id = $cobroId;
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Proceso iniciado', 'inicio', $categoriaAgenda);
+
         $periodo = $periodo;
         $dia = date("d");
 
-        AgendaProceso::updateAgenda($IdAgenda, 16, 'Seleccionando configuración de email remitente', 'remitente', $Categoria);
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Validaciones de configuración de email remitente', 'remitente', $categoriaAgenda);
 
-        $apps = App::where("key", "=", "envio-email-planillas-excel")->first();
-        if(!empty($apps))
+        //Obtener el Storage
+        $diskServerRespuesta = $this->getDiscoById($idDiscoAlmacenamientoServer);
+        $diskServer = $diskServerRespuesta['disk'];
+        $rutaDiscoServer = ( (($diskServerRespuesta['ruta'] === '/' || empty($diskServerRespuesta['ruta'])) && !empty($rutaAlmacenamientoServer) ) ) ? $rutaAlmacenamientoServer : $diskServerRespuesta['ruta'];
+        $rutaFormateadaServer = HelpersClass::generarNombreArchivos($periodo, $rutaDiscoServer);
+
+        //Si no existe el disco de sale del proceso finalizandolo con error
+        if($diskServer == null)
         {
-            $matrizInfoAdicional = json_decode($apps->valor);
-        }else{
-            $matrizInfoAdicional = [];
+            $EstadoId = 17;
+            $Titulo = "error en disco";
+            $Mensaje = "No existe el disco de conexión de Servidor con el ID: $idDiscoAlmacenamientoServer";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($cobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+            return false;
         }
 
-        $senderEmail = (empty($matrizInfoAdicional->senderEmail)) ? NULL : $matrizInfoAdicional->senderEmail;
-        $senderName = (empty($matrizInfoAdicional->senderName)) ? NULL : $matrizInfoAdicional->senderName;
-        $replyToEmail = (empty($matrizInfoAdicional->replyToEmail)) ? NULL : $matrizInfoAdicional->replyToEmail;
-        $replyToName = (empty($matrizInfoAdicional->replyToName)) ? NULL : $matrizInfoAdicional->replyToName;
-        $templateHTML = (empty($matrizInfoAdicional->templateHTML)) ? NULL : $matrizInfoAdicional->templateHTML;
-        $tags = (empty($matrizInfoAdicional->tags)) ? NULL : explode(",", $matrizInfoAdicional->tags);
-        $asunto = (empty($matrizInfoAdicional->asunto)) ? NULL : $matrizInfoAdicional->asunto;
+        $existeDirrectorio = $diskServer->exists($rutaFormateadaServer);
 
-        AgendaProceso::updateAgenda($IdAgenda, 16, 'Validaciones de configuración de email remitente', 'remitente', $Categoria);
+        //Si no existe el directorio definido de sale del proceso finalizándolo con error
+        if( !$existeDirrectorio )
+        {
+            $EstadoId = 17;
+            $Titulo = "error en disco";
+            $Mensaje = "No existe el directorio: $rutaFormateadaServer";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Ruta: ', $rutaFormateadaServer, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($cobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+            return false;
+        }
+
 
         if(empty($senderEmail))
         {
 
-            return AgendaProceso::updateAgenda($IdAgenda, 17, 'Falta configurar el Email del Remitente', 'termino', $Categoria);
+            $EstadoId = 17;
+            $Titulo = "error";
+            $Mensaje = "Falta configurar el Email del Remitente";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($cobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+
+            return false;
 
         }elseif(empty($senderName))
         {
 
-            return AgendaProceso::updateAgenda($IdAgenda, 17, 'Falta configurar el Nombre del Remitente', 'termino', $Categoria);
+            $EstadoId = 17;
+            $Titulo = "error";
+            $Mensaje = "Falta configurar el Nombre del Remitente";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($cobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);        
+
+            return false;
 
         }elseif(empty($replyToEmail))
         {
 
-            return AgendaProceso::updateAgenda($IdAgenda, 17, 'Falta configurar el Email para responder', 'termino', $Categoria);
+            $EstadoId = 17;
+            $Titulo = "error";
+            $Mensaje = "Falta configurar el Email para responder";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($cobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+
+            return false;
 
         }elseif(empty($replyToName))
         {
 
-            return AgendaProceso::updateAgenda($IdAgenda, 17, 'Falta configurar el Nombre del Email para responder', 'termino', $Categoria);
+            $EstadoId = 17;
+            $Titulo = "error";
+            $Mensaje = "Falta configurar el Nombre del Email para Responder";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($cobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+
+            return false;
 
         }else
         {
@@ -704,56 +1046,78 @@ class DeudaController extends Controller
                     'senderName' => $senderName,
                     'replyToEmail' => $replyToEmail,
                     'replyToName' => $replyToName,
-                    'templateHTML' => $templateHTML,
-                    'tags' => $tags,
-                    'asunto' => $asunto
+                    'templateHTML' => $idTemplateEnvio,
+                    'tags' => $tagsEmail,
+                    'asunto' => $asuntoEmail
                 ];
 
-                $cobro = Cobro::where('id', $cobro_id)->first();
+                $cobro = Cobro::where('id', $cobroId)->first();
                 $empresa_id = $cobro->empresa_id;
                 $periodoArch = str_replace(array("/", "-"), "", $periodo);
 
-                // Almaceno el archivo
-                $ruta_storage = storage_path('app/public/');
-                $dir_cobro = 'cobro_'.$cobro->id.'/'.$periodoArch.'/';
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Selecionando base de cliente para el período.', 'query', $categoriaAgenda);
 
-                AgendaProceso::updateAgenda($IdAgenda, 16, 'Selecionando base de cliente para el período.', 'envio', $Categoria);
+                if( $tratamientoArchivo == 'asignacion')
+                {
 
-                $clientesPeriodos = Deuda::
-                        leftJoin("clientes", "clientes.rut", "deudas.rut")
-                        ->leftJoin('cliente_parametros', function ($join) {
-                            $join->on('cliente_parametros.cliente_id', '=', 'clientes.id')->on('cliente_parametros.codigo', '=', 'deudas.poliza');
-                        })
-                        ->select(
-                            DB::raw("DISTINCT deudas.poliza AS poliza"),
-                            DB::raw("deudas.rut as rut"),
-                            DB::raw("deudas.razon_social as razon_social"),
-                            DB::raw("clientes.id as cliente_id"),
-                            DB::raw("COALESCE(cliente_parametros.dia_aviso, 0) as dia_aviso"),
-                            DB::raw("COALESCE(cliente_parametros.generar_comprobante, 0) as envio_pdf"),
-                            DB::raw("COALESCE(cliente_parametros.generar_nomina_asegurado, 1) as envio_excel"),
-                            DB::raw("
-                                    (SELECT 
-                                            COUNT(contactos.id) 
-                                        FROM contactos 
-                                        WHERE contactos.codigo = poliza 
-                                        AND contactos.cliente_id = cliente_id 
-                                        AND contactos.estado_id = 1
-                                    ) as contactos
-                                    ")
-                        )
-                        ->where('deudas.cobro_id', "=", $cobro_id)
-                        ->where('deudas.periodo', "=", $periodo)
-                        ->when($masivo, fn($query) => 
-                            $query->whereNull("cliente_parametros.dia_aviso")
-                        )
-                        ->when(!$masivo, fn($query, $dia) => 
-                            $query->where("cliente_parametros.dia_aviso", "=", $dia)
-                        )
-                        ->having("contactos", ">", "0")
-                        ->get();
+                    $clientesPeriodos = Debito::leftJoin("clientes", "clientes.rut", "debitos.rut")
+                            ->select(
+                                "debitos.contrato",
+                                "debitos.rut",
+                                "debitos.razon_social",
+                                "clientes.id as cliente_id"
+                            )
+                            ->where('debitos.cobro_id', "=", $cobroId)
+                            ->where('debitos.subnomina_id', "=", $subnominaId)
+                            ->where('debitos.periodo', "=", $periodo)
+                            ->get();
 
-                $registros = $clientesPeriodos->count();
+                    $registros = $clientesPeriodos->count();
+
+                }elseif( $tratamientoArchivo == 'generacion')
+                {
+
+                    $clientesPeriodos = Deuda::
+                            leftJoin("clientes", "clientes.rut", "deudas.rut")
+                            ->leftJoin('cliente_parametros', function ($join) {
+                                $join->on('cliente_parametros.cliente_id', '=', 'clientes.id')->on('cliente_parametros.codigo', '=', 'deudas.poliza');
+                            })
+                            ->select(
+                                "deudas.poliza",
+                                "deudas.rut",
+                                "deudas.razon_social",
+                                "clientes.id",
+                                DB::raw("COALESCE(cliente_parametros.dia_aviso, 0) as dia_aviso"),
+                                DB::raw("COALESCE(cliente_parametros.generar_comprobante, 0) as envio_pdf"),
+                                DB::raw("COALESCE(cliente_parametros.generar_nomina_asegurado, 1) as envio_excel"),
+                                DB::raw("
+                                        (SELECT 
+                                                COUNT(contactos.id) 
+                                            FROM contactos 
+                                            WHERE contactos.codigo = poliza 
+                                            AND contactos.cliente_id = cliente_id 
+                                            AND contactos.estado_id = 1
+                                        ) as contactos
+                                        ")
+                            )
+                            ->where('deudas.cobro_id', "=", $cobroId)
+                            ->where('deudas.subnomina_id', "=", $subnominaId)
+                            ->where('deudas.periodo', "=", $periodo)
+                            ->when($masivo, fn($query) => 
+                                $query->whereNull("cliente_parametros.dia_aviso")
+                            )
+                            ->when(!$masivo, fn($query, $dia) => 
+                                $query->where("cliente_parametros.dia_aviso", "=", $dia)
+                            )
+                            ->having("contactos", ">", "0")
+                            ->get();
+
+                    $registros = $clientesPeriodos->count();                            
+                
+                }else
+                {
+                    $registros = 0;
+                }
 
                 $ciclos = 500;
                 $cant = 250;
@@ -769,18 +1133,19 @@ class DeudaController extends Controller
 
                 if($registros > 0)
                 {
-                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Selecionando base de cliente para el período.', 'envio', $Categoria);
 
-                    foreach ($clientesPeriodos as $clientePeriodo) {
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Procesando clientes seleccionados para el período.', 'procesamiento', $categoriaAgenda);
+
+                    foreach ($clientesPeriodos as $clientePeriodo)
+                    {
 
                         $archivos = [];
                         $titulos = [];
-                        $poliza = $clientePeriodo->poliza;
+                        $poliza = (isset($clientePeriodo->contrato) ) ? $clientePeriodo->contrato : $clientePeriodo->poliza;
                         $rut = $clientePeriodo->rut;
                         $cliente_id = $clientePeriodo->cliente_id;
-                        
-                        $envio_pdf = $clientePeriodo->envio_pdf;
-                        $envio_excel = $clientePeriodo->envio_excel;
+                        $envio_pdf = (isset($clientePeriodo->envio_pdf) ) ? $clientePeriodo->envio_pdf : 0;
+                        $envio_excel = (isset($clientePeriodo->envio_excel) ) ? $clientePeriodo->envio_excel : 1;
 
                         $contactos = $clientePeriodo->contactos;
 
@@ -790,11 +1155,24 @@ class DeudaController extends Controller
                         {
                             $titulo = $documento->titulo;
                             $ruta = $documento->ruta;
-                            $existeArchivo = file_exists($ruta.$titulo);
+                            $storage = $documento->storage;
+                            $rutaDescarga = NULL;
+
+                            if( $storage == 'servidor')
+                            {
+                                $existeArchivo = file_exists($ruta.$titulo);
+                               
+                            }elseif( $storage == 'disco')
+                            {
+                                $existeArchivo = $diskServer->exists($ruta.$titulo);
+                                $diskPublic->put($rutaPublic.$titulo, $diskServer->get($ruta.$titulo));
+                                $rutaDescarga = $diskPublic->path($rutaPublic.$titulo);
+
+                            }
 
                             if($existeArchivo)
                             {
-                                $archivos[] = $ruta.$titulo;
+                                $archivos[] = (empty($rutaDescarga)) ? $ruta.$titulo : $rutaDescarga;
                                 $titulos[] = $titulo;
                             }
 
@@ -804,7 +1182,7 @@ class DeudaController extends Controller
                         {
 
                             $contactos = Contacto::select("contactos.nombre", "contactos.valor", "contactos.destino", "contactos.codigo")
-                                                    ->where('contactos.cobro_id', $cobro_id)
+                                                    ->where('contactos.cobro_id', $cobroId)
                                                     ->where('contactos.cliente_id', $cliente_id)
                                                     ->where('contactos.codigo', $poliza)
                                                     ->where('contactos.tipo', "email")
@@ -818,7 +1196,7 @@ class DeudaController extends Controller
                                 $parametro2 = $periodoArch;
                                 $parametro3 = $contacto->valor;
                                 $parametro4 = $poliza;
-
+                            
                                 $enviado = EnvioEmail::where('envio_emails.email', $email)
                                                         ->where('envio_emails.parametro2', $periodoArch)
                                                         ->where('envio_emails.parametro4', $poliza)
@@ -849,10 +1227,10 @@ class DeudaController extends Controller
                                         'evento' => 'enviado',
                                         'evento_fecha' => now(),
                                         'modulo' => 'deuda',
-                                        'modulo_id' => $cobro_id,
+                                        'modulo_id' => $cobroId,
                                         'modulo_type' => 'App\Models\Deuda',
                                         'user_id' => $userId,
-                                        'cobro_id' => $cobro_id,
+                                        'cobro_id' => $cobroId,
                                         'empresa_id' => $empresa_id,
                                         'deuda_id' => 1,
                                         'created_at' => now(),
@@ -867,7 +1245,7 @@ class DeudaController extends Controller
                                         $contador++;
 
                                         //INICIO Generar registro de bitácora
-                                        $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "envio-archivo-debito")->where("cobro_id", "=", $cobro_id)->first();
+                                        $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "envio-archivo-debito")->where("cobro_id", "=", $cobroId)->first();
                                         $datoBitacora = [
                                             'bitacora_tipo_id' => $bitacoraTipo->id,
                                             'categoria' => $bitacoraTipo->descripcion,
@@ -881,7 +1259,7 @@ class DeudaController extends Controller
                                             'texto' => "Período: $periodoArch A: $contacto->valor Archivo: $titulos[0]",
                                             'clasificacion' => 'email',
                                             'modulo' => 'deuda',
-                                            'modulo_id' => $cobro_id,
+                                            'modulo_id' => $cobroId,
                                             'modulo_type' => 'App\Models\Deuda',
                                         ];
                                         Bitacora::createBitacora($datoBitacora);
@@ -892,11 +1270,17 @@ class DeudaController extends Controller
 
                         }
 
+                        foreach($archivos as $arch)
+                        {
+                            $diskPublic->delete($arch);   
+                        }
                     }
+
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Finaliza el procesamiento de clientes seleccionados para el período.', 'procesamiento', $categoriaAgenda);
 
                 }else
                 {
-                    AgendaProceso::updateAgenda($IdAgenda, 16, 'No se encontraron registros para procesar en el período.', 'envio', $Categoria);
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'No se encontraron registros para procesar en el período.', 'procesamiento', $categoriaAgenda);
                 }
 
                 $datoBitacoraProceso = [
@@ -909,22 +1293,33 @@ class DeudaController extends Controller
                     'parametro4' => NULL,
                     'texto' => 'Generación Archivo Empleador: Período ' . $periodoArch . ' Registros '. $registros,
                     'modulo' =>'deudas',
-                    'cobro_id' => $cobro_id
+                    'cobro_id' => $cobroId
                 ];
 
                 BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
 
-                AgendaProceso::updateAgenda($IdAgenda, 7, 'Proceso finalizado con éxito.', 'termino', $Categoria);
+                $EstadoId = 7;
+                $Titulo = "termino";
+                $Mensaje = "Proceso finalizado con éxito";
+                $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Ruta: ', $rutaFormateadaServer, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+                NotificacionesClass::enviarNotificacionProceso($cobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);                
+
+                return true;
 
             }catch(Exception $e)
             {
-                AgendaProceso::updateAgenda($IdAgenda, 17, 'Proceso fallido: '.$e->getMessage() . '<br>Línea: ' . $e->getLine() . '<br>File: ' . $e->getFile(), 'error', $Categoria);
+
+                $Error = 'Proceso fallido: '.$e->getMessage() . '<br>Línea: ' . $e->getLine() . '<br>File: ' . $e->getFile();
+                $EstadoId = 17;
+                $Titulo = "error";
+                $Mensaje = $Error;
+                $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Ruta: ', $rutaFormateadaServer, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+                NotificacionesClass::enviarNotificacionProceso($cobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);     
+
+                return false;
+                
             }
-
-            return true;
-
         }
-
     }
 
     public function reenvioEmailSubnomina($id)

@@ -5,11 +5,10 @@ namespace App\Livewire\Subnomina;
 use App\Models\AgendaProceso;
 use App\Models\Cobro;
 use App\Models\ColumnaNomina;
+use App\Models\Configuracion;
 use App\Models\Subnomina;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
-
-use function Laravel\Prompts\form;
 
 class SubnominaListado extends Component
 {
@@ -35,6 +34,24 @@ class SubnominaListado extends Component
     public $arrayCampos = [];
     public $campos;
 
+    public array $procesoId = [16, 47];
+    public array $configuraciones = [];
+
+    public string|null $tratamientoArchivo;
+    public int|null $idDiscoAlmacenamiento;
+    public int|null $idDiscoAlmacenamientoServer;
+    public string|null $rutaAlmacenamientoServer;
+    public string|null $rutaAlmacenamiento;
+    public string|null $atributoNombreArchivo;
+
+    public string|null $senderEmail;
+    public string|null $senderName;
+    public string|null $replyToEmail;
+    public string|null $replyToName;
+    public int|null $idTemplateEnvio;
+    public array|string|null $tagsEmail;
+    public string|null $asuntoEmail;
+
     protected $rules = [
             'estado_id' => 'required'
     ];
@@ -45,13 +62,30 @@ class SubnominaListado extends Component
 
     protected $listeners = [
         'actualizaTable' => 'mount'
-    ];    
+    ];
 
     public function mount()
     {
         $this->subnominas = Subnomina::where("subnominas.cobro_id", $this->cobro_id)->orderBy("subnominas.periodo", "desc")->get();
         $this->nomina = Cobro::find($this->cobro_id);
         $this->periodoActual = date("Y-m", time());
+        $this->configuraciones = Configuracion::getConfiguraciones((int)$this->cobro_id, $this->procesoId);
+
+        $this->tratamientoArchivo = (isset($this->configuraciones['tratamientoArchivo']['valor'])) ? $this->configuraciones['tratamientoArchivo']['valor'] : NULL;
+        $this->idDiscoAlmacenamiento = (isset($this->configuraciones['idDiscoAlmacenamiento']['valor'])) ? $this->configuraciones['idDiscoAlmacenamiento']['valor'] : NULL;
+        $this->idDiscoAlmacenamientoServer = (isset($this->configuraciones['idDiscoAlmacenamientoServer']['valor'])) ? $this->configuraciones['idDiscoAlmacenamientoServer']['valor'] : NULL;
+        $this->rutaAlmacenamiento = (isset($this->configuraciones['rutaAlmacenamiento']['valor'])) ? $this->configuraciones['rutaAlmacenamiento']['valor'] : NULL;
+        $this->atributoNombreArchivo = (isset($this->configuraciones['atributoNombreArchivo']['valor'])) ? $this->configuraciones['atributoNombreArchivo']['valor'] : NULL;
+        $this->rutaAlmacenamientoServer = (isset($this->configuraciones['rutaAlmacenamientoServer']['valor'])) ? $this->configuraciones['rutaAlmacenamientoServer']['valor'] : NULL;
+        
+        $this->senderEmail = (isset($this->configuraciones['senderEmail']['valor'])) ? $this->configuraciones['senderEmail']['valor'] : NULL;
+        $this->senderName = (isset($this->configuraciones['senderName']['valor'])) ? $this->configuraciones['senderName']['valor'] : NULL;
+        $this->replyToEmail = (isset($this->configuraciones['replyToEmail']['valor'])) ? $this->configuraciones['replyToEmail']['valor'] : NULL;
+        $this->replyToName = (isset($this->configuraciones['replyToName']['valor'])) ? $this->configuraciones['replyToName']['valor'] : NULL;
+        $this->idTemplateEnvio = (isset($this->configuraciones['idTemplateEnvio']['valor'])) ? $this->configuraciones['idTemplateEnvio']['valor'] : NULL;
+        $this->tagsEmail = (isset($this->configuraciones['tagsEmail']['valor'])) ? $this->configuraciones['tagsEmail']['valor'] : NULL;
+        $this->asuntoEmail = (isset($this->configuraciones['asuntoEmail']['valor'])) ? $this->configuraciones['asuntoEmail']['valor'] : NULL;
+
     }
 
     public function formEditar($ide)

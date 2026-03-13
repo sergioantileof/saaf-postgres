@@ -104,4 +104,11 @@ class AgendaProceso extends Model
         return $est;
     }
 
+    public static function verificaAgendamiento($Proceso, $CobroId, $Estados)
+    {
+        $existeAgenda =  AgendaProceso::where("proceso", "=", $Proceso)->where("cobro_id", "=", $CobroId)->whereIn("estado_id", $Estados)->count();
+        $respuesta = ($existeAgenda === 0 ) ? true : false; 
+        return $respuesta;
+    } 
+
 }

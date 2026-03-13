@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Class\HelpersClass;
 use App\Helpers\ExcepcionHelpers;
 use App\Helpers\Rut;
 use App\Models\Subnomina;
@@ -12,6 +13,7 @@ use App\Models\EnvioEmailSeguimiento;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Imports\DeudaImportar;
+use App\Models\Configuracion;
 use App\Models\AgendaProceso;
 use App\Models\ApisAcceso;
 use App\Models\ApisConsumo;
@@ -30,11 +32,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Log;
 use App\Traits\CreateTokenApi;
+use App\Traits\DiscoConexion;
 
 class SubnominaController extends Controller
 {
 
     use CreateTokenApi;
+    use DiscoConexion;
 
     protected $ExternaUrl = "https://hub.segurossura.cl/";
     protected $EndPoint = "sura-transversales/persona/api/personas/";
@@ -265,39 +269,76 @@ class SubnominaController extends Controller
     public function descarga($id)
     {
         $documento = Documento::find($id);
-        $rutaArchivo = $documento->ruta.$documento->titulo;
 
+        $rutaArchivo = $documento->ruta.$documento->titulo;
         $id = $documento->id;
-        $cobro_id = $documento->cobro_id;
         $Archivo = $documento->titulo;
         $poliza = $documento->parametro1;
         $rut = $documento->parametro2;
         $periodoArch = $documento->parametro3;
         $rut = $documento->rut;
+        $storage = $documento->storage;
+        $cobroId = $documento->cobro_id;       
+        
+        if( $storage == 'disco' )
+        {
 
-            //INICIO Generar registro de bitácora
-            $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "descarga-archivo-debito")->where("cobro_id", "=", $cobro_id)->first();
-            $datoBitacora = [
-                'bitacora_tipo_id' => $bitacoraTipo->id,
-                'categoria' => $bitacoraTipo->descripcion,
-                'fecha' => now(),
-                'glosa' => "Archivo: $Archivo Período: $periodoArch Fecha Descarga: ".date("Y-m-d H:i:s"),
-                'parametro1' => $poliza,
-                'parametro2' => $rut,
-                'parametro3' => $Archivo,
-                'parametro4' => $periodoArch,
-                'rut' => $rut,
-                'texto' => "Archivo: $Archivo Período: $periodoArch Fecha Descarga: ".date("Y-m-d H:i:s"),
-                'clasificacion' => 'descarga',
-                'modulo' => 'deuda',
-                'modulo_id' => $id,
-                'modulo_type' => 'App\Models\Documento',
-            ];
-            Bitacora::createBitacora($datoBitacora);
-            //FIN Generar registro de bitácora
+            $procesoId = [16];
+            $configuraciones = Configuracion::getConfiguraciones($cobroId, $procesoId);
 
-       return ExportarExcel::descargarArchivo($rutaArchivo, $documento->titulo);
+            $idDiscoAlmacenamientoServer = (isset($configuraciones['idDiscoAlmacenamientoServer']['valor'])) ? $configuraciones['idDiscoAlmacenamientoServer']['valor'] : NULL;
+            $rutaAlmacenamientoServer = (isset($configuraciones['rutaAlmacenamientoServer']['valor'])) ? $configuraciones['rutaAlmacenamientoServer']['valor'] : NULL;
+            $diskServer = Storage::class;
 
+            //Obtener el Storage
+            $diskServerRespuesta = $this->getDiscoById($idDiscoAlmacenamientoServer);
+            $diskServer = $diskServerRespuesta['disk'];
+
+            //Si no existe el disco de sale del proceso finalizandolo con error
+            if($diskServer == null)
+            {
+                return redirect()->route('subnominas.archivos')->with('mensaje', 'No está configurado el disco de almacenamiento de archivos')->with('alerta', 'danger');
+            }
+            
+            $existeArchivo = $diskServer->exists($rutaArchivo);
+
+            if(!$existeArchivo)
+            {
+                return redirect()->route('subnominas.archivos')->with('mensaje', 'No existe el archivo: ' . $rutaArchivo)->with('alerta', 'danger');
+            }
+
+        }
+
+        //INICIO Generar registro de bitácora
+        $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "descarga-archivo-debito")->where("cobro_id", "=", $cobroId)->first();
+        $datoBitacora = [
+            'bitacora_tipo_id' => $bitacoraTipo->id,
+            'categoria' => $bitacoraTipo->descripcion,
+            'fecha' => now(),
+            'glosa' => "Archivo: $Archivo Período: $periodoArch Fecha Descarga: ".date("Y-m-d H:i:s"),
+            'parametro1' => $poliza,
+            'parametro2' => $rut,
+            'parametro3' => $Archivo,
+            'parametro4' => $periodoArch,
+            'rut' => $rut,
+            'texto' => "Archivo: $Archivo Período: $periodoArch Fecha Descarga: ".date("Y-m-d H:i:s"),
+            'clasificacion' => 'descarga',
+            'modulo' => 'deuda',
+            'modulo_id' => $id,
+            'modulo_type' => 'App\Models\Documento',
+        ];
+        Bitacora::createBitacora($datoBitacora);
+        //FIN Generar registro de bitácora
+
+        if($existeArchivo && $storage == 'disco')
+        {
+        
+            return $diskServer->download($rutaArchivo);
+        
+        }else
+        {
+            return ExportarExcelController::descargarArchivo($rutaArchivo, $documento->titulo);
+        }
     }
 
     public function reenviar($id)

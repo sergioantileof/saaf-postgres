@@ -40,4 +40,23 @@ class NotificacionesClass
         }
         $emailProceso->enviarEmailBrevo();
     }
+
+    static public function enviarNotificacionPrefactura(int $idTemplate, string $Asunto, array $Tags, array $Variables, array $Contenido, array $EmailUsers )
+    {
+
+        array_push($Tags, 'Prefactura');
+
+        $emailProceso = new BrevoComunicacion();
+        $emailProceso->setTemplateHTML($idTemplate);
+        $emailProceso->setContenidoVariable($Variables);
+        $emailProceso->setTags($Tags);
+        $emailProceso->setAsunto($Asunto);
+        $emailProceso->setContenidoValores($Contenido);
+        foreach($EmailUsers as $EmailUser)
+        {
+            $emailProceso->setTo($EmailUser);
+        }
+        $emailProceso->enviarEmailBrevo();
+    }
+
 }

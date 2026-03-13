@@ -1411,6 +1411,7 @@ class ImportadorController extends Controller
     public function importarDebitoMultiHojas($IdAgenda, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega = NULL, $accion, $matrizConfig = [])
     {
 
+
         ini_set('memory_limit', '3024M');
 
         //Variables globales
@@ -1501,6 +1502,17 @@ class ImportadorController extends Controller
             return false;
         }
 
+
+        //Si no existe el directorio definido de sale del proceso finalizándolo con error
+        if( empty($hojasLectura) )
+        {
+            $EstadoId = 17;
+            $Mensaje = "No existen feinidas las hojas del archivo a leer";
+            $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Archivo: ', $archivo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
+            NotificacionesClass::enviarNotificacionProceso($CobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $AgendaId, $EstadoId, $Mensaje, $Titulo, $CategoriaAgenda);
+            return false;
+        }
+
         $archivo = (empty($archivo)) ? $rutaFormateada : $archivo;
         $subnomina_id = SubNominaClass::generarSubNomina($IdAgenda, $cobro_id, $empresa_id = 1, $periodo, $user_id = 1, $archivo, $CategoriaAgenda);
 
@@ -1581,13 +1593,13 @@ class ImportadorController extends Controller
         DebitoClass::generarDebitos($IdAgenda, $CobroId, $empresa_id, $subnomina_id, $user_id, $categoria, $tipo_documento, $plazo_vencimiento, $recauda, $CategoriaAgenda);
 
 
-        //Genera el proceso de creación de cliente y contacto | 23 = actualización de cartera de clientes
+        //23 = actualización de cartera de clientes
         if(in_array(23, $procesosEjecutar))
         {
             PolizaClass::generarActualizacionCartera($IdAgenda, $subnomina_id, $actualizaCartera, $categoria, [], $CategoriaAgenda);
         }
 
-        //Genera el proceso de creación de cliente y contacto | 5 = importar contactos a la plataforma
+        //5 = importar contactos a la plataforma
         if(in_array(5, $procesosEjecutar))
         {
             ContactoController::generaContactoDebitoImportado($IdAgenda, $subnomina_id, $empresa_id, $cobro_id, $CategoriaAgenda);
@@ -4502,9 +4514,7 @@ class ImportadorController extends Controller
 
     }
 
-
     /* UNIFICADORES */
-
     public function importarUnificadores($IdAgenda, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega = NULL, $accion)
     {
         ini_set('memory_limit', '3024M');

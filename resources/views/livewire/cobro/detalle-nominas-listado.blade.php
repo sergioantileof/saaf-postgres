@@ -1,5 +1,36 @@
 <div>
     <!-- INICIO MODAL -->
+    <div wire:ignore.self class="modal fade" id="formAprobarRechazarModal" tabindex="-1" aria-labelledby="formAprobarRechazarModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="formAprobarRechazarModalLabel">
+                        {{ucwords($estadoDebito)}} documento
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form wire:submit.prevent="ejecutarPago">
+                    <div class="modal-body">
+                        <p class="my-2">
+                            {{$textoExplicativo}}
+                        </p>
+                        <hr class="my-3" style="border: 1px solid black;" />
+                        <div class="row m-3">
+                            <textarea class="form-control" wire:model="observacion" rows="5"></textarea>
+                        </div>
+                    
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary-light" wire:click="ejecutarAprobarRechazar" wire:loading.attr="disabled" wire:target="ejecutarAprobarRechazar">Cambiar Estado</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- FIN MODAL -->    
+    
+    <!-- INICIO MODAL -->
     <div wire:ignore.self class="modal fade" id="formRecaudacionModal" tabindex="-1" aria-labelledby="formRecaudacionModalLabel" data-bs-keyboard="false" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
@@ -84,7 +115,7 @@
     <!-- FIN MODAL -->
 
     <div class="row border rounded p-2">
-        <div class="col-sm-12 col-md-6 col-xl-4">
+        <div class="col-sm-12 col-md-6 col-xl-3">
             <div class="col-12">
                 <h5>{{ucwords($nomina->titulo)}}</h5>
             </div>
@@ -95,12 +126,15 @@
                 Fecha de Vencimiento: <span class="badge bg-secondary-transparent">{{App\Helpers\Fechas::getfechaMesAnio(date("Y-m-01",strtotime($fecha."1 months")))}}</span>
             </div>
         </div>
-        <div class="col-sm-12 col-md-6 col-xl-4">
-            <div class="col-12">
+        <div class="col-sm-12 col-md-6 col-xl-3">
+            <div class="col-12 my-1">
                 <h5>{{ucwords($razonSocial)}}</h5>
             </div>
-            <div class="col-12">
+            <div class="col-12 my-1">
                 Rut: <span class="badge bg-primary-transparent">{{$rut}}</span>
+            </div>
+            <div class="col-12 my-1">
+                <strong>$ {{number_format($totalPagar, 0, ',', '.')}}</strong>
             </div>
             @if( !empty($pago) )
             <div class="col-12 mt-3">
@@ -118,24 +152,37 @@
             <div class="col-12">
                 <h6>Total a pagar</h6>
             </div>
-            <div class="col-12 my-1">
-                <strong>$ {{number_format($totalPagar, 0, ',', '.')}}</strong>
-            </div>
             <div class="col-12 my-2">
-                <button type="button" class="btn btn-success-light" wire:click="formPagar">Pagar</a>
+                @if($accionPagar)
+                    <button type="button" class="btn btn-success-light" wire:click="formPagar">Pagar</a>
+                @endif
             </div>
         </div>
         <div class="col-sm-12 col-md-12 col-xl-2">
             <div class="col-12">
                 <h6>Importar Recaudación</h6>
             </div>
-            <div class="col-12 my-1">
-                <strong>$ {{number_format($totalPagar, 0, ',', '.')}}</strong>
+            <div class="col-12 my-2">
+                @if($accionImportar)
+                    <button type="button" class="btn btn-secondary-light" wire:click="formImportarRecaudacion">Importar</a>
+                @endif
+            </div>
+        </div>
+        <div class="col-sm-12 col-md-12 col-xl-2">
+            <div class="col-12">
+                <h6>Prefactura / Precobranza</h6>
             </div>
             <div class="col-12 my-2">
-                <button type="button" class="btn btn-secondary-light" wire:click="formImportarRecaudacion">Importar</a>
+                @if($accionAprobar)
+                    <button type="button" class="btn btn-success-light m-2" wire:click="formAprobarRechazarModal('aproba')">Aprobar</a>
+                @endif
+                @if($accionRechazar)
+                    <button type="button" class="btn btn-danger-light m-2" wire:click="formAprobarRechazarModal('rechazar')">Rechazar</a>
+                @endif
             </div>
-        </div>        
+        </div>
+        
+        
     </div>
     <hr class="my-5" style="border: 1px solid black;" />
     <div class="row">
@@ -168,10 +215,24 @@
                             <td>
                                 <select name="codigoRespuesta[]" class="form-select" onchange="fn_ActualizaNomina(this.value, '{{$datalleNomina->rut_2}}', '{{$datalleNomina->poliza}}', '{{$fecha}}')">
                                     <option value="">Elegir...</option>
-                                    <option value="1" @if($datalleNomina->codigo_respuesta_1 == 1) selected @endif>Desvinculado</option>
-                                    <option value="2" @if($datalleNomina->codigo_respuesta_1 == 2) selected @endif>Licencia Médica</option>
-                                    <option value="3" @if($datalleNomina->codigo_respuesta_1 == 3) selected @endif>Permiso sin gose de sueldo</option>
-                                    <option value="4" @if($datalleNomina->codigo_respuesta_1 == 4) selected @endif>Renuncia Voluntaria</option>
+                                    @if(in_array(1, $listadoCodigoAcciones))
+                                        <option value="1" @selected($datalleNomina->codigo_respuesta_1 == 1)>Desvinculado</option>
+                                    @endif
+                                    @if(in_array(2, $listadoCodigoAcciones))
+                                        <option value="2" @selected($datalleNomina->codigo_respuesta_1 == 2)>Licencia Médica</option>
+                                    @endif
+                                    @if(in_array(3, $listadoCodigoAcciones))
+                                        <option value="3" @selected($datalleNomina->codigo_respuesta_1 == 3)>Permiso sin gose de sueldo</option>
+                                    @endif
+                                    @if(in_array(4, $listadoCodigoAcciones))
+                                        <option value="4" @selected($datalleNomina->codigo_respuesta_1 == 4)>Renuncia Voluntaria</option>
+                                    @endif
+                                    @if(in_array(5, $listadoCodigoAcciones))
+                                        <option value="5" @selected($datalleNomina->codigo_respuesta_1 == 5)>Baja titular</option>
+                                    @endif
+                                    @if(in_array(6, $listadoCodigoAcciones))
+                                        <option value="6" @selected($datalleNomina->codigo_respuesta_1 == 6)>Baja dependientes</option>
+                                    @endif
                                 </select>
                             </td>
                         </tr>

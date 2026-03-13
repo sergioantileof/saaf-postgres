@@ -512,8 +512,34 @@ class AgendaProcesoController extends Controller
         $fecha_entrega = $request->input('periodo');
         $cobro_id = $request->input('cobro_id');
         $subnomina_id = $request->input('subnomina_id');
-        
+        $atributoNombreArchivo = $request->input('atributoNombreArchivo');
+        $tratamientoArchivo = $request->input('tratamientoArchivo');
+        $senderEmail = $request->input('senderEmail');
+        $senderName = $request->input('senderName');
+        $replyToEmail = $request->input('replyToEmail');
+        $replyToName = $request->input('replyToName');
+        $idTemplateEnvio = $request->input('idTemplateEnvio');
+        $tagsEmail = $request->input('tagsEmail');
+        $asuntoEmail = $request->input('asuntoEmail');
+        $rutaAlmacenamientoServer = $request->input('rutaAlmacenamientoServer');
+        $idDiscoAlmacenamientoServer = $request->input('idDiscoAlmacenamientoServer');
+
+        $matriz = [
+            "atributoNombreArchivo" => $atributoNombreArchivo,
+            "tratamientoArchivo" => $tratamientoArchivo,
+            "senderEmail" => $senderEmail,
+            "senderName" => $senderName,
+            "replyToEmail" => $replyToEmail,
+            "replyToName" => $replyToName,
+            "idTemplateEnvio" => $idTemplateEnvio,
+            "tagsEmail" => $tagsEmail,
+            "asuntoEmail" => $asuntoEmail,
+            "rutaAlmacenamientoServer" => $rutaAlmacenamientoServer,
+            "idDiscoAlmacenamientoServer" => $idDiscoAlmacenamientoServer
+        ];
+
         $user = Auth::user();
+        $Estados = [1, 16];
         $Proceso = "envio-emails-empleadores";
         $UserId = $user->id;
         $EmpresaId = 1;
@@ -523,7 +549,7 @@ class AgendaProcesoController extends Controller
         $Archivo = NULL;
         $Periodo = $fecha_entrega;
         $FechaEntrega = $fecha_entrega;
-        $Matriz = NULL;
+        $Matriz = $matriz;
         $Accion = 'ejecutar';
         $UserAsignaId = $UserId;
         $Parametro1 = NULL;
@@ -531,11 +557,23 @@ class AgendaProcesoController extends Controller
         $Parametro3 = NULL;
         $Observacion = NULL;
         $Hora = NULL;
-        $ArchivoFinal = $Archivo;
+        $Salida = NULL;
+        $Estado = 1;
         
-        AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $ArchivoFinal, $Periodo, $FechaEntrega, $UserAsignaId, $Parametro1, $Parametro2, $Parametro3, $Observacion, $Matriz, $Accion, $Hora);
-        $msj = 'Se agendó el proceso para enviar los emails de Empeadores.';
-        return redirect()->route('monitor.index')->with('mensaje', $msj);
+        $existeProceso = AgendaProceso::verificaAgendamiento($Proceso, $CobroId, $Estados);
+
+        if( $existeProceso )
+        {
+            $agenda = AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, $UserAsignaId, $Parametro1, $Parametro2, $Parametro3, $Observacion, $Matriz, $Accion, $Hora, $Estado, $Salida);
+            $msj = 'Se agendó el proceso para enviar los emails de Empeadores, ID del proceso: '. $agenda->id;
+            $alerta = 'success';
+        }else
+        {
+            $alerta = 'danger';
+            $msj = 'No se agendó el proceso dado que ya existe un proceso activo o en ejecución';
+        }
+                
+        return redirect()->route('subnominas', $CobroId)->with('mensaje', $msj)->with('alerta', $alerta);
     }    
 
     public function agendaCartolaDiaForm()

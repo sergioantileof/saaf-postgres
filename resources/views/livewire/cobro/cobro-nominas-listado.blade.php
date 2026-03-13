@@ -118,103 +118,275 @@
         </div>
     </div>
 
+    <!-- INICIO MODAL -->
+    <div wire:ignore.self class="modal fade" id="formAprobarRechazarModal" tabindex="-1" aria-labelledby="formAprobarRechazarModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="formAprobarRechazarModalLabel">
+                        Haz seleccionado {{count($debitosIds)}} 
+                        @if(count($debitosIds) > 1)
+                        registros
+                        @elseif(count($debitosIds) == 1)
+                        registro
+                        @endif
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form wire:submit.prevent="ejecutarPago">
+                    <div class="modal-body">
+                        <p class="my-2">
+                            {{$textoExplicativo}}
+                        </p>
+                        <hr class="my-3" style="border: 1px solid black;" />
+                        <div class="row m-3">
+                            <label for="estadoDebito" class="form-label">Estado</label>
+                            <select class="form-select" wire:model="estadoDebito">
+                                <option value="">Elegir...</option>
+                                <option value="aprobado">Aprobado</option>
+                                <option value="rechazado">Rechazado</option>
+                            </select>
+                        </div>
 
-    <div class="card custom-card">
-        <div class="row">
-            <div class="my-3 px-4">
-                @if(!empty($nominas))
-                    <button class="btn btn-primary-light" wire:click="verContactos">Contactos</button>
-                @else
-                    <h6>No existen registros, comprueba la configuración de asignación de cartera.</h6>
-                @endif
+                        <div class="row m-3">
+                            <label for="observacion" class="form-label">Observación</label>
+                            <textarea class="form-control" wire:model="observacion" rows="5"></textarea>
+                        </div>
+                    
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary-light" wire:click="ejecutarAprobarRechazar" wire:loading.attr="disabled" wire:target="ejecutarAprobarRechazar">Cambiar Estado</button>
+                    </div>
+                </form>
             </div>
         </div>
-
-        <x-jet.msj-sesion />
     </div>
+    <!-- FIN MODAL -->
 
     <div class="row">
         @if(!empty($nominas))
-            @foreach($nominas as $nomina)
-                <div class="col-xl-6 col-xxl-3 col-lg-6 col-md-6 col-sm-12">
-                    <div class="card custom-card">
-                        <div class="card-header d-block">
-                            <div class="d-sm-flex d-block align-items-center">
-                                <div class="flex-fill">
-                                    <span class="fs-14 fw-semibold">{{ App\Helpers\Fechas::getfechaMesAnio($nomina->periodo) }}</span>
-                                    <span class="d-block text-success">$ {{ number_format($nomina->total, 0, ',', '.') }}</span>
-                                </div>
-                                <div class="flex-fill text-sm-center">
-                                    <span class="fs-14 fw-semibold">Rut</span>
-                                    <span class="d-sm-block">{{ $nomina->rut }}</span>
-                                </div>
-                                <div class="text-sm-center">
-                                    <span class="fs-14 fw-semibold">Póliza</span>
-                                    <span class="d-sm-block">{{ $nomina->poliza }}</span>
+
+            @if( $showGrilla === false )
+
+                <div class="row">
+                    <div class="my-3 px-4">
+                        @if( $showGrilla === false )
+                            <button class="btn btn-primary-light" wire:click="verContactos">Contactos</button>
+                        @endif
+                        <br>
+                        <x-jet.msj-sesion />
+                   </div>
+                </div>
+
+                @foreach($nominas as $nomina)
+                    <div class="col-xl-6 col-xxl-3 col-lg-6 col-md-6 col-sm-12">
+                        <div class="card custom-card">
+                            <div class="card-header d-block">
+                                <div class="d-sm-flex d-block align-items-center">
+                                    <div class="flex-fill">
+                                        <span class="fs-14 fw-semibold">{{ App\Helpers\Fechas::getfechaMesAnio($nomina->periodo) }}</span>
+                                        <span class="d-block text-success">$ {{ number_format($nomina->total, 0, ',', '.') }}</span>
+                                    </div>
+                                    <div class="flex-fill text-sm-center">
+                                        <span class="fs-14 fw-semibold">Rut</span>
+                                        <span class="d-sm-block">{{ $nomina->rut }}</span>
+                                    </div>
+                                    <div class="text-sm-center">
+                                        <span class="fs-14 fw-semibold">Póliza</span>
+                                        <span class="d-sm-block">{{ $nomina->poliza }}</span>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                        <div class="card-body">
-                            <div class="d-flex align-items-center">
-                                <div class="orders-delivery-address">
-                                    <p class="mb-1 fw-semibold">Empresa</p>
-                                    <p class="text-muted mb-0">
-                                        {{ ucwords($nomina->razon_social) }}
-                                    </p>
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="orders-delivery-address">
+                                        <p class="mb-1 fw-semibold">Empresa</p>
+                                        <p class="text-muted mb-0">
+                                            {{ ucwords($nomina->razon_social) }}
+                                        </p>
+                                    </div>
                                 </div>
-                            </div>
-                            @php
-                            $archivo = DB::table("documentos")->where("documentos.rut", "=", $nomina->rut)
-                                                ->where("documentos.parametro1", "=", $nomina->poliza)
-                                                ->where("documentos.parametro3", "=", $nomina->periodo)
-                                                ->first();
+                                @php
+                                $archivo = DB::table("documentos")->where("documentos.rut", "=", $nomina->rut)
+                                                    ->where("documentos.parametro1", "=", $nomina->poliza)
+                                                    ->where("documentos.parametro3", "=", $nomina->periodo)
+                                                    ->first();
+                                @endphp
+                                <div class="d-flex align-items-center">
+                                    <div class="orders-delivery-address mt-2">
+                                        <p class="mb-1 fw-semibold">Archivo</p>
+                                        <p class="text-muted mb-0">
+                                            @if(!empty($archivo))
+                                                {{ucwords($archivo->titulo)}}
+                                            @endif
+                                        </p>
+                                    </div>
+                                </div>
+                                @php
+                                $emails = DB::table("envio_emails")->where("envio_emails.rut", "=", $nomina->rut)
+                                                ->where("envio_emails.parametro4", "=", $nomina->poliza)
+                                                ->where("envio_emails.parametro2", "=", str_replace("-", "", $nomina->periodo))
+                                                ->get();
                             @endphp
                             <div class="d-flex align-items-center">
-                                <div class="orders-delivery-address mt-2">
-                                    <p class="mb-1 fw-semibold">Archivo</p>
-                                    <p class="text-muted mb-0">
-                                        @if(!empty($archivo))
-                                            {{ucwords($archivo->titulo)}}
+                                <div class="orders-delivery-address1 mt-2">
+                                    <p class="mb-1 fw-semibold">Envíos Emails</p>
+                                        @if(!empty($emails))
+                                            @foreach($emails as $email)
+                                                <p class="text-muted mb-0">
+                                                    {{ $email->email }} - <span class="badge bg-success-transparent">{{ App\Helpers\Fechas::getfechaCompleta($email->fecha, "corto") }}</span>
+                                                </p>
+                                            @endforeach
                                         @endif
-                                    </p>
                                 </div>
                             </div>
-                            @php
-                            $emails = DB::table("envio_emails")->where("envio_emails.rut", "=", $nomina->rut)
-                                            ->where("envio_emails.parametro4", "=", $nomina->poliza)
-                                            ->where("envio_emails.parametro2", "=", str_replace("-", "", $nomina->periodo))
-                                            ->get();
-                        @endphp
-                        <div class="d-flex align-items-center">
-                            <div class="orders-delivery-address1 mt-2">
-                                <p class="mb-1 fw-semibold">Envíos Emails</p>
-                                    @if(!empty($emails))
-                                        @foreach($emails as $email)
-                                            <p class="text-muted mb-0">
-                                                {{ $email->email }} - <span class="badge bg-success-transparent">{{ App\Helpers\Fechas::getfechaCompleta($email->fecha, "corto") }}</span>
-                                            </p>
-                                        @endforeach
+                            </div>
+                            <div class="card-footer d-sm-flex d-block align-items-center justify-content-between">
+                                <div class="m-2 mt-sm-0 mt-2">
+                                    @if(!empty($archivo))
+                                        <a href="{{ route('subnominas.descarga', $archivo->id) }}" class="btn btn-sm btn-primary-light">
+                                            <i class="ri-download-2-line align-middle me-2 d-inline-block"></i> Descargar
+                                        </a>
                                     @endif
-                            </div>
-                        </div>
-                        </div>
-                        <div class="card-footer d-sm-flex d-block align-items-center justify-content-between">
-                            <div class="m-2 mt-sm-0 mt-2">
-                                @if(!empty($archivo))
-                                    <a href="{{ route('subnominas.descarga', $archivo->id) }}" class="btn btn-sm btn-primary-light">
-                                        <i class="ri-download-2-line align-middle me-2 d-inline-block"></i> Descargar
-                                    </a>
-                                @endif
-                            </div>
-                            <div class="m-2 mt-sm-0 mt-2">
-                                @if(!empty($nomina->rut) && !empty($nomina->poliza) && !empty($nomina->periodo))
-                                    <a href="{{route('cobros.detalles', [$nomina->rut, $nomina->poliza, $nomina->periodo])}}" class="btn btn-sm btn-danger-light">Detalle</a>
-                                @endif
+                                </div>
+                                <div class="m-2 mt-sm-0 mt-2">
+                                    @if(!empty($nomina->rut) && !empty($nomina->poliza) && !empty($nomina->periodo))
+                                        <a href="{{route('cobros.detalles', [$nomina->rut, $nomina->poliza, $nomina->periodo])}}" class="btn btn-sm btn-danger-light">Detalle</a>
+                                    @endif
+                                </div>
                             </div>
                         </div>
                     </div>
+                @endforeach
+
+            @elseif( $showGrilla === true )
+
+               <div class="card custom-card">
+
+                    <div class="row">
+                        <div class="my-3 px-4">
+                            <x-jet.msj-sesion />
+                        </div>
+                    </div>
+
+                    <div class="row m-2 px-2 border">
+                        <div class="col-xl-2 my-2">
+                            <label for="estadoFiltro" class="form-label">Estado</label>
+                            <select class="form-select" wire:model="estadoFiltro">
+                                <option value="">Elegir...</option>
+                                <option value="pendiente">Pendiente</option>
+                                <option value="aprobado">Aprobado</option>
+                                <option value="rechazado">Rechazado</option>
+                            </select>
+                        </div>
+                        <div class="col-xl-2 my-2">
+                            <label for="periodoFiltro" class="form-label">Periodo</label>
+                            <input type="date" class="form-control" placeholder="Periodo" wire:model="periodoFiltro">
+                        </div>                        
+                        <div class="col-xl-2 my-2">
+                            <label for="rutFiltro" class="form-label">Rut</label>
+                            <input type="text" class="form-control" placeholder="Rut" wire:model="rutFiltro">
+                        </div>
+                        <div class="col-xl-2 my-2">
+                            <label for="montoFiltro" class="form-label">Monto</label>
+                            <input type="text" class="form-control" placeholder="Monto" wire:model="montoFiltro">
+                        </div>
+                        <div class="col-xl-2 my-2 pt-4">
+                            <button type="button" class="btn btn-secondary-light" wire:click="procesarFiltro">Filtrar</button>
+                        </div>
+                        <div class="col-xl-2 my-2 pt-4">
+                            <button type="button" class="btn btn-warning-light" wire:click="formAccionMasiva">Acción Masiva</button>
+                        </div>
+                    </div>
+
+                    <div class="row my-3 px-4">
+                        <div class="table-responsive">
+                            <table class="table text-nowrap table-bordered" style="width:100%">
+                                <thead>
+                                    <tr>
+                                        <th>&nbsp;</th>
+                                        <th>Póliza</th>
+                                        <th>Rut</th>
+                                        <th>Período</th>
+                                        <th>Razón Social</th>
+                                        <th>Cantidad</th>
+                                        <th>Archivo</th>
+                                        <th>Emails</th>
+                                        <th>Estado</th>
+                                        <th>Detalle</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($nominas as $nomina)
+                                        <tr scope="row">
+                                            <td>
+                                                @if( $nomina->estado == "pendiente" )
+                                                    <input type="checkbox" class="form-checbox" value="{{$nomina->id}}" wire:model="debitosIds">
+                                                @endif
+                                            </td>
+                                            <td>{{ $nomina->poliza }}</td>
+                                            <td>{{ $nomina->rut }}</td>
+                                            <td>{{App\Helpers\Fechas::getfechaMesAnio($nomina->periodo)}}</td>
+                                            <td>{{ $nomina->razon_social }}</td>
+                                            <td>{{ number_format($nomina->total, 0, ',', '.') }}</td>
+                                            <td>
+                                                @php
+                                                $archivo = DB::table("documentos")->where("documentos.rut", "=", $nomina->rut)->where("documentos.parametro1", "=", $nomina->poliza)
+                                                                    ->where("documentos.parametro3", "=", $nomina->periodo)->first();
+                                                @endphp
+                                                <p class="text-muted mb-0">
+                                                    @if(!empty($archivo))
+                                                        {{ucwords($archivo->titulo)}}
+                                                        <br>
+                                                        <a href="{{ route('subnominas.descarga', $archivo->id) }}" class="btn btn-sm btn-primary-light">
+                                                            <i class="ri-download-2-line align-middle me-2 d-inline-block"></i> Descargar
+                                                        </a>                                                        
+                                                    @endif
+                                                </p>
+                                            </td>
+                                            <td>
+                                                @php
+                                                $emails = DB::table("envio_emails")->where("envio_emails.rut", "=", $nomina->rut)->where("envio_emails.parametro4", "=", $nomina->poliza)
+                                                                ->where("envio_emails.parametro2", "=", str_replace("-", "", $nomina->periodo))->get();
+                                                @endphp
+                                                @if(!empty($emails))
+                                                    @foreach($emails as $email)
+                                                        <p class="text-muted mb-0">
+                                                            {{ $email->email }} - <span class="badge bg-success-transparent">{{ App\Helpers\Fechas::getfechaCompleta($email->fecha, "corto") }}</span>
+                                                        </p>
+                                                    @endforeach
+                                                @endif
+                                            </td>
+                                            <td>{{ucwords($nomina->estado)}}</td>
+                                            <td>
+                                                @if(!empty($nomina->rut) && !empty($nomina->poliza) && !empty($nomina->periodo) )
+                                                    <a href="{{route('cobros.detalles', [$nomina->rut, $nomina->poliza, $nomina->periodo])}}" class="btn btn-sm btn-danger-light">Detalle</a>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                            @if( $nominas->hasPages())
+                                <div class="row pt-3">{{ $nominas->links() }}</div>
+                            @endif
+                        </div>
+                    </div>
+               </div>
+
+            @endif
+
+        @else
+
+            <div class="card custom-card">
+                <div class="row m-2 px-2 border">
+                    <div class="col-xl-2 my-2">
+                        <h6>No existen registros, comprueba la configuración de asignación de cartera.</h6>
+                    </div>
                 </div>
-            @endforeach
+            </div>
+               
         @endif
     </div>
 @push('js')
@@ -223,7 +395,7 @@
         $('#'+obj.id).modal(obj.estado);            
     });    
     Livewire.on('alerta', function(msj){
-        Swal.fire('Mensaje', msj.titulo, 'info')
+        Swal.fire('Mensaje', msj.titulo, msj.icono)
     });
 </script>
 @endpush

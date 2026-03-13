@@ -313,8 +313,11 @@ class TipoDato
                     $value = (int)$valor;
                     break;
                 case 'array':
-                    $value = (!empty($valor)) ? explode(",", $valor) : [];
+                    $value = json_decode($valor);
                     break;
+                case 'textArray':
+                    $value = (!empty($valor)) ? explode(",", $valor) : [];
+                    break;                    
                 case 'date':
                     $value = Carbon::parse($valor);
                     break;

@@ -20,7 +20,6 @@
     <div class="row">
         <div class="col-xl-12">
             <div class="card custom-card">
-                <x-jet.msj-sesion />
                 <div class="pt-4 pb-8 px-4">
                     @livewire('subnomina.subnomina-listado', ['cobro_id' => $cobro_id, 'empresa_id' => $empresa_id])
                 </div>

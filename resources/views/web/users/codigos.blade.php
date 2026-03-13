@@ -22,13 +22,12 @@
             <div class="card custom-card">
                 <div class="card-header">
                     <div class="card-title">
-                        Usuarios
+                        Configuración de Usuarios
                     </div>
                 </div>
                 <div class="card-body">
                     <x-jet.msj-sesion />
-               
-                    <div class="pt-4 pb-8 px-4">
+                    <div class="pt-1 pb-1 px-1">
                         @livewire('user.user-codigo-acceso', ['user_id' => $user_id])
                     </div>
                 </div>

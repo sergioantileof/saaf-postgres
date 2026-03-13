@@ -2,6 +2,9 @@
     <!-- Start:: row-4 -->
     <div class="row">
         <div class="col-xl-12">
+
+            <x-jet.msj-sesion />
+
             <div class="card custom-card">
                 <div class="card-header">
                     <div class="card-title">
@@ -67,6 +70,12 @@
                                                 @if( $periodoActual === \Carbon\Carbon::parse($subnomina->periodo)->format('Y-m'))
                                                     <form method="POST" id="formularioGenerarArchivos_{{$subnomina->id}}" action="{{ route('deudas.archivo.generar') }}">
                                                         @csrf
+                                                        <input type="hidden" name="atributoNombreArchivo" value="{{$atributoNombreArchivo}}">
+                                                        <input type="hidden" name="rutaAlmacenamiento" value="{{$rutaAlmacenamiento}}">
+                                                        <input type="hidden" name="idDiscoAlmacenamiento" value="{{$idDiscoAlmacenamiento}}">
+                                                        <input type="hidden" name="rutaAlmacenamientoServer" value="{{$rutaAlmacenamientoServer}}">
+                                                        <input type="hidden" name="idDiscoAlmacenamientoServer" value="{{$idDiscoAlmacenamientoServer}}">
+                                                        <input type="hidden" name="tratamientoArchivo" value="{{$tratamientoArchivo}}">
                                                         <input type="hidden" name="subnomina_id" value="{{ $subnomina->id }}" />
                                                         <input type="hidden" name="cobro_id" value="{{ $subnomina->cobro_id }}" />
                                                         <input type="hidden" name="periodo" value="{{ $subnomina->periodo }}" />
@@ -82,6 +91,17 @@
                                                 @if( $periodoActual ===  \Carbon\Carbon::parse($subnomina->periodo)->format('Y-m'))
                                                     <form method="POST" id="formularioEnviarEmails_{{$subnomina->id}}" action="{{route('agenda.envio.emails.empleador.proceso', [true, $subnomina->cobro_id, $subnomina->periodo]) }}">
                                                         @csrf
+                                                        <input type="hidden" name="atributoNombreArchivo" value="{{$atributoNombreArchivo}}">
+                                                        <input type="hidden" name="tratamientoArchivo" value="{{$tratamientoArchivo}}">
+                                                        <input type="hidden" name="senderEmail" value="{{$senderEmail}}">
+                                                        <input type="hidden" name="senderName" value="{{$senderName}}">
+                                                        <input type="hidden" name="replyToEmail" value="{{$replyToEmail}}">
+                                                        <input type="hidden" name="replyToName" value="{{$replyToName}}">
+                                                        <input type="hidden" name="idTemplateEnvio" value="{{$idTemplateEnvio}}">
+                                                        <input type="hidden" name="rutaAlmacenamientoServer" value="{{$rutaAlmacenamientoServer}}">
+                                                        <input type="hidden" name="idDiscoAlmacenamientoServer" value="{{$idDiscoAlmacenamientoServer}}">                                                        
+                                                        <input type="hidden" name="tagsEmail" value="{{$tagsEmail}}">
+                                                        <input type="hidden" name="asuntoEmail" value="{{$asuntoEmail}}">
                                                         <input type="hidden" name="subnomina_id" value="{{$subnomina->id}}">
                                                         <input type="hidden" name="cobro_id" value="{{$subnomina->cobro_id}}">
                                                         <input type="hidden" name="periodo" value="{{$subnomina->periodo}}">

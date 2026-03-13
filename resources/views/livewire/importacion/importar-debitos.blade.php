@@ -95,7 +95,7 @@
                             <div class="col-sm-12 col-md-12 col-xl-4">{{ucwords($configuracion['titulo'])}}</div>
                             <div class="col-sm-12 col-md-12 col-xl-8">: 
                                 <span class="font-weight-bold">
-                                    @if($configuracion['tipoDato'] == 'array')
+                                    @if($configuracion['tipoDato'] == 'array' || $configuracion['tipoDato'] == 'textArray')
                                     
                                         @if(is_array($configuracion['valor']))
                                         
