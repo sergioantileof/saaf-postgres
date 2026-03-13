@@ -16,9 +16,10 @@
                     <select class="form-select" wire:model="tiempo">
                         <option value="">Elegir...</option>
                         <option value="0">Fecha Ingresada</option>
+                        <option value="3">Mes anterior</option>
+                        <option value="5">Rango de Fechas</option>
                         <option value="1">Últimos 7 días</option>
                         <option value="2">Últimos 30 días</option>
-                        <option value="3">Mes anterior</option>
                         <option value="4">Últimos dos meses</option>
                     </select>
                     @error('tiempo')
@@ -42,18 +43,6 @@
                     </select>
                 </div>
                 <div class="col-sm-12 col-md-6 col-xl-2 my-1">
-                    <label for="fecha" class="form-label">Fecha</label>
-                    <input type="date" class="form-control" wire:model="fecha">
-                    @error('fecha')
-                        <span class="text-danger">{{$message}}</span>
-                    @enderror                     
-                </div>
-                <div class="col-sm-12 col-md-6 col-xl-1 my-1">
-                    <input type="submit" class="btn btn-primary mt-4" value=" Buscar " wire:loading.class="opacity-25" wire:loading.attr="disabled" wire:target="exportar">
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-sm-12 col-md-6 col-xl-2 my-1">
                     <label for="sucursal_id" class="form-label">Sucursal</label>
                     <select class="form-select" wire:model="sucursal_id">
                         <option value="">Todas</option>
@@ -61,6 +50,25 @@
                             <option value="{{$sucursal->sucursal_id}}">{{ucwords($sucursal->sucursal->titulo)}}</option>
                         @endforeach
                     </select>
+                </div>
+                <div class="col-sm-12 col-md-6 col-xl-1 my-1">
+                    <input type="submit" class="btn btn-primary mt-4" value=" Buscar " wire:loading.class="opacity-25" wire:loading.attr="disabled" wire:target="exportar">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-12 col-md-6 col-xl-2 my-1">
+                    <label for="fecha" class="form-label">Fecha Inicio</label>
+                    <input type="date" class="form-control" wire:model="fecha">
+                    @error('fecha')
+                        <span class="text-danger">{{$message}}</span>
+                    @enderror                     
+                </div>
+                <div class="col-sm-12 col-md-6 col-xl-2 my-1">
+                    <label for="fechaFin" class="form-label">Fecha Fin</label>
+                    <input type="date" class="form-control" wire:model="fechaFin">
+                    @error('fechaFin')
+                        <span class="text-danger">{{$message}}</span>
+                    @enderror                     
                 </div>
             </div>
         </form>

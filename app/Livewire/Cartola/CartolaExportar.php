@@ -15,6 +15,7 @@ class CartolaExportar extends Component
     public $cargo_abono = 'A';
     public $clasificacion = '';
     public $fecha = '';
+    public $fechaFin = '';
     public $tiempo = '';
     public $sucursal_id = '';
 
@@ -26,12 +27,14 @@ class CartolaExportar extends Component
 
     protected $reglas = [
                         'tiempo' => ['required'],
-                        'fecha' => ['required_if:tiempo,0']
+                        'fecha' => ['required_if:tiempo,0,tiempo,5'],
+                        'fechaFin' => ['required_if:tiempo,5']
                         ];
 
     protected $mensajes = [
                         'tiempo.required' => 'Debes seleccionar el tiempo de descarga',
-                        'fecha.required_if' => 'Debes ingresar una fecha'
+                        'fecha.required_if' => 'Debes ingresar una fecha',
+                        'fechaFin.required_if' => 'Debes ingresar una fecha'
                         ];                        
 
     public function exportar()
@@ -77,7 +80,14 @@ class CartolaExportar extends Component
             $fechaInicio = date("Y-m-01", strtotime($diaMesAnterior . " - 2 month"));
             $fechaInicioMes = date("Y-m-01", strtotime($diaMesAnterior . " - 1 month"));
             $ultimo_dia = date("t", strtotime($fechaInicioMes));
-            $fechaFin = date("Y-m-$ultimo_dia", strtotime($diaMesAnterior . " - 1 month"));                        
+            $fechaFin = date("Y-m-$ultimo_dia", strtotime($diaMesAnterior . " - 1 month")); 
+        
+        }elseif($this->tiempo == '5')
+        {
+
+            $fechaInicio =  $this->fecha;
+            $fechaFin =  $this->fechaFin; 
+
         }
 
         if(!empty($this->sucursal_id))
