@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands\Emails;
 
+use App\Models\Configuracion;
 use App\Models\Contacto;
 use App\Models\EnvioEmail;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
 
 class BrevoActualizaEventosCommand extends Command
 {
@@ -29,19 +29,21 @@ class BrevoActualizaEventosCommand extends Command
     public function handle()
     {
 
+        $arrayEstadosCierre = Configuracion::getConfiguracionAtributo(1, [10], "estadosRebotes");
+
         $Estados = [
-                'opened' => 'abierto',
-                'unique_opened' => 'abierto',
-                'clicks' => 'click',
-                'requests' => 'enviado',
-                'loadedByProxy' => 'enviado',
-                'delivered' => 'entregado',
-                'softBounces' => 'rebote suave', 
-                'hardBounces' => 'rebote duro',
-                'deferred' => 'diferido',
-                'unsubscribed' => 'desuscrito',
-                'blocked' => 'bloqueado'
-            ];
+            'opened' => 'abierto',
+            'unique_opened' => 'abierto',
+            'clicks' => 'click',
+            'requests' => 'enviado',
+            'loadedByProxy' => 'enviado',
+            'delivered' => 'entregado',
+            'softBounces' => 'rebote suave', 
+            'hardBounces' => 'rebote duro',
+            'deferred' => 'diferido',
+            'unsubscribed' => 'desuscrito',
+            'blocked' => 'bloqueado'
+        ];
 
         $CicloEntrega = ['entregado', 'rebote duro', 'rebote suave', 'diferido', 'desuscrito','bloqueado'];
         $CicloLectura = ['abierto'];
@@ -104,76 +106,19 @@ class BrevoActualizaEventosCommand extends Command
                 
                 }
 
-                    if($Estado == 'rebote duro')
+
+                if( is_array($arrayEstadosCierre) && !empty($arrayEstadosCierre) )
+                {
+                    if(in_array($Estado, $arrayEstadosCierre))
                     {
-                        $contactosEmails = Contacto::where("contactos.email", "=", $email)->where("contactos.estado_id", "=", "1")->get();
+                        $valor = $email;
+                        $estadoId = 3;//Bloaqueado
+                        $observacion = date("Y-m-d") . " cambio automático por $Estado";
+                        Contacto::updateContactoEmail($valor, $estadoId, $observacion);
+                    }            
+                }
 
-                        if(!empty($contactosEmails))
-                        {
-                            foreach($contactosEmails as $contactoEmail)
-                            {
-                                $idContacto = $contactoEmail->id;
-                                $observacion = date("Y-m-d") . ": cambio automático a bloqueado por rebote duro";
-
-                                Contacto::where("contactos.id", "=", $idContacto)->update([
-                                    "estado_id" => 3,
-                                    "observacion" => $observacion,
-                                    "estado_id" => NOW()
-                                ]);
-                            }
-                        }
-                    }
             }            
         }
-        
-        $key++;
-
-        /*
-        $EnviosEmails = EnvioEmail::whereIn('envio_emails.mensaje_id', $matrizMensajesIds)->where('envio_emails.evento', '=', 'enviado')->get();
-
-        foreach($EnviosEmails as $i => $EnvioEmail)
-        {
-
-            $id = $EnvioEmail->id;
-            $messageId = $EnvioEmail->mensaje_id;
-            $Date = $matrizEmails[$messageId]['date'];
-            $Evento = $matrizEmails[$messageId]['event'];
-            $Tag = $matrizEmails[$messageId]['tag'];
-            $Ip = $matrizEmails[$messageId]['ip'];
-            $From = $matrizEmails[$messageId]['from'];
-            $Estado = $Estados[$Evento];
-
-            if(in_array($Estado, $CicloEntrega))
-            {
-            
-                EnvioEmail::where('id', '=', $id)->update(['evento' => $Estado, 'evento_fecha' => $Date]);
-            
-            }
-        }
-
-        $EnviosEmails = EnvioEmail::whereIn('envio_emails.mensaje_id', $matrizMensajesIds)->where('envio_emails.evento_2', '=', 'no leído')->get();
-
-        foreach($EnviosEmails as $i => $EnvioEmail)
-        {
-
-            $id = $EnvioEmail->id;
-            $messageId = $EnvioEmail->mensaje_id;
-            $Date = $matrizEmails[$messageId]['date'];
-            $Evento = $matrizEmails[$messageId]['event'];
-            $Tag = $matrizEmails[$messageId]['tag'];
-            $Ip = $matrizEmails[$messageId]['ip'];
-            $From = $matrizEmails[$messageId]['from'];
-            $Estado = $Estados[$Evento];
-
-            if(in_array($Estado, $CicloLectura))
-            {
-            
-                EnvioEmail::where('id', '=', $id)->update(['evento_2' => $Estado, 'evento_2_fecha' => $Date]);
-            
-            }
-
-        }
-        */
-
-    }
+   }
 }

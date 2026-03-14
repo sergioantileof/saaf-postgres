@@ -7,8 +7,8 @@ use App\Models\BitacoraTipo;
 use App\Models\Brevo;
 use App\Models\Cliente;
 use App\Models\Cobro;
+use App\Models\Configuracion;
 use App\Models\Contacto;
-use App\Models\EnvioEmail;
 use App\Models\Subnomina;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -76,6 +76,23 @@ class EmailEnvioController extends Controller
 
     public function respuestaEmailBrevo(Request $request)
     {
+
+        $Estados = [
+            'opened' => 'abierto',
+            'unique_opened' => 'abierto',
+            'clicks' => 'click',
+            'requests' => 'enviado',
+            'loadedByProxy' => 'enviado',
+            'delivered' => 'entregado',
+            'softBounces' => 'rebote suave', 
+            'hardBounces' => 'rebote duro',
+            'deferred' => 'diferido',
+            'unsubscribed' => 'desuscrito',
+            'blocked' => 'bloqueado'
+        ];
+
+        $arrayEstadosCierre = Configuracion::getConfiguracionAtributo(1, [10], "estadosRebotes");
+
         $id = $request->input('id');// 1276843;
         $email = $request->input('email');//'tfigueroa@comeduc.cl';
         $message_id = $request->input('message-id');//'<202504102001.79927301732@smtp-relay.mailin.fr>';
@@ -94,6 +111,21 @@ class EmailEnvioController extends Controller
         $device_used = $request->input('device_used');//'DESKTOP';
         $mirror_link = $request->input('mirror_link');//'https://icajhgj.r.af.d.sendibt2.com/tr/mr/_A0LoGlmELrjM6odHmcN5b5ThV5TSVt5KQjlIbM-B6BmGXP6P5awl9SiYdGlpO72SUaNtRM4oYGmoiL2V73rB3tZyPdSVZFSCRtFk43n5Agd57sixcC5nJKZ-1XMWRRxqOfchIaf85X3h1Y0zG4kQ_KkT1mDZjzKm_0TusW3hQOYqveTiWo5HpiIGc7yToIqL16xbIDhMjWKXgATEr_YWRJnmB4hhg0o2Glaxz8fG0-v2A';
         $string = $message_id.';'.$email.';'.$date.';'.$tag.';'.$event.';'.$subject.';'.$ts.';'.$ts_epoch.';'.$ts_event.';'.$sender_email.';'.$user_agent.';'.$device_used;
+
+        $Estado = $Estados[$event];
+
+
+        if( is_array($arrayEstadosCierre) && !empty($arrayEstadosCierre) )
+        {
+            if(in_array($Estado, $arrayEstadosCierre))
+            {
+                $valor = $email;
+                $estadoId = 3;//Bloaqueado
+                $observacion = date("Y-m-d") . " cambio automático por $Estado";
+                Contacto::updateContactoEmail($valor, $estadoId, $observacion);
+            }            
+        }
+
         Log::build(['driver' => 'single', 'path' => storage_path('logs/brevo.log')])->info($string);
     }
 
