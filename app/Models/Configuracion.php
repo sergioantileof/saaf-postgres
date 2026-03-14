@@ -47,4 +47,21 @@ class Configuracion extends Model
         return $matrizConfiguraciones;
     }
 
+    public static function getConfiguracionAtributo(int|null $nominaId, array|null $procesoId, string $atributo)
+    {
+        $matrizConfiguraciones = [];
+
+        if(!empty($nominaId) && !empty($procesoId) && !empty($atributo))
+        {
+            $configuracion = Configuracion::where("cobro_id", "=", $nominaId)->whereIn("proceso_id", $procesoId)->where("atributo", "=", $atributo)
+                                            ->orderBy("grupo", "asc")->orderBy("subgrupo", "asc")->orderBy("proceso_id", "asc")->orderBy("id", "asc")
+                                            ->first();
+            $valor = $configuracion->valor;
+            $tipoDato = $configuracion->tipo_dato;
+            $matrizConfiguraciones = TipoDato::getDatoTipado($valor, $tipoDato);
+        }
+
+        return $matrizConfiguraciones;
+    }    
+
 }
