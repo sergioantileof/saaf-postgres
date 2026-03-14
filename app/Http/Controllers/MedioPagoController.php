@@ -155,7 +155,15 @@ class MedioPagoController extends Controller
 
         if(!empty($email) && preg_match("/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/", $email))
         {
-            EmailEnviosClass::procesarEmailSuscripcionTerrmino($email, $nombreCompleto, $medioPagoTitulo, $monto, $configuracionesMatriz['templateIdTermino'], $configuracionesMatriz['emailAsuntoTermino'], $appLogoCliente, $appCliente);
+
+            if($responseCode === -1)
+            {
+                EmailEnviosClass::procesarEmailSuscripcionRechazo($email, $nombreCompleto, $medioPagoTitulo, $monto, $configuracionesMatriz['templateIdRechazo'], $configuracionesMatriz['emailAsuntoRechazo'], $appLogoCliente, $appCliente);
+            }else
+            {
+                EmailEnviosClass::procesarEmailSuscripcionTerrmino($email, $nombreCompleto, $medioPagoTitulo, $monto, $configuracionesMatriz['templateIdTermino'], $configuracionesMatriz['emailAsuntoTermino'], $appLogoCliente, $appCliente);
+            }        
+
         }
 
         return redirect()->route('mediopago.comprobante', [$medioPagoClienteId, $clienteId, $suscripcionId]);
