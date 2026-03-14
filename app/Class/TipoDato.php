@@ -283,6 +283,8 @@ class TipoDato
                 $valorUF = $ufs[$fecha];
                 $valor = $valor / $valorUF;
                 $valorFinal = round($valor, 4);
+
+                dd($fecha, $valorUF, $valor, $valorFinal);                
             }else
             {
                 $valorFinal = $valor;
@@ -302,8 +304,6 @@ class TipoDato
 
         }else
         {
-            Log::info($tipoDato . ' => ' . $value);
-
             switch($tipoDato)
             {
                 case 'text':
@@ -321,12 +321,9 @@ class TipoDato
                 case 'date':
                     $value = Carbon::parse($valor);
                     break;
-                case 'date':
-                    $value = Carbon::parse($valor);
-                    break;
                 case 'boolean':
                     $value = filter_var($valor, FILTER_VALIDATE_BOOLEAN);
-                    break;                                                    
+                    break;
                 default:
                     $value = NULL;
             }
