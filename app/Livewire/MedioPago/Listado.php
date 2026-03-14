@@ -3,6 +3,7 @@
 namespace App\Livewire\MedioPago;
 
 use App\Class\TipoDato;
+use App\Models\Cliente;
 use App\Models\ClienteMedioPago;
 use App\Models\Configuracion;
 use App\Traits\DiscoConexion;
@@ -31,6 +32,18 @@ class Listado extends Component
     public object $clienteDetalle;
 
     public array $configuraciones;
+
+    public int|null $cliId;
+    public string|null $cliNombre;
+    public string|null $cliPaterno;
+    public string|null $cliMaterno;
+    public string|null $cliRut;
+    public string|null $cliContactoCelular;
+    public string|null $cliContactoSms;
+    public string|null $cliContactoWsp;
+    public string|null $cliContactoEmail;
+    public string|null $cliSexo;
+    public string|null $cliFechaNacimiento;                           
 
     public function mount()
     {
@@ -128,6 +141,100 @@ class Listado extends Component
         }
 
         $this->render();
+    }
+
+    public function editarCliente($medioPagoClienteId)
+    {
+        $clienteMedioPago = ClienteMedioPago::with(['cliente', 'estado', 'medio_pago', 'suscripcion', 'pagable'])->where("id", "=", $medioPagoClienteId)->first();
+
+        if(!empty($clienteMedioPago))
+        {
+
+            $this->clienteDetalle = $clienteMedioPago->cliente;
+
+            $this->cliId = $this->clienteDetalle->id;
+            $this->cliNombre = $this->clienteDetalle->nombres;
+            $this->cliPaterno = $this->clienteDetalle->apellidos;
+            $this->cliMaterno = $this->clienteDetalle->apellido_materno;
+            $this->cliRut = $this->clienteDetalle->rut;
+            $this->cliContactoCelular = $this->clienteDetalle->contacto_cel;
+            $this->cliContactoSms = $this->clienteDetalle->contacto_sms;
+            $this->cliContactoWsp = $this->clienteDetalle->contacto_wsp;
+            $this->cliContactoEmail = $this->clienteDetalle->contacto_email;
+            $this->cliSexo = $this->clienteDetalle->sexo;
+            $this->cliFechaNacimiento = $this->clienteDetalle->fecha_nacimiento;
+
+            $this->dispatch('modal', id: 'formEditarCliente', estado: 'show');
+
+        }else
+        {
+
+            $this->dispatch('alerta', titulo: 'No se puede visualizar el cliente', icono: 'info');
+        
+        }
+
+        $this->render();
+    }    
+
+    public function procesoEditarCliente()
+    {
+
+            $cliId = $this->cliId;
+            $cliNombre = $this->cliNombre;
+            $cliPaterno = $this->cliPaterno;
+            $cliMaterno = $this->cliMaterno;
+            $cliContactoCelular = $this->cliContactoCelular;
+            $cliContactoSms = $this->cliContactoSms;
+            $cliContactoWsp = $this->cliContactoWsp;
+            $cliContactoEmail = $this->cliContactoEmail;
+            $cliSexo = $this->cliSexo;
+            $cliFechaNacimiento = $this->cliFechaNacimiento;
+            
+            if($cliSexo == 'M')
+            {
+                $sexoCodigo = 1;
+            }elseif($cliSexo == 'F'){
+                $sexoCodigo = 2;
+            }elseif($cliSexo == 'N'){
+                $sexoCodigo = 3;                
+            }
+
+            $cliente = Cliente::where("id", "=", $cliId)->update([
+                'nombres' => $cliNombre,
+                'apellidos' => $cliPaterno,
+                'apellido_materno' => $cliMaterno,
+                'contacto_cel' => $cliContactoCelular,
+                'contacto_sms' => $cliContactoSms,
+                'contacto_wsp' => $cliContactoWsp,
+                'contacto_email' => $cliContactoEmail,
+                'sexo_codigo' => $sexoCodigo,
+                'sexo' => $cliSexo,
+                'fecha_nacimiento' => $cliFechaNacimiento,
+                'updated_at' => now()
+            ]);
+
+            $this->dispatch('modal', id: 'formEditarCliente', estado: 'hide');
+
+            $this->reset([
+                'cliId',
+                'cliNombre',
+                'cliPaterno',
+                'cliMaterno',
+                'cliContactoCelular',
+                'cliContactoSms',
+                'cliContactoWsp',
+                'cliContactoEmail',
+                'cliSexo',
+                'cliFechaNacimiento'            
+            ]);
+
+            if($cliente)
+            {
+                $this->dispatch('alerta', titulo: 'Se actualizó correctamente la información del cliente', icono: 'info');
+            }else{
+                $this->dispatch('alerta', titulo: 'No se actualizó la información del cliente', icono: 'error');
+            }
+
     }
 
     public function verCobros($medioPagoClienteId)
