@@ -66,4 +66,19 @@ class Contacto extends Model
 
         return $id;
     }
+
+    public static function updateContactoEmail($valor, $estadoId, $observacion)
+    {
+
+        $contactos = Contacto::where("tipo", "=", "email")->where("valor", "=", $valor)->get();
+
+        foreach($contactos as $contacto)
+        {
+            $id = $contacto->id;
+            Contacto::where("id", "=", $id)->update(['observacion' => $observacion, 'estado_id' => $estadoId, 'updated_at' => now()]);
+
+        }
+           
+        return true;
+    }
 }
