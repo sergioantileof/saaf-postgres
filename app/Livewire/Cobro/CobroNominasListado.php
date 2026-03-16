@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Cobro;
 
-use App\Class\NotificacionesClass;
 use Exception;
+use App\Class\NotificacionesClass;
+use App\Exports\DebitosAccionMasivaExportar;
+use App\Imports\DebitoAccionMasivaImportar;
 use App\Models\Cliente;
 use App\Models\Contacto;
 use App\Models\Configuracion;
@@ -13,13 +15,17 @@ use App\Models\UserAcceso;
 use App\Models\UserCodigo;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Livewire\WithFileUploads;
 use Livewire\Attributes\Url;
+use Maatwebsite\Excel\Facades\Excel;
 
 class CobroNominasListado extends Component
 {
     use WithPagination;
+    use WithFileUploads;
 
     #[Url(as: 'e', except: '')]
     public string|null $estadoFiltro = '';
@@ -76,6 +82,9 @@ class CobroNominasListado extends Component
     public string|null $observacion;
     public string|null $urlLogo;
     public string|null $tituloEmail;
+
+    public $excel;
+    public $errores = [];
 
     protected $rules = 
     [
@@ -270,6 +279,82 @@ class CobroNominasListado extends Component
         $EmailUsers = [];
 
         NotificacionesClass::enviarNotificacionPrefactura($idTemplate, $Asunto, $Tags, $Variables, $Contenido, $EmailUsers);
+
+    }
+
+    public function accionMasivaExportar()
+    {
+
+        if( count($this->debitosIds) > 0)
+        {
+
+            $debitos = Debito::whereIn('id', $this->debitosIds)->get();
+            
+            $this->reset(['debitosIds']);
+
+            return Excel::download(new DebitosAccionMasivaExportar($debitos), 'Detalle_Debitos_'.date('YmdHis').'.xlsx');
+
+        }else{
+
+            $this->dispatch("alerta", titulo: "No hay registros seleccionados", icono: "info");
+    
+        }
+
+    }
+
+    public function procesoAccionMasivaImportar()
+    {
+
+        $this->errores = [];
+        $diskPublic = Storage::disk('public');
+
+        $this->validate([
+            'excel' => ['required', 'file', 'mimes:xlsx,XLSX','max:3072'], // 4. Validación opcional
+        ]);
+
+        $dirTemporal = "temporal/";
+        
+        $extensionFile =  $this->excel->getClientOriginalExtension();
+        $nameFile =  $this->excel->getClientOriginalName();
+        
+        $path = $this->excel->storeAs($dirTemporal, $nameFile, 'public');
+
+        $existeFile = $diskPublic->exists($path);
+
+        if(!$existeFile)
+        {
+            $this->dispatch("alerta", titulo: "No se pudo procesar con éxito el archivo, favor vuelva a intentarlo", icono: "error");
+            $this->reset(['excel']);
+            $this->dispatch('modal', id:'formAccionMasivaImportar', estado:'hide');
+            return false;
+        }
+
+        try{
+
+            $importar = new DebitoAccionMasivaImportar();
+            Excel::import($importar, $path);
+            $actualizados = $importar->getActualizados();
+            $procesados = $importar->getProcesados();
+
+            $this->reset(['excel', 'errores']);
+            $this->dispatch('modal', id:'formAccionMasivaImportar', estado:'hide');
+            $this->dispatch("alerta", titulo: "Se procesó con éxito el archivo, registros procesados $procesados y actualizados $actualizados", icono: "success");
+
+        }catch(\Maatwebsite\Excel\Validators\ValidationException $e)
+        {
+            $failures = $e->failures();
+            
+            foreach($failures as $er => $failure)
+            {
+                $this->errores[$er]["row"] = $failure->row();
+                $this->errores[$er]["attribute"] = $failure->attribute();
+                $this->errores[$er]["errors"] = $failure->errors();
+                $this->errores[$er]["values"] = $failure->values();
+            }
+
+            $this->reset(['excel']);
+        }
+   
 
     }
 

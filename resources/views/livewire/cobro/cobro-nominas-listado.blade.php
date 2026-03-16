@@ -1,4 +1,29 @@
 <div>
+<style>
+    .custom-scrollbar {
+        height: 500px; /* Altura del div */
+        overflow-y: auto; /* Scroll vertical */
+    }
+
+    /* Cambiar el color de la barra (solo navegadores Webkit: Chrome, Safari, Edge) */
+    .custom-scrollbar::-webkit-scrollbar {
+        width: 8px; /* Ancho de la barra */
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+        background: #333335; /* Color del fondo de la barra */
+        border-radius: 10px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #7e7d7d; /* Color de la barra (ej: azul Bootstrap) */
+        border-radius: 10px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: #7e7d7d; /* Color al pasar el mouse */
+    }
+</style>    
     <div wire:ignore.self class="modal fade" id="detalleModal" tabindex="-1" aria-labelledby="detalleModalLabel" aria-hidden="true">
         <!-- Scrollable modal -->
         <div class="modal-dialog modal-xl">
@@ -164,6 +189,127 @@
     </div>
     <!-- FIN MODAL -->
 
+    <!-- INICIO MODAL -->
+    <div wire:ignore.self class="modal fade" id="formAccionMasivaImportar" tabindex="-1" aria-labelledby="formAccionMasivaImportarLabel" data-bs-keyboard="false" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="formAccionMasivaImportarLabel">
+                        Sube el archivo Excel
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form wire:submit.prevent="procesoAccionMasivaImportar">
+                    <div class="modal-body">
+                        <p class="my-2">
+                            Debes subir un archivo excel que no pese más de 3 MB
+                        </p>
+                        <div class="row m-3">
+
+                            <label for="excel" class="form-label">Archivo</label>
+                            <input class="form-control form-control-lg" type="file" wire:model="excel" onclick="fnDeleteArrayErrores()">
+                            @error('excel')
+                                <span class="text-danger">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="row">
+                            <div class="col-12" wire:loading wire:target="excel">
+                                <p class="text-success text-center">
+                                    Subiendo archivo...
+                                </p>
+                            </div>
+
+                            <div class="col-12" wire:loading wire:target="procesoAccionMasivaImportar">
+                                <p class="text-success text-center">
+                                    Procesando archivo...
+                                </p>
+                            </div>
+                        </div>
+
+
+                        @if(!empty($errores))
+                            <div class="row m-2" wire:loading.remove id="contenedorErrores">
+                                <div class="col-12">
+                                    <h6 class="text-danger">
+                                        Se detectaron {{count($errores)}} errores de validación 
+                                    </h6>
+                                    <div class="row @if(count($errores) > 10) custom-scrollbar @endif">
+                                        <table class="table table-bordered">
+                                            <thead>
+                                                <tr>
+                                                    <th>Fila</th>
+                                                    <th>Campo</th>
+                                                    <th>Errores</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach($errores as $erro)
+                                                <tr>
+                                                    <td>{{$erro['row']}}</td>
+                                                    <td>{{$erro['attribute']}}</td>
+                                                    <td>
+                                                        @foreach($erro['errors'] as $err)
+                                                            {{ $err }}<br>
+                                                        @endforeach
+                                                    </td>
+                                                </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+
+                        <div class="row border">
+                            <div class="col-12 mx-2 my-4">
+                                <p class="text-success">
+                                    Formato archivo Excel a importar
+                                </p>
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr class="text-center">
+                                            <th>A</th>
+                                            <th>B</th>
+                                            <th>C</th>
+                                            <th>D</th>
+                                            <th>E</th>
+                                            <th>F</th>
+                                            <th>G</th>
+                                            <th>H</th>
+                                            <th>I</th>
+                                        </tr>
+                                        <tr>
+                                            <th>Código</th>
+                                            <th>Contrato</th>
+                                            <th>Rut</th>
+                                            <th>Período</th>
+                                            <th>Vencimiento</th>
+                                            <th>Razón Social</th>
+                                            <th>Total</th>
+                                            <th>Estado</th>
+                                            <th>Observación</th>
+                                        </tr>
+                                    </thead>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="modal-footer d-flex justify-content-between">
+                        <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                        @if($excel)
+                        {{-- {{ $excel->temporaryUrl() }} --}}
+                            <button type="button" class="btn btn-primary-light" wire:click="procesoAccionMasivaImportar" wire:loading.attr="disabled" wire:target="procesoAccionMasivaImportar">Procesar Archivo</button>
+                        @endif                        
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- FIN MODAL -->    
+
     <div class="row">
         @if(!empty($nominas))
 
@@ -292,11 +438,12 @@
                             <label for="montoFiltro" class="form-label">Monto</label>
                             <input type="text" class="form-control" placeholder="Monto" wire:model="montoFiltro">
                         </div>
-                        <div class="col-xl-2 my-2 pt-4">
-                            <button type="button" class="btn btn-secondary-light" wire:click="procesarFiltro">Filtrar</button>
-                        </div>
-                        <div class="col-xl-2 my-2 pt-4">
-                            <button type="button" class="btn btn-warning-light" wire:click="formAccionMasiva">Acción Masiva</button>
+                        <div class="col-xl-4 my-2 pt-4">
+                            <button type="button" class="btn btn-primary-light m-2" wire:click="procesarFiltro" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="procesarFiltro">Filtrar</button>
+                            <button type="button" class="btn btn-warning-light m-2" wire:click="formAccionMasiva" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="formAccionMasiva">Acción Masiva</button>
+                            <button type="button" class="btn btn-success-light m-2" wire:click="accionMasivaExportar" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="accionMasivaExportar"><i class="ri-folder-download-fill"></i> Exportar</button>
+                            {{-- <button type="button" class="btn btn-secondary-light m-2" wire:click="formAccionMasivaImportar" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="formAccionMasivaImportar"><i class="ri-file-excel-2-fill"></i> Importar</button> --}}
+                            <button type="button" class="btn btn-secondary-light m-2" data-bs-toggle="modal" data-bs-target="#formAccionMasivaImportar"><i class="ri-folder-upload-fill"></i> Importar</button>
                         </div>
                     </div>
 
@@ -310,7 +457,7 @@
                                         <th>Rut</th>
                                         <th>Período</th>
                                         <th>Razón Social</th>
-                                        <th>Cantidad</th>
+                                        <th>Total</th>
                                         <th>Archivo</th>
                                         <th>Emails</th>
                                         <th>Estado</th>
@@ -397,6 +544,16 @@
     Livewire.on('alerta', function(msj){
         Swal.fire('Mensaje', msj.titulo, msj.icono)
     });
+
+    function fnDeleteArrayErrores()
+    {
+        const elemento = document.getElementById('contenedorErrores');
+        if(elemento)
+        {
+            elemento.innerHTML = '';
+            @this.errores = [];
+        }
+    }
 </script>
 @endpush
 </div>
