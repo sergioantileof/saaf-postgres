@@ -82,31 +82,123 @@
         <div class="modal-dialog modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h6 class="modal-title" id="formImportarRecaudacionModalLabel">
-                        Importar Recaudación
+                    <h6 class="modal-title" id="formAccionMasivaImportarLabel">
+                        Importar Archivo Excel
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <form wire:submit.prevent="ejecutarImportacionRecaudacion">
+                <form wire:submit.prevent="procesoAccionMasivaImportar">
                     <div class="modal-body">
                         <p class="my-2">
-                            Importa el archivo para generar la cuadratura 
+                            Debes subir un archivo excel que no pese más de 3 MB
                         </p>
-                        <div class="row pt-3 text-center">
-                            <div class="col-12">
-                                <h6>Total a Pagar: <strong class="text-success">$ {{number_format($totalPagar, 0, ',', '.')}}</strong></h6>
-                            </div>
-                        </div>                       
+                        <div class="row m-3">
+
+                            <label for="excel" class="form-label">Archivo</label>
+                            <input class="form-control form-control-lg" type="file" wire:model="excel" onclick="fnDeleteArrayErrores()">
+                            @error('excel')
+                                <span class="text-danger">{{ $message }}</span>
+                            @enderror
+                        </div>
+
                         <div class="row">
-                            <div class="mb-3">
-                                <label for="formFile" class="form-label m-3">Seleciona el archivo</label>
-                                <input class="form-control" type="file" id="formFile">
+                            <div class="col-12" wire:loading wire:target="excel">
+                                <p class="text-success text-center">
+                                    Subiendo archivo...
+                                </p>
                             </div>
-                        </div>                       
+
+                            <div class="col-12" wire:loading wire:target="procesoAccionMasivaImportar">
+                                <p class="text-success text-center">
+                                    Procesando archivo...
+                                </p>
+                            </div>
+                        </div>
+
+
+                        @if(!empty($errores))
+                            <div class="row m-2" wire:loading.remove id="contenedorErrores">
+                                <div class="col-12">
+                                    <h6 class="text-danger">
+                                        Se detectaron {{count($errores)}} errores de validación 
+                                    </h6>
+                                    <div class="row @if(count($errores) > 10) custom-scrollbar @endif">
+                                        <table class="table table-bordered">
+                                            <thead>
+                                                <tr>
+                                                    <th>Fila</th>
+                                                    <th>Campo</th>
+                                                    <th>Errores</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach($errores as $erro)
+                                                <tr>
+                                                    <td>{{$erro['row']}}</td>
+                                                    <td>{{$erro['attribute']}}</td>
+                                                    <td>
+                                                        @foreach($erro['errors'] as $err)
+                                                            {{ $err }}<br>
+                                                        @endforeach
+                                                    </td>
+                                                </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+
+                        <div class="row border">
+                            <div class="col-12 mx-2 my-4">
+                                <p class="text-success">
+                                    Formato archivo Excel a importar
+                                </p>
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr class="text-center">
+                                            <th>A</th>
+                                            <th>B</th>
+                                            <th>C</th>
+                                            <th>D</th>
+                                            <th>E</th>
+                                            <th>F</th>
+                                        </tr>
+                                        <tr>
+                                            <th>Póliza</th>
+                                            <th>Rut</th>
+                                            <th>Nombres</th>
+                                            <th>Total</th>
+                                            <th>A Pagar</th>
+                                            <th>Código Acción</th>
+                                            <th>Período</th>
+                                        </tr>
+                                    </thead>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="row border">
+                            <div class="col-12 mx-2 my-4">
+                                <p class="text-success">
+                                    Códigos de Acciones
+                                </p>
+                                <ul>
+                                    <li>1 = Desvinculado</li>
+                                    <li>2 = Licencia Médica</li>
+                                    <li>3 = Permiso sin gose de sueldo</li>
+                                    <li>4 = Renuncia Voluntaria</li>
+                                    <li>5 = Baja Titular</li>
+                                    <li>6 = Baja Dependientes</li>
+                                </ul>
+                            </div>
+                        </div>
                     </div>
-                    <div class="modal-footer">
+                    <div class="modal-footer d-flex justify-content-between">
                         <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
-                        <button type="button" class="btn btn-primary-light" wire:click="ejecutarImportacionRecaudacion" wire:loading.attr="disabled" wire:target="ejecutarImportacionRecaudacion" >Agendar importación</button>
+                        @if($excel)
+                            <button type="button" class="btn btn-primary-light" wire:click="procesoAccionMasivaImportar" wire:loading.attr="disabled" wire:target="procesoAccionMasivaImportar">Procesar Archivo</button>
+                        @endif                        
                     </div>
                 </form>
             </div>
@@ -154,7 +246,7 @@
             </div>
             <div class="col-12 my-2">
                 @if($accionPagar)
-                    <button type="button" class="btn btn-success-light" wire:click="formPagar">Pagar</a>
+                    <button type="button" class="btn btn-success-light m-2" wire:click="formPagar">Pagar</a>
                 @endif
             </div>
         </div>
@@ -164,8 +256,10 @@
             </div>
             <div class="col-12 my-2">
                 @if($accionImportar)
-                    <button type="button" class="btn btn-secondary-light" wire:click="formImportarRecaudacion">Importar</a>
+                    {{-- <button type="button" class="btn btn-secondary-light" wire:click="formImportarRecaudacion">Importar</a> --}}
+                    <button type="button" class="btn btn-secondary-light m-2" data-bs-toggle="modal" data-bs-target="#formImportarRecaudacionModal">Importar</button>
                 @endif
+                 <button type="button" class="btn btn-success-light m-2" wire:click="accionMasivaExportar">Exportar</a>
             </div>
         </div>
         <div class="col-sm-12 col-md-12 col-xl-2">
@@ -252,16 +346,25 @@
     </div>
 @push('js')
 <script>   
-function fn_ActualizaNomina(respuesta, rut, poliza, periodo)
-{
-    @this.actualizarNomina(respuesta, rut, poliza, periodo);
-}
-Livewire.on('modal', function(obj){
-    $('#'+obj.id).modal(obj.estado);            
-});
-Livewire.on('alerta', function(msj){
-    Swal.fire('Mensaje', msj.titulo, 'info')
-});
+    function fn_ActualizaNomina(respuesta, rut, poliza, periodo)
+    {
+        @this.actualizarNomina(respuesta, rut, poliza, periodo);
+    }
+    Livewire.on('modal', function(obj){
+        $('#'+obj.id).modal(obj.estado);            
+    });
+    Livewire.on('alerta', function(msj){
+        Swal.fire('Mensaje', msj.titulo, msj.icono)
+    });
+    function fnDeleteArrayErrores()
+    {
+        const elemento = document.getElementById('contenedorErrores');
+        if(elemento)
+        {
+            elemento.innerHTML = '';
+            @this.errores = [];
+        }
+    }
 </script>
 @endpush
 </div>

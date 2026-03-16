@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Cobro;
 
+use App\Exports\DetalleDeudaAccionMasivaExportar;
+use App\Imports\DetalleDeudaAccionMasivaImportar;
 use Exception;
 use App\Models\Cliente;
 use App\Models\Cobro;
@@ -11,10 +13,16 @@ use App\Models\Configuracion;
 use App\Models\Pago;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Livewire\WithFileUploads;
 use Livewire\Component;
+use Maatwebsite\Excel\Facades\Excel;
 
 class DetalleNominasListado extends Component
 {
+
+    use WithFileUploads;
+
     public $nomina;
     public $datalleNominas;
     public $rut;
@@ -44,6 +52,9 @@ class DetalleNominasListado extends Component
 
     public string|null $estadoDebito;
     public string|null $observacion;
+
+    public $excel;
+    public $errores = [];
 
     public function formPagar()
     {
@@ -85,15 +96,97 @@ class DetalleNominasListado extends Component
         }
 
         $this->dispatch('modal', id:'formRecaudacionModal', estado:'hide');
-        $this->dispatch('alerta', titulo: $msj);
+        $this->dispatch('alerta', titulo: $msj, icono: "success");
         $this->mount();
     }
 
-    public function formImportarRecaudacion()
+    public function procesoAccionMasivaImportar()
     {
-        $this->dispatch('modal', id:'formImportarRecaudacionModal', estado:'show');
-        $this->mount();
-    }   
+
+        $this->errores = [];
+        $diskPublic = Storage::disk('public');
+
+        $this->validate([
+            'excel' => ['required', 'file', 'mimes:xlsx,XLSX','max:3072'], // 4. Validación opcional
+        ]);
+
+        $dirTemporal = "temporal/";
+        
+        $extensionFile =  $this->excel->getClientOriginalExtension();
+        $nameFile =  $this->excel->getClientOriginalName();
+        
+        $path = $this->excel->storeAs($dirTemporal, $nameFile, 'public');
+
+        $existeFile = $diskPublic->exists($path);
+
+        if(!$existeFile)
+        {
+            $this->dispatch("alerta", titulo: "No se pudo procesar con éxito el archivo, favor vuelva a intentarlo", icono: "error");
+            $this->reset(['excel']);
+            $this->dispatch('modal', id:'formAccionMasivaImportar', estado:'hide');
+            return false;
+        }
+
+        try{
+
+            $importar = new DetalleDeudaAccionMasivaImportar();
+            Excel::import($importar, $path);
+            $actualizados = $importar->getActualizados();
+            $procesados = $importar->getProcesados();
+
+            $diskPublic->delete($path);
+
+            $this->reset(['excel', 'errores']);
+            $this->dispatch('modal', id:'formImportarRecaudacionModal', estado:'hide');
+            $this->dispatch("alerta", titulo: "Se procesó con éxito el archivo, registros procesados $procesados y actualizados $actualizados", icono: "success");
+
+        }catch(\Maatwebsite\Excel\Validators\ValidationException $e)
+        {
+            $failures = $e->failures();
+            
+            foreach($failures as $er => $failure)
+            {
+                $this->errores[$er]["row"] = $failure->row();
+                $this->errores[$er]["attribute"] = $failure->attribute();
+                $this->errores[$er]["errors"] = $failure->errors();
+                $this->errores[$er]["values"] = $failure->values();
+            }
+
+            $this->reset(['excel']);
+        }
+   
+
+    }  
+
+    public function accionMasivaExportar()
+    {
+
+        if( !empty($this->rut) && !empty($this->poliza) && !empty($this->fecha))
+        {
+
+            $datalleNominas = Deuda::select(
+                                    "deudas.poliza", 
+                                    "deudas.rut_2",
+                                    "deudas.nombres",
+                                    "codigo_respuesta_1",
+                                    DB::Raw("ROUND(SUM(deudas.total)::numeric, 0) as total")
+                                    )
+                                    ->where("deudas.rut", "=", $this->rut)
+                                    ->where("deudas.poliza", "=", $this->poliza)
+                                    ->where("deudas.periodo", "=", $this->fecha)
+                                    ->where("deudas.total", ">", 0)
+                                    ->groupBy(["deudas.poliza", "deudas.rut_2", "deudas.nombres", "codigo_respuesta_1"])
+                                    ->get();            
+            
+            return Excel::download(new DetalleDeudaAccionMasivaExportar($datalleNominas, $this->fecha), 'Detalle_Clientes_'.date('YmdHis').'.xlsx');
+
+        }else{
+
+            $this->dispatch("alerta", titulo: "No hay registros seleccionados", icono: "info");
+    
+        }
+
+    }
 
     public function ejecutarImportacionRecaudacion()
     {
@@ -129,7 +222,7 @@ class DetalleNominasListado extends Component
         }
 
         $this->dispatch('modal', id:'formRecaudacionModal', estado:'hide');
-        $this->dispatch('alerta', titulo: $msj);
+        $this->dispatch('alerta', titulo: $msj, icono: "success");
         $this->mount();
     }
 
@@ -164,7 +257,7 @@ class DetalleNominasListado extends Component
         {
 
             $this->dispatch('modal', id:'formRecaudacionModal', estado:'hide');
-            $this->dispatch('alerta', titulo: $msj);
+            $this->dispatch('alerta', titulo: $msj, icono: "info");
             $this->mount();
         }
     }
@@ -180,10 +273,14 @@ class DetalleNominasListado extends Component
        }
 
        $this->mount();
-       $this->dispatch('alerta', titulo:'Registro actualizado con éxito');
+       $this->dispatch('alerta', titulo:'Registro actualizado con éxito', icono: "success");
     }
 
     public function mount()
+    {
+    }
+
+    public function render()
     {
 
         $this->configuraciones = Configuracion::getConfiguraciones($this->cobroId, $this->procesoId);
@@ -240,10 +337,7 @@ class DetalleNominasListado extends Component
         $this->cobro_id = $cliente->cobro_id;
         $this->empresa_id = $cliente->empresa_id;
 
-    }
-
-    public function render()
-    {
+    
         return view('livewire.cobro.detalle-nominas-listado');
     }
 }
