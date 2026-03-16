@@ -156,6 +156,7 @@ Route::middleware(['auth:sanctum'])->prefix('dashboard')->group(function(){
     Route::get('sponsor/{idBandeja}', [App\Http\Controllers\GraficosController::class, 'sponsor'])->name('dashboard.sponsor');
     Route::get('suscripcion/{cobro_id}', [App\Http\Controllers\GraficosController::class, 'suscripcion'])->name('dashboard.suscripcion');
     Route::get('auditorias/{auditId}', [App\Http\Controllers\GraficosController::class, 'auditorias'])->name('dashboard.auditorias');
+    Route::get('dashboardGeneralSponsor', [App\Http\Controllers\GraficosController::class, 'dashboardGeneralSponsor'])->name('dashboard.general.sponsor');    
 });
 
 Route::middleware(['auth:sanctum'])->group(function () {

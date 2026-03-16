@@ -18,12 +18,10 @@ use App\Models\EmailBandeja;
 use App\Models\EnvioEmail;
 use App\Models\EnvioEmailSeguimiento;
 use App\Models\Grafico;
-use App\Models\GraficoColumna;
 use App\Models\Rendicion;
 use App\Models\Subnomina;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Request;
 
 class GraficosController extends Controller
 {
@@ -1785,5 +1783,119 @@ class GraficosController extends Controller
         $periodoAnterior = date("Y-m-01", strtotime($fecha . "- 1 month")); 
 
         return view('web.dashboard.auditorias', compact('auditoriaId', 'cobro_id', 'periodos', 'fecha', 'periodoActual', 'periodoAnterior', 'nomina', 'auditoriasConceptos'));
-    }     
+    }
+
+    public function dashboardGeneralSponsor()
+    {
+
+        $periodo = request()->input("periodo");
+        $diaTope = 20;
+        $diaCurso = date("d");
+
+        $periodoInicio = (empty($periodo)) ? date("Y-m-01") : $periodo."-01";
+        $ultimoDiaMes = date('t', strtotime($periodoInicio));
+        $periodoFinal = ((int)$diaCurso <= $diaTope) ? date("Y-m-$diaCurso", strtotime($periodoInicio)) : date("Y-m-$diaCurso", strtotime($ultimoDiaMes));
+
+        $periodoInicioAnterior = date("Y-m-d", strtotime($periodoInicio . ' -1 month'));;
+        $ultimoDiaMesAnterior = date('t', strtotime($periodoInicioAnterior));
+        $periodoFinalAnterior = ((int)$diaCurso <= $diaTope) ? date("Y-m-$diaCurso", strtotime($periodoInicioAnterior)) : date("Y-m-t", strtotime($periodoInicioAnterior));
+
+        $yyyymm = date("Y-m", strtotime($periodoInicio));
+
+        $nominas = Cobro::where("categoria", "=", "sponsor")->get();
+        $nominasCantidad = $nominas->count();
+ 
+        $periodos = Subnomina::select(
+                            DB::Raw("TO_CHAR(subnominas.created_at, 'YYYY-MM') as periodo"),
+                            DB::Raw("COUNT(subnominas.id) as cantidad"),
+                    )
+                    ->groupBy(DB::Raw("TO_CHAR(subnominas.created_at, 'YYYY-MM')"))
+                    ->orderBy(DB::Raw("TO_CHAR(subnominas.created_at, 'YYYY-MM')"), "DESC")
+                    ->get();
+
+        /* INICIO MES ACTUAL */
+                $subnominas = Subnomina::with(['estado'])->whereBetween("subnominas.created_at", [$periodoInicio . " 00:00:00", $periodoFinal . " 23:59:59"])->orderBy("subnominas.periodo", "DESC")->get();
+                $subnominasCantidad = $subnominas->count();
+        
+                $nominasEstados = [];
+                $matrizEstados = [];
+                $matrizResmen = [];
+                $idsSubnominas = [];
+                $cantidad = 0;
+                $total = 0;
+                $asegurados = 0;
+                $polizas = 0;
+                $empresas = 0;
+
+                foreach($subnominas as $subnomina)
+                {
+                        $idsSubnominas[] = $subnomina->id;
+                        $cantidad += $subnomina->cantidad;
+                        $total += $subnomina->total;
+                        $asegurados += $subnomina->asegurados;
+                        $polizas += $subnomina->polizas;
+                        $empresas += $subnomina->empresas;
+                        $nominasEstados[$subnomina->cobro_id]['titulo'] = $subnomina->estado->titulo;
+                        $nominasEstados[$subnomina->cobro_id]['fecha'] = $subnomina->created_at;                        
+                }
+
+                $subnominasEstados = Subnomina::select(
+                                "subnominas.periodo as valor",
+                                DB::Raw("COUNT(subnominas.id) as cantidad"),
+                        )
+                        ->whereBetween("subnominas.created_at", [$periodoInicio . " 00:00:00", $periodoFinal . " 23:59:59"])->groupBy("subnominas.periodo")
+                        ->get();
+                $sumaEstados = 0;
+                foreach($subnominasEstados as $subnominaEstado)
+                {
+                        $tit = $subnominaEstado->valor;
+                        $can = $subnominaEstado->cantidad;
+                        $matrizEstados[$tit] = $can;
+                        $sumaEstados += $can;
+                }
+
+                
+                $matrizResmen['cantidad'] = $cantidad;
+                $matrizResmen['total'] = $total;
+                $matrizResmen['asegurados'] = $asegurados;
+                $matrizResmen['polizas'] = $polizas;
+                $matrizResmen['empresas'] = $empresas;
+        /* FIN MES ACTUAL */
+
+        /* INICIO MES ANTERIOR */
+                $subnominasAnterior = Subnomina::whereBetween("subnominas.created_at", [$periodoInicioAnterior . " 00:00:00", $periodoFinalAnterior . " 23:59:59"])->orderBy("subnominas.periodo", "DESC")->get();
+                $subnominasCantidadAnterior = $subnominasAnterior->count();
+
+                $matrizResmenAnterior = [];
+                $idsSubnominas = [];
+                $cantidadAnterior = 0;
+                $totalAnterior = 0;
+                $aseguradosAnterior = 0;
+                $polizasAnterior = 0;
+                $empresasAnterior = 0;
+
+                foreach($subnominasAnterior as $subnominaAnterior)
+                {
+                        $idsSubnominas[] = $subnomina->id;
+                        $cantidadAnterior += $subnominaAnterior->cantidad;
+                        $totalAnterior += $subnominaAnterior->total;
+                        $aseguradosAnterior += $subnominaAnterior->asegurados;
+                        $polizasAnterior += $subnominaAnterior->polizas;
+                        $empresasAnterior += $subnominaAnterior->empresas;
+                }
+
+                $matrizResmenAnterior['cantidad'] = $cantidadAnterior;
+                $matrizResmenAnterior['total'] = $totalAnterior;
+                $matrizResmenAnterior['asegurados'] = $aseguradosAnterior;
+                $matrizResmenAnterior['polizas'] = $polizasAnterior;
+                $matrizResmenAnterior['empresas'] = $empresasAnterior;     
+        /* FIN MES ANTERIOR */
+        
+        $porcentajeAvance = round((($subnominasCantidad / $nominasCantidad)*100), 2) ;
+
+        return view('web.dashboard.general-sponsor', compact('matrizResmen', 'matrizResmenAnterior', 'periodoInicio', 'periodoFinal', 'periodoInicioAnterior', 
+                                                                'periodoFinalAnterior', 'matrizEstados', 'porcentajeAvance', 'nominasCantidad', 'periodos', 'yyyymm',
+                                                                'nominas', 'nominasEstados', 'subnominas'));
+
+    }    
 }
