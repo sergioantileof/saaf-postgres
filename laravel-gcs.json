@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "midyear-freedom-466717-g5",
+  "private_key_id": "a2807b928eb3d7259aa571e2ec37aa0bf0726bb1",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQDC0qcaz3jBIYQI\ndf5yG4jSLPM1PCNDbCAkL/tDAnD1s7Z4cf2j7hlhpJ6CfC1rNY6DRu1sLmwz9hFv\nFLtk83zzFXME+hZxLk50HS7DKnk6YuvhL6d55pWjojCdnMTLB+ikse6Op89Edfon\nxN1/JbGr4uDLrWzgIQEPbs/ky2Z1nC/Pj+jTmDV2xR/KL6qhetP0Cft356FWEeuo\ncTB5rX+vhQfYzEff0snjIatDzBMcqev8Z7wYMUBKXVK90hJkwC66dqJa+jr4yc5d\nSJ47qcmALrcdtP1Qn5qNHiOTM5YtzZABQMLm59j+SI8nfibgdYMtzESfx1zqlDHY\nXhmf73fpAgMBAAECggEAL9jriHae6hPQqQFNofmoMzIt8wuXf4YNKMYN+Amf84AV\nFuSsDfg6jJQRB+v2faeUHiKryc9m7KYI5xaY5XS1YcAJVRYUr+xXAUZvhyglyNSl\nqNL610Hty1fYh8UKQfDpzpUSiT+mdGJjMyQy3/jCd3wLiIpJvIvuhjtJXKAlxElP\ncxW199vvVejYg9pSWYBX1cXTp1mfHg96nP0SU5n+c+MBccU+kyJVv2ZpEQkoVpnp\nD1hHhMpJgF1TohaVTW6I0HC09eDYGjEizFOd8NVoVOu0wpSzDtwAaeli0CQhfS5+\neb71waJcMXlAx1JI6QiFjoj3Xqqt//Jk0D2Co3QE1wKBgQDhZpmfGfF+xgp3oGtf\ngxVspzACkR1JDEa03uBR2seuZSpApz26Qdc1l99JU63hb5JF9n35OCsoPSYmJYLa\nBswvS921FyndfiLrALcbJP4cIKHFNkxGZwow8LpcZSaoZGcfhtQcQnIicmNRobzI\neoX1kRsA52mkhjXbUOBlrtsORwKBgQDdRV82fq9KlABvAVCYxSRKcEkN7uPA9OQa\nSTeOwjOuEAgI4IqYZQ1OroUzRfpWjESwabpZs6TQXXWV8YqYdQzEGTwK9VNV8o5x\nNB1/Cp/8AK8nY1udTelvRkRaoJuOM0O5W//BwlHZknL/iANKo5fDg3FZ/jx75zB6\nxE6N47FwTwKBgDcioMtRTkhjayYOAJXRe8kjMFRAaPh4X0dZCWgcayHWrzo3bpsE\nBf+fEchfBraRUyd3/yKaQbxLEOzd2h848HNVTHtCmkQK2cHAYAnsx5fbx5Z1DL1f\n8Rc9m2iEeatRPARzN6ld+4s/jdnnBUXI6sHB5+gVszrCdaQbKXjWB9F7AoGAH/Fk\n1mQhgB2vllbVQMis/YYKNdW30WJJD7ZkK9rDRSyRTF7GA0wLSMGO/yDqC9aCEAmj\nWlHByEbFs9jDzlCPgDu4XEigODck8xi37WAmSmX64y/HyQS3X1YAhijLbBLggwDS\nAjHASS2IJnWHLB5DyXjPQ1OdfbGZYQ+322n0cqcCgYBr0zmWRkCgQhuxhNumLBFt\neS1TBVNRGXE0c2/dSR02MQsDyz+ZKpGS/gIvnSW8l02IG5BxfNc26cD0/8r0trHU\nuljNbAA5avfhCSbnUaZ4CX+xTwc8WZVgQ4lNY7bCTDqjB6DGBCd7RHpl+uVJ+M6f\np3XvgVn3WWmN8RkmZHvH6Q==\n-----END PRIVATE KEY-----\n",
+  "client_email": "pruebakleu@midyear-freedom-466717-g5.iam.gserviceaccount.com",
+  "client_id": "106158806439449696704",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/pruebakleu%40midyear-freedom-466717-g5.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
