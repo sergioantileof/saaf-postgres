@@ -53,13 +53,13 @@
                         @endcan
                         </li>
 
+                        @php
+                            $nominas = \App\Models\User::getNominasUser();
+                            $nominas2 = $nominas;
+                        @endphp
                         <li class="slide__category my-2"><span class="category-name">Nómimas</span></li>
-                        <div class="custom-scrollbar">
+                        <div @if($nominas->count() >= 6) class="custom-scrollbar"@endif>
                             <li class="slide">
-                                @php
-                                    $nominas = \App\Models\User::getNominasUser();
-                                    $nominas2 = $nominas;
-                                @endphp
                                 @foreach($nominas as $nomina)
                                     @if($nomina->panel == 'empleador')
                                     
