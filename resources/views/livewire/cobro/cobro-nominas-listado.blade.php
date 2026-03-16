@@ -195,14 +195,14 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h6 class="modal-title" id="formAccionMasivaImportarLabel">
-                        Sube el archivo Excel
+                        Importar Archivo Excel
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form wire:submit.prevent="procesoAccionMasivaImportar">
                     <div class="modal-body">
                         <p class="my-2">
-                            Debes subir un archivo excel que no pese más de 3 MB
+                            El archivo a importar no debe superar los 3 MB
                         </p>
                         <div class="row m-3">
 
@@ -300,7 +300,6 @@
                     <div class="modal-footer d-flex justify-content-between">
                         <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
                         @if($excel)
-                        {{-- {{ $excel->temporaryUrl() }} --}}
                             <button type="button" class="btn btn-primary-light" wire:click="procesoAccionMasivaImportar" wire:loading.attr="disabled" wire:target="procesoAccionMasivaImportar">Procesar Archivo</button>
                         @endif                        
                     </div>
@@ -442,7 +441,6 @@
                             <button type="button" class="btn btn-primary-light m-2" wire:click="procesarFiltro" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="procesarFiltro">Filtrar</button>
                             <button type="button" class="btn btn-warning-light m-2" wire:click="formAccionMasiva" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="formAccionMasiva">Acción Masiva</button>
                             <button type="button" class="btn btn-success-light m-2" wire:click="accionMasivaExportar" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="accionMasivaExportar"><i class="ri-folder-download-fill"></i> Exportar</button>
-                            {{-- <button type="button" class="btn btn-secondary-light m-2" wire:click="formAccionMasivaImportar" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="formAccionMasivaImportar"><i class="ri-file-excel-2-fill"></i> Importar</button> --}}
                             <button type="button" class="btn btn-secondary-light m-2" data-bs-toggle="modal" data-bs-target="#formAccionMasivaImportar"><i class="ri-folder-upload-fill"></i> Importar</button>
                         </div>
                     </div>
