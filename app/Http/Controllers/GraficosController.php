@@ -1891,7 +1891,7 @@ class GraficosController extends Controller
                 $matrizResmenAnterior['empresas'] = $empresasAnterior;     
         /* FIN MES ANTERIOR */
         
-        $porcentajeAvance = round((($subnominasCantidad / $nominasCantidad)*100), 2) ;
+        $porcentajeAvance = ($nominasCantidad > 0) ? round((($subnominasCantidad / $nominasCantidad)*100), 2) : 0;
 
         return view('web.dashboard.general-sponsor', compact('matrizResmen', 'matrizResmenAnterior', 'periodoInicio', 'periodoFinal', 'periodoInicioAnterior', 
                                                                 'periodoFinalAnterior', 'matrizEstados', 'porcentajeAvance', 'nominasCantidad', 'periodos', 'yyyymm',
