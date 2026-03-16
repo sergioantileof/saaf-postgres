@@ -70,14 +70,15 @@ class BrevoActualizaEventosCommand extends Command
 
         foreach ($eventos->events as $key => $evento)
         {
+            $from = $evento->from;//: "metlifewsm@k-leu.cl"
+            
             $email = $evento->email;//: "cgutierrez@corp-lareina.cl"
             $date = $evento->date;//: "2025-06-06T19:22:57.232+02:00"
             $subject = $evento->subject;//: "Nómina MetLife Seguro Póliza 130000440 Periodo 2025-06-01"
             $messageId = $evento->messageId;//: "<202506052133.15408574943@smtp-relay.mailin.fr>"
             $event = $evento->event;//: "opened"
             $tag = $evento->tag;//: "WSM"
-            $ip = $evento->ip;//: "66.249.83.100"
-            $from = $evento->from;//: "metlifewsm@k-leu.cl"
+            $ip = (isset($evento->ip)) ? $evento->ip : NULL;//: "66.249.83.100"
             $matrizMensajesIds[] = $messageId;
             $matrizEmails[$messageId]['date'] = \Carbon\Carbon::parse($date)->format('Y-m-d H:i:s');
             $matrizEmails[$messageId]['event'] = $event;
