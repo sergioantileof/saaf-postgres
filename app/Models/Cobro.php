@@ -76,6 +76,11 @@ class Cobro extends Model
         return $this->morphOne(App::class, 'appsable');
     }
 
+    public function nomina()
+    {
+        return $this->morphOne(ProcesoUser::class, 'procesousersable');
+    } 
+
     public function parametro()
     {
         return $this->hasOne(CobrosParametro::class, "cobro_id", "id");

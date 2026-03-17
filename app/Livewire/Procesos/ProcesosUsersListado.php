@@ -64,7 +64,7 @@ class ProcesosUsersListado extends Component
         $this->users = User::all();
         $this->emailsBandejas = EmailBandeja::all();
 
-        $this->procesosUsers = ProcesoUser::with(['estado', 'user', 'proceso', 'email_bandeja'])
+        $this->procesosUsers = ProcesoUser::with(['estado', 'user', 'proceso', 'email_bandeja', 'procesousersable'])
                     ->when(!empty($this->procesoIdFiltro), fn ($query) => 
                         $query->where("proceso_users.proceso_id", "=", $this->procesoIdFiltro)
                     )
@@ -74,8 +74,8 @@ class ProcesosUsersListado extends Component
                     ->when(!empty($this->userIdFiltro), fn ($query) => 
                         $query->where("proceso_users.user_id", "=", $this->userIdFiltro)
                     )
-                    ->when(!empty($this->nominaId), fn ($query) => 
-                        $query->where("proceso_users.procesousersable_id", "=", $this->nominaId)
+                    ->when(!empty($this->nominaIdFiltro), fn ($query) => 
+                        $query->where("proceso_users.procesousersable_id", "=", $this->nominaIdFiltro)
                     )                    
                     ->when(!empty($this->estadoIdFiltro), fn ($query) => 
                         $query->where("proceso_users.estado_id", "=", $this->estadoIdFiltro)

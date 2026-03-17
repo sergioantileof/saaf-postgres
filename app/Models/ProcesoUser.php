@@ -36,4 +36,9 @@ class ProcesoUser extends Model
         return $this->hasOne(EmailBandeja::class, "id", "email_bandeja_id");
     }    
 
+    public function procesousersable()
+    {
+        return $this->morphTo();
+    }
+        
 }
