@@ -721,6 +721,11 @@
                             <a href="{{ route('configuraciones.bancos') }}" class="side-menu__item">Bancos</a>
                         </li>
                         @endcan
+                        @can('configuracion.lateral.bovedas')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.bovedas') }}" class="side-menu__item">Bóvedas</a>
+                        </li>
+                        @endcan                        
                         @can('configuracion.lateral.bandejas')
                         <li class="slide">
                             <a href="{{ route('configuraciones.bandejas') }}" class="side-menu__item">Bandejas de Email</a>
@@ -736,6 +741,11 @@
                             <a href="{{ route('configuraciones.columnas') }}" class="side-menu__item">Columnas</a>
                         </li>
                         @endcan
+                        @can('configuracion.lateral.globales')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.globales') }}" class="side-menu__item">Configuraciones Globales</a>
+                        </li>
+                        @endcan                        
                         @can('configuracion.lateral.destinatarios')
                         <li class="slide">
                             <a href="{{ route('configuraciones.destinatarios') }}" class="side-menu__item">Destinatarios</a>
@@ -888,5 +898,4 @@
         </div>
     </nav>
     <!-- End::nav -->
-
 </div>

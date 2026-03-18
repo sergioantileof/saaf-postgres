@@ -1259,5 +1259,15 @@ class ConfiguracionController extends Controller
     public function auditoriasConceptos($auditoria_id)
     {
         return view('web.configuracion.auditorias-conceptos', compact('auditoria_id'));
+    }
+
+    public function bovedas()
+    {
+        return view('web.configuracion.bovedas');
+    }
+    
+    public function globales()
+    {
+        return view('web.configuracion.globales');
     }    
 }

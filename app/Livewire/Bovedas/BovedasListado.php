@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Livewire\Bovedas;
+
+use App\Models\Boveda;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
+use Livewire\Component;
+
+class BovedasListado extends Component
+{
+
+    public $bovedas;
+    public $user;
+
+    public $id;
+    public $titulo;
+    public $subtitulo;
+    public $tipo;
+    public $cliente_key;
+    public $secret_key;
+    public $expira_en;
+    public $expira_fecha;
+    public $limit;
+    public $user_id;
+
+    public $secret_keyMod;
+
+    protected $rules = [
+        'titulo' => 'required',
+        'subtitulo' => 'required',
+        'tipo' => 'required',
+        'cliente_key' => 'required',
+        'secret_key' => 'required',
+        'expira_en' => 'required',
+        'expira_fecha' => 'required',
+        'limit' => 'required',
+        'user_id' => 'required',
+    ];
+
+    protected $rules2 = [
+        'secret_keyMod' => 'required',
+    ];
+
+    protected $listeners = [
+        'actualizaTable' => 'mount'
+    ];
+    
+    public function mount()
+    {
+        $this->user = Auth::user();
+        $this->bovedas = Boveda::orderBy("titulo", "asc")->get();
+    }
+
+    public function formActualizar($ide)
+    {
+
+        $bovedaSele = Boveda::find($ide);
+        $this->id = $bovedaSele->id;
+        $this->titulo = $bovedaSele->titulo;
+        $this->subtitulo = $bovedaSele->subtitulo;
+        $this->tipo = $bovedaSele->tipo;
+        $this->cliente_key = $bovedaSele->cliente_key;
+        $this->expira_en = $bovedaSele->expira_en;
+        $this->expira_fecha = $bovedaSele->expira_fecha;
+        $this->limit = $bovedaSele->limit;
+        $this->user_id = $bovedaSele->user_id;
+
+        $this->dispatch('abrir-modal');
+
+    }
+
+    public function formActualizarPassword($ide)
+    {
+        $this->id = $ide;
+        $this->dispatch('abrir-modal-pass');
+    }
+
+    public function actualizar()
+    {
+        
+        $this->validate($this->rules);
+
+        Boveda::where("id", "=", $this->id)->update([
+            'titulo' => $this->titulo,
+            'subtitulo' => trim($this->subtitulo),
+            'tipo' => trim($this->tipo),
+            'cliente_key' => trim($this->cliente_key),
+            'expira_en' => trim($this->expira_en),
+            'expira_fecha' => $this->expira_fecha,
+            'limit' => (empty($this->limit)) ? NULL : trim($this->limit)
+        ]);
+
+        $this->reset([
+            'titulo',
+            'subtitulo',
+            'tipo',
+            'cliente_key',
+            'expira_en',
+            'expira_fecha',
+            'limit'    
+        ]);
+
+        $this->dispatch('cerrar-modal');
+        $this->dispatch('alerta', titulo: 'La Bóveda se actualizó correctamente');
+        $this->dispatch('actualizaTable');
+
+    }
+
+    public function actualizarPassword()
+    {
+        $this->validate($this->rules2);
+
+        Boveda::where("id", "=", $this->id)->update(['secret_key' => Crypt::encryptString($this->secret_keyMod)]);
+
+        $this->reset(['id', 'secret_keyMod']);
+        $this->dispatch('cerrar-modal-pass');
+        $this->dispatch('alerta', titulo: 'La contraseña fue modificada con éxito');
+    }
+
+    public function render()
+    {
+        return view('livewire.bovedas.bovedas-listado');
+    }
+}
