@@ -269,7 +269,7 @@ class SubnominaController extends Controller
     public function descarga($id)
     {
         $documento = Documento::find($id);
-
+        $existeArchivo = false;
         $rutaArchivo = $documento->ruta.$documento->titulo;
         $id = $documento->id;
         $Archivo = $documento->titulo;
