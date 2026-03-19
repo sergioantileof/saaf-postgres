@@ -117,7 +117,7 @@
                                 <select class="form-select" wire:model="nominaId" {{$disabled}}>
                                     <option value="">Elegir...</option>
                                     @foreach($nominas as $nomina)
-                                        <option value="{{$nomina->id}}">{{Str::ucfirst($nomina->titulo)}}</option>
+                                        <option value="{{$nomina->id}}">{{$nomina->id}} - {{Str::ucfirst($nomina->titulo)}}</option>
                                     @endforeach
                                 </select>
                                 @error('nominaId')
