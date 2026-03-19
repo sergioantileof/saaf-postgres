@@ -64,6 +64,13 @@
                                 @enderror
                             </div>
                             <div class="col-xl-6 my-2">
+                                <label for="capital_tope" class="form-label">Capital Tope</label>
+                                <input type="text" class="form-control" wire:model="capital_tope" {{$disabled}}>
+                                @error('capital_tope')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>                            
+                            <div class="col-xl-6 my-2">
                                 <label for="prima" class="form-label">Prima</label>
                                 <input type="text" class="form-control" wire:model="prima" {{$disabled}}>
                                 @error('prima')

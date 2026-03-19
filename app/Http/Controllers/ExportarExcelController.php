@@ -1569,7 +1569,7 @@ class ExportarExcelController extends Controller
                         $limitIninio = $limitIninio * (int) $gruposPoliza;
                         $limitCantidad = $limitCantidad * (int) $gruposPoliza;
 
-                        $detalles = Deuda::select(DB::Raw($select), 'deudas.id', 'deudas.rut', 'poliza_grupos.prorrateo_matriz', 'poliza_grupos.codigo', 'poliza_grupos.prima')
+                        $detalles = Deuda::select(DB::Raw($select), 'deudas.id', 'deudas.rut', 'poliza_grupos.prorrateo_matriz', 'poliza_grupos.codigo', 'poliza_grupos.prima', 'poliza_grupos.capital_tope')
                                                 ->leftJoin('polizas', 'polizas.codigo', '=', 'deudas.poliza')
                                                 ->rightJoin('poliza_grupos', 'poliza_grupos.poliza_id', '=', 'polizas.id')
                                                 ->where("deudas.cobro_id", "=", $cobro_id)
@@ -1707,6 +1707,8 @@ class ExportarExcelController extends Controller
 
                                 }elseif($FormateoSalida == 'Decimal')
                                 {
+                                    $capitalTope = (isset($detalles[$d]["capital_tope"])) ? $detalles[$d]["capital_tope"] : 0;
+
                                     if(!empty($ValorMatriz))
                                     {
                                         $arrayPolizas = [];
@@ -1737,14 +1739,18 @@ class ExportarExcelController extends Controller
                                             $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
                                             $valor = number_format($detalles[$d][$Nombre], $decimal, '.', '');
                                         }
-                                            
+
+                                        $valor = ($valor > $capitalTope) ? $capitalTope : $valor;
+
                                         $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
 
                                     }else
                                     {
 
                                         $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
-                                        $valor = number_format($detalles[$d][$Nombre], $decimal, '.', '');
+                                        $valor = $detalles[$d][$Nombre];
+                                        $valor = ($valor > $capitalTope) ? $capitalTope : $valor;
+                                        $valor = number_format($valor, $decimal, '.', '');
                                         $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
 
                                     }

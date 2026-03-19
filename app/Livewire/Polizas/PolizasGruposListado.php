@@ -19,6 +19,7 @@ class PolizasGruposListado extends Component
 	public $cobertura_codigo;
 	public $cobertura_titulo;
 	public $capital;
+    public $capital_tope;
     public $prima;
 	public $prorrateo;
     public $subgrupo;
@@ -70,6 +71,7 @@ class PolizasGruposListado extends Component
         $this->cobertura_codigo = $polizaGrupoSelect->cobertura_codigo;
         $this->cobertura_titulo = $polizaGrupoSelect->cobertura_titulo;
         $this->capital = $polizaGrupoSelect->capital;
+        $this->capital_tope = $polizaGrupoSelect->capital_tope;
         $this->prima = $polizaGrupoSelect->prima;
         $this->prorrateo = $polizaGrupoSelect->prorrateo;
         $this->edad_hijo_maxima = $polizaGrupoSelect->edad_hijo_maxima;
@@ -95,6 +97,7 @@ class PolizasGruposListado extends Component
         $this->cobertura_codigo = $polizaGrupoSelect->cobertura_codigo;
         $this->cobertura_titulo = $polizaGrupoSelect->cobertura_titulo;
         $this->capital = $polizaGrupoSelect->capital;
+        $this->capital_tope = $polizaGrupoSelect->capital_tope;
         $this->prima = $polizaGrupoSelect->prima;
         $this->prorrateo = $polizaGrupoSelect->prorrateo;
         $this->edad_hijo_maxima = $polizaGrupoSelect->edad_hijo_maxima;
@@ -120,6 +123,7 @@ class PolizasGruposListado extends Component
             'cobertura_codigo' => $this->cobertura_codigo,
             'cobertura_titulo' => $this->cobertura_titulo,
             'capital' => $this->capital,
+            'capital_tope' => $this->capital_tope,
             'prima' => $this->prima,
             'prorrateo' => $this->prorrateo,
             'edad_hijo_maxima' => $this->edad_hijo_maxima,
@@ -137,6 +141,7 @@ class PolizasGruposListado extends Component
             'cobertura_codigo',
             'cobertura_titulo',
             'capital',
+            'capital_tope',
             'prima',
             'prorrateo',
             'edad_hijo_maxima',

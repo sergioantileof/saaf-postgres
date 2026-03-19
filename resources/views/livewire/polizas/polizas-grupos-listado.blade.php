@@ -25,7 +25,13 @@
                                     <td>{{ucwords($polizaGrupo->grupo)}}<br>{{ucwords($polizaGrupo->subgrupo)}}</td>
                                     <td>{{ucwords($polizaGrupo->cobertura_codigo)}}</td>
                                     <td>{{ucwords($polizaGrupo->cobertura_titulo)}}</td>
-                                    <td>{{ucwords($polizaGrupo->capital)}}<br>{{ucwords($polizaGrupo->prima)}}</td>
+                                    <td>
+                                        Capital: {{ucwords($polizaGrupo->capital)}}
+                                        <br>                                        
+                                        Capital Tope: {{ucwords($polizaGrupo->capital_tope)}}
+                                        <br>
+                                        Prima: {{ucwords($polizaGrupo->prima)}}
+                                    </td>
                                     <td>{{ucwords($polizaGrupo->prorrateo)}}</td>
                                     <td>
                                         Hijos: {{ucwords($polizaGrupo->edad_hijo_maxima)}}
@@ -111,6 +117,13 @@
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="capital_tope" class="form-label">Capital Tope</label>
+                                <input type="text" class="form-control" wire:model="capital_tope" {{$disabled}}>
+                                @error('capital_tope')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>                            
                             <div class="col-xl-6 my-2">
                                 <label for="prima" class="form-label">Prima</label>
                                 <input type="text" class="form-control" wire:model="prima" {{$disabled}}>

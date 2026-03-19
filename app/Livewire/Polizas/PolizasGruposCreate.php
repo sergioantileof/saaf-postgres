@@ -18,6 +18,7 @@ class PolizasGruposCreate extends Component
 	public $cobertura_codigo;
 	public $cobertura_titulo;
 	public $capital;
+    public $capital_tope;
     public $prima;
 	public $prorrateo;
 	public $edad_hijo_maxima;
@@ -59,6 +60,7 @@ class PolizasGruposCreate extends Component
             'cobertura_codigo' => $this->cobertura_codigo,
             'cobertura_titulo' => $this->cobertura_titulo,
             'capital' => $this->capital,
+            'capital_tope' => $this->capital_tope,
             'prima' => $this->prima,
             'prorrateo' => $this->prorrateo,
             'edad_hijo_maxima' => $this->edad_hijo_maxima,
@@ -79,6 +81,7 @@ class PolizasGruposCreate extends Component
             'cobertura_codigo',
             'cobertura_titulo',
             'capital',
+            'capital_tope',
             'prima',
             'prorrateo',
             'edad_hijo_maxima',
