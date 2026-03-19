@@ -71,7 +71,7 @@
                                     <td>{{$procesoUser->id}}</td>
                                     <td>{{ucfirst($procesoUser->proceso->titulo)}}</td>
                                     <td>{{!empty($procesoUser->email_bandeja) ? ucwords($procesoUser->email_bandeja->titulo) : NULL}}</td>
-                                    <td>{{ucwords($procesoUser->procesousersable->titulo)}}</td>
+                                    <td>{{(isset($procesoUser->procesousersable->titulo)) ?? ucwords($procesoUser->procesousersable->titulo)}}</td>
                                     <td>{{ucwords($procesoUser->user->name)}} {{ucwords($procesoUser->user->lastname)}}</td>
                                     <td>{{ucwords($procesoUser->estado->titulo)}}</td>
                                     <td>
