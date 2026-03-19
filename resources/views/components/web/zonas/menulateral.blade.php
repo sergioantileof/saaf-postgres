@@ -791,6 +791,11 @@
                             <a href="{{ route('configuraciones.sucursales') }}" class="side-menu__item">Sucursales</a>
                         </li>
                         @endcan
+                        @can('configuracion.lateral.tasascambios')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.tasascambios') }}" class="side-menu__item">Tasas de Cambio</a>
+                        </li>
+                        @endcan
                         @can('configuracion.lateral.templates')
                         <li class="slide">
                             <a href="{{ route('configuraciones.templates') }}" class="side-menu__item">Templates</a>

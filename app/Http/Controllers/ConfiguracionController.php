@@ -1270,4 +1270,9 @@ class ConfiguracionController extends Controller
     {
         return view('web.configuracion.globales');
     }    
+    
+    public function tasascambios()
+    {
+        return view('web.configuracion.tasascambios');
+    }
 }
