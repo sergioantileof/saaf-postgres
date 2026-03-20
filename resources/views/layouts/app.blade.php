@@ -17,12 +17,10 @@
     <x-web.zonas.switcher />
     <!-- End Switcher -->
 
-
     <!-- Loader -->
         <x-web.zonas.loader />
     <!-- Loader -->
-
-    <div class="page">
+    <div class="page custom-scrollbar-all">
          <!-- app-header -->
         <x-web.zonas.header />
         <!-- /app-header -->
@@ -42,6 +40,7 @@
         <!-- End::app-sidebar -->
 
         <!-- Start::app-content -->
+
         <div class="main-content app-content">
             <div class="container-fluid">
 

@@ -70,17 +70,31 @@ class RequerimientosListado extends Component
     #[Url(as: 'cid', except: '')]
     public $categoriaIdFiltro = '';
     #[Url(as: 'pdf', except: '')]
-    public $pdfGenerado = '';    
+    public $pdfGenerado = '';   
+    
+    #[Url(as: 'di', except: '')]
+    public $orderByDireccion = 'desc';
+    #[Url(as: 'at', except: '')]
+    public $orderByAtributo = 'id';
+
+    public array $matrizAtributos = ['id' => 'emails.id', 'asunto' => 'emails.asunto', 'fecha' => 'emails.fecha', 'user' => 'users.name', 'estado' => 'estados.titulo'];
+
+    #[Url(as: 'rxp', except: 25)]    
+    public $registrosPaginas = 25;
 
     public $filtrarUsuario = true;
     public $user;
     public $userName;
     public $estadoTitulo;
-    public $registrosPaginas = 15;
+    
     public $idEmail;
+
+    #[Url(as: 'ids', except: [])]
     public $selectedIds = [];
+    
     public $totalPesoArchivos;
     public $cantidadPendiente;
+    public $solicitudes;
 
     public $categoriaId;
     public $subcategoriaId;
@@ -228,6 +242,11 @@ class RequerimientosListado extends Component
                                 ->get();
         $this->cantidadPendiente = Email::where("emails.estado_id", "=", 4)->where("emails.email_bandeja_id", "=", $this->bandejaId)->count();
 
+    }
+
+    public function updatedSelectedIds($value)
+    {
+        $this->selectedIds[$value] = $value;
     }
 
     public function borrarUrl($var)
@@ -848,6 +867,8 @@ class RequerimientosListado extends Component
         $this->parametro_7 = $email->parametro_7;
         $this->parametro_8 = $email->parametro_8;
 
+        $this->solicitudes = $email->solicitudes;
+
         $subcategoria = RequerimientoSubcategoria::find($this->subcategoriaIdM);
         $this->categoriaIdM = $subcategoria->requerimiento_categoria_id;
         $this->categoriasM = RequerimientoCategoria::where("bandeja_email_id", "=", $this->bandejaId)->get();
@@ -868,6 +889,7 @@ class RequerimientosListado extends Component
         $update['parametro_7'] = (!empty($this->parametro_7)) ? $this->parametro_7 : NULL;
         $update['parametro_8'] = (!empty($this->parametro_8)) ? $this->parametro_8 : NULL;
         $update['requerimiento_subcategoria_id'] = (int)$this->subcategoriaIdM;
+        $update['solicitudes'] = (empty($this->solicitudes)) ? 1 : (int)$this->solicitudes;
         
         Email::updateParametros($update, $this->idEmail);
 
@@ -1023,8 +1045,9 @@ class RequerimientosListado extends Component
                                 ->select(
                                         "emails.id",
                                         "emails.asunto",
-                                        DB::Raw("to_char(emails.fecha,'DD-MM-YYYY') AS fecha"),
-                                        DB::Raw("to_char(emails.fecha, HH24:MI:%s') AS hora"),
+                                        "emails.solicitudes",
+                                        DB::Raw("DATE_FORMAT(emails.fecha, '%d-%m-%Y') AS fecha"),
+                                        DB::Raw("DATE_FORMAT(emails.fecha, '%H:%i:%s') AS hora"),
                                         "requerimiento_subcategorias.titulo as subcategoria",
                                         "requerimiento_categorias.titulo as categoria",
                                         "users.name as name",
@@ -1044,7 +1067,7 @@ class RequerimientosListado extends Component
                                     $query->where("emails.asunto", "like", "%$this->asuntoEmail%")
                                 )
                                 ->when(!empty($this->fechaEmail), fn ($query) => 
-                                    $query->where(DB::Raw("to_char(emails.fecha, 'YYYY-MM-DD')"), "=", $this->fechaEmail)
+                                    $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d')"), "=", $this->fechaEmail)
                                 )
                                 ->when(!empty($this->estadoIdEmail), fn ($query) => 
                                     $query->where("emails.estado_id", "=", $this->estadoIdEmail)
@@ -1069,6 +1092,14 @@ class RequerimientosListado extends Component
         }
     }
 
+    public function ordenarQuery($atributo, $direccion)
+    {
+        $this->orderByDireccion = $direccion;
+        $this->orderByAtributo = $atributo;
+        $this->mount();
+        $this->render();
+    }
+
     public function render()
     {
         $requerimientos = Email::
@@ -1078,10 +1109,13 @@ class RequerimientosListado extends Component
                             })
                             ->leftJoin("requerimiento_subcategorias", "requerimiento_subcategorias.id", "=", "emails.requerimiento_subcategoria_id")
                             ->leftJoin("requerimiento_categorias", "requerimiento_categorias.id", "=", "requerimiento_subcategorias.requerimiento_categoria_id")
+                            ->leftJoin("estados", "estados.id", "=", "emails.estado_id")
+                            ->leftJoin("users", "users.id", "=", "emails.user_id")
                             ->select(
                                     "emails.*",
                                     "email_mails.nombre",
                                     "email_mails.mail",
+                                    "emails.solicitudes",
                                     "requerimiento_categorias.titulo as categoria",
                                     DB::Raw("(SELECT COUNT(*) FROM email_archivos WHERE email_archivos.email_id = emails.id) as archivos_count")
                             )
@@ -1104,13 +1138,13 @@ class RequerimientosListado extends Component
                                 $query->where("emails.asunto", "like", "%$this->asuntoEmail%")
                             )
                             ->when(!empty($this->fechaEmail), fn ($query) => 
-                                $query->where(DB::Raw("to_char(emails.fecha, 'YYYY-MM-DD')"), "=", $this->fechaEmail)
+                                $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d')"), "=", $this->fechaEmail)
                             )
                             ->when(!empty($this->estadoIdEmail), fn ($query) => 
                                 $query->where("emails.estado_id", "=", $this->estadoIdEmail)
                             )
                             ->when(!empty($this->periodo), fn ($query) => 
-                                $query->where(DB::Raw("to_char(emails.fecha, 'YYYY-MM-01')"), "=", $this->periodo)
+                                $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-01')"), "=", $this->periodo)
                             )
                             ->when(!empty($this->userId), fn ($query) => 
                                 $query->where("emails.user_id", "=", $this->userId)
@@ -1142,7 +1176,7 @@ class RequerimientosListado extends Component
                             ->when(!empty($this->pdfGenerado), fn ($query) => 
                                 $query->where("emails.pdf_email", "=", $this->pdfGenerado)
                             )
-                            ->orderBy("emails.id", "DESC")
+                            ->orderBy($this->matrizAtributos[$this->orderByAtributo], $this->orderByDireccion)
                             ->paginate($this->registrosPaginas);
 
         return view('livewire.requerimientos.requerimientos-listado', compact('requerimientos'));

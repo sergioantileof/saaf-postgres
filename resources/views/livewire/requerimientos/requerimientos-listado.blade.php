@@ -130,7 +130,18 @@
                                                 <option value="2">Con PDF</option>
                                             </select>
                                         </div>
-                                    </div>                                    
+                                    </div>
+                                    <div class="col-sm-12 col-md-6 col-xl-2">
+                                        <div class="input-group">
+                                            <select class="form-select border-1" wire:model.live="registrosPaginas">
+                                                <option value="">Elegir...</option>
+                                                <option value="25">25</option>
+                                                <option value="50">50</option>
+                                                <option value="75">75</option>
+                                                <option value="100">100</option>
+                                            </select>
+                                        </div>
+                                    </div>                                                                        
                                 </div>
                             </div>                            
                             <div class="mail-messages" id="mail-messages">
@@ -139,10 +150,19 @@
                                         <thead>
                                             <tr class="bg-light">
                                                 <th style="width: 40px;">Id</th>
-                                                <th style="width: 600px;">De <br /><br /> Asunto</th>
-                                                <th>Fecha</th>
-                                                <th>Respuesta</th>
-                                                <th>Usuario <br /><br /> Estado</th>
+                                                <th style="width: 600px;">
+                                                    De
+                                                    <br />
+                                                    <br /> 
+                                                    Asunto <a style="cursor: pointer" class="text-primary" title="Ascendente" wire:click="ordenarQuery('asunto', 'asc')"><i class="ri-arrow-up-fill"></i></a> <a style="cursor: pointer" class="text-primary" title="Descendente" wire:click="ordenarQuery('asunto', 'desc')"><i class="ri-arrow-down-fill"></i></a>
+                                                </th>                                                
+                                                <th>Fecha <a style="cursor: pointer" class="text-primary" title="Ascendente" wire:click="ordenarQuery('fecha', 'asc')"><i class="ri-arrow-up-fill"></i></a> <a style="cursor: pointer" class="text-primary" title="Descendente" wire:click="ordenarQuery('fecha', 'desc')"><i class="ri-arrow-down-fill"></i></a></th>
+                                                <th>Respuesta / Solicitudes</th>
+                                                <th>
+                                                    Usuario <a style="cursor: pointer" class="text-primary" title="Ascendente" wire:click="ordenarQuery('user', 'asc')"><i class="ri-arrow-up-fill"></i></a> <a style="cursor: pointer" class="text-primary" title="Descendente" wire:click="ordenarQuery('user', 'desc')"><i class="ri-arrow-down-fill"></i></a>
+                                                    <br /><br />
+                                                    Estado <a style="cursor: pointer" class="text-primary" title="Ascendente" wire:click="ordenarQuery('estado', 'asc')"><i class="ri-arrow-up-fill"></i></a> <a style="cursor: pointer" class="text-primary" title="Descendente" wire:click="ordenarQuery('estado', 'desc')"><i class="ri-arrow-down-fill"></i></a>
+                                                </th>
                                                 <th>Clasificación <br /><br /> Acciones</th>
                                             </tr>
                                         </thead>
@@ -150,7 +170,7 @@
                                             @foreach($requerimientos as $requerimiento)
                                                 <tr scope="row">
                                                     <td style="width: 40px;">
-                                                        <input class="form-check-input" type="checkbox" wire:model.live="selectedIds" value="{{$requerimiento->id}}">
+                                                        <input class="form-check-input" type="checkbox" wire:model="selectedIds" value="{{$requerimiento->id}}">
                                                         <br />
                                                         <br />
                                                         {{$requerimiento->id}}
@@ -223,6 +243,8 @@
                                                             </span>
                                                         @endif
 
+                                                        <br><br>
+                                                        Solicitudes: {{ $requerimiento->solicitudes }}
                                                     </td>
                                                     <td>
                                                         {{ ucwords($requerimiento->user->name) }} {{ ucwords($requerimiento->user->lastname) }}
@@ -231,34 +253,34 @@
                                                         {{ ucwords($requerimiento->estado->titulo) }}
                                                     </td>
                                                     <td>
-                                                        <a wire:click="cambioSubcategoria({{$requerimiento->id}})" class="btn btn-sm btn-outline-{{$requerimiento->subcategoria->boton}} btn-wave">
+                                                        <button wire:click="cambioSubcategoria({{$requerimiento->id}})" class="btn btn-sm btn-outline-{{$requerimiento->subcategoria->boton}} btn-wave">
                                                             {{ucwords($requerimiento->categoria)}} => {{ucwords($requerimiento->subcategoria->titulo)}}
-                                                        </a>
+                                                        </button>
 
                                                         <br />
                                                         <br />
 
                                                         @can('requerimientos.listado.visualizar')
-                                                            <a wire:click="verDetalle({{ $requerimiento->id }})" class="px-2 btn btn-warning-light btn-wave p-1" wire:loading.class="opacity-50" wire:loading.attr="disabled" title="Visualizar">
+                                                            <button wire:click="verDetalle({{ $requerimiento->id }})" class="px-2 btn btn-warning-light btn-wave p-1" wire:loading.class="opacity-50" wire:loading.attr="disabled" title="Visualizar">
                                                                 <i class="ri-eye-line me-1 d-inline-block align-middle"></i>
-                                                            </a>
+                                                            </button>
                                                         @endcan
 
                                                         @can('requerimientos.listado.visualizar')
-                                                            <a href="{{route('requerimientos.responder', $requerimiento->id)}}" class="px-2 btn btn-danger-light btn-wave p-1" title="Responder">
+                                                            <button href="{{route('requerimientos.responder', $requerimiento->id)}}" class="px-2 btn btn-danger-light btn-wave p-1" title="Responder">
                                                                 <i class="ri-reply-all-line me-1 d-inline-block align-middle"></i>
-                                                            </a>
+                                                            </button>
                                                         @endcan
 
                                                         @can('requerimientos.listado.archivos')
-                                                            <a wire:click="verAdjuntos({{ $requerimiento->id }})" class="px-2 btn btn-success-light btn-wave p-1" wire:loading.class="opacity-50" wire:loading.attr="disabled" title="Ver Adjuntos">
+                                                            <button wire:click="verAdjuntos({{ $requerimiento->id }})" class="px-2 btn btn-success-light btn-wave p-1" wire:loading.class="opacity-50" wire:loading.attr="disabled" title="Ver Adjuntos">
                                                                 <i class="ri-attachment-line me-1 d-inline-block align-middle"></i> ({{$requerimiento->archivos_count}})
-                                                            </a>
+                                                            </button>
                                                         @endcan
 
-                                                        <a wire:click="formAgregarObservacion({{$requerimiento->id}})" class="px-2 btn btn-secondary-light btn-wave p-1" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="formAgregarObservacion" title="Agregar Observación">
+                                                        <button wire:click="formAgregarObservacion({{$requerimiento->id}})" class="px-2 btn btn-secondary-light btn-wave p-1" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="formAgregarObservacion" title="Agregar Observación">
                                                             <i class="ri-message-2-fill me-1 d-inline-block align-middle"></i>
-                                                        </a>
+                                                        </button>
                                                     </td>
                                                 </tr>
                                             @endforeach
@@ -268,7 +290,7 @@
                                         <div class="row pt-3">{{ $requerimientos->links() }}</div>
                                     @endif
                                 </div>
-
+                            </div>
                                 <!-- INICIO: MODAL PARA CREAR REQUERIMIENTO -->
                                 <div class="modal fade" id="modalAgregarObservacion" tabindex="-1" aria-labelledby="modalAgregarObservacionLabel" aria-hidden="true">
                                     <div class="modal-dialog modal-xl">
@@ -679,6 +701,10 @@
                                                             @endif
                                                         </select>
                                                     </div>
+                                                    <div class="col-md-6">
+                                                        <label for="solicitudes" class="form-label">Solicitudes</label>
+                                                        <input type="number" class="form-control" wire:model="solicitudes">
+                                                    </div>                                                    
                                                     <div class="col-12">
                                                         <button type="submit" class="btn btn-primary">Actualizar</button>
                                                     </div>
@@ -1009,7 +1035,6 @@
                                     </div>
                                 </div>
                                 <!-- FIN: MODAL PARA MOSTRAR UNA IMAGEN -->
-                            </div>
                         </div>
                     </div>
                 </div>

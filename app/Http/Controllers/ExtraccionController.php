@@ -8,11 +8,7 @@ use App\Models\Cobro;
 use App\Models\Disco;
 use App\Models\Email;
 use App\Models\EmailArchivo;
-use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class ExtraccionController extends Controller
@@ -132,11 +128,14 @@ class ExtraccionController extends Controller
                 AgendaProceso::updateAgenda($IdAgenda, 16, 'Procesando usuario: ' . ucwords($userName) . ' '. ucwords($userLastName));
 
 
-                $emails = Email::where("user_id", "=", $userId)
-                            ->where(DB::Raw("to_char(fecha, 'YYYY-MM-DD')"), "=", $fecha)
+                $emails = Email::leftJoin("requerimiento_subcategorias", "requerimiento_subcategorias.id", "=", "emails.requerimiento_subcategoria_id")
+                            ->select("emails.*", "requerimiento_subcategorias.exportable")
+                            ->where("user_id", "=", $userId)
+                            ->where(DB::Raw("DATE_FORMAT(fecha, '%Y-%m-%d')"), "=", $fecha)
                             ->where("email_bandeja_id", "=", $bandejaId)
                             ->where("origen", "=", "email")
                             ->where("tipo", "=", "email")
+                            ->where("requerimiento_subcategorias.exportable", "=", "1")
                             ->get();
     
                 $existeDirFechaUser = $disk->exists($dirUser);
@@ -151,7 +150,8 @@ class ExtraccionController extends Controller
                 {
                     $idEmail = $email->id;
                     $asunto = $email->asunto;
-                    $dirUserIdEmail = $dirUser.'/'.$idEmail;
+                    $solicitudes = $email->solicitudes;
+                    $dirUserIdEmail = $dirUser.'/'.$idEmail.'_'.$solicitudes;
 
                     $existeDirFechaUser = $disk->exists($dirUserIdEmail);
 
@@ -173,7 +173,6 @@ class ExtraccionController extends Controller
                             $rutaGuardarArchivo = $dirUserIdEmail.'/'.$nombre;
                             
                             $disk->put($rutaGuardarArchivo, $disk->get($rutaOrigen.$nombre));
-                            Log::build(['driver' => 'single', 'path' => storage_path('logs/requerimientos.log')])->info($idEmail .': '. $idArchivo .': '. $rutaGuardarArchivo);
                         }
 
                     $contarEmails++;
