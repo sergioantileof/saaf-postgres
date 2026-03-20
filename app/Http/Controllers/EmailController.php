@@ -503,7 +503,7 @@ class EmailController extends Controller
                 $fechaFiltro = $fechaProceso;
                 $directorio = '/archivos/emails/';
                 $rutaDescarga = public_path().$directorio;
-                $matrizExtensiones = ["xlsx", "xls", "csv", "pdf", "gif", "jpg", "jpeg", "tiff", "png", "txt", "doc", "docx", "zip"];
+                $matrizExtensiones = ["xlsx", "xls", "csv", "pdf", "gif", "jpg", "jpeg", "tiff", "png", "txt", "doc", "docx", "zip", "msg", "undefined", "ndefined"];
                 $defaultEstadoId = 4;//Pendiente
                 $default_user_id = 1;
                 $matrizUsers = [];
@@ -715,7 +715,7 @@ class EmailController extends Controller
                                     $content_type = $attributes["content_type"];
                                     $size = $attributes["size"];
                                     $extension = substr($name, strripos($name, ".")+1, 10);
-                                    $nombreArchivo = $idEmail.'_'.$name;
+                                    $nombreArchivo = $idEmail.'_'.\App\Support\Rfc2047::decode($name);
                         
                                         if( in_array(strtolower($extension), $matrizExtensiones) )
                                         {
