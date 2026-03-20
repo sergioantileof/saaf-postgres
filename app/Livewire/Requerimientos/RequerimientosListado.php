@@ -89,7 +89,7 @@ class RequerimientosListado extends Component
     
     public $idEmail;
 
-    #[Url(as: 'ids', except: [])]
+    //#[Url(as: 'ids', except: [])]
     public $selectedIds = [];
     
     public $totalPesoArchivos;
@@ -242,11 +242,6 @@ class RequerimientosListado extends Component
                                 ->get();
         $this->cantidadPendiente = Email::where("emails.estado_id", "=", 4)->where("emails.email_bandeja_id", "=", $this->bandejaId)->count();
 
-    }
-
-    public function updatedSelectedIds($value)
-    {
-        $this->selectedIds[$value] = $value;
     }
 
     public function borrarUrl($var)
