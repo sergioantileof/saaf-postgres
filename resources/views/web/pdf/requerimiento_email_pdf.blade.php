@@ -6,7 +6,7 @@
 
     @page{
         margin: 0.5cm 1.5cm 1.5cm 1.0cm;/*b-l-r-t*/
-        font-size: 11px;
+        font-size: 15px;
     }
 
     body{
