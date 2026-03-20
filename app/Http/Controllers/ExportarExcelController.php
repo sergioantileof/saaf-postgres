@@ -1741,17 +1741,26 @@ class ExportarExcelController extends Controller
                                         }
 
                                         $valor = ($valor > $capitalTope) ? $capitalTope : $valor;
-
+                                            
                                         $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
 
                                     }else
                                     {
 
-                                        $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
-                                        $valor = $detalles[$d][$Nombre];
-                                        $valor = ($valor > $capitalTope) ? $capitalTope : $valor;
-                                        $valor = number_format($valor, $decimal, '.', '');
-                                        $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
+                                        if( $capitalTope > 0 )
+                                        {
+                                            $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
+                                            $valor = $detalles[$d][$Nombre];
+                                            $valor = ($valor > $capitalTope) ? $capitalTope : $valor;
+                                            $valor = number_format($valor, $decimal, '.', '');
+                                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');                                            
+                                        }else
+                                        {
+                                            $decimal = (empty($ValorFijo)) ? 2 : (int)$ValorFijo;
+                                            $valor = $detalles[$d][$Nombre];
+                                            $valor = number_format($valor, $decimal, '.', '');
+                                            $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
+                                        }
 
                                     }
     
