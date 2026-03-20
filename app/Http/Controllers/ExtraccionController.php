@@ -78,6 +78,8 @@ class ExtraccionController extends Controller
     {
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Proceso iniciado');
 
+        // $matrizExtension = ["gif", "jpg", "jpeg", "png"];
+
         ini_set('max_execution_time', 360);
         ini_set('memory_limit', '2024M');
 
@@ -95,7 +97,7 @@ class ExtraccionController extends Controller
         $existeDirFecha = $disk->exists($dirFechaName);
 
         $emailsUsers = Email::with("user")->select("user_id")
-                        ->where(DB::Raw("to_char(fecha, 'YYYY-MM-DD')"), "=", $fecha)
+                        ->where(DB::Raw("DATE_FORMAT(fecha, '%Y-%m-%d')"), "=", $fecha)
                         ->where("email_bandeja_id", "=", $bandejaId)
                         ->where("origen", "=", "email")
                         ->where("tipo", "=", "email")
@@ -170,6 +172,9 @@ class ExtraccionController extends Controller
                         {
                             $idArchivo = $archivo->id;
                             $nombre = $archivo->nombre;
+                            // $size = $archivo->size;
+                            // $extension = $archivo->extension;
+
                             $rutaGuardarArchivo = $dirUserIdEmail.'/'.$nombre;
                             
                             $disk->put($rutaGuardarArchivo, $disk->get($rutaOrigen.$nombre));
