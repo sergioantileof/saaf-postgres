@@ -81,6 +81,27 @@
                                             <p class="text-success mb-0 fs-16">Medio de Pago</p>
                                             <p class="mb-0 fs-12">{{ucwords($medioPagoCliente->medio_pago->titulo)}}</p>
                                         </div>
+
+                                        @if($this->estadoActualId !== 28)
+                                            <div class="d-grid my-4">
+                                                <label for="folioCodigo" class="form-label">Código</label>
+                                                <input type="number" class="form-control mb-2" placeholder="Código" wire:model="folioCodigo" @disabled($this->estadoActualId !== 7)>
+                                                <div class="text-{{$status}} my-2">
+                                                    @error('folioCodigo')
+                                                        <span class="text-danger">{{$message}}</span>
+                                                    @enderror
+                                                </div>
+
+                                                @if(!empty($mensaje))
+                                                    <div class="text-{{$status}} my-2">{{$mensaje}}</div>
+                                                @endif
+        
+                                                <button class="btn btn-teal-light mb-2" wire:click="finalizarProceso" wire:loading.attr="disabled" wire:target="finalizarProceso" @disabled($this->estadoActualId !== 7)>
+                                                    Finalizar
+                                                </button>
+                                            </div>
+                                        @endif
+
                                         <div class="d-grid my-2">
                                             <button class="btn btn-primary-light mb-2" wire:click="actualizarComponente" wire:loading.attr="disabled" wire:target="actualizarComponente">
                                                 Actualizar
