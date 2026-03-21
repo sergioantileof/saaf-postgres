@@ -28,7 +28,7 @@ class Boveda extends Model
         return $this->hasOne(User::class, "id", "user_id");
     }
 
-    public function createBoveda($titulo, $subtitulo, $tipo, $url_externa, $cliente_key, $secret_key, $expira_en, $expira_fecha, $limit, $user_id)
+    public static function createBoveda($titulo, $subtitulo, $tipo, $url_externa, $cliente_key, $secret_key, $expira_en, $expira_fecha, $limit, $user_id)
     {
         $boveda = Boveda::create([
             'titulo' => $titulo,
@@ -46,7 +46,7 @@ class Boveda extends Model
         return $boveda;
     }
 
-    public function getBovedaById(int $id)
+    public static function getBovedaById(int $id)
     {
         $matrizBoveda = [];
 
