@@ -17,6 +17,7 @@ class BovedasListado extends Component
     public $titulo;
     public $subtitulo;
     public $tipo;
+    public $url_externa;
     public $cliente_key;
     public $secret_key;
     public $expira_en;
@@ -30,6 +31,7 @@ class BovedasListado extends Component
         'titulo' => 'required',
         'subtitulo' => 'required',
         'tipo' => 'required',
+        'url_externa' => ['nullable', 'max:256'],
         'cliente_key' => 'required',
         'secret_key' => 'required',
         'expira_en' => 'required',
@@ -60,6 +62,7 @@ class BovedasListado extends Component
         $this->titulo = $bovedaSele->titulo;
         $this->subtitulo = $bovedaSele->subtitulo;
         $this->tipo = $bovedaSele->tipo;
+        $this->url_externa = $bovedaSele->url_externa;
         $this->cliente_key = $bovedaSele->cliente_key;
         $this->expira_en = $bovedaSele->expira_en;
         $this->expira_fecha = $bovedaSele->expira_fecha;
@@ -84,6 +87,7 @@ class BovedasListado extends Component
         Boveda::where("id", "=", $this->id)->update([
             'titulo' => $this->titulo,
             'subtitulo' => trim($this->subtitulo),
+            'url_externa' => trim($this->url_externa),
             'tipo' => trim($this->tipo),
             'cliente_key' => trim($this->cliente_key),
             'expira_en' => trim($this->expira_en),
@@ -95,6 +99,7 @@ class BovedasListado extends Component
             'titulo',
             'subtitulo',
             'tipo',
+            'url_externa',
             'cliente_key',
             'expira_en',
             'expira_fecha',

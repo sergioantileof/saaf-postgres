@@ -35,6 +35,13 @@
                             @enderror
                         </div>
                         <div class="col-xl-12 mb-1">
+                            <label for="url_externa" class="form-label">URL Externa</label>
+                            <input type="text" class="form-control" wire:model="url_externa">
+                            @error('url_externa')
+                                <span class="text-danger">{{$message}}</span>
+                            @enderror
+                        </div>                        
+                        <div class="col-xl-12 mb-1">
                             <label for="cliente_key" class="form-label">Cliente Key</label>
                             <input type="text" class="form-control" wire:model="cliente_key">
                             @error('cliente_key')

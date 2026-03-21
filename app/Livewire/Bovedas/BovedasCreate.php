@@ -17,6 +17,7 @@ class BovedasCreate extends Component
     public $titulo;
     public $subtitulo;
     public $tipo;
+    public $url_externa;
     public $cliente_key;
     public $secret_key;
     public $expira_en;
@@ -28,6 +29,7 @@ class BovedasCreate extends Component
         'titulo' => 'required',
         'subtitulo' => 'required',
         'tipo' => 'required',
+        'url_externa' => ['nullable', 'max:256'],
         'cliente_key' => 'required',
         'secret_key' => 'required',
         'expira_en' => 'required',
@@ -48,10 +50,11 @@ class BovedasCreate extends Component
             'titulo' => $this->titulo,
             'subtitulo' => trim($this->subtitulo),
             'tipo' => trim($this->tipo),
+            'url_externa' => trim($this->url_externa),
             'cliente_key' => trim($this->cliente_key),
             'secret_key' => Crypt::encryptString($this->secret_key),
             'expira_en' => trim($this->expira_en),
-            'expira_fecha' => $this->expira_fecha,
+            'expira_fecha' => $this->expira_fecha . ' 00:00:00',
             'limit' => (empty($this->limit)) ? NULL : trim($this->limit),
             'user_id' => (empty($this->user->id)) ? NULL : $this->user->id
         ]);
@@ -60,6 +63,7 @@ class BovedasCreate extends Component
             'titulo',
             'subtitulo',
             'tipo',
+            'url_externa',
             'cliente_key',
             'secret_key',
             'expira_en',

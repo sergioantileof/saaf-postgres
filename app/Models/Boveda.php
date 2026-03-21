@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Crypt;
 
 class Boveda extends Model
 {
@@ -13,6 +14,7 @@ class Boveda extends Model
 	    'titulo',
         'subtitulo',
 	    'tipo',
+        'url_externa',
 	    'cliente_key',
 	    'secret_key',
         'expira_en',
@@ -26,12 +28,13 @@ class Boveda extends Model
         return $this->hasOne(User::class, "id", "user_id");
     }
 
-    public function createBoveda($titulo, $subtitulo, $tipo, $cliente_key, $secret_key, $expira_en, $expira_fecha, $limit, $user_id)
+    public function createBoveda($titulo, $subtitulo, $tipo, $url_externa, $cliente_key, $secret_key, $expira_en, $expira_fecha, $limit, $user_id)
     {
         $boveda = Boveda::create([
             'titulo' => $titulo,
             'subtitulo' => $subtitulo,
             'tipo' => $tipo,
+            'url_externa' => $url_externa,
             'cliente_key' => $cliente_key,
             'secret_key' => $secret_key,
             'expira_en' => $expira_en,
@@ -41,6 +44,26 @@ class Boveda extends Model
         ]); 
 
         return $boveda;
+    }
+
+    public function getBovedaById(int $id)
+    {
+        $matrizBoveda = [];
+
+        $boveda = Boveda::find($id);
+
+        if(!empty($boveda))
+        {
+            $matrizBoveda['cliente_key'] = $boveda->cliente_key;
+            $matrizBoveda['secret_key'] = Crypt::decryptString($boveda->secret_key);
+            $matrizBoveda['url_externa'] = $boveda->url_externa;
+            $matrizBoveda['limit'] = $boveda->limit;
+            $matrizBoveda['expira_en'] = $boveda->expira_en;
+            $matrizBoveda['fecha_expira'] = $boveda->fecha_expira;
+        }
+
+        return $matrizBoveda;
+          
     }
 
 }
