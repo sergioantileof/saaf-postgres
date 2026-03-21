@@ -3,15 +3,34 @@
 namespace App\Traits;
 
 use App\Models\ApisAcceso;
+use App\Models\Boveda;
+use App\Models\Configuracion;
+use Illuminate\Support\Facades\Log;
 
 trait CreateTokenApi
 {
 
-    public function getToken($cliente, $nombreApi)
+    public function getToken($cliente, $nombreApi, $nominaId)
     {
 
-        $basic = "NWU3OTBlYjAtMDZhMC00ZTFlLTgwODAtODVhMTVhODQ4NTQ1Old0MjhRfktyUUcud0JOd3hzc2FheExZd1R4fkEwbmcwYU1TZ1hhMEg=";
-        $ApiExternaUrl = "https://login.microsoftonline.com/671aacb3-8fee-4e65-8620-c5d647111be7/oauth2/v2.0/token";
+        $idBovedaSolicitudToken = Configuracion::getConfiguracionAtributo($nominaId, [38], "idBovedaSolicitudToken");
+        
+        if(empty($idBovedaSolicitudToken))
+        {
+            Log::error("ID Boveda Solicitud Token no esta definido, debe ser configurado en configuraciones");
+            return false;
+        }
+
+        $boveda = Boveda::getBovedaById($idBovedaSolicitudToken);
+
+        if(empty($boveda))
+        {
+            Log::error("ID Boveda Solicitud Token $idBovedaSolicitudToken no existe en la tabla bovedas");            
+            return false;
+        }
+
+        $basic = $boveda["secret_key"];
+        $ApiExternaUrl = $boveda["url_externa"];
         $datos = array("grant_type" => "client_credentials", "scope" => "5e790eb0-06a0-4e1e-8080-85a15a848545/.default");
 
         $apiAcceso = ApisAcceso::where("cliente", "=", $cliente)->where("nombre", "=", $nombreApi)->first();
