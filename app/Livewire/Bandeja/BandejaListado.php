@@ -3,6 +3,7 @@
 namespace App\Livewire\Bandeja;
 
 use App\Models\Cobro;
+use App\Models\ConfiguracionesBandeja;
 use App\Models\EmailBandeja;
 use Livewire\Component;
 
@@ -46,6 +47,29 @@ class BandejaListado extends Component
     public $valida_parametro_8;
 
     public $disabled;
+
+    public object|null $confiBandejas;
+    public int|null $bandejaId;
+
+    public $grupo;
+    public $subgrupo;
+    public $tipo_dato;
+    public $tituloConfig;
+    public $atributo;
+    public $valor;
+    public $valor_posible;
+    public $nominaId;
+
+    public $valores = [];
+
+    protected $rulesCreate = [
+        'grupo' => ['required', 'max:100'],
+        'subgrupo' => ['required', 'max:30'],
+        'tipo_dato' => ['required', 'in:text,number,array,date,boolean,textArray'],
+        'tituloConfig' => ['required', 'max:100'],
+        'valor' => ['required', 'max:255'],
+        'valor_posible' => ['nullable', 'max:255']
+    ];    
 
     protected $rules = [
             'titulo' => 'required',
@@ -291,6 +315,80 @@ class BandejaListado extends Component
         $this->reset(['id', 'password']);
         $this->dispatch('cerrar-modal-pass');
         $this->dispatch('alerta', titulo: 'La contraseña fue modificada con éxito');
+    }
+
+    public function formCrearConfiguraciones($bandejaId)
+    {
+        $this->bandejaId = $bandejaId;
+        $this->dispatch('modal', id:'crearConfiguracionBandejaModal', estado:'show');
+    }
+
+    public function createConfigurracion()
+    {
+
+        $this->validate($this->rulesCreate);
+
+        ConfiguracionesBandeja::create([
+            'grupo' => $this->grupo,
+            'subgrupo' => trim($this->subgrupo),
+            'tipo_dato' => trim($this->tipo_dato),
+            'titulo' => trim($this->tituloConfig),
+            'atributo' => $this->atributo,
+            'valor' => trim($this->valor),
+            'valor_posible' => trim($this->valor_posible),
+            'bandeja_id' => $this->bandejaId,
+            'nomina_id' => $this->nominaId
+        ]);
+
+        $this->reset([
+            'grupo',
+            'subgrupo',
+            'tipo_dato',
+            'titulo',
+            'atributo',
+            'valor',
+            'valor_posible',
+            'bandejaId',
+            'nominaId',
+        ]);
+
+        $this->dispatch('actualizaTable');
+        $this->dispatch('modal', id:'crearConfiguracionBandejaModal', estado:'hide');
+        $this->dispatch('alerta', titulo: 'La Configuración se agregó correctamente', icono:'success');
+
+    }
+
+    public function formShowConfiguraciones($bandejaId)
+    {
+
+        $this->reset(['valores']);
+        
+        $this->confiBandejas = ConfiguracionesBandeja::where("bandeja_id", "=", $bandejaId)->get();
+    
+        foreach($this->confiBandejas as $config)
+        {
+            $this->valores[$config->id] = $config->valor;
+        }
+    
+        $this->dispatch('modal', id:'formShowConfiguracionesModal', estado:'show');
+    
+    }
+
+    public function actualizarConfiguracion()
+    {
+
+        $this->validate(["valores.*" => "required"]);
+
+        foreach($this->valores as $key => $value)
+        {
+            ConfiguracionesBandeja::where("id", "=", $key)->update(['valor' => $value]);
+        }
+        
+        $this->reset(['valores', 'valor']);
+        $this->dispatch('actualizaTable');
+        $this->dispatch('modal', id:'formShowConfiguracionesModal', estado:'hide');
+        $this->dispatch('alerta', titulo: 'La Configuración se actualizó correctamente', icono:'success');
+
     }
 
     public function render()

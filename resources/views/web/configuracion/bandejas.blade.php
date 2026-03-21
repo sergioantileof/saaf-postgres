@@ -27,12 +27,6 @@
                     </div>
                 </div>
                 <div class="card-body">
-                    @can('usuarios.crear')
-                    <div>
-                        @livewire('bandeja.bandeja-create')
-                    </div>
-                    @endcan
-
                     <x-jet.msj-sesion />
                
                     <div class="pt-4 pb-8 px-4">

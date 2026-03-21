@@ -1,4 +1,10 @@
 <div>
+    <div class="row">
+        @can('usuarios.crear')
+            @livewire('bandeja.bandeja-create')
+        @endcan
+    </div>
+
     <div class="row my-3">
         <div class="table-responsive">
             <table class="table text-nowrap table-bordered" style="width:100%">
@@ -24,12 +30,19 @@
                             <td>{{ucwords($bandeja->estado->titulo)}}</td>
                             <td>
                                 @can('configuracion.bandeja.editar')
-                                    <button type="button" class="btn btn-warning-light m-1" wire:click="formActualizar({{$bandeja->id}})" wire:loading.class="opacity-50" wire:loading.attr="disabled">Editar</button> 
+                                    <button type="button" class="btn btn-warning-light m-2" wire:click="formActualizar({{$bandeja->id}})" wire:loading.class="opacity-50" wire:loading.attr="disabled">Editar</button> 
                                 @endcan
-                                <button type="button" class="btn btn-success-light m-1" wire:click="formVisualizar({{$bandeja->id}})" wire:loading.class="opacity-50" wire:loading.attr="disabled">Ver</button>
+                                <button type="button" class="btn btn-success-light m-2" wire:click="formVisualizar({{$bandeja->id}})" wire:loading.class="opacity-50" wire:loading.attr="disabled">Ver</button>
                                 @can('configuracion.bandeja.editar.contraseña')
-                                    <button type="button" class="btn btn-danger-light m-1" wire:click="formActualizarPassword({{$bandeja->id}})" wire:loading.class="opacity-50" wire:loading.attr="disabled">Contraseña</button>
+                                    <button type="button" class="btn btn-danger-light m-2" wire:click="formActualizarPassword({{$bandeja->id}})" wire:loading.class="opacity-50" wire:loading.attr="disabled">Contraseña</button>
                                 @endcan
+                                <br>
+                                @can('configuracion.bandeja.parametros.crear')
+                                    <button type="button" class="btn btn-primary-light m-2" wire:click="formCrearConfiguraciones({{$bandeja->id}})" wire:loading.class="opacity-50" wire:loading.attr="disabled">Nueva Configuración</button>
+                                @endcan
+                                @can('configuracion.bandeja.parametros')
+                                    <button type="button" class="btn btn-teal-light m-2" wire:click="formShowConfiguraciones({{$bandeja->id}})" wire:loading.class="opacity-50" wire:loading.attr="disabled">Configuraciones</button>
+                                @endcan                                
                             </td>                            
                         </tr>
                     @endforeach
@@ -269,7 +282,6 @@
             </div>
         </div>
     </div>
-
     <div wire:ignore.self class="modal fade" id="formActualizarPasswordModal" tabindex="-1" aria-labelledby="formActualizarPasswordModalLabel" data-bs-keyboard="false" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -296,9 +308,147 @@
                 </form>
             </div>
         </div>
-    </div>    
+    </div>
+    <div wire:ignore.self class="modal fade" id="crearConfiguracionBandejaModal" tabindex="-1" aria-labelledby="crearConfiguracionBandejaModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <!-- Scrollable modal -->
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <form wire:submit.prevent="createConfigurracion">
+                    <div class="modal-header">
+                        <h6 class="modal-title" id="crearConfiguracionBandejaModalLabel">
+                            Nueva Configuración {{ $bandejaId }}
+                        </h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="col-xl-12 my-2">
+                            <label for="grupo" class="form-label">Grupo</label>
+                            <input type="text" class="form-control" wire:model="grupo">
+                            @error('grupo')
+                                <span class="text-danger">{{$message}}</span>
+                            @enderror
+                        </div>
+                        <div class="col-xl-12 my-2">
+                            <label for="subgrupo" class="form-label">Subgrupo</label>
+                            <input type="text" class="form-control" wire:model="subgrupo">
+                            @error('subgrupo')
+                                <span class="text-danger">{{$message}}</span>
+                            @enderror
+                        </div>
+                        <div class="col-xl-12 my-2">
+                            <label for="tipo_dato" class="form-label">Tipo Dato</label>
+                            <select class="form-select" wire:model="tipo_dato">
+                                <option value="">Elegir...</option>
+                                <option value="array">Matriz</option>
+                                <option value="boolean">Boleano</option>
+                                <option value="date">Fecha</option>
+                                <option value="number">Número</option>
+                                <option value="text">Texto</option>
+                                <option value="textArray">Matriz Texto</option>
+                            </select>
+                            @error('tipo_dato')
+                                <span class="text-danger">{{$message}}</span>
+                            @enderror
+                        </div>
+                        <div class="col-xl-12 my-2">
+                            <label for="titulo" class="form-label">Título</label>
+                            <input type="text" class="form-control" wire:model="tituloConfig">
+                            @error('titulo')
+                                <span class="text-danger">{{$message}}</span>
+                            @enderror
+                        </div>
+                        <div class="col-xl-12 my-2">
+                            <label for="atributo" class="form-label">Atributo</label>
+                            <input type="text" class="form-control" wire:model="atributo">
+                            @error('atributo')
+                                <span class="text-danger">{{$message}}</span>
+                            @enderror
+                        </div>
+                        <div class="col-xl-12 my-2">
+                            <label for="valor" class="form-label">Valor</label>
+                            <input type="text" class="form-control" wire:model="valor">
+                            @error('valor')
+                                <span class="text-danger">{{$message}}</span>
+                            @enderror
+                        </div>
+                        <div class="col-xl-12 my-2">
+                            <label for="valor_posible" class="form-label">Valores Posible</label>
+                            <input type="number" class="form-control" wire:model="valor_posible">
+                            @error('valor_posible')
+                                <span class="text-danger">{{$message}}</span>
+                            @enderror
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="create" >Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>       
+    <div wire:ignore.self class="modal fade" id="formShowConfiguracionesModal" tabindex="-1" aria-labelledby="formShowConfiguracionesModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="formShowConfiguracionesModalLabel">
+                        Configuraciones
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form wire:submit.prevent="actualizarConfiguracion">
+                    <div class="modal-body">
+                        @empty(!$confiBandejas)
+                            <div class="table-responsive">
+                                <table class="table text-nowrap table-bordered" style="width:100%">
+                                    <thead>
+                                        <tr>
+                                            <th>Id</th>
+                                            <th>Grupo</th>
+                                            <th>Subgrupo</th>
+                                            <th>Tipo de Datos</th>
+                                            <th>Título</th>
+                                            <th>Atributo</th>
+                                            <th>Valores Posibles</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($confiBandejas as $confiBandeja)
+                                            <tr scope="row">
+                                                <td>{{$confiBandeja->id}}</td>
+                                                <td>{{$confiBandeja->grupo}}</td>
+                                                <td>{{$confiBandeja->subgrupo}}</td>
+                                                <td>{{ucwords($confiBandeja->tipo_dato)}}</td>
+                                                <td>{{ucwords($confiBandeja->titulo)}}</td>
+                                                <td>{{$confiBandeja->atributo}}</td>
+                                                <td>{{$confiBandeja->valor_posible}}</td>
+                                            </tr>
+                                            <tr scope="row">
+                                                <td colspan="7"><input type="text" class="form-control" wire:model="valores.{{$confiBandeja->id}}" size="20"></td>
+                                                @error("valores.{{$confiBandeja->id}}")
+                                                    <span class="text-danger">{{$message}}</span>
+                                                @enderror
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endempty
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="submit" class="btn btn-primary-light" wire:loading.attr="disabled" wire:target="actualizarConfiguracion" >Actualizar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>   
+
 @push('js')
     <script>
+        Livewire.on('modal', function(msj){
+            $('#'+msj.id).modal(msj.estado);
+        });        
         Livewire.on('abrir-modal', function(msj){
             $('#formActualizarModal').modal('show');
         });

@@ -1,5 +1,5 @@
-<div>
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#crearBandejaModal">Nueva Bandeja Email</button>
+<div  class="col-3">
+    <button type="button" class="btn btn-primary-light" data-bs-toggle="modal" data-bs-target="#crearBandejaModal">Nueva Bandeja Email</button>
 
     <div wire:ignore.self class="modal fade" id="crearBandejaModal" tabindex="-1" aria-labelledby="crearBandejaModalLabel" data-bs-keyboard="false" aria-hidden="true">
         <!-- Scrollable modal -->
