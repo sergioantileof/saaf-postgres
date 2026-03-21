@@ -8,6 +8,7 @@ use App\Helpers\MailEntrada;
 use App\Helpers\ExcepcionHelpers;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
+use App\Models\ConfiguracionesBandeja;
 use App\Models\Disco;
 use App\Models\Email;
 use App\Models\EmailBandeja;
@@ -467,15 +468,14 @@ class EmailController extends Controller
 
         try {
 
+            $configs = ConfiguracionesBandeja::getAllConfiguraciones();
+
             $bandejas = EmailBandeja::where("email_bandejas.estado_id", "=", 1)->get();
  
             if($bandejas->count() > 0)
             {
 
-                $discoId = 1;
-                $disco = Disco::find($discoId);
-                $almacenamiento = new DiscoAlmacenamiento($disco);
-                $disk = $almacenamiento->getDisco();
+                $diskPublic = Storage::disk('raiz');
 
                 $frases = [];
                 $subcategorias = RequerimientoSubcategoria::all();
@@ -515,9 +515,34 @@ class EmailController extends Controller
                     $usuario = $bandeja->usuario;
                     $bandeja_id = $bandeja->id;
                     $emailFolder = $bandeja->bandeja;
+
+                    $linksDescargas = ( isset($configs[$bandeja_id]['linksDescargas']['valor']) && !empty($configs[$bandeja_id]['linksDescargas']['valor'])) ? $configs[$bandeja_id]['linksDescargas']['valor'] : [];
+                    $idDiscoDescarga = ( isset($configs[$bandeja_id]['idDiscoDescarga']['valor']) && !empty($configs[$bandeja_id]['idDiscoDescarga']['valor'])) ? $configs[$bandeja_id]['idDiscoDescarga']['valor'] : NULL;
+                    $idDiscoVisualizacion = ( isset($configs[$bandeja_id]['idDiscoVisualizacion']['valor']) && !empty($configs[$bandeja_id]['idDiscoVisualizacion']['valor'])) ? $configs[$bandeja_id]['idDiscoVisualizacion']['valor'] : NULL;
+                    $nombreBuzon = ( isset($configs[$bandeja_id]['nombreBuzon']['valor']) && !empty($configs[$bandeja_id]['nombreBuzon']['valor'])) ? $configs[$bandeja_id]['nombreBuzon']['valor'] : 'INBOX';   
                 
-                    Log::error('[IMAP] INICIO bandeja_id=' . $bandeja_id . ' usuario=' . $usuario . ' folder=' . $emailFolder . ' host=' . $bandeja->servidor . ' puerto=' . $bandeja->puerto . ' protocolo=' . $bandeja->protocolo . ' encryption=' . $bandeja->encriptacion . ' fechaFiltro=' . $fechaFiltro);
+
+                    if(empty($idDiscoDescarga))
+                    {
+                        Log::info("Error: no está definido el ID del disco para descarga, favor realiza la configuración");
+                        return false;                        
+                    }
+
+                    $disco = Disco::where("discos.id", "=", $idDiscoDescarga)->first();
+
+                    if(empty($disco))
+                    {
+                        Log::info("Error: el disco con ID $idDiscoDescarga no está definido en la tabla, favor realiza la configuración");
+                        return false;                        
+                    }
+
+                    $almacenamiento = new DiscoAlmacenamiento($disco);
+                    $disk = $almacenamiento->getDisco();
+
+                    // Log::error('[IMAP] INICIO bandeja_id=' . $bandeja_id . ' usuario=' . $usuario . ' folder=' . $emailFolder . ' host=' . $bandeja->servidor . ' puerto=' . $bandeja->puerto . ' protocolo=' . $bandeja->protocolo . ' encryption=' . $bandeja->encriptacion . ' fechaFiltro=' . $fechaFiltro);
+                    
                     $cliente = new ClientManager();
+                    
                     $client = $cliente->make([
                         'host'          => $bandeja->servidor,
                         'port'          => $bandeja->puerto,
@@ -528,9 +553,12 @@ class EmailController extends Controller
                         'protocol'      => $bandeja->protocolo
                     ]);
                     
-                    Log::error('[IMAP] Antes connect bandeja_id=' . $bandeja_id);
+                    // Log::error('[IMAP] Antes connect bandeja_id=' . $bandeja_id);
+                    
                     $client->connect();
-                    Log::error('[IMAP] Antes getFolder bandeja_id=' . $bandeja_id . ' folder=' . $emailFolder);
+                    
+                    // Log::error('[IMAP] Antes getFolder bandeja_id=' . $bandeja_id . ' folder=' . $emailFolder);
+                    
                     $folder = $client->getFolder($emailFolder);
 
                     //$messages = $folder->query()->since("$fechaFiltro")->get();
@@ -547,33 +575,44 @@ class EmailController extends Controller
                         array_push($matrizUsers, $default_user_id);
                     }
                     
-                    Log::error('[IMAP] Antes chunked bandeja_id=' . $bandeja_id . ' fechaFiltro=' . $fechaFiltro);
-                    $folder->query()->since("$fechaFiltro")->chunked(function($messages, $chunk) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $disco, $directorio)
-                    {
-                        Log::error('[IMAP] En chunk bandeja_id=' . $bandeja_id . ' chunk=' . $chunk . ' total=' . (is_countable($messages) ? count($messages) : -1));
+                    // Log::error('[IMAP] Antes chunked bandeja_id=' . $bandeja_id . ' fechaFiltro=' . $fechaFiltro);
 
-                        $messages->each(function($message) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $disco, $directorio)
+                    $folder->query()->since("$fechaFiltro")->chunked(function($messages, $chunk) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $diskPublic, $disco, $directorio, $linksDescargas)
+                    {
+
+                        // Log::error('[IMAP] En chunk bandeja_id=' . $bandeja_id . ' chunk=' . $chunk . ' total=' . (is_countable($messages) ? count($messages) : -1));
+
+                        $messages->each(function($message) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $disco, $diskPublic, $directorio, $linksDescargas)
                         {
-                            Log::error('[IMAP] Antes getAttributes bandeja_id=' . $bandeja_id);
+                            
+                            // Log::error('[IMAP] Antes getAttributes bandeja_id=' . $bandeja_id);
 
                             $header = $message->getAttributes();
                             $uidLog = $header['uid'] ?? 'NA';
                             $msgnLog = $header['msgn'] ?? 'NA';
                             $mensajeIdLog = $header['message_id'] ?? 'NA';
-                            Log::error('[IMAP] Despues getAttributes bandeja_id=' . $bandeja_id . ' uid=' . $uidLog . ' msgn=' . $msgnLog . ' mensaje_id=' . $mensajeIdLog);
-                            Log::error('[IMAP] Antes getAttachments bandeja_id=' . $bandeja_id . ' uid=' . $uidLog);
+                            
+                            // Log::error('[IMAP] Despues getAttributes bandeja_id=' . $bandeja_id . ' uid=' . $uidLog . ' msgn=' . $msgnLog . ' mensaje_id=' . $mensajeIdLog);
+                            // Log::error('[IMAP] Antes getAttachments bandeja_id=' . $bandeja_id . ' uid=' . $uidLog);
+
                             $attachments = $message->getAttachments();
 
                             $id_rand = array_rand($matrizUsers);
                             $userId = $matrizUsers[$id_rand];
                             $msgn = $header['msgn'];
                             $mensajeId = ( isset($header['message_id']) ) ? $header['message_id'] : NULL; 
+                            
                             //$asunto = Str::limit($message->getSubject(), 255, NULL);
-                            Log::error('[IMAP] Antes getSubject bandeja_id=' . $bandeja_id . ' uid=' . $uidLog);
+                            // Log::error('[IMAP] Antes getSubject bandeja_id=' . $bandeja_id . ' uid=' . $uidLog);
+
                             $asunto = Str::limit(\App\Support\Rfc2047::decode($message->getSubject() ?? ''), 255, NULL);
-                            Log::error('[IMAP] Antes getHTMLBody bandeja_id=' . $bandeja_id . ' uid=' . $uidLog);
+                            
+                            // Log::error('[IMAP] Antes getHTMLBody bandeja_id=' . $bandeja_id . ' uid=' . $uidLog);
+                            
                             $cuerpoHTML = $message->getHTMLBody();
-                            Log::error('[IMAP] Antes getTEXTBody bandeja_id=' . $bandeja_id . ' uid=' . $uidLog);
+                            
+                            // Log::error('[IMAP] Antes getTEXTBody bandeja_id=' . $bandeja_id . ' uid=' . $uidLog);
+                            
                             $cuerpoTEXT = $message->getTEXTBody();
                             if(!empty($cuerpoHTML))
                             {
@@ -581,6 +620,20 @@ class EmailController extends Controller
                             }else{
                                 $cuerpo = $cuerpoTEXT;
                             }
+
+                            $existenLinks = 0;
+
+                            foreach($linksDescargas as $link)
+                            {
+                                if(str_contains($cuerpo, $link))
+                                {
+                                    $existenLinks++;
+                                }
+                            }
+
+                            //Nuevos atributos
+                            $links = ($existenLinks === 0) ? "0" : "1";
+                            $solicitudes = ($existenLinks === 0) ? 1 : $existenLinks;
 
                             $fecha = \Carbon\Carbon::createFromFormat('Y-m-d H:i:s', $header['date'])->addHours(-3);
                             $uid = $header['uid'];
@@ -591,13 +644,13 @@ class EmailController extends Controller
                             $respuesta_a = ( isset($header['in_reply_to']) ) ? str_replace(array("<", ">"), array("", ""), $header['in_reply_to']) : NULL;
                             $estadoId = ($respuesta_a) ? 20 : $defaultEstadoId;//20 respondido
 
-                            Log::error('[DB] Antes existeEmail bandeja_id=' . $bandeja_id . ' uid=' . $uid . ' mensaje_id=' . $mensajeId);
+                            // Log::error('[DB] Antes existeEmail bandeja_id=' . $bandeja_id . ' uid=' . $uid . ' mensaje_id=' . $mensajeId);
                             $existeEmail = Email::where("emails.mensaje_id", "=", $mensajeId)->where("emails.email_bandeja_id", "=", $bandeja_id)->first();
 
                             if( empty($existeEmail) )
                             {
 
-                                $idEmail = Email::createEmailHeader($usuario, $bandeja_id, $mensajeId, $asunto, $cuerpo, $fecha, $uid, $size, $leido, $empresaId, $cobroId, $userId, $msgn, $estadoId);
+                                $idEmail = Email::createEmailHeader($usuario, $bandeja_id, $mensajeId, $asunto, $cuerpo, $fecha, $uid, $size, $leido, $empresaId, $cobroId, $userId, $msgn, $estadoId, $solicitudes, $links);
                                 
                                 //INICIO Generar registro de bitácora
                                 $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "requerimiento-nuevo")->where("cobro_id", "=", $cobroId)->first();
@@ -721,7 +774,7 @@ class EmailController extends Controller
                                         {
                                             $attachment->save($rutaDescarga, $nombreArchivo);
 
-                                            $est = $disk->put($disco->ruta.$nombreArchivo, Storage::disk('raiz')->get($directorio.$nombreArchivo), 'public');
+                                            $est = $disk->put($disco->ruta.$nombreArchivo, $diskPublic->get($directorio.$nombreArchivo), 'public');
 
                                             if($est)
                                             {

@@ -16,23 +16,20 @@
         </div>
         <!-- Page Header Close -->
     </x-slot>
-
-
     <div class="row">
         <div class="col-xl-12">
             <div class="card custom-card">
                 <div class="card-header">
                     <div class="card-title">
-                        Listado
+                        Listado de Requerimientos
                     </div>
                 </div>
                 <div class="card-body">
                     <x-jet.msj-sesion />
-                    <div class="pt-4 pb-8 px-4">
+                    <div>
                         @livewire('requerimientos.requerimientos-listado')
                     </div>
                 </div>
-
             </div>
         </div>
     </div>

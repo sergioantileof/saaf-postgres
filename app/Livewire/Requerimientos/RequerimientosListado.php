@@ -2,10 +2,9 @@
 
 namespace App\Livewire\Requerimientos;
 
-use App\Events\AgendaEvent;
-use App\Events\Requerimiento\NuevoRequerimientoEvent;
 use App\Exports\RequerimientosExportar;
 use App\Helpers\Fechas;
+use App\Http\Controllers\PdfController;
 use App\Models\AgendaProceso;
 use App\Models\Cobro;
 use App\Models\Disco;
@@ -27,6 +26,8 @@ use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
+use Barryvdh\DomPDF\Facade\Pdf;
+
 
 class RequerimientosListado extends Component
 {
@@ -71,7 +72,15 @@ class RequerimientosListado extends Component
     public $categoriaIdFiltro = '';
     #[Url(as: 'pdf', except: '')]
     public $pdfGenerado = '';   
-    
+    #[Url(as: 'l', except: '')]
+    public string $links = '';
+
+    #[Url(as: 'f', except: false)]
+    public bool $mostrarFiltros = false;
+
+    public string $textoMostrarOcultarFiltros = 'Mostrar Filtros';
+
+
     #[Url(as: 'di', except: '')]
     public $orderByDireccion = 'desc';
     #[Url(as: 'at', except: '')]
@@ -79,8 +88,8 @@ class RequerimientosListado extends Component
 
     public array $matrizAtributos = ['id' => 'emails.id', 'asunto' => 'emails.asunto', 'fecha' => 'emails.fecha', 'user' => 'users.name', 'estado' => 'estados.titulo'];
 
-    #[Url(as: 'rxp', except: 25)]    
-    public $registrosPaginas = 25;
+    #[Url(as: 'rxp', except: 20)]    
+    public $registrosPaginas = 20;
 
     public $filtrarUsuario = true;
     public $user;
@@ -89,7 +98,7 @@ class RequerimientosListado extends Component
     
     public $idEmail;
 
-    //#[Url(as: 'ids', except: [])]
+    #[Url(as: 'ids', except: [])]
     public $selectedIds = [];
     
     public $totalPesoArchivos;
@@ -242,6 +251,12 @@ class RequerimientosListado extends Component
                                 ->get();
         $this->cantidadPendiente = Email::where("emails.estado_id", "=", 4)->where("emails.email_bandeja_id", "=", $this->bandejaId)->count();
 
+    }
+
+    public function mostrarOcultarFiltros()
+    {
+        $this->mostrarFiltros = ( $this->mostrarFiltros === false ) ? true : false;
+        $this->textoMostrarOcultarFiltros = ( $this->mostrarFiltros === false ) ? 'Mostrar Filtros' : 'Ocultar Filtros';
     }
 
     public function borrarUrl($var)
@@ -571,10 +586,13 @@ class RequerimientosListado extends Component
         }else{
 
 
-            foreach($this->selectedIds as $idEmail)
+            foreach($this->selectedIds as $idEmail => $valor)
             {
-                $update['user_id'] = $this->userReasignar;
-                Email::updateParametros($update, $idEmail);
+                if($valor)
+                {
+                    $update['user_id'] = $this->userReasignar;
+                    Email::updateParametros($update, $idEmail);                    
+                }
             }
 
             $this->reset(['selectedIds', 'userReasignar']);
@@ -610,32 +628,37 @@ class RequerimientosListado extends Component
             
         }else{
 
-            foreach($this->selectedIds as $idEmail)
+            foreach($this->selectedIds as $idEmail => $valor)
             {
 
-                $email = Email::find($idEmail);
-                $bandeja = EmailBandeja::find($email->email_bandeja_id);
-                
-                $sla_tipo = $bandeja->sla_tipo;
-                $sla_valor = $bandeja->sla_valor;
-                $respuesta_a = $email->mensaje_id;
-                $Msgn = NULL;
-                $mensajeId = NULL;
-                $cuerpo = $this->observacionCerrar;
-                $fecha = now();
-                $estadoId = $this->estadoIdCerrar;
-
-                $update['estado_id'] = $this->estadoIdCerrar;
-
-                //20 = respondido ; 21 = no aplica
-                if( $estadoId == 20 || $estadoId == 21 )
+                if($valor)
                 {
 
-                    Email::updateEmailHeaderIdEmail($idEmail, $sla_tipo, $sla_valor, $mensajeId, $cuerpo, $fecha, $feriados, $estadoId);
-
-                }else{
+                    $email = Email::find($idEmail);
+                    $bandeja = EmailBandeja::find($email->email_bandeja_id);
                     
-                    Email::updateParametros($update, $idEmail);
+                    $sla_tipo = $bandeja->sla_tipo;
+                    $sla_valor = $bandeja->sla_valor;
+                    $respuesta_a = $email->mensaje_id;
+                    $Msgn = NULL;
+                    $mensajeId = NULL;
+                    $cuerpo = $this->observacionCerrar;
+                    $fecha = now();
+                    $estadoId = $this->estadoIdCerrar;
+
+                    $update['estado_id'] = $this->estadoIdCerrar;
+
+                    //20 = respondido ; 21 = no aplica
+                    if( $estadoId == 20 || $estadoId == 21 )
+                    {
+
+                        Email::updateEmailHeaderIdEmail($idEmail, $sla_tipo, $sla_valor, $mensajeId, $cuerpo, $fecha, $feriados, $estadoId);
+
+                    }else{
+                        
+                        Email::updateParametros($update, $idEmail);
+
+                    }
 
                 }
             }
@@ -1095,6 +1118,27 @@ class RequerimientosListado extends Component
         $this->render();
     }
 
+    public function generarPDF($idEmail, $largo, $ancho)
+    {
+
+        $email = Email::find($idEmail);
+        $nombreArchivo = $email->id . '_detalle_email.pdf';
+        $cuerpo = empty($email->cuerpo) ? NULL : ($email->cuerpo);
+        $asunto = empty($email->asunto) ? NULL : $email->asunto;
+        $datos = ['cuerpo' => $cuerpo, 'asunto' => $asunto];
+        $pdf = Pdf::loadView("web.pdf.requerimiento_email_pdf", $datos);
+        //$pdf->setPaper('A4', 'landscape');
+        $pdf->setPaper(array(0, 0, $largo, $ancho), 'landscape'); 
+        $pdf->setOption(['dpi' => 180]);//landscape / portrait
+        $pdf->setOption('margin-top', 10);
+        $pdf->setOption('margin-bottom', 10);
+
+        return response()->streamDownload(function() use($pdf){
+            echo $pdf->stream();
+            $this->dispatch('cerrarModal', modal: "modalVistaDetalles");
+        }, $nombreArchivo);
+    }
+
     public function render()
     {
         $requerimientos = Email::
@@ -1171,6 +1215,12 @@ class RequerimientosListado extends Component
                             ->when(!empty($this->pdfGenerado), fn ($query) => 
                                 $query->where("emails.pdf_email", "=", $this->pdfGenerado)
                             )
+                            ->when($this->links === '1', fn ($query) => 
+                                $query->where("emails.links", "=", "1")
+                            )
+                            ->when($this->links === '0', fn ($query) => 
+                                $query->where("emails.links", "=", "0")
+                            )                            
                             ->orderBy($this->matrizAtributos[$this->orderByAtributo], $this->orderByDireccion)
                             ->paginate($this->registrosPaginas);
 
