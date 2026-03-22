@@ -2,7 +2,10 @@
 
 namespace App\Class;
 
+use App\Models\Boveda;
+use App\Models\ConfiguracionesGlobal;
 use Exception;
+use Illuminate\Support\Facades\Log;
 
 class ComunicacionSMS 
 {
@@ -13,15 +16,15 @@ class ComunicacionSMS
     protected $driver; 
     
     //BREVO
-    protected $Brevo_ApiKey = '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';
+    protected $Brevo_ApiKey;
     protected $Brevo_ApiInstance;
 
     //SENTRALAND
-    protected $Sentraland_UrlToken = "https://ws.sentraland.net/token/index.ams";
-    protected $Sentraland_UrlFinanciero = "https://ws.sentraland.net/tkFinanciero/index.ams";
-    protected $Sentraland_Institucion = "10864";
+    protected $Sentraland_UrlToken;
+    protected $Sentraland_UrlFinanciero;
+    protected $Sentraland_Institucion;
     protected $Sentraland_Usuario = "s.antileofuentes@gmail.com";
-    protected $Sentraland_Password = "jW1H36HE";
+    protected $Sentraland_Password;
     protected $Sentraland_TipoServicio = "3";
     protected $Sentraland_Token;
 
@@ -44,11 +47,52 @@ class ComunicacionSMS
             if($driver === 'brevo')
             {
 
-                $config = \Brevo\Client\Configuration::getDefaultConfiguration()->setApiKey('api-key', $this->Brevo_ApiKey);
+                $idBovedaBrevoSms = ConfiguracionesGlobal::getConfiguracionAtributo("idBovedaBrevoSms");
+                        
+                if(empty($idBovedaBrevoSms))
+                {
+                    Log::error("ID Boveda ComunicacionSMS Brevo no esta definido, debe ser configurado en configuraciones");
+                    return false;
+                }
+
+                $boveda = Boveda::getBovedaById($idBovedaBrevoSms);
+
+                if(empty($boveda))
+                {
+                    Log::error("ID Boveda ComunicacionSMS Brevo $idBovedaBrevoSms no existe en la tabla bovedas");            
+                    return false;
+                }
+
+                $secret_key = $boveda["secret_key"];
+
+                $config = \Brevo\Client\Configuration::getDefaultConfiguration()->setApiKey('api-key', $secret_key);
                 $this->Brevo_ApiInstance = new \Brevo\Client\Api\TransactionalSMSApi(new \GuzzleHttp\Client(), $config);
 
             }elseif($driver === 'sentraland')
             {
+
+                $idBovedaSentralandSms = ConfiguracionesGlobal::getConfiguracionAtributo("idBovedaSentralandSms");
+                       
+                if(empty($idBovedaSentralandSms))
+                {
+                    Log::error("ID Boveda ComunicacionSMS Sentraland no esta definido, debe ser configurado en configuraciones");
+                    return false;
+                }
+
+                $boveda = Boveda::getBovedaById($idBovedaSentralandSms);
+
+                if(empty($boveda))
+                {
+                    Log::error("ID Boveda ComunicacionSMS Sentraland $idBovedaSentralandSms no existe en la tabla bovedas");            
+                    return false;
+                }
+
+                $url_externa = $boveda["url_externa"];
+                $cliente_key = $boveda["cliente_key"];
+                $secret_key = $boveda["secret_key"];
+                $this->Sentraland_UrlFinanciero = $url_externa;
+                $this->Sentraland_Institucion = $cliente_key;
+                $this->Sentraland_Password = $secret_key;
 
                 $fields = array(
                     'institucion' => $this->Sentraland_Institucion, 
