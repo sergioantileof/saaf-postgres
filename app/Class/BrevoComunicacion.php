@@ -2,6 +2,9 @@
 
 namespace App\Class;
 
+use App\Models\Boveda;
+use App\Models\Configuracion;
+use App\Models\ConfiguracionesGlobal;
 use App\Models\Template;
 use Exception;
 use Illuminate\Support\Facades\Log;
@@ -11,24 +14,13 @@ class BrevoComunicacion
 
     protected $apiInstance;
         
-    //SAF
-    /*
-    protected $api_key_brevo = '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';
-    public $nameSender = 'Antileo SpA';
-    public $emailSender = 'andres@antileo.cl';
-    public $nameReplyTo = 'Antileo SpA';
-    public $emailReplyTo = 'andres@antileo.cl';
-    */
+    public $nameSender;
+    public $emailSender;
+    public $nameReplyTo;
+    public $emailReplyTo;
+    public $pathTemplate;
  
-    //K-LEU
-    protected $api_key_brevo = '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';
-    public $nameSender = 'Notificación Plataforma K-Leu';
-    public $emailSender = 'notificacion@k-leu.cl';
-    public $nameReplyTo = 'Notificación Plataforma K-Leu';
-    public $emailReplyTo = 'notificacion@k-leu.cl';
- 
-    public $pathTemplate = 'templates/';
-    public $template;
+     public $template;
     public $nameTo;
     public $emailTo;
 
@@ -46,7 +38,33 @@ class BrevoComunicacion
 
     public function __construct()
     {
-        $config = \Brevo\Client\Configuration::getDefaultConfiguration()->setApiKey('api-key', $this->api_key_brevo);
+
+        $idBoveda = ConfiguracionesGlobal::getConfiguracionAtributo("idBovedaEnvioEmail");
+                
+        if(empty($idBoveda))
+        {
+            Log::error("ID Boveda BrevoComunicacion no esta definido, debe ser configurado en configuraciones");
+            return false;
+        }
+
+        $boveda = Boveda::getBovedaById($idBoveda);
+
+        if(empty($boveda))
+        {
+            Log::error("ID Boveda BrevoComunicacion $idBoveda no existe en la tabla bovedas");            
+            return false;
+        }
+
+        $confiGlobal = ConfiguracionesGlobal::getConfiguraciones("notificaciones_generales", "email");
+        
+        $this->nameSender = (isset($confiGlobal["nameSender"]["valor"]) && !empty($confiGlobal["nameSender"]["valor"])) ? $confiGlobal["nameSender"]["valor"] : NULL;
+        $this->emailSender = (isset($confiGlobal["emailSender"]["valor"]) && !empty($confiGlobal["emailSender"]["valor"])) ? $confiGlobal["emailSender"]["valor"] : NULL;
+        $this->nameReplyTo = (isset($confiGlobal["nameSender"]["valor"]) && !empty($confiGlobal["nameSender"]["valor"])) ? $confiGlobal["nameSender"]["valor"] : NULL;
+        $this->emailReplyTo = (isset($confiGlobal["emailSender"]["valor"]) && !empty($confiGlobal["emailSender"]["valor"])) ? $confiGlobal["emailSender"]["valor"] : NULL;
+        $this->pathTemplate = (isset($confiGlobal["rutaTemplatesHtml"]["valor"]) && !empty($confiGlobal["rutaTemplatesHtml"]["valor"])) ? $confiGlobal["rutaTemplatesHtml"]["valor"] : NULL;
+ 
+        $secret_key = $boveda["secret_key"];
+        $config = \Brevo\Client\Configuration::getDefaultConfiguration()->setApiKey('api-key', $secret_key);
         $this->apiInstance = new \Brevo\Client\Api\TransactionalEmailsApi(new \GuzzleHttp\Client(), $config);
     }
 
