@@ -1275,4 +1275,9 @@ class ConfiguracionController extends Controller
     {
         return view('web.configuracion.tasascambios');
     }
+
+    public function tareasProgramadas()
+    {
+        return view('web.configuracion.tareas-programadas');
+    }
 }
