@@ -4,11 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Class\EmailEnviosClass;
 use App\Class\TipoDato;
+use App\Models\Boveda;
 use App\Models\Cliente;
 use App\Models\ClienteMedioPago;
 use App\Models\Configuracion;
+use App\Models\ConfiguracionesGlobal;
 use App\Models\Suscripcion;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Transbank\Webpay\Oneclick\MallInscription;
 
@@ -53,8 +56,27 @@ class MedioPagoController extends Controller
         }else
         {
 
-            $apiKey = "579B532A7440BB0C9079DED94D31EA1615BACEB56610332264630D42D0A36B1C";
-            $commerceCode = "597055555541";        
+            $idBovedaTransbankOneClick = ConfiguracionesGlobal::getConfiguracionAtributo("idBovedaTransbankOneClick");
+                    
+            if(empty($idBovedaTransbankOneClick))
+            {
+                Log::error("ID Boveda Solicitud Token no esta definido, debe ser configurado en configuraciones");
+                return false;
+            }
+
+            $boveda = Boveda::getBovedaById($idBovedaTransbankOneClick);
+
+            if(empty($boveda))
+            {
+                Log::error("ID Boveda Solicitud Token $idBovedaTransbankOneClick no existe en la tabla bovedas");            
+                return false;
+            }
+
+            $cliente_key = $boveda["cliente_key"];
+            $secret_key = $boveda["secret_key"];
+
+            $apiKey = $secret_key;
+            $commerceCode = $cliente_key;        
 
             $medioPagoCliente = ClienteMedioPago::with(['user', 'estado', 'medio_pago', 'cliente', 'suscripcion'])->where("id", "=", $medioPagoClienteId)->first();
             $suscripcionId = $medioPagoCliente->suscripcion->id;
@@ -106,9 +128,29 @@ class MedioPagoController extends Controller
             $configuracionesMatriz[$atributo] = TipoDato::getDatoTipado($valor, $tipoDato);
         }
 
-        $apiKey = "579B532A7440BB0C9079DED94D31EA1615BACEB56610332264630D42D0A36B1C";
-        $commerceCode = "597055555541";  
+        $idBovedaTransbankOneClick = ConfiguracionesGlobal::getConfiguracionAtributo("idBovedaTransbankOneClick");
+                
+        if(empty($idBovedaTransbankOneClick))
+        {
+            Log::error("ID Boveda Solicitud Token no esta definido, debe ser configurado en configuraciones");
+            return false;
+        }
 
+        $boveda = Boveda::getBovedaById($idBovedaTransbankOneClick);
+
+        if(empty($boveda))
+        {
+            Log::error("ID Boveda Solicitud Token $idBovedaTransbankOneClick no existe en la tabla bovedas");            
+            return false;
+        }
+
+        $cliente_key = $boveda["cliente_key"];
+        $secret_key = $boveda["secret_key"];
+
+        $apiKey = $secret_key;
+        $commerceCode = $cliente_key;        
+
+        
         $tbk_token = $request->input('TBK_TOKEN');
 
         $mallInscription = MallInscription::buildForIntegration($apiKey, $commerceCode);
