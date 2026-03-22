@@ -5,16 +5,27 @@ namespace App\Traits;
 use App\Models\ApisAcceso;
 use App\Models\Boveda;
 use App\Models\Configuracion;
+use App\Models\ConfiguracionesGlobal;
 use Illuminate\Support\Facades\Log;
 
 trait CreateTokenApi
 {
 
-    public function getToken($cliente, $nombreApi, $nominaId)
+    public function getToken($cliente, $nombreApi, $nominaId = NULL)
     {
 
-        $idBovedaSolicitudToken = Configuracion::getConfiguracionAtributo($nominaId, [38], "idBovedaSolicitudToken");
+        if( !empty($nominaId) && (int)$nominaId > 0 )
+        {
+            
+            $idBovedaSolicitudToken = Configuracion::getConfiguracionAtributo($nominaId, [38], "idBovedaSolicitudToken");
+
+        }elseif( empty($nominaId) )
+        {
+
+            $idBovedaSolicitudToken = ConfiguracionesGlobal::getConfiguracionAtributo("idBovedaSolicitudToken");
         
+        }
+
         if(empty($idBovedaSolicitudToken))
         {
             Log::error("ID Boveda Solicitud Token no esta definido, debe ser configurado en configuraciones");
