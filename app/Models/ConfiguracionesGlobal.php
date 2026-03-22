@@ -39,13 +39,20 @@ class ConfiguracionesGlobal extends Model
 
     }
 
-    public static function getConfiguraciones(string $grupo)
+    public static function getConfiguraciones(string $grupo, string $subgrupo = NULL)
     {
         $matrizConfiguraciones = [];
 
         if( !empty($grupo) )
         {
-            $configuracionesGlobales = ConfiguracionesGlobal::where("grupo", "=", $grupo)->orderBy("grupo", "asc")->orderBy("subgrupo", "asc")->orderBy("id", "asc")->get();
+            $configuracionesGlobales = ConfiguracionesGlobal::where("grupo", "=", $grupo)
+                                        ->when(!empty($subgrupo), fn($query) => 
+                                            $query->where("subgrupo", "=", $subgrupo)
+                                        )
+                                        ->orderBy("grupo", "asc")
+                                        ->orderBy("subgrupo", "asc")
+                                        ->orderBy("id", "asc")
+                                        ->get();
 
             foreach($configuracionesGlobales as $configuracion)
             {
@@ -68,7 +75,7 @@ class ConfiguracionesGlobal extends Model
 
         if( !empty($atributo) )
         {
-            $configuracion = Configuracion::where("atributo", "=", $atributo)->orderBy("grupo", "asc")->orderBy("subgrupo", "asc")->orderBy("id", "asc")->first();
+            $configuracion = ConfiguracionesGlobal::where("atributo", "=", $atributo)->first();
             $valor = $configuracion->valor;
             $tipoDato = $configuracion->tipo_dato;
             $matrizConfiguraciones = TipoDato::getDatoTipado($valor, $tipoDato);
