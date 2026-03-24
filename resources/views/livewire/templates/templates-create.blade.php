@@ -13,62 +13,85 @@
                 </div>
                 <form wire:submit.prevent="create">
                     <div class="modal-body">
-                        <div class="col-xl-12 m-1">
-                            <label for="tipo" class="form-label">Tipo</label>
-                            <select class="form-select" wire:model="tipo">
-                                <option value="">Elegir...</option>
-                                <option value="campaña-adjunto">Email con Adjuntos</option>
-                                <option value="campaña-email">Campaña de Email</option>
-                                <option value="campaña-sms">Campaña de SMS</option>
-                                <option value="campaña-script">Campaña Script</option>
-                            </select>
-                            @error('tipo')
-                                <span class="text-danger">{{$message}}</span>
-                            @enderror
-                        </div>
-                        <div class="col-xl-12 m-1">
-                            <label for="cobro_id" class="form-label">Nómina</label>
-                            <select class="form-select" wire:model="cobro_id">
-                                <option value="">Elegir...</option>
-                                @foreach($nominas as $nomina)
-                                    <option value="{{$nomina->id}}">{{ucwords($nomina->titulo)}}</option>
-                                @endforeach
-                            </select>
-                            @error('cobro_id')
-                                <span class="text-danger">{{$message}}</span>
-                            @enderror
-                        </div>
-                        <div class="col-xl-12 m-1">
-                            <label for="nombre" class="form-label">Nombre</label>
-                            <input type="text" class="form-control" wire:model="nombre">
-                            @error('nombre')
-                                <span class="text-danger">{{$message}}</span>
-                            @enderror
-                        </div>
-                        <div class="col-xl-12 m-1">
-                            <label for="observacion" class="form-label">Observación</label>
-                            <input type="text" class="form-control" wire:model="observacion">
-                            @error('observacion')
-                                <span class="text-danger">{{$message}}</span>
-                            @enderror
-                        </div>
-                        <div class="col-xl-12 m-1">
-                            <label for="origen_contenido" class="form-label">Origen Contenido</label>
-                            <select class="form-select" wire:model="origen_contenido">
-                                <option value="">Elegir...</option>
-                                <option value="archivo">Implementar Archivo</option>
-                                <option value="texto">Campo Texto</option>
-                            </select>
-                            @error('origen_contenido')
-                                <span class="text-danger">{{$message}}</span>
-                            @enderror
-                        </div>
-                        <div class="col-xl-12 m-1">
-                            <label for="texto" class="form-label">Texto</label>
-                            <textarea class="form-control" wire:model="texto" rows="20"></textarea>
-                            @error('texto')
-                                <span class="text-danger">{{$message}}</span>
-                            @enderror
+                        <div class="row">
+                            <div class="col-xl-4">
+                                <label for="tipo" class="form-label">Tipo</label>
+                                <select class="form-select" wire:model="tipo">
+                                    <option value="">Elegir...</option>
+                                    <option value="campaña-adjunto">Email con Adjuntos</option>
+                                    <option value="campaña-email">Campaña de Email</option>
+                                    <option value="campaña-sms">Campaña de SMS</option>
+                                    <option value="campaña-script">Campaña Script</option>
+                                </select>
+                                @error('tipo')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-4">
+                                <label for="cobro_id" class="form-label">Nómina</label>
+                                <select class="form-select" wire:model="cobro_id">
+                                    <option value="">Elegir...</option>
+                                    @foreach($nominas as $nomina)
+                                        <option value="{{$nomina->id}}">{{ucwords($nomina->titulo)}}</option>
+                                    @endforeach
+                                </select>
+                                @error('cobro_id')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-4">
+                                <label for="origen_contenido" class="form-label">Origen Contenido</label>
+                                <select class="form-select" wire:model="origen_contenido">
+                                    <option value="">Elegir...</option>
+                                    <option value="archivo">Implementar Archivo</option>
+                                    <option value="texto">Campo Texto</option>
+                                </select>
+                                @error('origen_contenido')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-12">
+                                <label for="nombre" class="form-label">Nombre</label>
+                                <input type="text" class="form-control" wire:model="nombre">
+                                @error('nombre')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-12">
+                                <label for="observacion" class="form-label">Observación</label>
+                                <input type="text" class="form-control" wire:model="observacion">
+                                @error('observacion')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+
+                            <div class="col-xl-12 m-1">
+                                <label for="texto" class="form-label">Texto</label>
+                                <textarea class="form-control" wire:model="texto" rows="8"></textarea>
+                                @error('texto')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-12 m-1">
+                                <label for="fileHtml" class="form-label">Archivo HTML</label>
+                                <input class="form-control form-control-lg" type="file" wire:model="fileHtml" onclick="fnDeleteArrayErrores()">
+                                @error('fileHtml')
+                                    <span class="text-danger">{{ $message }}</span>
+                                @enderror
+                                <div class="row">
+                                    <div class="col-12" wire:loading wire:target="fileHtml">
+                                        <p class="text-success text-center">
+                                            Subiendo archivo...
+                                        </p>
+                                    </div>
+
+                                    <div class="col-12" wire:loading wire:target="create">
+                                        <p class="text-success text-center">
+                                            Procesando los datos y el archivo...
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -85,8 +108,17 @@
         $('#crearBitacoraTipoModal').modal('hide');
     });
     Livewire.on('alerta', function(msj){
-        Swal.fire('Mensaje', msj.titulo, 'info')
+        Swal.fire('Mensaje', msj.titulo, msj.icono)
     });
+    function fnDeleteArrayErrores()
+    {
+        const elemento = document.getElementById('contenedorErrores');
+        if(elemento)
+        {
+            elemento.innerHTML = '';
+            @this.errores = [];
+        }
+    }    
 </script>
 @endpush
 </div>

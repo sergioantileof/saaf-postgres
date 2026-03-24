@@ -43,8 +43,9 @@
                 </div>
                 <div class="modal-body">
                     <form wire:submit="procesoActualizar">
-                        <div class="table-responsive">
-                            <div class="col-xl-12 m-1">
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-xl-4">
                                 <label for="tipo" class="form-label">Tipo</label>
                                 <select class="form-select" wire:model="tipo">
                                     <option value="">Elegir...</option>
@@ -57,7 +58,7 @@
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>
-                            <div class="col-xl-12 m-1">
+                            <div class="col-xl-4">
                                 <label for="cobro_id" class="form-label">Nómina</label>
                                 <select class="form-select" wire:model="cobro_id">
                                     <option value="">Elegir...</option>
@@ -69,21 +70,7 @@
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>
-                            <div class="col-xl-12 m-1">
-                                <label for="nombre" class="form-label">Nombre</label>
-                                <input type="text" class="form-control" wire:model="nombre">
-                                @error('nombre')
-                                    <span class="text-danger">{{$message}}</span>
-                                @enderror
-                            </div>
-                            <div class="col-xl-12 m-1">
-                                <label for="observacion" class="form-label">Observación</label>
-                                <input type="text" class="form-control" wire:model="observacion">
-                                @error('observacion')
-                                    <span class="text-danger">{{$message}}</span>
-                                @enderror
-                            </div>
-                            <div class="col-xl-12 m-1">
+                            <div class="col-xl-4">
                                 <label for="origen_contenido" class="form-label">Origen Contenido</label>
                                 <select class="form-select" wire:model="origen_contenido">
                                     <option value="">Elegir...</option>
@@ -94,14 +81,56 @@
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>
+                            <div class="col-xl-12">
+                                <label for="nombre" class="form-label">Nombre</label>
+                                <input type="text" class="form-control" wire:model="nombre">
+                                @error('nombre')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-12">
+                                <label for="observacion" class="form-label">Observación</label>
+                                <input type="text" class="form-control" wire:model="observacion">
+                                @error('observacion')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
                             <div class="col-xl-12 m-1">
                                 <label for="texto" class="form-label">Texto</label>
-                                <textarea class="form-control" wire:model="texto" rows="20"></textarea>
+                                <textarea class="form-control" wire:model="texto" rows="8"></textarea>
                                 @error('texto')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>
+                            <div class="col-xl-12">
+                                <label for="nombre" class="form-label">Archivo Actual</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" aria-describedby="inputGroupFileAddon04" aria-label="Upload" value="{{$archivo}}" disabled>
+                                    <button type="button"  class="btn btn-primary-light" wire:click="descargarArchivo">Descargar</button>
+                                </div>
+                            </div>                            
+                            <div class="col-xl-12 m-1">
+                                <label for="fileHtml" class="form-label">Archivo HTML</label>
+                                <input class="form-control form-control-lg" type="file" wire:model="fileHtml" onclick="fnDeleteArrayErrores()">
+                                @error('fileHtml')
+                                    <span class="text-danger">{{ $message }}</span>
+                                @enderror
+                                <div class="row">
+                                    <div class="col-12" wire:loading wire:target="fileHtml">
+                                        <p class="text-success text-center">
+                                            Subiendo archivo...
+                                        </p>
+                                    </div>
+
+                                    <div class="col-12" wire:loading wire:target="procesoActualizar">
+                                        <p class="text-success text-center">
+                                            Procesando los datos y el archivo...
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
+                    </div>
                         <div class="modal-footer d-flex justify-content-between">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
                             <button type="button" class="btn btn-primary" wire:click="procesoActualizar" wire:loading.class="opacity-50" wire:loading.attr="disabled">Modificar</button>

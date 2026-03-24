@@ -3,12 +3,18 @@
 namespace App\Livewire\Templates;
 
 use App\Models\Cobro;
+use App\Models\ConfiguracionesGlobal;
 use App\Models\Template;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Livewire\WithFileUploads;
 use Livewire\Component;
 
 class TemplatesListado extends Component
 {
+
+    use WithFileUploads;
+
     public $id;
 
     public $templates;
@@ -18,17 +24,21 @@ class TemplatesListado extends Component
     public $nombre;
     public $observacion;
     public $origen_contenido;
+    public $archivo;
     public $texto;
     public $cobro_id;
     public $user_id;
     public $estado_id;
+
+    public $fileHtml;
+    public string $rutaTemplatesHtml;
 
     protected $rules = [
         'tipo' => 'required',
         'nombre' => 'required',
         'observacion' => 'required',
         'origen_contenido' => 'required',
-        'texto' => 'required',
+        'texto' => 'required_if:origen_contenido,texto',
         'cobro_id' => 'required', 
         'estado_id' => 'required',
     ];
@@ -44,10 +54,12 @@ class TemplatesListado extends Component
         $this->user_id = $user->id; 
         $this->nominas = Cobro::all();
         $this->estado_id = 1;
+        $this->rutaTemplatesHtml = ConfiguracionesGlobal::getConfiguracionAtributo("rutaTemplatesHtml");
     }
 
     public function formActualizar($id)
     {
+        $diskPublic = Storage::disk('raiz');
 
         $template = Template::find($id);
 
@@ -56,9 +68,12 @@ class TemplatesListado extends Component
         $this->nombre = $template->nombre;
         $this->observacion = $template->observacion;
         $this->origen_contenido = $template->origen_contenido;
+        $this->archivo = $template->archivo;
         $this->texto = $template->texto;
         $this->cobro_id = $template->cobro_id;
         $this->estado_id = $template->estado_id;
+        $path = $diskPublic->path($this->rutaTemplatesHtml . $this->archivo);
+        $existeFile = $diskPublic->exists($this->rutaTemplatesHtml . $this->archivo);
 
         $this->dispatch('modal', id:'formModificarModal', estado:'show');
 
@@ -68,6 +83,11 @@ class TemplatesListado extends Component
     {
 
         $this->validate($this->rules);
+        
+        if(!empty($this->fileHtml))
+        {
+            $uploadFile = $this->procesoImportar();            
+        }
 
         Template::where("id", "=", $this->id)
             ->update([
@@ -75,17 +95,41 @@ class TemplatesListado extends Component
                 'nombre' => $this->nombre,
                 'observacion' => $this->observacion,
                 'origen_contenido' => $this->origen_contenido,
+                'archivo' => $this->archivo,
                 'texto' => $this->texto,
                 'cobro_id' => $this->cobro_id,
                 'user_id' => $this->user_id,
                 'estado_id' => $this->estado_id
             ]);
 
-        $this->reset(['tipo', 'nombre', 'observacion', 'origen_contenido', 'texto', 'cobro_id', 'user_id', 'estado_id']);
+        $this->reset(['tipo', 'nombre', 'observacion', 'origen_contenido', 'archivo', 'texto', 'cobro_id', 'user_id', 'estado_id']);
         $this->dispatch('modal', id:'formModificarModal', estado:'hide');
         $this->dispatch('alerta', titulo: 'El Template fue actualizado correctamente.');
         $this->mount();
 
+    }
+
+    public function procesoImportar()
+    {
+
+        $diskPublic = Storage::disk('raiz');
+        $this->validate([
+            'fileHtml' => ['required', 'file', 'mimes:html','max:3072'],
+        ]);
+        $dirTemporal = $this->rutaTemplatesHtml;
+        $nameFile =  $this->fileHtml->getClientOriginalName();
+        $this->archivo = $nameFile;
+        $path = $this->fileHtml->storeAs($dirTemporal, $nameFile, 'raiz');
+        $existeFile = $diskPublic->exists($path);
+
+        return $existeFile;
+
+    }
+
+    public function descargarArchivo()
+    {
+        $diskPublic = Storage::disk('raiz');
+        return $diskPublic->download($this->rutaTemplatesHtml . $this->archivo);
     }
 
     public function render()
