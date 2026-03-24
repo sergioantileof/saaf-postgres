@@ -203,168 +203,312 @@ class ExportarExcelController extends Controller
                                                         ->setSubject("Rendición ID " . $idEncabezado)
                                                         ->setDescription("Rendición ID " . $idEncabezado);
         
-        $hoja1 = $excel->getActiveSheet();
-        $hoja1->setTitle("Transferencias");
 
-        //Se imprimen los títulos de la nómina
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(0, 1), "Id Rendición");//A
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(1, 1), "Banco");//A
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(2, 1), "Cuenta");//B
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(3, 1), "Fecha Cartola");//C
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(4, 1), "N° Deposito");//D
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(5, 1), "Monto");//E
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(6, 1), "Tipo Deposito");//F
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(7, 1), "Canal");//G
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(8, 1), "Oficina");//H
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(9, 1), "Entrega");//I
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(10, 1), "Observación");//K
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(11, 1), "ID. Cliente");//L
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(12, 1), "Rendición");//M
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(13, 1), "Estado");//N
-        $hoja1->setCellValue(ExcelHelpers::columnaFila(14, 1), "Comentario");//O
+        //Transferencias
+        /* ########################################################################################################################################################### */                                                        
+            $hoja1 = $excel->getActiveSheet();
+            $hoja1->setTitle("Transferencias");
 
-        $fila = 1;
-        //Se imprime el detalle de la query
-        for($d = 0 , $fila = ($fila+1); $d < count($rediciones) ; $d++, $fila++ ) {
-            
-            $trans = strpos(strtolower($rediciones[$d]['comentario']), 'transbank');
+            //Se imprimen los títulos de la nómina
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(0, 1), "Id Rendición");//A
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(1, 1), "Banco");//A
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(2, 1), "Cuenta");//B
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(3, 1), "Fecha Cartola");//C
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(4, 1), "N° Deposito");//D
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(5, 1), "Monto");//E
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(6, 1), "Tipo Deposito");//F
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(7, 1), "Canal");//G
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(8, 1), "Oficina");//H
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(9, 1), "Entrega");//I
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(10, 1), "Observación");//K
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(11, 1), "ID. Cliente");//L
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(12, 1), "Rendición");//M
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(13, 1), "Estado");//N
+            $hoja1->setCellValue(ExcelHelpers::columnaFila(14, 1), "Comentario");//O
 
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(0, $fila), $rediciones[$d]['id_cliente'] );
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(1, $fila), $rediciones[$d]['codigo_banco'] );
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(2, $fila), $rediciones[$d]['cta_cte'] );
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(3, $fila), Carbon::parse($rediciones[$d]['fecha_cartola'])->format('d-m-Y') );
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(4, $fila), substr($rediciones[$d]['nro_deposito'], 0, 18) );
+            $fila = 1;
+            //Se imprime el detalle de la query
+            for($d = 0 , $fila = ($fila+1); $d < count($rediciones) ; $d++, $fila++ ) {
+                
+                $trans = strpos(strtolower($rediciones[$d]['comentario']), 'transbank');
 
-            if($trans > 0){
-                $hoja1->setCellValue(ExcelHelpers::columnaFila(5, $fila), $rediciones[$d]['monto_rendicion'] );
-            }else{
-                $hoja1->setCellValue(ExcelHelpers::columnaFila(5, $fila), $rediciones[$d]['monto'] );                
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(0, $fila), $rediciones[$d]['id_cliente'] );
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(1, $fila), $rediciones[$d]['codigo_banco'] );
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(2, $fila), $rediciones[$d]['cta_cte'] );
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(3, $fila), Carbon::parse($rediciones[$d]['fecha_cartola'])->format('d-m-Y') );
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(4, $fila), substr($rediciones[$d]['nro_deposito'], 0, 18) );
+                if($trans > 0){
+                    $hoja1->setCellValue(ExcelHelpers::columnaFila(5, $fila), $rediciones[$d]['monto_rendicion'] );
+                }else{
+                    $hoja1->setCellValue(ExcelHelpers::columnaFila(5, $fila), $rediciones[$d]['monto'] );                
+                }
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(6, $fila), $rediciones[$d]['tipo_deposito'] );
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(7, $fila), ucwords($rediciones[$d]['proceso_carga']) . ' ' . ucwords($rediciones[$d]['proceso']) );//G
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(8, $fila), $rediciones[$d]['sucursal'] );
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(9, $fila), Carbon::parse($rediciones[$d]['fecha_rendicion'])->format('dmY')  );//formatear
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(10, $fila), $rediciones[$d]['codigo_personal'] );
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(11, $fila), $rediciones[$d]['sucursal_codigo'] );//id_cliente
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(12, $fila), strtoupper($rediciones[$d]['clasificacion']) );
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(13, $fila), strtoupper($rediciones[$d]['titulo']) );
+                $hoja1->setCellValue(ExcelHelpers::columnaFila(14, $fila), strtoupper($rediciones[$d]['comentario']) );
+
+                if($rediciones[$d]['fecha_cartola'] > $rediciones[$d]['fecha_rendicion'])
+                {
+                    $hoja1->getStyle(ExcelHelpers::columnaFila(0, $fila).":".ExcelHelpers::columnaFila($columnaFinal, $fila))->applyFromArray($styleCell);
+                }
+
+                $trans = NULL;
             }
-            
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(6, $fila), $rediciones[$d]['tipo_deposito'] );
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(7, $fila), ucwords($rediciones[$d]['proceso_carga']) . ' ' . ucwords($rediciones[$d]['proceso']) );//G
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(8, $fila), $rediciones[$d]['sucursal'] );
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(9, $fila), Carbon::parse($rediciones[$d]['fecha_rendicion'])->format('dmY')  );//formatear
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(10, $fila), $rediciones[$d]['codigo_personal'] );
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(11, $fila), $rediciones[$d]['sucursal_codigo'] );//id_cliente
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(12, $fila), strtoupper($rediciones[$d]['clasificacion']) );
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(13, $fila), strtoupper($rediciones[$d]['titulo']) );
-            $hoja1->setCellValue(ExcelHelpers::columnaFila(14, $fila), strtoupper($rediciones[$d]['comentario']) );
 
-            if($rediciones[$d]['fecha_cartola'] > $rediciones[$d]['fecha_rendicion'])
-            {
-                $hoja1->getStyle(ExcelHelpers::columnaFila(0, $fila).":".ExcelHelpers::columnaFila($columnaFinal, $fila))->applyFromArray($styleCell);
+            $excel->getActiveSheet()->getColumnDimension('A')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('B')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('C')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('D')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('E')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('F')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('G')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('H')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('I')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('J')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('K')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('L')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('M')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('N')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('O')->setAutoSize(true);
+            
+            //Aplicar estilos
+            $columnaFinal = 14;
+            $hoja1->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, 1))->applyFromArray($styleHead);
+            $hoja1->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, $fila-1))->applyFromArray($styleAllBordes);
+        /* ########################################################################################################################################################### */
+
+
+        //Transferencias V2
+        /* ########################################################################################################################################################### */
+
+            $excel->createSheet(1);
+            $hoja11 = $excel->setActiveSheetIndex(1);        
+            $hoja11->setTitle("Transferencias V2");
+
+            //Se imprimen los títulos de la nómina
+            $hoja11->setCellValue(ExcelHelpers::columnaFila(0, 1), "Id Rendición");//A
+            $hoja11->setCellValue(ExcelHelpers::columnaFila(1, 1), "Banco");//A
+            $hoja11->setCellValue(ExcelHelpers::columnaFila(2, 1), "Cuenta");//B
+            $hoja11->setCellValue(ExcelHelpers::columnaFila(3, 1), "Fecha Cartola");//C
+            $hoja11->setCellValue(ExcelHelpers::columnaFila(4, 1), "N° Deposito");//D
+            $hoja11->setCellValue(ExcelHelpers::columnaFila(5, 1), "Monto");//E
+            $hoja11->setCellValue(ExcelHelpers::columnaFila(6, 1), "Tipo Deposito");//F
+            $hoja11->setCellValue(ExcelHelpers::columnaFila(7, 1), "Concatenado");//G
+            $hoja11->setCellValue(ExcelHelpers::columnaFila(8, 1), "ID. Cliente");//L
+            $hoja11->setCellValue(ExcelHelpers::columnaFila(9, 1), "Rendición");//M
+            $hoja11->setCellValue(ExcelHelpers::columnaFila(10, 1), "Estado");//N
+            $hoja11->setCellValue(ExcelHelpers::columnaFila(11, 1), "Comentario");//O
+
+            $fila = 1;
+            //Se imprime el detalle de la query
+            for($d = 0 , $fila = ($fila+1); $d < count($rediciones) ; $d++, $fila++ ) {
+                
+                $trans = strpos(strtolower($rediciones[$d]['comentario']), 'transbank');
+
+                $hoja11->setCellValue(ExcelHelpers::columnaFila(0, $fila), $rediciones[$d]['id_cliente'] );
+                $hoja11->setCellValue(ExcelHelpers::columnaFila(1, $fila), $rediciones[$d]['codigo_banco'] );
+                $hoja11->setCellValue(ExcelHelpers::columnaFila(2, $fila), $rediciones[$d]['cta_cte'] );
+                $hoja11->setCellValue(ExcelHelpers::columnaFila(3, $fila), Carbon::parse($rediciones[$d]['fecha_cartola'])->format('d-m-Y') );
+                $hoja11->setCellValue(ExcelHelpers::columnaFila(4, $fila), substr($rediciones[$d]['nro_deposito'], 0, 18) );
+                if($trans > 0){
+                    $hoja11->setCellValue(ExcelHelpers::columnaFila(5, $fila), $rediciones[$d]['monto_rendicion'] );
+                }else{
+                    $hoja11->setCellValue(ExcelHelpers::columnaFila(5, $fila), $rediciones[$d]['monto'] );                
+                }
+                $hoja11->setCellValue(ExcelHelpers::columnaFila(6, $fila), $rediciones[$d]['tipo_deposito'] );
+                $hoja11->setCellValue(ExcelHelpers::columnaFila(7, $fila), ucwords($rediciones[$d]['proceso_carga']) . ',' . ucwords($rediciones[$d]['proceso']) . ',' . ucwords($rediciones[$d]['sucursal']) . ',' . Carbon::parse($rediciones[$d]['fecha_rendicion'])->format('dmY') . ',' . $rediciones[$d]['codigo_personal']  );//G
+                $hoja11->setCellValue(ExcelHelpers::columnaFila(8, $fila), $rediciones[$d]['sucursal_codigo'] );//id_cliente
+                $hoja11->setCellValue(ExcelHelpers::columnaFila(9, $fila), strtoupper($rediciones[$d]['clasificacion']) );
+                $hoja11->setCellValue(ExcelHelpers::columnaFila(10, $fila), strtoupper($rediciones[$d]['titulo']) );
+                $hoja11->setCellValue(ExcelHelpers::columnaFila(11, $fila), strtoupper($rediciones[$d]['comentario']) );
+                if($rediciones[$d]['fecha_cartola'] > $rediciones[$d]['fecha_rendicion'])
+                {
+                    $hoja11->getStyle(ExcelHelpers::columnaFila(0, $fila).":".ExcelHelpers::columnaFila($columnaFinal, $fila))->applyFromArray($styleCell);
+                }
+
+                $trans = NULL;
             }
 
-            $trans = NULL;
-        }
+            $excel->getActiveSheet()->getColumnDimension('A')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('B')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('C')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('D')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('E')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('F')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('G')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('H')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('I')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('J')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('K')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('L')->setAutoSize(true);
+            
+            //Aplicar estilos
+            $columnaFinal = 11;
+            $hoja11->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, 1))->applyFromArray($styleHead);
+            $hoja11->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, $fila-1))->applyFromArray($styleAllBordes);        
 
-        $excel->getActiveSheet()->getColumnDimension('A')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('B')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('C')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('D')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('E')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('F')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('G')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('H')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('I')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('J')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('K')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('L')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('M')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('N')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('O')->setAutoSize(true);
+        /* ########################################################################################################################################################### */
+
+        //Depósitos
+        /* ########################################################################################################################################################### */        
+            $excel->createSheet(2);
+            $hoja2 = $excel->setActiveSheetIndex(2);
+            $hoja2->setTitle("Depósitos");
+
+            //Se imprimen los títulos de la nómina
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(0, 1), "Id Rendición");//A
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(1, 1), "Banco");//A
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(2, 1), "Cuenta");//B
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(3, 1), "Fecha Cartola");//C
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(4, 1), "N° Deposito");//D
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(5, 1), "Monto");//E
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(6, 1), "Tipo Deposito");//F
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(7, 1), "Canal");//G
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(8, 1), "Oficina");//H
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(9, 1), "Entrega");//I
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(10, 1), "Observación");//K
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(11, 1), "ID. Cliente");//L
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(12, 1), "Rendición");//M
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(13, 1), "Estado");//N
+            $hoja2->setCellValue(ExcelHelpers::columnaFila(14, 1), "Comentario");//O
+
+            $fila = 1;
+            //Se imprime el detalle de la query
+            for($d = 0 , $fila = ($fila+1); $d < count($redicionesDep) ; $d++, $fila++ ) {
+
+                $trans = strpos(strtolower($redicionesDep[$d]['comentario']), 'transbank');
+
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(0, $fila), $redicionesDep[$d]['id_cliente'] );
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(1, $fila), $redicionesDep[$d]['codigo_banco'] );
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(2, $fila), $redicionesDep[$d]['cta_cte'] );
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(3, $fila), Carbon::parse($redicionesDep[$d]['fecha_cartola'])->format('d-m-Y') );
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(4, $fila), substr($redicionesDep[$d]['nro_deposito'], 0, 18) );
+                
+                if($trans > 0){
+                    $hoja2->setCellValue(ExcelHelpers::columnaFila(5, $fila), $redicionesDep[$d]['monto_rendicion'] );
+                }else{
+                    $hoja2->setCellValue(ExcelHelpers::columnaFila(5, $fila), $redicionesDep[$d]['monto'] );                
+                }
+
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(6, $fila), $redicionesDep[$d]['tipo_deposito'] );
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(7, $fila), ucwords($redicionesDep[$d]['proceso_carga']) . ' ' . ucwords($redicionesDep[$d]['proceso']) );//G
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(8, $fila), $redicionesDep[$d]['sucursal'] );
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(9, $fila), Carbon::parse($redicionesDep[$d]['fecha_rendicion'])->format('dmY')  );//formatear
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(10, $fila), $redicionesDep[$d]['codigo_personal'] );
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(11, $fila), $redicionesDep[$d]['sucursal_codigo'] );//id_cliente
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(12, $fila), strtoupper($redicionesDep[$d]['clasificacion']) );
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(13, $fila), strtoupper($redicionesDep[$d]['titulo']) );
+                $hoja2->setCellValue(ExcelHelpers::columnaFila(14, $fila), strtoupper($redicionesDep[$d]['comentario']) );
+
+                if($redicionesDep[$d]['fecha_cartola'] > $redicionesDep[$d]['fecha_rendicion'])
+                {
+                    $hoja2->getStyle(ExcelHelpers::columnaFila(0, $fila).":".ExcelHelpers::columnaFila($columnaFinal, $fila))->applyFromArray($styleCell);
+                }
+
+            }
+
+            $excel->getActiveSheet()->getColumnDimension('A')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('B')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('C')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('D')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('E')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('F')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('G')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('H')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('I')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('J')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('K')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('L')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('M')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('N')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('O')->setAutoSize(true);
+            
+            //Aplicar estilos
+            $columnaFinal = 14;
+            $hoja2->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, 1))->applyFromArray($styleHead);
+            $hoja2->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, $fila-1))->applyFromArray($styleAllBordes);
+        /* ########################################################################################################################################################### */
         
-        //Aplicar estilos
-        $columnaFinal = 14;
-        $hoja1->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, 1))->applyFromArray($styleHead);
-        $hoja1->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, $fila-1))->applyFromArray($styleAllBordes);
 
+        //Depósitos V2
+        /* ########################################################################################################################################################### */
+            $excel->createSheet(3);
+            $hoja22 = $excel->setActiveSheetIndex(3);
+            $hoja22->setTitle("Depósitos V2");
 
+            //Se imprimen los títulos de la nómina
+            $hoja22->setCellValue(ExcelHelpers::columnaFila(0, 1), "Id Rendición");//A
+            $hoja22->setCellValue(ExcelHelpers::columnaFila(1, 1), "Banco");//A
+            $hoja22->setCellValue(ExcelHelpers::columnaFila(2, 1), "Cuenta");//B
+            $hoja22->setCellValue(ExcelHelpers::columnaFila(3, 1), "Fecha Cartola");//C
+            $hoja22->setCellValue(ExcelHelpers::columnaFila(4, 1), "N° Deposito");//D
+            $hoja22->setCellValue(ExcelHelpers::columnaFila(5, 1), "Monto");//E
+            $hoja22->setCellValue(ExcelHelpers::columnaFila(6, 1), "Tipo Deposito");//F
+            $hoja22->setCellValue(ExcelHelpers::columnaFila(7, 1), "Concatenado");//G
+            $hoja22->setCellValue(ExcelHelpers::columnaFila(8, 1), "ID. Cliente");//L
+            $hoja22->setCellValue(ExcelHelpers::columnaFila(9, 1), "Rendición");//M
+            $hoja22->setCellValue(ExcelHelpers::columnaFila(10, 1), "Estado");//N
+            $hoja22->setCellValue(ExcelHelpers::columnaFila(11, 1), "Comentario");//O
 
+            $fila = 1;
+            //Se imprime el detalle de la query
+            for($d = 0 , $fila = ($fila+1); $d < count($redicionesDep) ; $d++, $fila++ ) {
 
-        $excel->createSheet(1);
-        $hoja2 = $excel->setActiveSheetIndex(1);
-        $hoja2->setTitle("Depósitos");
+                $trans = strpos(strtolower($redicionesDep[$d]['comentario']), 'transbank');
 
-        //Se imprimen los títulos de la nómina
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(0, 1), "Id Rendición");//A
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(1, 1), "Banco");//A
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(2, 1), "Cuenta");//B
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(3, 1), "Fecha Cartola");//C
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(4, 1), "N° Deposito");//D
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(5, 1), "Monto");//E
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(6, 1), "Tipo Deposito");//F
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(7, 1), "Canal");//G
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(8, 1), "Oficina");//H
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(9, 1), "Entrega");//I
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(10, 1), "Observación");//K
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(11, 1), "ID. Cliente");//L
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(12, 1), "Rendición");//M
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(13, 1), "Estado");//N
-        $hoja2->setCellValue(ExcelHelpers::columnaFila(14, 1), "Comentario");//O
+                $hoja22->setCellValue(ExcelHelpers::columnaFila(0, $fila), $redicionesDep[$d]['id_cliente'] );
+                $hoja22->setCellValue(ExcelHelpers::columnaFila(1, $fila), $redicionesDep[$d]['codigo_banco'] );
+                $hoja22->setCellValue(ExcelHelpers::columnaFila(2, $fila), $redicionesDep[$d]['cta_cte'] );
+                $hoja22->setCellValue(ExcelHelpers::columnaFila(3, $fila), Carbon::parse($redicionesDep[$d]['fecha_cartola'])->format('d-m-Y') );
+                $hoja22->setCellValue(ExcelHelpers::columnaFila(4, $fila), substr($redicionesDep[$d]['nro_deposito'], 0, 18) );
+                if($trans > 0){
+                    $hoja22->setCellValue(ExcelHelpers::columnaFila(5, $fila), $redicionesDep[$d]['monto_rendicion'] );
+                }else{
+                    $hoja22->setCellValue(ExcelHelpers::columnaFila(5, $fila), $redicionesDep[$d]['monto'] );                
+                }
+                $hoja22->setCellValue(ExcelHelpers::columnaFila(6, $fila), $redicionesDep[$d]['tipo_deposito'] );
+                $hoja22->setCellValue(ExcelHelpers::columnaFila(7, $fila), ucwords($redicionesDep[$d]['proceso_carga']) . ',' . ucwords($redicionesDep[$d]['proceso']) .','.$redicionesDep[$d]['sucursal'].','.Carbon::parse($redicionesDep[$d]['fecha_rendicion'])->format('dmY').','. $redicionesDep[$d]['codigo_personal']);//G
+                $hoja22->setCellValue(ExcelHelpers::columnaFila(8, $fila), $redicionesDep[$d]['sucursal_codigo'] );//id_cliente
+                $hoja22->setCellValue(ExcelHelpers::columnaFila(9, $fila), strtoupper($redicionesDep[$d]['clasificacion']) );
+                $hoja22->setCellValue(ExcelHelpers::columnaFila(10, $fila), strtoupper($redicionesDep[$d]['titulo']) );
+                $hoja22->setCellValue(ExcelHelpers::columnaFila(11, $fila), strtoupper($redicionesDep[$d]['comentario']) );
 
-        $fila = 1;
-        //Se imprime el detalle de la query
-        for($d = 0 , $fila = ($fila+1); $d < count($redicionesDep) ; $d++, $fila++ ) {
+                if($redicionesDep[$d]['fecha_cartola'] > $redicionesDep[$d]['fecha_rendicion'])
+                {
+                    $hoja22->getStyle(ExcelHelpers::columnaFila(0, $fila).":".ExcelHelpers::columnaFila($columnaFinal, $fila))->applyFromArray($styleCell);
+                }
 
-            $trans = strpos(strtolower($redicionesDep[$d]['comentario']), 'transbank');
+            }
 
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(0, $fila), $redicionesDep[$d]['id_cliente'] );
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(1, $fila), $redicionesDep[$d]['codigo_banco'] );
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(2, $fila), $redicionesDep[$d]['cta_cte'] );
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(3, $fila), Carbon::parse($redicionesDep[$d]['fecha_cartola'])->format('d-m-Y') );
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(4, $fila), substr($redicionesDep[$d]['nro_deposito'], 0, 18) );
+            $excel->getActiveSheet()->getColumnDimension('A')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('B')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('C')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('D')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('E')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('F')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('G')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('H')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('I')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('J')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('K')->setAutoSize(true);
+            $excel->getActiveSheet()->getColumnDimension('L')->setAutoSize(true);
             
-            if($trans > 0){
-                $hoja2->setCellValue(ExcelHelpers::columnaFila(5, $fila), $redicionesDep[$d]['monto_rendicion'] );
-            }else{
-                $hoja2->setCellValue(ExcelHelpers::columnaFila(5, $fila), $redicionesDep[$d]['monto'] );                
-            }
-
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(6, $fila), $redicionesDep[$d]['tipo_deposito'] );
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(7, $fila), ucwords($redicionesDep[$d]['proceso_carga']) . ' ' . ucwords($redicionesDep[$d]['proceso']) );//G
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(8, $fila), $redicionesDep[$d]['sucursal'] );
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(9, $fila), Carbon::parse($redicionesDep[$d]['fecha_rendicion'])->format('dmY')  );//formatear
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(10, $fila), $redicionesDep[$d]['codigo_personal'] );
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(11, $fila), $redicionesDep[$d]['sucursal_codigo'] );//id_cliente
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(12, $fila), strtoupper($redicionesDep[$d]['clasificacion']) );
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(13, $fila), strtoupper($redicionesDep[$d]['titulo']) );
-            $hoja2->setCellValue(ExcelHelpers::columnaFila(14, $fila), strtoupper($redicionesDep[$d]['comentario']) );
-
-            if($redicionesDep[$d]['fecha_cartola'] > $redicionesDep[$d]['fecha_rendicion'])
-            {
-                $hoja2->getStyle(ExcelHelpers::columnaFila(0, $fila).":".ExcelHelpers::columnaFila($columnaFinal, $fila))->applyFromArray($styleCell);
-            }
-
-        }
-
-        $excel->getActiveSheet()->getColumnDimension('A')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('B')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('C')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('D')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('E')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('F')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('G')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('H')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('I')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('J')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('K')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('L')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('M')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('N')->setAutoSize(true);
-        $excel->getActiveSheet()->getColumnDimension('O')->setAutoSize(true);
-        
-        //Aplicar estilos
-        $hoja2->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, 1))->applyFromArray($styleHead);
-        $hoja2->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, $fila-1))->applyFromArray($styleAllBordes);
-
+            //Aplicar estilos
+            $columnaFinal = 11;
+            $hoja22->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, 1))->applyFromArray($styleHead);
+            $hoja22->getStyle('A1:'.ExcelHelpers::columnaFila($columnaFinal, $fila-1))->applyFromArray($styleAllBordes);        
+        /* ########################################################################################################################################################### */        
 
         if(count($redicionesExcep) > 0)
         {
 
-            $excel->createSheet(2);
-            $hoja3 = $excel->setActiveSheetIndex(2);
+            $excel->createSheet(4);
+            $hoja3 = $excel->setActiveSheetIndex(4);
             $hoja3->setTitle("Incidencias");
 
             //Se imprimen los títulos de la nómina
@@ -1837,7 +1981,7 @@ class ExportarExcelController extends Controller
                                         $valor = number_format($prorrateoMatriz[$keyRango], $decimal, '.', '');
                                     }else
                                     {
-                                        $valor = NULL;
+                                        $valor = number_format($prorrateoMatriz[0], $decimal, '.', '');
                                     }
 
                                     $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
