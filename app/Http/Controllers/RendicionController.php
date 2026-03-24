@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 class RendicionController extends Controller
 {
     public function detalle($idEncabezado)
@@ -18,7 +16,7 @@ class RendicionController extends Controller
 
     public function getReporteRendicion($idEncabezado)
     {
-        $xlsx = new ExportarExcel();
+        $xlsx = new ExportarExcelController();
         $xlsx->reporteRendicion($idEncabezado);
     }
 
