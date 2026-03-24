@@ -13,14 +13,14 @@
 <link href="https://cdn.ckeditor.com/ckeditor5/43.1.1/ckeditor5.css" rel="stylesheet">
 <style>
     .custom-scrollbar-all {
-        height: 600px; /* Altura del div */
+        height: 100%; /* Altura del div */
         overflow-y: auto; /* Scroll vertical */
-        cursor: pointer;
     }
 
     /* Cambiar el color de la barra (solo navegadores Webkit: Chrome, Safari, Edge) */
     .custom-scrollbar-all::-webkit-scrollbar {
         width: 12px; /* Ancho de la barra */
+        cursor: pointer;
     }
 
     .custom-scrollbar-all::-webkit-scrollbar-track {
