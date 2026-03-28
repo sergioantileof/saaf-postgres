@@ -4,14 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Cobro;
 use App\Models\CobrosParametro;
-use App\Models\Columna;
 use App\Models\ColumnaInforme;
 use App\Models\ColumnaInformeDetalle;
 use App\Models\ColumnaInformeFiltro;
 use App\Models\ColumnaInformeHoja;
 use App\Models\ColumnaNomina;
 use App\Models\Grafico;
-use App\Models\GraficoColumna;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -37,6 +35,11 @@ class CobroController extends Controller
         return view('web.cobros.comunicaciones')->with('cobroId', $cobroId)->with('empresaId', $empresaId);
     }
     
+    public function comunicacionesCiclos($comunicacionId, $cobroId)
+    {
+        return view('web.cobros.comunicaciones_ciclos', compact('comunicacionId', 'cobroId'));
+    }
+
     public function nominas()
     {
         return view('web.cobros.nominas');

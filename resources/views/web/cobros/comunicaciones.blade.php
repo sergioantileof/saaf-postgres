@@ -29,7 +29,7 @@
 
                     <div class="row d-flex">
                         <div class="col-sm-12 col-md-3 m-2">
-                            <a href="{{route('cobros', $empresaId)}}" class="btn btn-primary">Listado de Nóminas</a>
+                            <a href="{{route('cobros', $empresaId)}}" class="btn btn-primary-light">Listado de Nóminas</a>
                         </div>
                         <div class="col-sm-12 col-md-3 m-2">
                             @can('nominas.comunicaciones.agregar')

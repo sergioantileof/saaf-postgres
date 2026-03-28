@@ -96,12 +96,13 @@ class ExtraccionController extends Controller
         $dirFechaName = $ruta.$fecha;
         $existeDirFecha = $disk->exists($dirFechaName);
 
-        $emailsUsers = Email::with("user")->select("user_id")
-                        ->where(DB::Raw("DATE_FORMAT(fecha, '%Y-%m-%d')"), "=", $fecha)
-                        ->where("email_bandeja_id", "=", $bandejaId)
-                        ->where("origen", "=", "email")
-                        ->where("tipo", "=", "email")
-                        ->distinct("user_id")
+        $emailsUsers = Email::with("user")
+                        ->select("emails.user_id")
+                        ->where(DB::Raw("TO_CHAR(emails.fecha, 'YYYY-MM-DD')"), "=", $fecha)
+                        ->where("emails.email_bandeja_id", "=", $bandejaId)
+                        ->where("emails.origen", "=", "email")
+                        ->where("emails.tipo", "=", "email")
+                        ->distinct("emails.user_id")
                         ->get();
 
         //Si existen usuarios en el filtro de datos
@@ -132,55 +133,60 @@ class ExtraccionController extends Controller
 
                 $emails = Email::leftJoin("requerimiento_subcategorias", "requerimiento_subcategorias.id", "=", "emails.requerimiento_subcategoria_id")
                             ->select("emails.*", "requerimiento_subcategorias.exportable")
-                            ->where("user_id", "=", $userId)
-                            ->where(DB::Raw("DATE_FORMAT(fecha, '%Y-%m-%d')"), "=", $fecha)
-                            ->where("email_bandeja_id", "=", $bandejaId)
-                            ->where("origen", "=", "email")
-                            ->where("tipo", "=", "email")
-                            ->where("requerimiento_subcategorias.exportable", "=", "1")
+                            ->where("emails.user_id", "=", $userId)
+                            ->where(DB::Raw("TO_CHAR(emails.fecha, 'YYYY-MM-DD')"), "=", $fecha)
+                            ->where("emails.email_bandeja_id", "=", $bandejaId)
+                            ->where("emails.origen", "=", "email")
+                            ->where("emails.tipo", "=", "email")
+                            ->where("requerimiento_subcategorias.exportable", "=", '1')
                             ->get();
     
-                $existeDirFechaUser = $disk->exists($dirUser);
-
-                //Si no existe el directorio del usuario en la fecha, se crea
-                if($existeDirFechaUser === false)
+                if(!empty($emails))
                 {
-                    $disk->makeDirectory($dirUser);
-                }
 
-                foreach($emails as $email)
-                {
-                    $idEmail = $email->id;
-                    $asunto = $email->asunto;
-                    $solicitudes = $email->solicitudes;
-                    $dirUserIdEmail = $dirUser.'/'.$idEmail.'_'.$solicitudes;
-
-                    $existeDirFechaUser = $disk->exists($dirUserIdEmail);
-
-                    //Genero el PDF con el contenido del emails
-                    $pdf = PdfController::generarEmailPDF($idEmail, $disk, $disco);
+                    $existeDirFechaUser = $disk->exists($dirUser);
 
                     //Si no existe el directorio del usuario en la fecha, se crea
                     if($existeDirFechaUser === false)
                     {
-                        $disk->makeDirectory($dirUserIdEmail);
+                        $disk->makeDirectory($dirUser);
                     }
 
-                    $archivos = EmailArchivo::where("email_id", "=", $idEmail)->get();
+                    foreach($emails as $email)
+                    {
+                        $idEmail = $email->id;
+                        $asunto = $email->asunto;
+                        $solicitudes = $email->solicitudes;
+                        $dirUserIdEmail = $dirUser.'/'.$idEmail.'_'.$solicitudes;
 
-                        foreach($archivos as $archivo)
+                        $existeDirFechaUser = $disk->exists($dirUserIdEmail);
+
+                        //Genero el PDF con el contenido del emails
+                        $pdf = PdfController::generarEmailPDF($idEmail, $disk, $disco);
+
+                        //Si no existe el directorio del usuario en la fecha, se crea
+                        if($existeDirFechaUser === false)
                         {
-                            $idArchivo = $archivo->id;
-                            $nombre = $archivo->nombre;
-                            // $size = $archivo->size;
-                            // $extension = $archivo->extension;
-
-                            $rutaGuardarArchivo = $dirUserIdEmail.'/'.$nombre;
-                            
-                            $disk->put($rutaGuardarArchivo, $disk->get($rutaOrigen.$nombre));
+                            $disk->makeDirectory($dirUserIdEmail);
                         }
 
-                    $contarEmails++;
+                        $archivos = EmailArchivo::where("email_id", "=", $idEmail)->get();
+
+                            foreach($archivos as $archivo)
+                            {
+                                $idArchivo = $archivo->id;
+                                $nombre = $archivo->nombre;
+                                // $size = $archivo->size;
+                                // $extension = $archivo->extension;
+
+                                $rutaGuardarArchivo = $dirUserIdEmail.'/'.$nombre;
+                                
+                                $disk->put($rutaGuardarArchivo, $disk->get($rutaOrigen.$nombre));
+                            }
+
+                        $contarEmails++;
+                    }
+                
                 }
             }
 

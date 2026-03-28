@@ -3,20 +3,24 @@
 namespace App\Class;
 
 use Exception;
+use App\Models\Boveda;
+use App\Models\ConfiguracionesGlobal;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class ComunicacionWSP 
 {
-    private $cliente;
-    private $app;
+    public $cliente;
+    public $app;
 
     protected $drivers = ['brevo', 'sentraland', 'meta']; 
     protected $driver; 
     
     //META
     
-    protected $Meta_Identificador = "718158731387732";
-    protected $Meta_Url = "https://graph.facebook.com/v22.0/718158731387732/messages";
-    protected $Meta_Token = "EAAJ1Rmyd6dYBPF9ZBBazZAc4nO6QOqOxN5BUqLZBrGR7ZAxmWLGHoRhCRO9P8SIQQbuIbOi0pd4X1zvKuqVdoAl6RPfNGohyJ174ClCh1mgd0owa0xLxEVVTdPetnF8YQl4cs5ggqyxAc2ch7Wxu6VxZBpxqXupAzzXwOTpsvOh3V8GK45DwFDdTcPgRyhLWtIvS7xyzqKMYscynBUazeg5MgQquBDE9qlnmD7xWI1AZDZD";
+    protected $Meta_Identificador;
+    protected $Meta_Url;
+    protected $Meta_Token;
 
     public $numeroReceptor;
     public $numeroEnvio;
@@ -37,13 +41,44 @@ class ComunicacionWSP
     public $errorSubcodigo;
     public $errorTrazaId;
 
+    public $codigoRespuesta;
+
+    public $templateOrigen;
+    public $template;
+
     public function __construct(string $driver)
     {
+
+        $this->cliente = env('APP_CLIENTE');
+        $this->app = env('APP_ENV');//local, produccion
+        $this->driver = $driver;
+
         if(in_array($driver, $this->drivers)){
 
-            $this->cliente = env('APP_CLIENTE');
-            $this->app = env('APP_ENV');//local, produccion
-            $this->driver = $driver;
+
+            $idBovedaWspMeta = ConfiguracionesGlobal::getConfiguracionAtributo("idBovedaWspMeta");
+
+            if(empty($idBovedaWspMeta))
+            {
+                Log::error("ID Boveda ComunicacionWSP Sentraland no esta definido, debe ser configurado en configuraciones");
+                return false;
+            }
+
+            $boveda = Boveda::getBovedaById($idBovedaWspMeta);
+
+            if(empty($boveda))
+            {
+                Log::error("ID Boveda ComunicacionWSP Sentraland $idBovedaWspMeta no existe en la tabla bovedas");            
+                return false;
+            }
+
+            $url_externa = $boveda["url_externa"];
+            $cliente_key = $boveda["cliente_key"];
+            $secret_key = $boveda["secret_key"];
+
+            $this->Meta_Identificador = $cliente_key;
+            $this->Meta_Url = $url_externa;
+            $this->Meta_Token = $secret_key;
 
         }else{
 
@@ -63,6 +98,18 @@ class ComunicacionWSP
         return $this;
     }
 
+    public function template(string $template)
+    {
+        $this->template = $template;
+        return $this;
+    }
+
+    public function templateOrigen(string $templateOrigen)
+    {
+        $this->templateOrigen = $templateOrigen;
+        return $this;
+    }
+
     public function setMensajeTexto($mensajeIn)
     {
         $this->mensaje = $mensajeIn;
@@ -71,7 +118,7 @@ class ComunicacionWSP
     
     public function getMensajeId()
     {
-        if($this->codigoHttp === 200){
+        if( !empty($this->mensajeId) ){
 
             return $this->mensajeId;
         
@@ -83,85 +130,72 @@ class ComunicacionWSP
 
     }
 
+    public function getCodigoRespuesta()
+    {
+        return $this->codigoRespuesta;
+    }    
+
     public function getTemplate()
     {
 
-        $mensaje = 
-        [
-            'messaging_product' => 'whatsapp',
-            'to' => $this->numeroReceptor,
-            'type' => 'template',
-            'template' => [
-                'name' => 'hello_world',
-                'language' => [
-                    'code' => 'en_US'
-                ]
-            ]
-        ];
-        /*
-        $mensaje = 
-            [
+        if( $this->templateOrigen === 'texto' )
+        {
+            $mensaje = [
+                'messaging_product' => 'whatsapp',
+                'recipient_type' => 'individual',
+                'to' => $this->numeroReceptor,
+                'type' => 'text',
+                'text' => ['preview_url' => false, 'body' => $this->template]
+            ];
+
+        }elseif( $this->templateOrigen === 'template')
+        {
+            $mensaje = [
                 'messaging_product' => 'whatsapp',
                 'to' => $this->numeroReceptor,
                 'type' => 'template',
-                'template' => [
-                    'name' => 'otp_codigo',//otp_codigo
-                    'language' => [
-                        'code' => 'es'
-                    ],
-                    "components" => [
-                        "body" => [
-                            "type" => "body",
-                            "parameters" => [
-                                    [
-                                        "type" => "text",
-                                        "text" => "12122"
-                                    ]
-                                ]
-                            ]
-                        ]
-                    
-                ]   
+                'template' => ['name' => $this->template, 'language' => ['code' => 'en_US']]
             ];
-        */
-        return $this->mensaje = $mensaje;
+        }
+
+        return $mensaje;
 
     }
 
     public function enviarWSP()
     {
 
-        if($this->driver === 'meta')
+        if($this->driver == 'meta')
         {
 
-            $payload = json_encode($this->getTemplate());
-            $ch = curl_init($this->Meta_Url);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-Type: application/json', 'Authorization: Bearer ' . $this->Meta_Token));
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            $result = json_decode(curl_exec($ch), true);
-            curl_close($ch);
+            try{
+                $response = Http::withToken($this->Meta_Token)->post($this->Meta_Url, $this->getTemplate());
+                $respuesta = $response->json();    
 
-            $this->codigoHttp = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            
-            if($this->codigoHttp == 200)
-            {
+                if( isset($respuesta["messages"]) )
+                {
 
-                $this->mensajeProducto = $result['messaging_product'];
-                $this->contactoInput = $result['contacts'][0]['input'];
-                $this->contactoWaId = $result['contacts'][0]['wa_id'];
-                $this->mensajeId = $result['messages'][0]['id'];
-                $this->mensajeEstado = $result['messages'][0]['message_status'];
-            
-            }else
+                    $this->codigoRespuesta = 1;
+                    $this->mensajeProducto = $respuesta['messaging_product'];
+                    $this->contactoInput = $respuesta['contacts'][0]['input'];
+                    $this->contactoWaId = $respuesta['contacts'][0]['wa_id'];
+                    $this->mensajeId = $respuesta['messages'][0]['id'];
+                    $this->mensajeEstado = (isset($respuesta['messages'][0]['message_status'])) ? $respuesta['messages'][0]['message_status'] : NULL;
+
+                }elseif( isset($respuesta["error"]) )
+                {
+                    $this->codigoRespuesta = 0;
+                    $this->errorMensaje = $respuesta['error']['message'];
+                    $this->errorTipo = $respuesta['error']['type'];
+                    $this->errorCodigo = $respuesta['error']['code'];
+                    $this->errorSubcodigo = isset($respuesta['error']['error_subcode']) ? $respuesta['error']['error_subcode'] : NULL;
+                    $this->errorTrazaId = $respuesta['error']['fbtrace_id'];
+
+                }
+            }catch(Exception $e)
             {
-                $this->errorMensaje = $result['error']['message'];
-                $this->errorTipo = $result['error']['type'];
-                $this->errorCodigo = $result['error']['code'];
-                $this->errorSubcodigo = isset($result['error']['error_subcode']) ? $result['error']['error_subcode'] : NULL;
-                $this->errorTrazaId = $result['error']['fbtrace_id'];
+                Log::info($e);
             }
-
         }
     }
 

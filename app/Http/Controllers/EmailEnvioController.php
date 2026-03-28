@@ -82,6 +82,7 @@ class EmailEnvioController extends Controller
             'unique_opened' => 'abierto',
             'clicks' => 'click',
             'requests' => 'enviado',
+            'request' => 'enviado',
             'loadedByProxy' => 'enviado',
             'delivered' => 'entregado',
             'softBounces' => 'rebote suave', 

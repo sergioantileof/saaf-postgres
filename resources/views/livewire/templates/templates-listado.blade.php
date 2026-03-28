@@ -49,10 +49,11 @@
                                 <label for="tipo" class="form-label">Tipo</label>
                                 <select class="form-select" wire:model="tipo">
                                     <option value="">Elegir...</option>
-                                    <option value="campaña-adjunto">Email con Adjuntos</option>
-                                    <option value="campaña-email">Campaña de Email</option>
-                                    <option value="campaña-sms">Campaña de SMS</option>
-                                    <option value="campaña-script">Campaña Script</option>
+                                    <option value="email adjuntos">Email con Adjuntos</option>
+                                    <option value="email">Email</option>
+                                    <option value="sms">SMS</option>
+                                    <option value="llamado">Script Llamado</option>
+                                    <option value="whatsapp">Whatsapp</option>
                                 </select>
                                 @error('tipo')
                                     <span class="text-danger">{{$message}}</span>
@@ -74,8 +75,9 @@
                                 <label for="origen_contenido" class="form-label">Origen Contenido</label>
                                 <select class="form-select" wire:model="origen_contenido">
                                     <option value="">Elegir...</option>
-                                    <option value="archivo">Implementar Archivo</option>
+                                    <option value="archivo">Archivo HTML</option>
                                     <option value="texto">Campo Texto</option>
+                                    <option value="template">Template WSP</option>
                                 </select>
                                 @error('origen_contenido')
                                     <span class="text-danger">{{$message}}</span>
@@ -102,6 +104,13 @@
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>
+                            <div class="col-xl-12 m-1">
+                                <label for="template_wsp" class="form-label">Nombre Template WSP</label>
+                                <input type="text" class="form-control" wire:model="template_wsp">
+                                @error('template_wsp')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>                            
                             <div class="col-xl-12">
                                 <label for="nombre" class="form-label">Archivo Actual</label>
                                 <div class="input-group">

@@ -2,10 +2,13 @@
 
 namespace App\Console\Commands\Emails;
 
+use App\Models\Boveda;
 use App\Models\Configuracion;
+use App\Models\ConfiguracionesGlobal;
 use App\Models\Contacto;
 use App\Models\EnvioEmail;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 
 class BrevoActualizaEventosCommand extends Command
 {
@@ -31,6 +34,25 @@ class BrevoActualizaEventosCommand extends Command
 
         $arrayEstadosCierre = Configuracion::getConfiguracionAtributo(1, [10], "estadosRebotes");
 
+        $idBovedaReporteBrevo = ConfiguracionesGlobal::getConfiguracionAtributo("idBovedaReporteBrevo");
+                
+        if(empty($idBovedaReporteBrevo))
+        {
+            Log::error("ID Boveda BrevoActualizaEventos no esta definido, debe ser configurado en configuraciones");
+            return false;
+        }
+
+        $boveda = Boveda::getBovedaById($idBovedaReporteBrevo);
+
+        if(empty($boveda))
+        {
+            Log::error("ID Boveda BrevoActualizaEventos $idBovedaReporteBrevo no existe en la tabla bovedas");            
+            return false;
+        }
+
+        $secret_key = $boveda["secret_key"];
+        $url_externa = $boveda["url_externa"];
+
         $Estados = [
             'opened' => 'abierto',
             'unique_opened' => 'abierto',
@@ -53,13 +75,13 @@ class BrevoActualizaEventosCommand extends Command
         $startDate = \Carbon\Carbon::parse(\Carbon\Carbon::now()->subDays(30))->format('Y-m-d');
         $endDate = \Carbon\Carbon::parse(\Carbon\Carbon::now())->format('Y-m-d');
 
-        $Url = 'https://api.brevo.com/v3/smtp/statistics/events?limit=5000&startDate='.$startDate.'&endDate='.$endDate.'&offset=0&sort=desc';
+        $Url = $url_externa . '?limit=5000&startDate='.$startDate.'&endDate='.$endDate.'&offset=0&sort=desc';
         
         $response = $client->request('GET', $Url, 
             [
             'headers' => [
                 'accept' => 'application/json',
-                'api-key' => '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',
+                'api-key' => $secret_key,
             ],
         ]);
 
@@ -77,7 +99,7 @@ class BrevoActualizaEventosCommand extends Command
             $subject = $evento->subject;//: "Nómina MetLife Seguro Póliza 130000440 Periodo 2025-06-01"
             $messageId = $evento->messageId;//: "<202506052133.15408574943@smtp-relay.mailin.fr>"
             $event = $evento->event;//: "opened"
-            $tag = $evento->tag;//: "WSM"
+            $tag = (isset($evento->tag)) ? $evento->tag : NULL;//: "WSM"
             $ip = (isset($evento->ip)) ? $evento->ip : NULL;//: "66.249.83.100"
             $matrizMensajesIds[] = $messageId;
             $matrizEmails[$messageId]['date'] = \Carbon\Carbon::parse($date)->format('Y-m-d H:i:s');

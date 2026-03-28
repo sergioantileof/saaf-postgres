@@ -26,6 +26,7 @@ class TemplatesListado extends Component
     public $origen_contenido;
     public $archivo;
     public $texto;
+    public $template_wsp;
     public $cobro_id;
     public $user_id;
     public $estado_id;
@@ -34,13 +35,13 @@ class TemplatesListado extends Component
     public string $rutaTemplatesHtml;
 
     protected $rules = [
-        'tipo' => 'required',
-        'nombre' => 'required',
-        'observacion' => 'required',
-        'origen_contenido' => 'required',
-        'texto' => 'required_if:origen_contenido,texto',
-        'cobro_id' => 'required', 
-        'estado_id' => 'required',
+        'tipo' => ['required', 'max:25'],
+        'nombre' => ['required', 'max:80'],
+        'observacion' => ['required'],
+        'origen_contenido' => ['required'],
+        'template_wsp' => ['required_if:origen_contenido,template'],
+        'texto' => ['required_if:origen_contenido,texto'],
+        'cobro_id' => ['required'], 
     ];
 
     protected $listeners = [
@@ -95,14 +96,14 @@ class TemplatesListado extends Component
                 'nombre' => $this->nombre,
                 'observacion' => $this->observacion,
                 'origen_contenido' => $this->origen_contenido,
-                'archivo' => $this->archivo,
+                'archivo' => (!empty($this->template_wsp)) ? $this->template_wsp : $this->archivo,               
                 'texto' => $this->texto,
                 'cobro_id' => $this->cobro_id,
                 'user_id' => $this->user_id,
                 'estado_id' => $this->estado_id
             ]);
 
-        $this->reset(['tipo', 'nombre', 'observacion', 'origen_contenido', 'archivo', 'texto', 'cobro_id', 'user_id', 'estado_id']);
+        $this->reset(['tipo', 'nombre', 'observacion', 'origen_contenido', 'archivo', 'texto', 'cobro_id', 'user_id', 'estado_id', 'template_wsp']);
         $this->dispatch('modal', id:'formModificarModal', estado:'hide');
         $this->dispatch('alerta', titulo: 'El Template fue actualizado correctamente.');
         $this->mount();

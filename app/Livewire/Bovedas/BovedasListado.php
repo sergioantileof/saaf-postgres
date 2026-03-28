@@ -33,11 +33,9 @@ class BovedasListado extends Component
         'tipo' => 'required',
         'url_externa' => ['nullable', 'max:256'],
         'cliente_key' => 'required',
-        'secret_key' => 'required',
         'expira_en' => 'required',
         'expira_fecha' => 'required',
-        'limit' => 'required',
-        'user_id' => 'required',
+        'limit' => 'required'
     ];
 
     protected $rules2 = [

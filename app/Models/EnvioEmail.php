@@ -33,6 +33,8 @@ class EnvioEmail extends Model
         'modulo',
         'modulo_id',
         'modulo_type',
+        'comunicacion_id',
+        'comunicacion_ciclo_id',
         'user_id',
         'cobro_id',
         'empresa_id',
@@ -52,4 +54,16 @@ class EnvioEmail extends Model
     public function user(){
         return $this->hasOne(User::class, "id", "user_id");
     }
+
+    public function clienteRutEmail(){
+        return $this->hasOne(Cliente::class, "rut", "rut")->where("contacto_email", "=", "1");
+    }
+
+    public function clienteRutSms(){
+        return $this->hasOne(Cliente::class, "rut", "rut")->where("contacto_sms", "=", "1");
+    }
+    
+    public function clienteRutWsp(){
+        return $this->hasOne(Cliente::class, "rut", "rut")->where("contacto_wsp", "=", "1");
+    }    
 }

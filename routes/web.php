@@ -51,6 +51,9 @@ Route::get('/health/db', function () {
 })->name('health.db');
 Route::get('/health/sura', [\App\Http\Controllers\HealthController::class, 'persona'])->name('health.sura');
 
+Route::get('whatsappRecepcion', [App\Http\Controllers\WhatsappController::class, 'whatsappVerificacion'])->name('whatsapp.verificacion');
+Route::post('whatsappRecepcion', [App\Http\Controllers\WhatsappController::class, 'whatsappRecepcion'])->name('whatsapp.recepcion');
+
 Route::get('/', function(){ return view('web.login.index');})->name('login');
 Route::middleware(['auth:sanctum'])->get('dropzone', [App\Http\Controllers\MainController::class, 'index']);
 Route::middleware(['auth:sanctum'])->post('dropzone/store', [App\Http\Controllers\MainController::class, 'store'])->name('dropzone.store');
@@ -156,7 +159,7 @@ Route::middleware(['auth:sanctum'])->prefix('dashboard')->group(function(){
     Route::get('sponsor/{idBandeja}', [App\Http\Controllers\GraficosController::class, 'sponsor'])->name('dashboard.sponsor');
     Route::get('suscripcion/{cobro_id}', [App\Http\Controllers\GraficosController::class, 'suscripcion'])->name('dashboard.suscripcion');
     Route::get('auditorias/{auditId}', [App\Http\Controllers\GraficosController::class, 'auditorias'])->name('dashboard.auditorias');
-    Route::get('dashboardGeneralSponsor', [App\Http\Controllers\GraficosController::class, 'dashboardGeneralSponsor'])->name('dashboard.general.sponsor');    
+    Route::get('dashboardGeneralSponsor', [App\Http\Controllers\GraficosController::class, 'dashboardGeneralSponsor'])->name('dashboard.general.sponsor');
 });
 
 Route::middleware(['auth:sanctum'])->group(function () {
@@ -278,6 +281,7 @@ Route::middleware(['auth:sanctum'])->prefix('cobros')->group(function () {
     Route::get('create/{id}', [App\Http\Controllers\CobroController::class, 'create'])->name('cobros.create');
     Route::get('edit/{id}', [App\Http\Controllers\CobroController::class, 'edit'])->name('cobros.edit');
     Route::get('comunicaciones/{id}', [App\Http\Controllers\CobroController::class, 'comunicaciones'])->name('cobros.comunicaciones');
+    Route::get('comunicacionesCiclos/{idComunicacion}/{cobroId}', [App\Http\Controllers\CobroController::class, 'comunicacionesCiclos'])->name('cobros.comunicaciones.ciclos');    
     Route::get('informeShow/{id}', [App\Http\Controllers\CobroController::class, 'informeShow'])->name('cobros.informe.show');
     Route::get('informe/{id}', [App\Http\Controllers\CobroController::class, 'informe'])->name('cobros.informe');
     Route::post('store', [App\Http\Controllers\CobroController::class, 'store'])->name('cobros.store');
@@ -533,9 +537,9 @@ Route::middleware(['auth:sanctum'])->prefix('configuraciones')->group(function (
     Route::get('auditorias', [App\Http\Controllers\ConfiguracionController::class, 'auditorias'])->name('configuraciones.auditorias');
     Route::get('auditoriasConceptos/{idConcep}', [App\Http\Controllers\ConfiguracionController::class, 'auditoriasConceptos'])->name('configuraciones.auditorias.conceptos');
     Route::get('bovedas', [App\Http\Controllers\ConfiguracionController::class, 'bovedas'])->name('configuraciones.bovedas');
-    Route::get('globales', [App\Http\Controllers\ConfiguracionController::class, 'globales'])->name('configuraciones.globales');
+    Route::get('globales', [App\Http\Controllers\ConfiguracionController::class, 'globales'])->name('configuraciones.globales');    
     Route::get('tasasCambios', [App\Http\Controllers\ConfiguracionController::class, 'tasascambios'])->name('configuraciones.tasascambios');
-    Route::get('tareasProgramadas', [App\Http\Controllers\ConfiguracionController::class, 'tareasProgramadas'])->name('configuraciones.tareas.programadas');    
+    Route::get('tareasProgramadas', [App\Http\Controllers\ConfiguracionController::class, 'tareasProgramadas'])->name('configuraciones.tareas.programadas');
 });
 
 // RUTAS DEL MÓDULO PARA ADMINISTRAR DATOS DE CONTACTOS

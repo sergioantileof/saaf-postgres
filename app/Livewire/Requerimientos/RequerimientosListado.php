@@ -27,7 +27,7 @@ use Livewire\WithPagination;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use Barryvdh\DomPDF\Facade\Pdf;
-
+use Exception;
 
 class RequerimientosListado extends Component
 {
@@ -1121,22 +1121,31 @@ class RequerimientosListado extends Component
     public function generarPDF($idEmail, $largo, $ancho)
     {
 
-        $email = Email::find($idEmail);
-        $nombreArchivo = $email->id . '_detalle_email.pdf';
-        $cuerpo = empty($email->cuerpo) ? NULL : ($email->cuerpo);
-        $asunto = empty($email->asunto) ? NULL : $email->asunto;
-        $datos = ['cuerpo' => $cuerpo, 'asunto' => $asunto];
-        $pdf = Pdf::loadView("web.pdf.requerimiento_email_pdf", $datos);
-        //$pdf->setPaper('A4', 'landscape');
-        $pdf->setPaper(array(0, 0, $largo, $ancho), 'landscape'); 
-        $pdf->setOption(['dpi' => 180]);//landscape / portrait
-        $pdf->setOption('margin-top', 10);
-        $pdf->setOption('margin-bottom', 10);
+        try{
 
-        return response()->streamDownload(function() use($pdf){
-            echo $pdf->stream();
-            $this->dispatch('cerrarModal', modal: "modalVistaDetalles");
-        }, $nombreArchivo);
+            $email = Email::find($idEmail);
+            $nombreArchivo = $email->id . '_detalle_email.pdf';
+            $cuerpo = empty($email->cuerpo) ? NULL : ($email->cuerpo);
+            $asunto = empty($email->asunto) ? NULL : $email->asunto;
+            $datos = ['cuerpo' => $cuerpo, 'asunto' => $asunto];
+            $pdf = Pdf::loadView("web.pdf.requerimiento_email_pdf", $datos);
+            //$pdf->setPaper('A4', 'landscape');
+            $pdf->setPaper(array(0, 0, $largo, $ancho), 'landscape'); 
+            $pdf->setOption(['dpi' => 180]);//landscape / portrait
+            $pdf->setOption('margin-top', 10);
+            $pdf->setOption('margin-bottom', 10);
+
+            return response()->streamDownload(function() use($pdf){
+                echo $pdf->stream();
+                $this->dispatch('cerrarModal', modal: "modalVistaDetalles");
+            }, $nombreArchivo);
+
+        }catch(Exception $e)
+        {
+
+            $this->dispatch('alerta', titulo: "No se pudo generar el PDF");
+
+        }
     }
 
     public function render()

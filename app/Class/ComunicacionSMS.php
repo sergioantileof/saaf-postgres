@@ -44,7 +44,7 @@ class ComunicacionSMS
 
             $this->driver = $driver;
 
-            if($driver === 'brevo')
+            if($driver == 'brevo')
             {
 
                 $idBovedaBrevoSms = ConfiguracionesGlobal::getConfiguracionAtributo("idBovedaBrevoSms");
@@ -68,7 +68,7 @@ class ComunicacionSMS
                 $config = \Brevo\Client\Configuration::getDefaultConfiguration()->setApiKey('api-key', $secret_key);
                 $this->Brevo_ApiInstance = new \Brevo\Client\Api\TransactionalSMSApi(new \GuzzleHttp\Client(), $config);
 
-            }elseif($driver === 'sentraland')
+            }elseif($driver == 'sentraland')
             {
 
                 $idBovedaSentralandSms = ConfiguracionesGlobal::getConfiguracionAtributo("idBovedaSentralandSms");

@@ -192,7 +192,7 @@ class Deuda extends Model
     
     public function templateScript()
     {
-        return $this->hasOne(Template::class, "id", "template_id")->where("tipo", "=", "campaña-script");
+        return $this->hasOne(Template::class, "id", "template_id")->where("tipo", "=", "llamado");
     }
 
     public function medioPago()
@@ -215,12 +215,7 @@ class Deuda extends Model
     {
         return $this->hasMany(BitacoraAlerta::class, "deuda_id", "id");
     }
-    /*
-    public function contactosemails1()
-    {
-        return $this->hasMany(Contacto::class, 'cliente_id', 'cliente_id');
-    }
-    */
+
     public function contactosemails()
     {
         return $this->hasMany(Contacto::class, 'cliente_id', 'cliente_id')->where('contactos.tipo', '=', 'email');
