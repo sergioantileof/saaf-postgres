@@ -2,9 +2,9 @@
 
 namespace App\Livewire\Requerimientos;
 
+Use Exception;
 use App\Exports\RequerimientosExportar;
 use App\Helpers\Fechas;
-use App\Http\Controllers\PdfController;
 use App\Models\AgendaProceso;
 use App\Models\Cobro;
 use App\Models\Disco;
@@ -27,7 +27,7 @@ use Livewire\WithPagination;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Exception;
+use Illuminate\Support\Facades\Log;
 
 class RequerimientosListado extends Component
 {
@@ -38,6 +38,8 @@ class RequerimientosListado extends Component
     public $idEmailFiltro = '';
     #[Url(as: 'fe', except: '')]
     public $fechaEmail = '';
+    #[Url(as: 'fef', except: '')]
+    public $fechaEmailFin = '';
     #[Url(as: 'a', except: '')]
     public $asuntoEmail = '';
     #[Url(as: 'fr', except: '')]
@@ -265,6 +267,7 @@ class RequerimientosListado extends Component
         if($var == 'fechaEmail')
         {
             $this->fechaEmail = '';
+            $this->fechaEmailFin = '';
         }elseif($var == 'asuntoEmail')
         {
             $this->asuntoEmail = '';
@@ -1006,6 +1009,11 @@ class RequerimientosListado extends Component
 
         }else{
 
+            $matriz = [
+                "fechaInicio" => $this->fechaEmail,
+                "fechaFin" => (!empty($this->fechaEmailFin)) ? $this->fechaEmailFin : $this->fechaEmail
+            ];
+
             $Fecha = date("Y-m-d");
             $user = Auth::user();
             $Proceso = "exportar-requerimientos-usuarios";
@@ -1022,7 +1030,7 @@ class RequerimientosListado extends Component
             $Parametro2 = $this->categoriaIdFiltro;
             $Parametro3 = $this->subcategoriaIdFiltro;
             $observacion = NULL;
-            $Matriz = NULL;
+            $Matriz = $matriz;
             $Accion = 'ejecutar';
             $Hora = NULL;
             
@@ -1044,6 +1052,7 @@ class RequerimientosListado extends Component
         $NombreArchivo  = 'Detalle_Requerimientos';
         $NombreArchivo .= (!empty($bandejaId)) ? '_'.$bandejaId : NULL;
         $NombreArchivo .= (!empty($fechaEmail)) ? '_'.$fechaEmail : NULL;
+        $NombreArchivo .= (!empty($fechaEmailFin)) ? '_'.$fechaEmailFin : NULL;
         $NombreArchivo .= (!empty($userId)) ? '_'.$userId : NULL;
         $NombreArchivo .= (!empty($estadoIdEmail)) ? '_'.$estadoIdEmail : NULL;                        
         $NombreArchivo .= '.xlsx';
@@ -1084,8 +1093,11 @@ class RequerimientosListado extends Component
                                 ->when(!empty($this->asuntoEmail), fn ($query) => 
                                     $query->where("emails.asunto", "like", "%$this->asuntoEmail%")
                                 )
-                                ->when(!empty($this->fechaEmail), fn ($query) => 
+                                ->when(!empty($this->fechaEmail) && empty($this->fechaEmailFin), fn ($query) => 
                                     $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d')"), "=", $this->fechaEmail)
+                                )
+                                ->when(!empty($this->fechaEmail) && !empty($this->fechaEmailFin), fn ($query) => 
+                                    $query->whereBetween("emails.fecha", [$this->fechaEmail . " 00:00:00", $this->fechaEmailFin . " 23:59:59"])
                                 )
                                 ->when(!empty($this->estadoIdEmail), fn ($query) => 
                                     $query->where("emails.estado_id", "=", $this->estadoIdEmail)
@@ -1129,21 +1141,34 @@ class RequerimientosListado extends Component
             $asunto = empty($email->asunto) ? NULL : $email->asunto;
             $datos = ['cuerpo' => $cuerpo, 'asunto' => $asunto];
             $pdf = Pdf::loadView("web.pdf.requerimiento_email_pdf", $datos);
-            //$pdf->setPaper('A4', 'landscape');
             $pdf->setPaper(array(0, 0, $largo, $ancho), 'landscape'); 
             $pdf->setOption(['dpi' => 180]);//landscape / portrait
             $pdf->setOption('margin-top', 10);
             $pdf->setOption('margin-bottom', 10);
+            $pdf->setOption('isHtml5ParserEnabled', true);
 
             return response()->streamDownload(function() use($pdf){
-                echo $pdf->stream();
-                $this->dispatch('cerrarModal', modal: "modalVistaDetalles");
+                try{
+
+                    echo $pdf->stream();
+                    $this->dispatch('cerrarModal', modal: "modalVistaDetalles");
+
+                }catch(Exception $e)
+                {
+                    Log::info($e);
+
+                    $this->dispatch('cerrarModal', modal: "modalVistaDetalles");
+                    $this->dispatch('alerta', titulo: "No se pudo generar el PDF<br><br>Error: " . $e->getMessage());
+
+                }
+
             }, $nombreArchivo);
 
         }catch(Exception $e)
         {
 
-            $this->dispatch('alerta', titulo: "No se pudo generar el PDF");
+            $this->dispatch('cerrarModal', modal: "modalVistaDetalles");
+            $this->dispatch('alerta', titulo: "No se pudo generar el PDF<br><br>Error: " . $e->getMessage());
 
         }
     }
@@ -1185,8 +1210,11 @@ class RequerimientosListado extends Component
                             ->when(!empty($this->asuntoEmail), fn ($query) => 
                                 $query->where("emails.asunto", "like", "%$this->asuntoEmail%")
                             )
-                            ->when(!empty($this->fechaEmail), fn ($query) => 
+                            ->when(!empty($this->fechaEmail) && empty($this->fechaEmailFin), fn ($query) => 
                                 $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d')"), "=", $this->fechaEmail)
+                            )
+                            ->when(!empty($this->fechaEmail) && !empty($this->fechaEmailFin), fn ($query) => 
+                                $query->whereBetween("emails.fecha", [$this->fechaEmail . " 00:00:00", $this->fechaEmailFin . " 23:59:59"])
                             )
                             ->when(!empty($this->estadoIdEmail), fn ($query) => 
                                 $query->where("emails.estado_id", "=", $this->estadoIdEmail)

@@ -53,24 +53,17 @@
         @if($mostrarFiltros)
             <div class="p-1 border">
                 <div class="row">
-                    <div class="col-sm-12 col-md-6 col-xl-2 my-2">
+                    <div class="col-sm-12 col-md-6 col-xl-6 my-2">
                         <div class="input-group">
                             <input type="text" class="form-control border-1" placeholder="Ingresa el ID" wire:model.live="idEmailFiltro">
-                        </div>
-                    </div>
-                    <div class="col-sm-12 col-md-6 col-xl-2 my-2">
-                        <div class="input-group">
                             <input type="text" class="form-control border-1" placeholder="Ingresa el asunto" wire:model.live="asuntoEmail">
+                            <input type="text" class="form-control border-1" placeholder="Ingresa el email" wire:model.live="fromEmail">
                         </div>
                     </div>
                     <div class="col-sm-12 col-md-6 col-xl-2 my-2">
                         <div class="input-group">
                             <input type="date" class="form-control border-1" wire:model.live="fechaEmail">
-                        </div>
-                    </div>
-                    <div class="col-sm-12 col-md-6 col-xl-2 my-2">
-                        <div class="input-group">
-                            <input type="text" class="form-control border-1" placeholder="Ingresa el email" wire:model.live="fromEmail">
+                            <input type="date" class="form-control border-1" wire:model.live="fechaEmailFin">
                         </div>
                     </div>
                     <div class="col-sm-12 col-md-6 col-xl-2 my-2">

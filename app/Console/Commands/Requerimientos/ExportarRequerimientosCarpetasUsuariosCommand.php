@@ -2,10 +2,8 @@
 
 namespace App\Console\Commands\Requerimientos;
 
-use App\Http\Controllers\AloDeskController;
 use App\Http\Controllers\ExtraccionController;
-use App\Http\Controllers\ImportadorController;
-use App\Models\AgendaProceso;
+Use App\Models\AgendaProceso;
 use Illuminate\Console\Command;
 
 class ExportarRequerimientosCarpetasUsuariosCommand extends Command
@@ -51,11 +49,12 @@ class ExportarRequerimientosCarpetasUsuariosCommand extends Command
             $user_asigna_id = $proceso->user_asigna_id;
             $user_id = $proceso->user_id;
             $parametro1 = $proceso->parametro1;
+            $matriz = $proceso->matriz;
 
             if( empty($hora) || ($hora == $horaHoy)  )
             {
                 $importar = new ExtraccionController();
-                $importar->extraeRequerimientosEmails($agenda_id, $fecha_entrega, $parametro1);
+                $importar->extraeRequerimientosEmails($agenda_id, $fecha_entrega, $parametro1, $matriz);
             }
         }
     }

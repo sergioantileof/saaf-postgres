@@ -74,7 +74,7 @@ class ExtraccionController extends Controller
 
     }
 
-    public function extraeRequerimientosEmails($IdAgenda, $fecha, $bandejaId)
+    public function extraeRequerimientosEmails($IdAgenda, $fecha, $bandejaId, $matriz)
     {
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Proceso iniciado');
 
@@ -82,6 +82,11 @@ class ExtraccionController extends Controller
 
         ini_set('max_execution_time', 360);
         ini_set('memory_limit', '2024M');
+
+        $matriz = json_decode($matriz, true);
+
+        $fechaInicio = $matriz["fechaInicio"];
+        $fechaFin = $matriz["fechaFin"];
 
         $contarEmails = 0;
         $discoId = 1;
@@ -93,12 +98,12 @@ class ExtraccionController extends Controller
 
         $rutaOrigen = $disco->ruta;
         $ruta = 'salida/requerimientos/';
-        $dirFechaName = $ruta.$fecha;
+        $dirFechaName = $ruta.$fechaFin;
         $existeDirFecha = $disk->exists($dirFechaName);
 
         $emailsUsers = Email::with("user")
                         ->select("emails.user_id")
-                        ->where(DB::Raw("TO_CHAR(emails.fecha, 'YYYY-MM-DD')"), "=", $fecha)
+                        ->whereBetween("emails.fecha", [$fechaInicio . " 00:00:00", $fechaFin . " 23:59:59"])
                         ->where("emails.email_bandeja_id", "=", $bandejaId)
                         ->where("emails.origen", "=", "email")
                         ->where("emails.tipo", "=", "email")
@@ -111,12 +116,32 @@ class ExtraccionController extends Controller
             //Si no existe el directorio, se crea
             if($existeDirFecha === false)
             {
-                $disk->makeDirectory($dirFechaName);
+                
+                $cr = $disk->makeDirectory($dirFechaName);
+
+                if($cr)
+                {
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Directorio  ' . $dirFechaName . ' creado exitosamente');                    
+                }
+
             //Si existe se elimina y se vuelve a crear para vaciar
             }else
             {
-                $disk->deleteDirectory($dirFechaName);
-                $disk->makeDirectory($dirFechaName);
+                $el = $disk->deleteDirectory($dirFechaName);
+                if($el)
+                {
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Se aliminó el directorio ' . $dirFechaName . ' exitosamente');                    
+                }else
+                {
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'No se pudo aliminar el directorio ' . $dirFechaName);
+                }
+
+                $cr = $disk->makeDirectory($dirFechaName);
+
+                if($cr)
+                {
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Directorio  ' . $dirFechaName . ' creado exitosamente');                    
+                }
             }
 
             foreach($emailsUsers as $emailUser){
@@ -134,7 +159,7 @@ class ExtraccionController extends Controller
                 $emails = Email::leftJoin("requerimiento_subcategorias", "requerimiento_subcategorias.id", "=", "emails.requerimiento_subcategoria_id")
                             ->select("emails.*", "requerimiento_subcategorias.exportable")
                             ->where("emails.user_id", "=", $userId)
-                            ->where(DB::Raw("TO_CHAR(emails.fecha, 'YYYY-MM-DD')"), "=", $fecha)
+                            ->whereBetween("emails.fecha", [$fechaInicio . " 00:00:00", $fechaFin . " 23:59:59"])
                             ->where("emails.email_bandeja_id", "=", $bandejaId)
                             ->where("emails.origen", "=", "email")
                             ->where("emails.tipo", "=", "email")
@@ -154,37 +179,44 @@ class ExtraccionController extends Controller
 
                     foreach($emails as $email)
                     {
-                        $idEmail = $email->id;
-                        $asunto = $email->asunto;
-                        $solicitudes = $email->solicitudes;
-                        $dirUserIdEmail = $dirUser.'/'.$idEmail.'_'.$solicitudes;
+                        $exportable = $email->exportable;
 
-                        $existeDirFechaUser = $disk->exists($dirUserIdEmail);
-
-                        //Genero el PDF con el contenido del emails
-                        $pdf = PdfController::generarEmailPDF($idEmail, $disk, $disco);
-
-                        //Si no existe el directorio del usuario en la fecha, se crea
-                        if($existeDirFechaUser === false)
+                        if( $exportable === "1")
                         {
-                            $disk->makeDirectory($dirUserIdEmail);
-                        }
 
-                        $archivos = EmailArchivo::where("email_id", "=", $idEmail)->get();
+                            $idEmail = $email->id;
+                            $asunto = $email->asunto;
+                            $solicitudes = $email->solicitudes;
+                            $dirUserIdEmail = $dirUser.'/'.$idEmail.'_'.$solicitudes;
 
-                            foreach($archivos as $archivo)
+                            $existeDirFechaUser = $disk->exists($dirUserIdEmail);
+
+                            //Genero el PDF con el contenido del emails
+                            $pdf = PdfController::generarEmailPDF($idEmail, $disk, $disco);
+
+                            //Si no existe el directorio del usuario en la fecha, se crea
+                            if($existeDirFechaUser === false)
                             {
-                                $idArchivo = $archivo->id;
-                                $nombre = $archivo->nombre;
-                                // $size = $archivo->size;
-                                // $extension = $archivo->extension;
-
-                                $rutaGuardarArchivo = $dirUserIdEmail.'/'.$nombre;
-                                
-                                $disk->put($rutaGuardarArchivo, $disk->get($rutaOrigen.$nombre));
+                                $disk->makeDirectory($dirUserIdEmail);
                             }
 
-                        $contarEmails++;
+                            $archivos = EmailArchivo::where("email_id", "=", $idEmail)->get();
+
+                                foreach($archivos as $archivo)
+                                {
+                                    $idArchivo = $archivo->id;
+                                    $nombre = $archivo->nombre;
+                                    // $size = $archivo->size;
+                                    // $extension = $archivo->extension;
+
+                                    $rutaGuardarArchivo = $dirUserIdEmail.'/'.$nombre;
+                                    
+                                    $disk->put($rutaGuardarArchivo, $disk->get($rutaOrigen.$nombre));
+                                }
+
+                            $contarEmails++;
+
+                        }
                     }
                 
                 }
