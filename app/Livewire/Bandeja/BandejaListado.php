@@ -27,6 +27,7 @@ class BandejaListado extends Component
     public $sla_valor;
     public $cobro_id;
     public $estado_id;
+    public $tipo;
 
     public $label_parametro_1;
     public $label_parametro_2;
@@ -78,12 +79,13 @@ class BandejaListado extends Component
             'encriptacion' => 'required',
             'protocolo' => 'required',
             'bandeja' => 'required',
-            'usuario' => 'required|email',
+            'usuario' => 'required',
             //'password' => 'required',
             //'smtp' => 'required',
             'visible' => 'required',
             'sla_tipo' => 'required',
             'sla_valor' => 'required',
+            'tipo' => 'required',
             'cobro_id' => 'required',
             'estado_id' => 'required'
     ];
@@ -125,6 +127,7 @@ class BandejaListado extends Component
         $this->sla_valor = $emailBandejaSelect->sla_valor;
         $this->cobro_id = $emailBandejaSelect->cobro_id;
         $this->estado_id = $emailBandejaSelect->estado_id;
+        $this->tipo = $emailBandejaSelect->tipo;
         $this->label_parametro_1 = $emailBandejaSelect->parametro_1;
         $this->label_parametro_2 = $emailBandejaSelect->parametro_2;
         $this->label_parametro_3 = $emailBandejaSelect->parametro_3;
@@ -159,6 +162,7 @@ class BandejaListado extends Component
         $this->sla_valor = $emailBandejaSelect->sla_valor;
         $this->cobro_id = $emailBandejaSelect->cobro_id;
         $this->estado_id = $emailBandejaSelect->estado_id;
+        $this->tipo = $emailBandejaSelect->tipo;
         $this->label_parametro_1 = $emailBandejaSelect->parametro_1;
         $this->label_parametro_2 = $emailBandejaSelect->parametro_2;
         $this->label_parametro_3 = $emailBandejaSelect->parametro_3;
@@ -247,6 +251,7 @@ class BandejaListado extends Component
             'visible' => $this->visible,
             'sla_tipo' => $this->sla_tipo,
             'sla_valor' => $this->sla_valor,
+            'tipo' => $this->tipo,
             'cobro_id' => $this->cobro_id,
             'estado_id' => $this->estado_id,
             'label_parametro_1' => $parametro_1,
@@ -272,6 +277,7 @@ class BandejaListado extends Component
             'visible',
             'sla_tipo',
             'sla_valor',
+            'tipo',
             'cobro_id',
             'estado_id',
             'label_parametro_1',

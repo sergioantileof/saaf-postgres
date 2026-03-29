@@ -23,6 +23,7 @@ class BandejaCreate extends Component
     public $sla_tipo;
     public $sla_valor;
     public $cobro_id;
+    public $tipo;
 
     public $label_parametro_1;
     public $label_parametro_2;
@@ -49,12 +50,12 @@ class BandejaCreate extends Component
             'encriptacion' => 'required',
             'protocolo' => 'required',
             'bandeja' => 'required',
-            'usuario' => 'required|email',
+            'usuario' => ['required'],
             'password' => 'required',
-            //'smtp' => 'required',
             'visible' => 'required',
             'sla_tipo' => 'required',
             'sla_valor' => 'required',
+            'tipo' => 'required',
             'cobro_id' => 'required',
     ];
 
@@ -142,6 +143,7 @@ class BandejaCreate extends Component
             'visible' => $this->visible,
             'sla_tipo' => $this->sla_tipo,
             'sla_valor' => $this->sla_valor,
+            'tipo' => $this->tipo,
             'cobro_id' => $this->cobro_id,
             'estado_id' => $estado_id,
             'empresa_id' => $empresa_id,
@@ -168,6 +170,7 @@ class BandejaCreate extends Component
             'visible',
             'sla_tipo',
             'sla_valor',
+            'tipo',
             'cobro_id',
             'label_parametro_1',
             'label_parametro_2',

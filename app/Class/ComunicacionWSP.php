@@ -98,7 +98,7 @@ class ComunicacionWSP
         return $this;
     }
 
-    public function template(string $template)
+    public function template(string|array $template)
     {
         $this->template = $template;
         return $this;
@@ -156,6 +156,12 @@ class ComunicacionWSP
                 'type' => 'template',
                 'template' => ['name' => $this->template, 'language' => ['code' => 'en_US']]
             ];
+
+        }elseif( $this->templateOrigen === 'payload')
+        {
+
+            $mensaje = $this->template;
+        
         }
 
         return $mensaje;

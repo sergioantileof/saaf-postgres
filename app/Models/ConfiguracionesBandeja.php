@@ -85,13 +85,13 @@ class ConfiguracionesBandeja extends Model
         return $matrizConfiguraciones;
     }
 
-    public static function getConfiguracionAtributo(string $atributo)
+    public static function getConfiguracionAtributo(int $bandejaId, string $atributo) 
     {
         $matrizConfiguraciones = [];
 
         if( !empty($atributo) )
         {
-            $configuracion = ConfiguracionesBandeja::where("atributo", "=", $atributo)->orderBy("grupo", "asc")->orderBy("subgrupo", "asc")->orderBy("id", "asc")->first();
+            $configuracion = ConfiguracionesBandeja::where("bandeja_id", "=", $bandejaId)->where("atributo", "=", $atributo)->orderBy("grupo", "asc")->orderBy("subgrupo", "asc")->orderBy("id", "asc")->first();
             $valor = $configuracion->valor;
             $tipoDato = $configuracion->tipo_dato;
             $matrizConfiguraciones = TipoDato::getDatoTipado($valor, $tipoDato);

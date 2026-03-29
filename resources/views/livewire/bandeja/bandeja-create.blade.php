@@ -107,6 +107,17 @@
                                 @enderror
                             </div>
                             <div class="col-xl-3 mb-2">
+                                <label for="tipo" class="form-label">Tipo Bandeja</label>
+                                <select class="form-select" wire:model="tipo">
+                                    <option value="">Elegir...</option>
+                                    <option value="email">Email</option>
+                                    <option value="whatsapp">Whatsapp</option>
+                                </select>
+                                @error('tipo')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>                            
+                            <div class="col-xl-3 mb-2">
                                 <label for="cobro_id" class="form-label">Nómina</label>
                                 <select class="form-select" wire:model="cobro_id">
                                     <option value="">Elegir...</option>

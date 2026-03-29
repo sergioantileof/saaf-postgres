@@ -141,7 +141,7 @@ class Email extends Model
         return $nuevoId;
     }
 
-    public static function createEmailHeader($email, $bandejaId, $mensajeId, $asunto, $cuerpo, $fecha, $uid, $size, $leido, $empresaId, $cobroId, $userId, $Msgn, $estadoId, $solicitudes, $links)
+    public static function createEmailHeader($email, $bandejaId, $mensajeId, $asunto, $cuerpo, $fecha, $uid, $size, $leido, $empresaId, $cobroId, $userId, $Msgn, $estadoId = 4, $solicitudes = 1, $links = '0', $tipo = 'email', $origen = 'email')
     {
         $nuevoId = 0;
         $existeEmail = Email::where("emails.mensaje_id", "=", $mensajeId)->where("emails.email_bandeja_id", "=", $bandejaId)->first();
@@ -149,6 +149,7 @@ class Email extends Model
             if( empty($existeEmail) )
             {
                 $nuevoEmail = Email::create([
+                    'origen' => $origen,
                     'email' => $email,
                     'email_bandeja_id' => $bandejaId,
                     'mensaje_id' => $mensajeId,
@@ -161,9 +162,11 @@ class Email extends Model
                     'leido' => $leido,
                     'solicitudes' => $solicitudes,
                     'links' => $links,
+                    'tipo' => $tipo,
                     'empresa_id' => $empresaId,
                     'user_id' => $userId,
                     'cobro_id' => $cobroId,
+                    'estado_id' => $estadoId,
                     'created_at' => now(),
                     'updated_at' => now()
                 ]);
