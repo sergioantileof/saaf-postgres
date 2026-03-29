@@ -5,7 +5,7 @@
     <x-web.script.meta />
     <x-web.script.css />
     @livewireStyles
-    <!--vite(['resources/js/echo.js'])-->
+    @vite(['resources/js/echo.js'])
 </head>
 
 <body onload="UTIF.replaceIMG()">

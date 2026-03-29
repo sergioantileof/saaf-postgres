@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Events\Requerimiento\NuevoRequerimientoEvent;
 use App\Models\Email;
 use App\Models\EmailArchivo;
 use App\Models\EmailMail;
@@ -171,5 +172,8 @@ class RecibirMensajeWhatsappJob implements ShouldQueue
             EmailArchivo::createEmailArchivo($uid, $mensajeId, $ruta, $nombre, $extension, $type, $size, $emailId, $empresaId, $cobroId, $origen, $enviar, $enviado);
 
         }
+
+        NuevoRequerimientoEvent::dispatch();
+                
     }
 }

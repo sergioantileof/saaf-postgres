@@ -23,6 +23,6 @@ class GrabaLogListener
      */
     public function handle(AgendaEvent $agenda): void
     {
-        dd($agenda);
+
     }
 }
