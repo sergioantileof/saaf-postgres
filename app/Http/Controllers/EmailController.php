@@ -470,7 +470,7 @@ class EmailController extends Controller
 
             $configs = ConfiguracionesBandeja::getAllConfiguraciones();
 
-            $bandejas = EmailBandeja::where("email_bandejas.estado_id", "=", 1)->get();
+            $bandejas = EmailBandeja::where("email_bandejas.estado_id", "=", 1)->where("email_bandejas.tipo", "=", "email")->get();
  
             if($bandejas->count() > 0)
             {
