@@ -70,7 +70,7 @@
                                 @enderror
                             </div>
                             <div class="col-xl-3 mb-2">
-                                <label for="usuario" class="form-label">Email</label>
+                                <label for="usuario" class="form-label">Email / Celular</label>
                                 <input type="text" class="form-control" wire:model="usuario" {{$disabled}}>
                                 @error('usuario')
                                     <span class="text-danger">{{$message}}</span>
@@ -84,7 +84,7 @@
                                 @enderror
                             </div>
                             <div class="col-xl-3 mb-2">
-                                <label for="servidor" class="form-label">Servidor</label>
+                                <label for="servidor" class="form-label">Servidor / Identificador Celular</label>
                                 <input type="text" class="form-control" wire:model="servidor" {{$disabled}}>
                                 @error('servidor')
                                     <span class="text-danger">{{$message}}</span>
