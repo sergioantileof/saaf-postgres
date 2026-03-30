@@ -43,14 +43,14 @@ class Grafico3 extends Component
         $periodoAnterior = date("Y-m-d 00:00:00", strtotime(date("Y-m-d") . "-10 day")); 
 
         $Querys = CampaignRequirement::select(
-                                        DB::Raw("DATE_FORMAT(campaign_requirements.createdAt, 'YYYY-MM-DD') AS periodo"),
+                                        DB::Raw("TO_CHART(campaign_requirements.createdAt, 'YYYY-MM-DD') AS periodo"),
                                         DB::Raw("COUNT(*) AS cantidad"),
                                         DB::Raw("SUM(CASE WHEN campaign_requirements.isSigned = 1 THEN 1 ELSE 0 END) AS firmado"),
                                         DB::Raw("SUM(CASE WHEN campaign_requirements.isSigned = 0 THEN 1 ELSE 0 END) AS nofirmado"),
                                         DB::Raw("SUM(CASE WHEN campaign_requirements.isSent = 1 THEN 1 ELSE 0 END) AS enviadoconsorcio")
                                     )
                                     ->where("campaign_requirements.createdAt", ">=", $periodoAnterior)
-                                    ->groupBy(DB::Raw("DATE_FORMAT(campaign_requirements.createdAt, 'YYYY-MM-DD')"))
+                                    ->groupBy(DB::Raw("TO_CHART(campaign_requirements.createdAt, 'YYYY-MM-DD')"))
                                     ->orderBy("campaign_requirements.createdAt", "ASC")
                                     ->get();
 

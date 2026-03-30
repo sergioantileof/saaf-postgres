@@ -33,10 +33,10 @@ class Tabla1 extends Component
                                         DB::Raw("(CASE WHEN campaign_requirements.isSigned = 1 THEN 'SI' ELSE 'NO' END) AS firmado"),
                                         DB::Raw("(CASE WHEN campaign_requirements.isSent = 1 THEN 'SI' ELSE 'NO' END) AS enviadoconsorcio"),
                                         DB::Raw("(CASE WHEN campaign_requirements.isFinishedByUser = 1 THEN 'SI' ELSE 'NO' END) AS finalizadousuario"),
-                                        DB::Raw("DATE_FORMAT(campaign_requirements.createdAt, 'YYYY-MM-DD') AS fecha"),
-                                        DB::Raw("DATE_FORMAT(campaign_requirements.createdAt, HH24:MI') AS hora"),
-                                        DB::Raw("DATE_FORMAT(campaign_requirements.updatedAt, 'YYYY-MM-DD') AS fechacambio"),
-                                        DB::Raw("DATE_FORMAT(campaign_requirements.updatedAt, HH24:MI') AS horacambio")
+                                        DB::Raw("TO_CHART(campaign_requirements.createdAt, 'YYYY-MM-DD') AS fecha"),
+                                        DB::Raw("TO_CHART(campaign_requirements.createdAt, HH24:MI') AS hora"),
+                                        DB::Raw("TO_CHART(campaign_requirements.updatedAt, 'YYYY-MM-DD') AS fechacambio"),
+                                        DB::Raw("TO_CHART(campaign_requirements.updatedAt, HH24:MI') AS horacambio")
                                     )
                                     ->where("campaign_requirements.createdAt", ">=", $periodoAnterior)
                                     ->orderBy("campaign_requirements.updatedAt", "DESC")

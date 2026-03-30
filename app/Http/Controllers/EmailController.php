@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Class\DiscoAlmacenamiento;
+use App\Events\Requerimiento\NuevoRequerimientoEvent;
 use App\Helpers\Fechas;
 use App\Helpers\MailEntrada;
 use App\Helpers\ExcepcionHelpers;
@@ -577,6 +578,8 @@ class EmailController extends Controller
                     
                     // Log::error('[IMAP] Antes chunked bandeja_id=' . $bandeja_id . ' fechaFiltro=' . $fechaFiltro);
 
+                    //dd($folder->query()->since("$fechaFiltro")->get());
+
                     $folder->query()->since("$fechaFiltro")->chunked(function($messages, $chunk) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $diskPublic, $disco, $directorio, $linksDescargas)
                     {
 
@@ -761,33 +764,7 @@ class EmailController extends Controller
                                 }
                         
                                 //Insertar los datos de los archivos adjuntos
-                                foreach ($attachments as $attachment)
-                                {
-                                    $attributes = $attachment->getAttributes();
-                                    $name = $attributes["name"];
-                                    $content_type = $attributes["content_type"];
-                                    $size = $attributes["size"];
-                                    $extension = substr($name, strripos($name, ".")+1, 10);
-                                    $nombreArchivo = $idEmail.'_'.\App\Support\Rfc2047::decode($name);
-                        
-                                        if( in_array(strtolower($extension), $matrizExtensiones) )
-                                        {
-                                            $attachment->save($rutaDescarga, $nombreArchivo);
 
-                                            $est = $disk->put($disco->ruta.$nombreArchivo, $diskPublic->get($directorio.$nombreArchivo), 'public');
-
-                                            if($est)
-                                            {
-                                                $ruta = $disco->ruta.$nombreArchivo;
-                                                $nombre = $nombreArchivo;
-                                                $extension = $extension;
-                                                $type = $content_type;
-                                                $size = filesize($rutaDescarga.$nombreArchivo);
-                                                EmailArchivo::createEmailArchivo($uid, $mensajeId, $ruta, $nombre, $extension, $type, $size, $idEmail, $empresaId, $cobroId);
-                                                unlink($rutaDescarga.$nombreArchivo);
-                                            }
-                                        }
-                                }
 
                             }
                         });
@@ -796,6 +773,8 @@ class EmailController extends Controller
 
                 }
 
+                NuevoRequerimientoEvent::dispatch();
+                
                 Log::build(['driver' => 'single', 'path' => storage_path('logs/imap.log')])->info("Fin: " . NOW());
 
                 return true;
