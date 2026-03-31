@@ -589,13 +589,10 @@ class RequerimientosListado extends Component
         }else{
 
 
-            foreach($this->selectedIds as $idEmail => $valor)
+            foreach($this->selectedIds as $idEmail)
             {
-                if($valor)
-                {
-                    $update['user_id'] = $this->userReasignar;
-                    Email::updateParametros($update, $idEmail);                    
-                }
+                $update['user_id'] = $this->userReasignar;
+                Email::updateParametros($update, $idEmail);                    
             }
 
             $this->reset(['selectedIds', 'userReasignar']);
@@ -631,37 +628,32 @@ class RequerimientosListado extends Component
             
         }else{
 
-            foreach($this->selectedIds as $idEmail => $valor)
+            foreach($this->selectedIds as $idEmail)
             {
 
-                if($valor)
+                $email = Email::find($idEmail);
+                $bandeja = EmailBandeja::find($email->email_bandeja_id);
+                
+                $sla_tipo = $bandeja->sla_tipo;
+                $sla_valor = $bandeja->sla_valor;
+                $respuesta_a = $email->mensaje_id;
+                $Msgn = NULL;
+                $mensajeId = NULL;
+                $cuerpo = $this->observacionCerrar;
+                $fecha = now();
+                $estadoId = $this->estadoIdCerrar;
+
+                $update['estado_id'] = $this->estadoIdCerrar;
+
+                //20 = respondido ; 21 = no aplica
+                if( $estadoId == 20 || $estadoId == 21 )
                 {
 
-                    $email = Email::find($idEmail);
-                    $bandeja = EmailBandeja::find($email->email_bandeja_id);
+                    Email::updateEmailHeaderIdEmail($idEmail, $sla_tipo, $sla_valor, $mensajeId, $cuerpo, $fecha, $feriados, $estadoId);
+
+                }else{
                     
-                    $sla_tipo = $bandeja->sla_tipo;
-                    $sla_valor = $bandeja->sla_valor;
-                    $respuesta_a = $email->mensaje_id;
-                    $Msgn = NULL;
-                    $mensajeId = NULL;
-                    $cuerpo = $this->observacionCerrar;
-                    $fecha = now();
-                    $estadoId = $this->estadoIdCerrar;
-
-                    $update['estado_id'] = $this->estadoIdCerrar;
-
-                    //20 = respondido ; 21 = no aplica
-                    if( $estadoId == 20 || $estadoId == 21 )
-                    {
-
-                        Email::updateEmailHeaderIdEmail($idEmail, $sla_tipo, $sla_valor, $mensajeId, $cuerpo, $fecha, $feriados, $estadoId);
-
-                    }else{
-                        
-                        Email::updateParametros($update, $idEmail);
-
-                    }
+                    Email::updateParametros($update, $idEmail);
 
                 }
             }

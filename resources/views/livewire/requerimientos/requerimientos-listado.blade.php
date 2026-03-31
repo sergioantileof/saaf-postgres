@@ -170,7 +170,7 @@
                         @foreach($requerimientos as $requerimiento)
                             <tr scope="row">
                                 <td style="width: 40px;">
-                                    <input class="form-check-input" type="checkbox" wire:model="selectedIds.{{$requerimiento->id}}" value="{{$requerimiento->id}}">
+                                    <input class="form-check-input" type="checkbox" wire:model="selectedIds" value="{{$requerimiento->id}}">
                                     <br />
                                     <br />
                                     {{$requerimiento->id}}
