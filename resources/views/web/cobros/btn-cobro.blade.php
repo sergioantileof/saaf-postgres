@@ -41,9 +41,7 @@
             <li><hr class="dropdown-divider"></li>            
 
             @can('nominas.clonar')
-                @if($row->columnas_nominas->count() > 0)
-                    <li><a class="dropdown-item" href="{{route('cobros.nominas.clonar', $value)}}">Clonar Nómina</a></li>
-                @endif
+                <li><a class="dropdown-item" href="{{route('cobros.nominas.clonar', $value)}}">Clonar Nómina</a></li>
             @endcan
 
             @can('nominas.configuracion.clonar')
