@@ -1472,7 +1472,7 @@ class GraficosController extends Controller
 
         $cantFinal = Credito::where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM')"), "=", $periodoActual)->whereIn("creditos.estado_id", [7, 11])->count();
         $cantTotal = Credito::where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM')"), "=", $periodoActual)->count();
-        $kpiConciliacion = round(($cantFinal / $cantTotal) * 100, 2);
+        $kpiConciliacion = ($cantFinal == 0) ? 0:  round(($cantFinal / $cantTotal) * 100, 2);
 
         return view('web.dashboard.recaudacion')
                         ->with('rendicionesTotalesMesActualMatriz', $rendicionesTotalesMesActualMatriz)
