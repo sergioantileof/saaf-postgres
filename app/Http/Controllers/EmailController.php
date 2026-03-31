@@ -544,16 +544,17 @@ class EmailController extends Controller
                     
                     $cliente = new ClientManager();
                     
-                    $client = $cliente->make([
-                        'host'          => $bandeja->servidor,
-                        'port'          => $bandeja->puerto,
-                        'encryption'    => $bandeja->encriptacion,
-                        'validate_cert' => true,
-                        'username'      => $bandeja->usuario,
-                        'password'      => $bandeja->password,
-                        'protocol'      => $bandeja->protocolo
-                    ]);
+                    $conexion = [];
+                    $conexion['host']          = $bandeja->servidor;
+                    $conexion['port']          = $bandeja->puerto;
+                    $conexion['encryption']    = $bandeja->encriptacion;
+                    $conexion['validate_cert'] = true;
+                    $conexion['username']      = $bandeja->usuario;
+                    $conexion['password']      = $bandeja->password;
+                    $conexion['protocol']      = $bandeja->protocolo;
                     
+                    $client = $cliente->make($conexion);
+                   
                     // Log::error('[IMAP] Antes connect bandeja_id=' . $bandeja_id);
                     
                     $client->connect();
@@ -645,7 +646,8 @@ class EmailController extends Controller
                             $empresaId = $bandeja->empresa_id;
                             $cobroId = $bandeja->cobro_id;
                             $respuesta_a = ( isset($header['in_reply_to']) ) ? str_replace(array("<", ">"), array("", ""), $header['in_reply_to']) : NULL;
-                            $estadoId = ($respuesta_a) ? 20 : $defaultEstadoId;//20 respondido
+                            // $estadoId = ($respuesta_a) ? 20 : $defaultEstadoId;//20 respondido
+                            $estadoId = $defaultEstadoId;//20 respondido
 
                             // Log::error('[DB] Antes existeEmail bandeja_id=' . $bandeja_id . ' uid=' . $uid . ' mensaje_id=' . $mensajeId);
                             $existeEmail = Email::where("emails.mensaje_id", "=", $mensajeId)->where("emails.email_bandeja_id", "=", $bandeja_id)->first();
