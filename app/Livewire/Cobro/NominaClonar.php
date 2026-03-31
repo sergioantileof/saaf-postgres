@@ -135,6 +135,7 @@ class NominaClonar extends Component
                             'grupo' => $configuracion->grupo,
                             'subgrupo' =>  $configuracion->subgrupo,
                             'tipo_dato' => $configuracion->tipo_dato,
+                            'titulo' => $configuracion->titulo,
                             'atributo' => $configuracion->atributo,
                             'valor' => $configuracion->valor,
                             'proceso_id' => $configuracion->proceso_id,
