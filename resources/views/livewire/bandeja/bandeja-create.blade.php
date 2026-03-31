@@ -51,14 +51,22 @@
                             </div>
                             <div class="col-xl-3 mb-2">
                                 <label for="protocolo" class="form-label">Protocolo</label>
-                                <input type="text" class="form-control" wire:model="protocolo">
+                                <select class="form-select" wire:model="protocolo">
+                                    <option value="">Elegir...</option>
+                                    <option value="imap">IMAP</option>
+                                    <option value="pop3">POP3</option>
+                                </select>                                
                                 @error('protocolo')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>
                             <div class="col-xl-3 mb-2">
                                 <label for="encriptacion" class="form-label">Encriptación</label>
-                                <input type="text" class="form-control" wire:model="encriptacion">
+                                <select class="form-select" wire:model="encriptacion">
+                                    <option value="">Elegir...</option>
+                                    <option value="ssl">SSL</option>
+                                    <option value="none">Ninguno</option>
+                                </select>                                
                                 @error('encriptacion')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror

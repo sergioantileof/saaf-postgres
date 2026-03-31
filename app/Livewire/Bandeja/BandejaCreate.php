@@ -134,7 +134,7 @@ class BandejaCreate extends Component
             'titulo' => $this->titulo,
             'servidor' => $this->servidor,
             'puerto' => $this->puerto,
-            'encriptacion' => $this->encriptacion,
+            'encriptacion' => ($this->encriptacion !== "none") ? $this->encriptacion : NULL,
             'protocolo' => $this->protocolo,
             'bandeja' => $this->bandeja,
             'usuario' => $this->usuario,

@@ -10,11 +10,10 @@
             <table class="table text-nowrap table-bordered" style="width:100%">
                 <thead>
                     <tr>
+                        <th>Id</th>
                         <th>Email</th>
-                        <th>Servidor</th>
                         <th>Bandeja</th>
-                        <th>Protocolo</th>
-                        <th>Encriptación</th>
+                        <th>Conexión Servidor</th>
                         <th>Estado</th>
                         <th>Acciones</th>
                     </tr>
@@ -22,11 +21,23 @@
                 <tbody>
                     @foreach($bandejas as $bandeja)
                         <tr scope="row">
-                            <td>{{$bandeja->usuario}}</td>
-                            <td>{{$bandeja->servidor}}</td>
+                            <td>{{$bandeja->id}}</td>
+                            <td>
+                                {{$bandeja->usuario}}
+                                <br>
+                                <br>
+                                {{ucwords($bandeja->tipo)}}
+                            </td>
                             <td>{{$bandeja->bandeja}}</td>
-                            <td>{{$bandeja->protocolo}}</td>
-                            <td>{{$bandeja->encriptacion}}</td>
+                            <td>
+                                {{$bandeja->servidor}}
+                                <br>
+                                {{$bandeja->protocolo}}
+                                <br>
+                                {{$bandeja->encriptacion}}
+                                <br>
+                                {{$bandeja->puerto}}
+                            </td>
                             <td>{{ucwords($bandeja->estado->titulo)}}</td>
                             <td>
                                 @can('configuracion.bandeja.editar')
@@ -77,13 +88,6 @@
                                 @enderror
                             </div>
                             <div class="col-xl-3 mb-2">
-                                <label for="password" class="form-label">Password</label>
-                                <input type="password" autocomplete="new-password" class="form-control" wire:model="password" {{$disabled}}>
-                                @error('password')
-                                    <span class="text-danger">{{$message}}</span>
-                                @enderror
-                            </div>
-                            <div class="col-xl-3 mb-2">
                                 <label for="servidor" class="form-label">Servidor / Identificador Celular</label>
                                 <input type="text" class="form-control" wire:model="servidor" {{$disabled}}>
                                 @error('servidor')
@@ -99,14 +103,22 @@
                             </div>
                             <div class="col-xl-3 mb-2">
                                 <label for="protocolo" class="form-label">Protocolo</label>
-                                <input type="text" class="form-control" wire:model="protocolo" {{$disabled}}>
+                                <select class="form-select" wire:model="protocolo" {{$disabled}}>
+                                    <option value="">Elegir...</option>
+                                    <option value="imap">IMAP</option>
+                                    <option value="pop3">POP3</option>
+                                </select>
                                 @error('protocolo')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>
                             <div class="col-xl-3 mb-2">
                                 <label for="encriptacion" class="form-label">Encriptación</label>
-                                <input type="text" class="form-control" wire:model="encriptacion" {{$disabled}}>
+                                <select class="form-select" wire:model="encriptacion" {{$disabled}}>
+                                    <option value="">Elegir...</option>
+                                    <option value="ssl">SSL</option>
+                                    <option value="none">Ninguno</option>
+                                </select>
                                 @error('encriptacion')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror

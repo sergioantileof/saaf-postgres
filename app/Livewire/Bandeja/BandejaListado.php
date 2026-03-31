@@ -66,6 +66,7 @@ class BandejaListado extends Component
     protected $rulesCreate = [
         'grupo' => ['required', 'max:100'],
         'subgrupo' => ['required', 'max:30'],
+        'titulo' => ['required', 'max:60'],
         'tipo_dato' => ['required', 'in:text,number,array,date,boolean,textArray'],
         'tituloConfig' => ['required', 'max:100'],
         'valor' => ['required', 'max:255'],
@@ -80,8 +81,6 @@ class BandejaListado extends Component
             'protocolo' => 'required',
             'bandeja' => 'required',
             'usuario' => 'required',
-            //'password' => 'required',
-            //'smtp' => 'required',
             'visible' => 'required',
             'sla_tipo' => 'required',
             'sla_valor' => 'required',
@@ -101,7 +100,7 @@ class BandejaListado extends Component
     public function mount()
     {
         $this->resetValidation();
-        $this->bandejas = EmailBandeja::all();
+        $this->bandejas = EmailBandeja::orderBy('id', 'asc')->get();
         $this->nominas = Cobro::all();
     }
 
@@ -120,7 +119,6 @@ class BandejaListado extends Component
         $this->protocolo = $emailBandejaSelect->protocolo;
         $this->bandeja = $emailBandejaSelect->bandeja;
         $this->usuario = $emailBandejaSelect->usuario;
-        $this->password = $emailBandejaSelect->password;
         $this->smtp = $emailBandejaSelect->smtp;
         $this->visible = $emailBandejaSelect->visible;
         $this->sla_tipo = $emailBandejaSelect->sla_tipo;
@@ -155,7 +153,6 @@ class BandejaListado extends Component
         $this->protocolo = $emailBandejaSelect->protocolo;
         $this->bandeja = $emailBandejaSelect->bandeja;
         $this->usuario = $emailBandejaSelect->usuario;
-        $this->password = $emailBandejaSelect->password;
         $this->smtp = $emailBandejaSelect->smtp;
         $this->visible = $emailBandejaSelect->visible;
         $this->sla_tipo = $emailBandejaSelect->sla_tipo;
@@ -243,7 +240,7 @@ class BandejaListado extends Component
             'titulo' => $this->titulo,
             'servidor' => $this->servidor,
             'puerto' => $this->puerto,
-            'encriptacion' => $this->encriptacion,
+            'encriptacion' => ($this->encriptacion !== "none") ? $this->encriptacion : NULL,
             'protocolo' => $this->protocolo,
             'bandeja' => $this->bandeja,
             'usuario' => $this->usuario,
