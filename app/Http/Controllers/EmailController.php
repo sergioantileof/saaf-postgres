@@ -554,7 +554,7 @@ class EmailController extends Controller
                     $conexion['protocol']      = $bandeja->protocolo;
                     
                     $client = $cliente->make($conexion);
-                   
+                    
                     // Log::error('[IMAP] Antes connect bandeja_id=' . $bandeja_id);
                     
                     $client->connect();
@@ -646,8 +646,7 @@ class EmailController extends Controller
                             $empresaId = $bandeja->empresa_id;
                             $cobroId = $bandeja->cobro_id;
                             $respuesta_a = ( isset($header['in_reply_to']) ) ? str_replace(array("<", ">"), array("", ""), $header['in_reply_to']) : NULL;
-                            // $estadoId = ($respuesta_a) ? 20 : $defaultEstadoId;//20 respondido
-                            $estadoId = $defaultEstadoId;//20 respondido
+                            $estadoId = ($respuesta_a) ? 20 : $defaultEstadoId;//20 respondido
 
                             // Log::error('[DB] Antes existeEmail bandeja_id=' . $bandeja_id . ' uid=' . $uid . ' mensaje_id=' . $mensajeId);
                             $existeEmail = Email::where("emails.mensaje_id", "=", $mensajeId)->where("emails.email_bandeja_id", "=", $bandeja_id)->first();
@@ -766,6 +765,33 @@ class EmailController extends Controller
                                 }
                         
                                 //Insertar los datos de los archivos adjuntos
+                                foreach ($attachments as $attachment)
+                                {
+                                    $attributes = $attachment->getAttributes();
+                                    $name = $attributes["name"];
+                                    $content_type = $attributes["content_type"];
+                                    $size = $attributes["size"];
+                                    $extension = substr($name, strripos($name, ".")+1, 10);
+                                    $nombreArchivo = $idEmail.'_'.\App\Support\Rfc2047::decode($name);
+                        
+                                        if( in_array(strtolower($extension), $matrizExtensiones) )
+                                        {
+                                            $attachment->save($rutaDescarga, $nombreArchivo);
+
+                                            $est = $disk->put($disco->ruta.$nombreArchivo, $diskPublic->get($directorio.$nombreArchivo), 'public');
+
+                                            if($est)
+                                            {
+                                                $ruta = $disco->ruta.$nombreArchivo;
+                                                $nombre = $nombreArchivo;
+                                                $extension = $extension;
+                                                $type = $content_type;
+                                                $size = filesize($rutaDescarga.$nombreArchivo);
+                                                EmailArchivo::createEmailArchivo($uid, $mensajeId, $ruta, $nombre, $extension, $type, $size, $idEmail, $empresaId, $cobroId);
+                                                //unlink($rutaDescarga.$nombreArchivo);
+                                            }
+                                        }
+                                }
 
 
                             }
