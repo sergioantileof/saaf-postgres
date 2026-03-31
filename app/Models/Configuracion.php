@@ -15,11 +15,15 @@ class Configuracion extends Model
     protected $table = 'configuraciones';
 
     protected $fillable = [
-        'tipo_dato',
         'grupo',
         'subgrupo',
+        'tipo_dato',
+        'titulo',
         'atributo',
         'valor',
+        'proceso_id',
+        'cobro_id',
+        'nomina_id',
     ];
 
     public static function getConfiguraciones(int|null $nominaId, array|null $procesoId)
