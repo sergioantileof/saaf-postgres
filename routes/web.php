@@ -371,6 +371,8 @@ Route::middleware(['auth:sanctum'])->prefix('agendaProcesos')->group(function ()
     Route::get('agendaUnificadorForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaUnificadorForm'])->name('agenda.unificador.form');
     Route::get('agendaReporteSeguroForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaReporteSeguroForm'])->name('agenda.reporte.seguros.form');
     Route::get('agendaReporteSeguroCmfForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaReporteSeguroCmfForm'])->name('agenda.reporte.seguros.cmf.form');
+    Route::get('agendaImportarUniversoMandatosForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaImportarUniversoMandatosForm'])->name('agenda.impotar.universo.mandatos.form');
+    Route::get('agendaExportarUniversoMandatosForm', [App\Http\Controllers\AgendaProcesoController::class, 'agendaExportarUniversoMandatosForm'])->name('agenda.exportar.universo.mandatos.form');
 });
 
 Route::middleware(['auth:sanctum'])->prefix('exportar')->group(function () {
@@ -576,4 +578,10 @@ Route::prefix('mediopago')->group(function () {
     Route::get('epacPaso1/{medioPagoClienteId}', [App\Http\Controllers\MedioPagoController::class, 'epacPaso1'])->name('mediopago.epac.paso1');//Fotos CI
     Route::get('epacPaso2/{medioPagoClienteId}', [App\Http\Controllers\MedioPagoController::class, 'epacPaso2'])->name('mediopago.epac.paso2');//Fotos Rostro
     Route::get('epacPaso3/{medioPagoClienteId}', [App\Http\Controllers\MedioPagoController::class, 'epacPaso3'])->name('mediopago.epac.paso3');//Preguntas
+});
+
+Route::prefix('mandatos')->group(function () {
+    Route::get('mandatosListado', [App\Http\Controllers\MandatosController::class, 'mandatosListado'])->name('mandatos.listado');
+    Route::get('mandatosResumen', [App\Http\Controllers\MandatosController::class, 'mandatosResumen'])->name('mandatos.resumen');
+    Route::get('novedadesImportar', [App\Http\Controllers\MandatosController::class, 'novedadesImportar'])->name('mandatos.novedades.importar');
 });

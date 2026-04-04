@@ -26,6 +26,8 @@ use App\Imports\DeudaMultipleImportarMain;
 use App\Imports\DeudaTxtAnchoFijoImportar;
 use App\Imports\RendicionTxtAnchoFijoImportar;
 use App\Imports\DeudaTxtImportar;
+use App\Imports\Mandatos\UniversoMandatosImportar;
+use App\Imports\Mandatos\UniversoMandatosImportarBancoChile;
 use App\Imports\RendicionTxtImportar;
 use App\Imports\RespuestaRecaudacionImportar;
 use App\Jobs\CargaArchivoDebitoFtp;
@@ -42,6 +44,7 @@ use App\Models\Cartola;
 use App\Models\CartolaUser;
 use App\Models\Cliente;
 use App\Models\ColumnaNomina;
+use App\Models\ConfiguracionesGlobal;
 use App\Models\Contacto;
 use App\Models\Credito;
 use App\Models\Deuda;
@@ -4785,5 +4788,157 @@ class ImportadorController extends Controller
         }
 
         return true;
-    }    
+    }
+    
+    /* UNIVERSOS DE MANDATOS */
+
+    public function importarUniversoMandato($IdAgenda, $email_user, $archivo, $categoria, $codigoBanco)
+    {
+        ini_set('memory_limit', '3024M');
+
+        $asunto = 'Importación de Universo de Mandatos ' . $categoria . ' - ' . $codigoBanco;
+
+        $emailProceso = new BrevoComunicacion();
+        $emailProceso->setTemplateHTML(1);
+        $emailProceso->setContenidoVariable(['{V1}', '{V2}', '{V3}', '{V4}', '{V5}', '{V6}', '{V7}', '{V8}', '{V9}', '{V10}']);
+        $emailProceso->setTags(['Universos']);
+        $emailProceso->setAsunto($asunto);
+
+        $categoriaAgenda = 'importar universos ' . $codigoBanco;
+
+        try{
+
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Proceso iniciado.', 'inicio', $categoriaAgenda);
+            $emailProceso->setContenidoValores(['Proceso: ', $asunto, 'Archivo: ', $archivo, 'Estado: ', 'Iniciado', 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo($email_user);
+            $emailProceso->enviarEmailBrevo();
+
+
+            $configGlobales = [];
+            $configGlobales = ConfiguracionesGlobal::getConfiguraciones("universo_mandatos", "importar");
+            $idDiscoUniversos = (isset($configGlobales["idDiscoUniversos"]["valor"]) ) ? $configGlobales["idDiscoUniversos"]["valor"] : NULL;
+            $rutaAlmacenamiento = (isset($configGlobales["rutaAlmacenamiento"]["valor"]) ) ? $configGlobales["rutaAlmacenamiento"]["valor"] : NULL;
+        
+            $cobroId = 1;
+            $delimitador = ";";
+            $rutaS3 = $rutaAlmacenamiento;
+            $archivoS3 = $rutaAlmacenamiento;
+            $rutaBusquedaS3 = $rutaS3.$archivo;
+            $rutaDescarga = $rutaS3.$archivo;
+            $descarga = false;
+
+            //Obtener el Storage
+            $diskRespuesta = $this->getDiscoById($idDiscoUniversos);
+            $disk = $diskRespuesta['disk'];
+            $rutaDisco = ( (($diskRespuesta['ruta'] === '/' || empty($diskRespuesta['ruta'])) && !empty($rutaAlmacenamiento) ) ) ? $rutaAlmacenamiento : $diskRespuesta['ruta'];
+
+            $existe = $disk->exists($rutaBusquedaS3);
+
+            if($existe)
+            {
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia descarga del archivo: ' . $archivo, 'descarga archivo', $categoriaAgenda);
+
+                $descarga = Storage::disk('public')->put($rutaDescarga, $disk->get($rutaBusquedaS3));
+
+                    if($descarga == false)
+                    {
+                        $msj = 'Hubo un problema con la descarga del archivo, favor intentalo nuevamente';
+                        
+                        AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
+
+                        $emailProceso->setContenidoValores(['Proceso: ', $asunto, 'Archivo: ', $archivo, 'Estado: ', $msj, 'Cliente: ', env('APP_CLIENTE')]);
+                        $emailProceso->setTo($email_user);
+                        $emailProceso->enviarEmailBrevo();
+
+                        return false;
+   
+                    }
+         
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Descarga del archivo realizada: ' . $descarga, 'descarga archivo', $categoriaAgenda);
+
+            }else{
+
+                $msj = 'No existe el archivo para importar, el nombre del archivo debe ser: ';
+                $msj .= '<br />';
+                $msj .= $archivoS3;
+                $msj .= '<br />Ruta: <br />';
+                $msj .= $rutaS3;
+
+                AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
+                $emailProceso->setContenidoValores(['Proceso: ', $asunto, 'Archivo: ', $archivo, 'Estado: ', $msj, 'Cliente: ', env('APP_CLIENTE')]);
+                $emailProceso->setTo($email_user);
+                $emailProceso->enviarEmailBrevo();
+
+                return false;
+            }
+            
+            $nombre = $archivo;
+            $importar = Storage::disk('public')->path($rutaDescarga);
+
+
+            if( ($categoria === "transbank") && ($codigoBanco === "000") )
+            {
+
+                $ejecutar = new UniversoMandatosImportar($categoria, $codigoBanco, $delimitador, $importar, $IdAgenda, $categoriaAgenda);
+                $ejecutar->generarImportacion();
+
+            }elseif( ($categoria === "bancario") && ($codigoBanco === "001") )
+            {
+
+                $delimitador = "anchofijo";
+                $ejecutar = new UniversoMandatosImportarBancoChile($categoria, $codigoBanco, $delimitador, $importar, $IdAgenda, $categoriaAgenda);
+                $ejecutar->generarImportacion();            
+
+            }
+
+            $totalArchivo = $ejecutar->getTotalRegistros();
+            $totalArchivoGuardados = $ejecutar->getTotalRegistrosGuardados();
+            $totalEliminados = $ejecutar->getTotalEliminados();
+            $totalNuevos = $ejecutar->getTotalNuevos();
+
+            if(!empty($rutaDescarga))
+            {
+                Storage::disk('public')->delete($rutaDescarga);
+            }
+
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Generación bitácora de proceso.', 'bitácora proceso', $categoriaAgenda);
+            $totalArchivo = $totalArchivo;
+            $totalGuardado = $totalArchivoGuardados;
+            $totalErrores = ($totalArchivo - $totalGuardado);
+
+            $datoBitacoraProceso = [
+                'categoria' => 'débitos',
+                'fecha' => now(),
+                'glosa' => 'Carga Universo Mandatos: ' . ucwords($categoria),
+                'parametro1' => $nombre,
+                'parametro2' => 'Eliminados: ' . $totalEliminados . ' Nuevos: ' . $totalNuevos,
+                'parametro3' => 'Total: ' . number_format($totalArchivo, 0, ',', '.') . ' | Cargados: '.number_format($totalGuardado, 0, ',', '.') . ' | Errores: ' .number_format($totalErrores, 0, ',', '.'),
+                'parametro4' => NULL,
+                'texto' => 'Carga Universo Mandatos: ' . ucwords($categoria),
+                'modulo' =>'deudas',
+                'cobro_id' => $cobroId
+            ];
+
+            BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
+        
+            $msj  = 'Proceso ha finalizado con éxito<br>';
+            $msj .= 'Rregistros procesados ' . $totalArchivo . ', registros grabados ' . $totalGuardado . '<br>';
+            $msj .= 'Registros eliminados  ' . $totalEliminados . ', registros nuevos ' . $totalNuevos;
+            AgendaProceso::updateAgenda($IdAgenda, 7, $msj, 'termino', $categoriaAgenda);
+
+            return true;
+
+        }catch(Exception $e){
+            
+            $msj = 'Excepción 3:  ' . ExcepcionHelpers::getExcepcion($e);
+            $emailProceso->setContenidoValores(['Proceso: ', $asunto, 'Archivo: ', $archivo, 'Estado: ', $msj, 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo($email_user);
+            $emailProceso->enviarEmailBrevo();
+            AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
+
+            return false;
+
+        }
+    }
+      
 }

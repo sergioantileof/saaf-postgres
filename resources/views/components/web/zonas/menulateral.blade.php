@@ -529,6 +529,36 @@
                 </li>
             @endcan
 
+            @can('mandatos.lateral')
+                <li class="slide has-sub">
+                    <a href="javascript:void(0);" class="side-menu__item">
+                        <i class="bx bx-dollar-circle side-menu__icon"></i>
+                        <span class="side-menu__label">Mandatos</span>
+                        <i class="fe fe-chevron-right side-menu__angle"></i>
+                    </a>
+                    <ul class="slide-menu child1 {{App\Helpers\RutaHelpers::activo('mandatos')}}">
+                        <li class="slide side-menu__label1">
+                            <a href="javascript:void(0)">Mandatos</a>
+                        </li>
+                        @can('mandatos.resumen')
+                        <li class="slide">
+                            <a href="{{ route('mandatos.resumen') }}" class="side-menu__item">Resumen</a>
+                        </li>
+                        @endcan
+                        @can('mandatos.detalle')
+                        <li class="slide">
+                            <a href="{{ route('mandatos.listado') }}" class="side-menu__item">Búsqueda</a>
+                        </li>
+                        @endcan
+                        @can('mandatos.novedades.importar')
+                        <li class="slide">
+                            <a href="{{ route('mandatos.novedades.importar') }}" class="side-menu__item">Importar Novedades</a>
+                        </li>
+                        @endcan                        
+                    </ul>
+                </li>
+            @endcan
+
             @can('recaudacion.lateral')
                 <li class="slide has-sub">
                     <a href="javascript:void(0);" class="side-menu__item">

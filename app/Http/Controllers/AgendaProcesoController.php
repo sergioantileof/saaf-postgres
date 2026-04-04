@@ -639,4 +639,14 @@ class AgendaProcesoController extends Controller
     {
         return view('web.agenda-procesos.agenda-reporte-seguro-cmf');
     }
+
+    public function agendaImportarUniversoMandatosForm()
+    {
+        return view('web.agenda-procesos.agenda-importar-universo-mandatos');
+    }
+    
+    public function agendaExportarUniversoMandatosForm()
+    {
+        return view('web.agenda-procesos.agenda-exportar-universo-mandatos');
+    }       
 }
