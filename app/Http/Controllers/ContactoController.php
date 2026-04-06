@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\ValidaInput;
 use App\Models\AgendaProceso;
 use App\Models\Cliente;
 use App\Models\Contacto;
@@ -106,7 +107,7 @@ class ContactoController extends Controller
                     Contacto::createContacto($codigo, $nombre, $valor, $destino, $tipo, $clienteId, $estadoId, $empresaId, $cobroId);
                 }
 
-                if( ($clienteId > 0) && (!empty($email)) )
+                if( ($clienteId > 0) && (!empty($email)) && (ValidaInput::validaEmail($email)) )
                 {
                     $nombre = trim($nombres . ' ' . $apellidos_1 . ' ' . $apellidos_2);
                     $valor = $email;
