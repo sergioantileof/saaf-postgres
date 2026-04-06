@@ -93,17 +93,22 @@
                                         <div class="col-sm-12 col-md-6 col-lg-3">
                                             <label for="input-placeholder" class="form-label">Categoría</label>
                                             <select class="form-select" name="categoria" required>
+                                                <option value="">Elegir...</option>
+                                                <option value="campaña" @selected($cobro->categoria == "campaña")>Campaña</option>
+                                                <option value="clientes-directos" @selected($cobro->categoria == "clientes-directos")>Clientes Directos</option>
+                                                <option value="colectivo" @selected($cobro->categoria == "colectivo")>Colectivo Asegurados</option>
+                                                <option value="colectivo-facturas" @selected($cobro->categoria == "colectivo-facturas")>Colectivo Facturas</option>
+                                                <option value="empresa" @selected($cobro->categoria == "empresa")>Empresa</option>
+                                                <option value="empresa-apv" @selected($cobro->categoria == "empresa-apv")>Empresa APV</option>
+                                                <option value="generico" @selected($cobro->categoria == "generico")>Genérico</option>
+                                                <option value="individual" @selected($cobro->categoria == "individual")>Individual</option>
+                                                <option value="mandatos" @selected($cobro->categoria == "mandatos")>Mandato Bancario</option>
+                                                <option value="masivo" @selected($cobro->categoria == "masivo")>Masivo</option>
                                                 <option value="pac" @selected($cobro->categoria == "pac")>PAC</option>
                                                 <option value="pat" @selected($cobro->categoria == "pat")>PAT</option>
-                                                <option value="empresa" @selected($cobro->categoria == "empresa")>Empresa</option>
-                                                <option value="colectivo" @selected($cobro->categoria == "colectivo")>Colectivo</option>
-                                                <option value="sponsor" @selected($cobro->categoria == "sponsor")>Sponsor</option>
-                                                <option value="individual" @selected($cobro->categoria == "individual")>Individual</option>
-                                                <option value="masivo" @selected($cobro->categoria == "masivo")>Masivo</option>
-                                                <option value="mandatos" @selected($cobro->categoria == "mandatos")>Mandato Bancario</option>
-                                                <option value="campaña" @selected($cobro->categoria == "campaña")>Campaña</option>
+                                                <option value="recaudación" @selected($cobro->categoria == "recaudación")>Recaudación</option>
                                                 <option value="suscripcion" @selected($cobro->categoria == "suscripcion")>Suscripción</option>
-                                                <option value="generico" @selected($cobro->categoria == "generico")>Genérico</option>
+                                                <option value="suscripcion-cliente" @selected($cobro->categoria == "suscripcion-cliente")>Suscribir Clientes</option>
                                             </select>
                                             @error('categoria')
                                                 <span class="text-danger">{{$message}}</span>

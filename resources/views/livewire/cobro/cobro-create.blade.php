@@ -73,18 +73,21 @@
                                                             <div class="form-floating">
                                                                 <select class="form-control" data-trigger wire:model="categoria" required>
                                                                     <option value="">Elegir...</option>
+                                                                    <option value="campaña">Campaña</option>
+                                                                    <option value="clientes-directos">Clientes Directos</option>
+                                                                    <option value="colectivo">Colectivo Asegurados</option>
+                                                                    <option value="colectivo-facturas">Colectivo Facturas</option>
+                                                                    <option value="empresa">Empresa</option>
+                                                                    <option value="empresa-apv">Empresa APV</option>
+                                                                    <option value="generico">Genérico</option>
+                                                                    <option value="individual">Individual</option>
+                                                                    <option value="mandatos">Mandato Bancario</option>
+                                                                    <option value="masivo">Masivo</option>
                                                                     <option value="pac">PAC</option>
                                                                     <option value="pat">PAT</option>
-                                                                    <option value="empresa">Empresa</option>
-                                                                    <option value="colectivo">Colectivo</option>
-                                                                    <option value="individual">Individual</option>
-                                                                    <option value="masivo">Masivo</option>
-                                                                    <option value="suscripcion">Suscripción</option>
-                                                                    <option value="suscripcion-cliente">Suscribir Clientes </option>
                                                                     <option value="recaudación">Recaudación</option>
-                                                                    <option value="mandatos">Mandato Bancario</option>
-                                                                    <option value="campaña">Campaña</option>
-                                                                    <option value="generico">Genérico</option>
+                                                                    <option value="suscripcion">Suscripción</option>
+                                                                    <option value="suscripcion-cliente">Suscribir Clientes</option>
                                                                 </select>
                                                                 <label for="categoria">Categoría</label>
                                                                 @error('agrupa')
