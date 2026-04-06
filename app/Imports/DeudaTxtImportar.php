@@ -11,7 +11,6 @@ use App\Models\ColumnaNomina;
 use App\Models\Deuda;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 class DeudaTxtImportar
 {
@@ -41,6 +40,7 @@ class DeudaTxtImportar
     public $accion;
     public $generaBitacora;
     public $periodoForm; 
+    public $subnominaId;
 
     public function __construct($delimitador, $rutaDescarga, $cobroId, $empresaId, $estadoId, $userId, $IdAgenda, $periodo, $fecha_entrega, $plazo_sla, $categoriaNomina, $subnomina_id, $categoriaAgenda, $accion, $generaBitacora)
     {
@@ -51,6 +51,7 @@ class DeudaTxtImportar
         $this->cobroId = $cobroId;
         $this->empresaId = $empresaId;
         $this->estadoId = $estadoId;
+        $this->subnominaId = $subnomina_id;
         $this->userId = $userId;
         $this->IdAgenda = $IdAgenda;
         $this->limpiarCaracteres = ["/", "-", "'", "´"];
@@ -203,6 +204,7 @@ class DeudaTxtImportar
                 $insert['user_id'] = $this->userId;
                 $insert['cobro_id'] = $this->cobroId;
                 $insert['empresa_id'] = $this->empresaId;
+                $insert['subnomina_id'] = $this->subnominaId;
                 $insert['cliente_id'] = (empty($cliente->id)) ? NULL : $cliente->id;
 
                 foreach($this->columnaAutos as $columnaAuto)
