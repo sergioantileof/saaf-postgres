@@ -12,34 +12,62 @@ use Illuminate\Support\Facades\DB;
 class DebitoClass 
 {
 
-    static public function generarDebitos($IdAgenda, $cobroId, $empresaId, $subnominaId, $userId, $categoria, $tipoDocumento, $plazoVencimiento, $recauda, $categoriaAgenda)
+    static public function generarDebitos($IdAgenda, $cobroId, $empresaId, $subnominaId, $userId, $categoria, $tipoDocumento, $plazoVencimiento, $recauda, $categoriaAgenda, $configuraciones)
     {
+
+        $activarNominaRecaudacion = (isset($configuraciones["activarNominaRecaudacion"])) ? $configuraciones["activarNominaRecaudacion"]["valor"] : NULL;
+        $debitoCampoSumaTotal = (isset($configuraciones["debitoCampoSumaTotal"])) ? $configuraciones["debitoCampoSumaTotal"]["valor"] : NULL;
+        $debitoCampoRut = (isset($configuraciones["debitoCampoRut"])) ? $configuraciones["debitoCampoRut"]["valor"] : NULL;
+        $debitoCampoCodigo = (isset($configuraciones["debitoCampoCodigo"])) ? $configuraciones["debitoCampoCodigo"]["valor"] : NULL;
+        $debitoCampoFolio = (isset($configuraciones["debitoCampoFolio"])) ? $configuraciones["debitoCampoFolio"]["valor"] : NULL;
+        $debitoCampoRazonSocial = (isset($configuraciones["debitoCampoRazonSocial"])) ? $configuraciones["debitoCampoRazonSocial"]["valor"] : NULL;
+        $debitoUnicoPorNomina = (isset($configuraciones["debitoUnicoPorNomina"])) ? $configuraciones["debitoUnicoPorNomina"]["valor"] : NULL;
+        $debitoUnicoCampoRut = (isset($configuraciones["debitoUnicoCampoRut"])) ? $configuraciones["debitoUnicoCampoRut"]["valor"] : NULL;
+        $debitoUnicoCampoRazonSocial = (isset($configuraciones["debitoUnicoCampoRazonSocial"])) ? $configuraciones["debitoUnicoCampoRazonSocial"]["valor"] : NULL;
 
         $contar = 0;
 
-        if( $recauda == 1)
+        $select[] = "deudas.$debitoCampoRut as rut";
+        $select[] = "deudas.$debitoCampoCodigo as poliza";
+        $select[] = "deudas.$debitoCampoRazonSocial as razon_social";
+        $select[] = "deudas.$debitoCampoFolio as folio_documento";
+        $select[] = "deudas.periodo as periodo";
+        $select[] = DB::Raw("ROUND(SUM(deudas.$debitoCampoSumaTotal)::numeric, 0) as total");
+        $select[] = DB::Raw("(deudas.periodo + INTERVAL '$plazoVencimiento days') as vencimiento");
+
+
+        $group[] = "deudas.$debitoCampoRut";
+        $group[] = "deudas.$debitoCampoCodigo";
+        $group[] = "deudas.$debitoCampoRazonSocial";
+        $group[] = "deudas.$debitoCampoFolio";
+        $group[] = "deudas.periodo";
+        
+        if( ((int)$recauda === 1) && ($activarNominaRecaudacion === true))
         {
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia evaluación de generación de débitos.', 'débitos', $categoriaAgenda);
 
-            $debitos = Deuda::select(
-                        "deudas.rut as rut",
-                        "deudas.poliza as poliza",
-                        "deudas.razon_social as razon_social",
-                        "deudas.folio_documento as folio_documento",
-                        "deudas.periodo as periodo",
-                        DB::Raw("ROUND(SUM(deudas.total)::numeric, 0) as total"),
-                        DB::Raw("(deudas.periodo + INTERVAL '$plazoVencimiento days') as vencimiento"),
-                        )
-                    ->where('deudas.subnomina_id', '=', $subnominaId)
-                    ->where('deudas.created_at', '>=', date("Y-m-d 00:00:00"))
-                    ->groupBy([
-                            "deudas.rut",
-                            "deudas.poliza",
-                            "deudas.razon_social",
-                            "deudas.folio_documento",
-                            "deudas.periodo"
-                        ])
-                    ->get();
+
+            if($debitoUnicoPorNomina === false && $activarNominaRecaudacion === true )
+            {
+                
+                $debitos = Deuda::select($select)
+                        ->where('deudas.subnomina_id', '=', $subnominaId)
+                        ->where('deudas.created_at', '>=', date("Y-m-d 00:00:00"))
+                        ->groupBy($group)
+                        ->get();
+
+            }elseif($debitoUnicoPorNomina === true && $activarNominaRecaudacion === false )
+            {
+                $select[] = "deudas.periodo as periodo";
+                $select[] = DB::Raw("ROUND(SUM(deudas.$debitoCampoSumaTotal)::numeric, 0) as total");
+                $select[] = DB::Raw("(deudas.periodo + INTERVAL '$plazoVencimiento days') as vencimiento");
+
+                $debitos = Deuda::select($select)
+                        ->where('deudas.subnomina_id', '=', $subnominaId)
+                        ->where('deudas.created_at', '>=', date("Y-m-d 00:00:00"))
+                        ->groupBy(["periodo"])
+                        ->get();
+            }
 
             $totalDebitos = $debitos->count();
 
@@ -48,24 +76,52 @@ class DebitoClass
                 AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso de generración de débitos.', 'débitos', $categoriaAgenda);
                 foreach($debitos as $debito)
                 {
-                    $folio_documento = ($debito->folio_documento == 0) ? (substr(str_replace("-", "", $debito->periodo), 0, 6).$debito->poliza): $debito->folio_documento;
+                    
+                    if($debitoUnicoPorNomina === false)
+                    {
+                            
+                        $folio_documento = ($debito->folio_documento == 0) ? (substr(str_replace(["-","/"], ["",""], $debito->periodo), 0, 6).$debito->poliza): $debito->folio_documento;
 
-                    $matriz = [
-                        'periodo' => $debito->periodo,
-                        'vencimiento' => $debito->vencimiento,
-                        'contrato' => $debito->poliza,
-                        'rut' => $debito->rut,
-                        'razon_social' => $debito->razon_social,
-                        'tipo_documento' => $tipoDocumento,
-                        'folio_documento' => $folio_documento,
-                        'total' => $debito->total,
-                        'abono' => 0,
-                        'categoria' =>$categoria,
-                        'user_id' => $userId,
-                        'subnomina_id' => $subnominaId,
-                        'cobro_id' => $cobroId,
-                        'empresa_id' => $empresaId,
-                    ];
+                        $matriz = [
+                            'periodo' => $debito->periodo,
+                            'vencimiento' => $debito->vencimiento,
+                            'contrato' => str_replace(["-","/",".",","], ["","","",""], $debito->poliza),
+                            'rut' => $debito->rut,
+                            'razon_social' => $debito->razon_social,
+                            'tipo_documento' => $tipoDocumento,
+                            'folio_documento' => preg_replace('/[^0-9]/', '', $folio_documento),
+                            'total' => $debito->total,
+                            'abono' => 0,
+                            'categoria' =>$categoria,
+                            'user_id' => $userId,
+                            'subnomina_id' => $subnominaId,
+                            'cobro_id' => $cobroId,
+                            'empresa_id' => $empresaId,
+                        ];
+
+                    }elseif($debitoUnicoPorNomina === true)
+                    {
+
+                        $folio_documento = str_replace(["-","/"], ["",""], $debito->periodo) . $debitoUnicoCampoRut; 
+
+                        $matriz = [
+                            'periodo' => $debito->periodo,
+                            'vencimiento' => $debito->vencimiento,
+                            'contrato' => $debitoUnicoCampoRut,
+                            'rut' => $debitoUnicoCampoRut,
+                            'razon_social' => $debitoUnicoCampoRazonSocial,
+                            'tipo_documento' => $tipoDocumento,
+                            'folio_documento' => $folio_documento,
+                            'total' => $debito->total,
+                            'abono' => 0,
+                            'categoria' =>$categoria,
+                            'user_id' => $userId,
+                            'subnomina_id' => $subnominaId,
+                            'cobro_id' => $cobroId,
+                            'empresa_id' => $empresaId,
+                        ];
+
+                    }
 
                     $deb = Debito::createDebito($matriz);//devuelve el id
 
