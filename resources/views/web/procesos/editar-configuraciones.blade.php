@@ -93,7 +93,7 @@
                                                         <option value="false" @selected($configuracion->valor == 'false')>false</option>
                                                     </select>
 
-                                                @elseif($configuracion->tipo_dato == 'text')
+                                                @elseif($configuracion->tipo_dato == 'text' || $configuracion->tipo_dato == 'textArray')
 
                                                     <input type="text" name="valores[]" class="form-control" value="{{$configuracion->valor}}">
 
