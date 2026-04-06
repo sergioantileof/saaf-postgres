@@ -2,9 +2,6 @@
 
 namespace App\Helpers;
 
-use App\Helpers\Rut;
-use Illuminate\Support\Facades\Log;
-
 class ValidaInput 
 {
 
@@ -228,6 +225,18 @@ class ValidaInput
         
         //Log::info($tipoDato .' => '.$valor .' => '. $TituloCampo .' => '. $FormateoEntrada . ' => ' . $estado . ' => ' . $mensaje);
         return ['estado' => $estado, 'mensaje' => $mensaje];
+    }
+
+    public static function validaEmail($email)
+    {
+        $valida = false;
+        $pattern = '/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/';
+
+        if( !empty($email) && preg_match($pattern, $email))
+        {
+            $valida = true;
+        }
+        return $valida;
     }
 
 }
