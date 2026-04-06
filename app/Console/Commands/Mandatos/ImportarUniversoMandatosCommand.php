@@ -34,7 +34,12 @@ class ImportarUniversoMandatosCommand extends Command
                                             ->where("agenda_procesos.proceso", "=", "importar-universo-mandatos")
                                             ->first();
 
-        if( !empty($proceso) )
+        $procesoEnCurso = AgendaProceso::where("agenda_procesos.estado_id", "=", 16)
+                                            ->where("agenda_procesos.fecha", "=", date("Y-m-d"))
+                                            ->where("agenda_procesos.proceso", "=", "importar-universo-mandatos")
+                                            ->count();
+
+        if( !empty($proceso) && $procesoEnCurso == 0)
         {
 
             $user_id = $proceso->user->id;
