@@ -2,14 +2,13 @@
 
 namespace App\Class;
 
+use App\Helpers\ValidaInput;
 use App\Models\AgendaProceso;
 use App\Models\Cliente;
 use App\Models\ColumnaNomina;
 use App\Models\Contacto;
 use App\Models\Deuda;
 use App\Models\Subnomina;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class ClienteClass
 {
@@ -71,7 +70,7 @@ class ClienteClass
 
                     if($cliente_id > 0)
                     {
-                        if(!empty($email))
+                        if(!empty($email) && (ValidaInput::validaEmail($email)))
                         {
                             $nombre = $razonSocial;
                             $valor = $email;
