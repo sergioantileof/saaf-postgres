@@ -44,6 +44,7 @@ use App\Models\Cartola;
 use App\Models\CartolaUser;
 use App\Models\Cliente;
 use App\Models\ColumnaNomina;
+use App\Models\Configuracion;
 use App\Models\ConfiguracionesGlobal;
 use App\Models\Contacto;
 use App\Models\Credito;
@@ -1734,15 +1735,20 @@ class ImportadorController extends Controller
     {
         ini_set('memory_limit', '3024M');
 
-        /*
-            Atributos de matriz: $matrizConfig 
-            idDiscoAlmacenamiento: 1
-            rutaAlmacenamiento: "Cobranzas/[AAAA-MM-DD]/"
-            filaInicioLectura: 6
-            archivoMultiHoja: true
-            columnaInicioLectura: 2
-            hojasLectura: array:2 [0 => "Cobranza", 1 => "Movimientos"]
-        */
+        $matrizConfig = (array)$matrizConfig;
+
+        $idDiscoAlmacenamiento = $matrizConfig["idDiscoAlmacenamiento"];
+        $rutaAlmacenamiento = $matrizConfig["rutaAlmacenamiento"];
+        $filaInicioLectura = $matrizConfig["filaInicioLectura"];
+        $columnaInicioLectura = $matrizConfig["columnaInicioLectura"];
+        $hojasLectura = $matrizConfig["hojasLectura"];
+
+        //Obtengo los datos del formulario enviado vía POST
+        $periodoForm = $periodo;
+        $fechaArchivo = date("Y-m-d");
+        $estado_id = 1;//estado transitorio
+        $user_id = 1;//Administrador
+        $categoriaAgenda = 'importar débito';
 
         $emailProceso = new BrevoComunicacion();
         $emailProceso->setTemplateHTML(1);
@@ -1750,21 +1756,9 @@ class ImportadorController extends Controller
         $emailProceso->setTags(['Debitos']);
         $emailProceso->setAsunto('Importación de Debitos '.$periodo);
 
-        $categoriaAgenda = 'importar débito';
-        
         $matrizMesesNombres = [
-            "01" => "enero",
-            "02" => "febrero",
-            "03" => "marzo",
-            "04" => "abril",
-            "05" => "mayo",
-            "06" => "junio",
-            "07" => "julio",
-            "08" => "agosto",
-            "09" => "septiembre",
-            "10" => "octubre",
-            "11" => "noviembre",
-            "12" => "diciembre",
+            "01" => "enero", "02" => "febrero", "03" => "marzo", "04" => "abril", "05" => "mayo", "06" => "junio",
+            "07" => "julio", "08" => "agosto", "09" => "septiembre", "10" => "octubre", "11" => "noviembre", "12" => "diciembre"
         ];
         
         try{
@@ -1784,26 +1778,74 @@ class ImportadorController extends Controller
                 $procesosEjecutar[] = $proceso->proceso_id;
             }
 
-            //Obtengo los datos del formulario enviado vía POST
-            $periodoForm = $periodo;
-            $fechaArchivo = date("Y-m-d");
             //Selecciono datos de los modelos Cobrp y ColumnaNomina
             $cobros = Cobro::where('id', $cobro_id)->first();
+            $cobro_id = $cobros->id;
             $categoriaNomina = $cobros->categoria;
             $plazo_sla = $cobros->plazo_sla;
             $delimitador = $cobros->importar_delimitador;
             $importar_formato = $cobros->importar_formato;
             $actualizaCartera = $cobros->actualizar_cartera;
             $categoria = $cobros->categoria;
-
-            $estado_id = 1;//estado transitorio
-            $user_id = 1;//Administrador
-            $cobro_id = $cobros->id;
             $empresa_id = $cobros->empresa_id;
             $plazo_vencimiento = $cobros->plazo_vencimiento;
             $tipo_documento = $cobros->tipo_documento;
             $recauda = $cobros->recauda;
             $categoria = $cobros->categoria;
+
+
+            $configuraciones = Configuracion::getConfiguraciones($cobro_id, [4]);
+            $activarNominaRecaudacion = (isset($configuraciones["activarNominaRecaudacion"])) ? $configuraciones["activarNominaRecaudacion"]["valor"] : NULL;
+            $debitoCampoSumaTotal = (isset($configuraciones["debitoCampoSumaTotal"])) ? $configuraciones["debitoCampoSumaTotal"]["valor"] : NULL;
+            $debitoCampoRut = (isset($configuraciones["debitoCampoRut"])) ? $configuraciones["debitoCampoRut"]["valor"] : NULL;
+            $debitoCampoCodigo = (isset($configuraciones["debitoCampoCodigo"])) ? $configuraciones["debitoCampoCodigo"]["valor"] : NULL;
+            $debitoCampoFolio = (isset($configuraciones["debitoCampoFolio"])) ? $configuraciones["debitoCampoFolio"]["valor"] : NULL;
+            $debitoCampoRazonSocial = (isset($configuraciones["debitoCampoRazonSocial"])) ? $configuraciones["debitoCampoRazonSocial"]["valor"] : NULL;
+            $debitoCampoRazonSocial = (isset($configuraciones["debitoCampoRazonSocial"])) ? $configuraciones["debitoCampoRazonSocial"]["valor"] : NULL;
+
+            $debitoUnicoPorNomina = (isset($configuraciones["debitoUnicoPorNomina"])) ? $configuraciones["debitoUnicoPorNomina"]["valor"] : NULL;
+            $debitoUnicoCampoRut = (isset($configuraciones["debitoUnicoCampoRut"])) ? $configuraciones["debitoUnicoCampoRut"]["valor"] : NULL;
+            $debitoUnicoCampoRazonSocial = (isset($configuraciones["debitoUnicoCampoRazonSocial"])) ? $configuraciones["debitoUnicoCampoRazonSocial"]["valor"] : NULL;            
+            
+
+
+            if(($activarNominaRecaudacion === false) && ($recauda == '1'))
+            {
+                $msj = 'La nómina está definida como recaudadora, faltan configuraciones en los procesos';
+                AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
+                $emailProceso->setContenidoValores(['Proceso: ', 'Importación de Debitos', 'Período: ', $periodo, 'Archivo: ', $archivo, 'Estado: ', $msj, 'Cliente: ', env('APP_CLIENTE')]);
+                $emailProceso->setTo($email_user);
+                $emailProceso->enviarEmailBrevo();
+                return false;
+            }
+
+
+            if($activarNominaRecaudacion === true && $debitoUnicoPorNomina == false)
+            {
+                if(empty($debitoCampoSumaTotal) || empty($debitoCampoRut) || empty($debitoCampoCodigo) || empty($debitoCampoFolio) || empty($debitoCampoRazonSocial) )
+                {
+                    $msj = 'La nómina está configurada para recaudar, faltan configuraciones de campos en los procesos';
+                    AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
+                    $emailProceso->setContenidoValores(['Proceso: ', 'Importación de Debitos', 'Período: ', $periodo, 'Archivo: ', $archivo, 'Estado: ', $msj, 'Cliente: ', env('APP_CLIENTE')]);
+                    $emailProceso->setTo($email_user);
+                    $emailProceso->enviarEmailBrevo();
+                    return false;
+                }            
+            }
+
+            if($activarNominaRecaudacion === false && $debitoUnicoPorNomina == true)
+            {
+                if(empty($debitoUnicoCampoRut) || empty($debitoUnicoCampoRazonSocial) )
+                {
+                    $msj = 'La nómina está configurada como recaudador único, faltan configuraciones de campos en los procesos';
+                    AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
+                    $emailProceso->setContenidoValores(['Proceso: ', 'Importación de Debitos', 'Período: ', $periodo, 'Archivo: ', $archivo, 'Estado: ', $msj, 'Cliente: ', env('APP_CLIENTE')]);
+                    $emailProceso->setTo($email_user);
+                    $emailProceso->enviarEmailBrevo();
+                    return false;
+                }            
+            }            
+
             list($a, $m, $d) = explode("-", $periodo);
             list($a1, $m1, $d1) = explode("-", $fechaArchivo);
 
@@ -1815,7 +1857,7 @@ class ImportadorController extends Controller
             $arrayVariables = ["[AAAA]", "[MM]", "[DD]", "[AAAA-MM-DD]", "[Y]", "[M]", "[D]", "[MES_NOMBRE_MAYUSC]", "[MES_NOMBRE_MINUSC]", "[MES_NOMBRE_PERIODO_MAYUSC]", "[MES_NOMBRE_PERIODO_MINUSC]"];
             $arrayValores = [$a, $m, $d, $periodo, $a1, $m1, $d1, $MES_NOMBRE_MAYUSC, $MES_NOMBRE_MINUSC, $MES_NOMBRE_PERIODO_MAYUSC, $MES_NOMBRE_PERIODO_MINUSC];
 
-            $rutaS3 = str_replace($arrayVariables, $arrayValores, $cobros->disco_ruta);
+            $rutaS3 = str_replace($arrayVariables, $arrayValores, $rutaAlmacenamiento);
             $archivoS3 = str_replace($arrayVariables, $arrayValores, $cobros->disco_archivo);
 
             if(!empty($archivo))
@@ -1824,34 +1866,13 @@ class ImportadorController extends Controller
             }else{
                 $archivo = $archivoS3;
             }
+
             $rutaBusquedaS3 = $rutaS3.'/'.$archivo;
             $rutaDescarga = 'cobro_'.$cobro_id.'/'.$archivo;
             $descarga = false;
 
-            if( $cobros->importar == 'sftp' ){
-
-                $disk = Storage::build([
-                    'driver' => $cobros->importar,
-                    'host' => $cobros->disco_url,
-                    'username' => $cobros->disco_nombre,
-                    'password' => $cobros->disco_clave,
-                    'port' => 22,
-                    'root' => '',//$rutaS3
-                    'timeout' => 30,
-                ]);
-
-            }elseif( $cobros->importar == 's3' ){
-
-                $disk = Storage::build([
-                    'driver' => $cobros->importar,
-                    'key' => $cobros->disco_key,
-                    'secret' => $cobros->disco_clave,
-                    'region' => $cobros->disco_region,
-                    'bucket' => $cobros->disco_nombre,
-                    'url' => $cobros->disco_url
-                ]);
-
-            }
+            $respuestaDisck = $this->getDiscoById($idDiscoAlmacenamiento);
+            $disk = $respuestaDisck['disk'];
 
             $existe = $disk->exists($rutaBusquedaS3);
 
@@ -1879,7 +1900,8 @@ class ImportadorController extends Controller
          
                 AgendaProceso::updateAgenda($IdAgenda, 16, 'Descarga del archivo realizada: ' . $descarga, 'descarga archivo', $categoriaAgenda);
 
-            }else{
+            }else
+            {
 
                 $msj = 'No existe el archivo para importar, el nombre del archivo debe ser: ';
                 $msj .= '<br />';
@@ -2009,7 +2031,7 @@ class ImportadorController extends Controller
             SubNominaClass::actualizaSubNomina($IdAgenda, $subnomina_id, $cobro_id, $periodoForm, $categoriaAgenda);
 
             //Siempre se evalúa la generación de débitos
-            DebitoClass::generarDebitos($IdAgenda, $cobro_id, $empresa_id, $subnomina_id, $user_id, $categoria, $tipo_documento, $plazo_vencimiento, $recauda, $categoriaAgenda);
+            DebitoClass::generarDebitos($IdAgenda, $cobro_id, $empresa_id, $subnomina_id, $user_id, $categoria, $tipo_documento, $plazo_vencimiento, $recauda, $categoriaAgenda, $configuraciones);
 
             //Actualiza los campos asignados como base-poliza
             PolizaClass::generarActualizacionCampos($IdAgenda, 'entrada', $cobro_id, $subnomina_id, $categoriaAgenda);
@@ -2177,15 +2199,17 @@ class ImportadorController extends Controller
 
             AgendaProceso::updateAgenda($IdAgenda, 7, $msj, 'termino', $categoriaAgenda);
 
-        }catch(Exception $e){
+            }catch(Exception $e){
             
-            $msj = 'Excepción 3:  ' . ExcepcionHelpers::getExcepcion($e);
-            $emailProceso->setContenidoValores(['Proceso: ', 'Importación de Debitos', 'Período: ', $periodo, 'Archivo: ', $archivo, 'Estado: ', $msj, 'Cliente: ', env('APP_CLIENTE')]);
-            $emailProceso->setTo($email_user);
-            $emailProceso->enviarEmailBrevo();
-            AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
+                $msj = 'Excepción 3:  ' . ExcepcionHelpers::getExcepcion($e);
+                $emailProceso->setContenidoValores(['Proceso: ', 'Importación de Debitos', 'Período: ', $periodo, 'Archivo: ', $archivo, 'Estado: ', $msj, 'Cliente: ', env('APP_CLIENTE')]);
+                $emailProceso->setTo($email_user);
+                $emailProceso->enviarEmailBrevo();
+                AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', $categoriaAgenda);
 
-        }
+                return false;
+
+            }
 
         return true;
     }
