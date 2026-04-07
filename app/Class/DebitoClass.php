@@ -27,21 +27,6 @@ class DebitoClass
 
         $contar = 0;
 
-        $select[] = "deudas.$debitoCampoRut as rut";
-        $select[] = "deudas.$debitoCampoCodigo as poliza";
-        $select[] = "deudas.$debitoCampoRazonSocial as razon_social";
-        $select[] = "deudas.$debitoCampoFolio as folio_documento";
-        $select[] = "deudas.periodo as periodo";
-        $select[] = DB::Raw("ROUND(SUM(deudas.$debitoCampoSumaTotal)::numeric, 0) as total");
-        $select[] = DB::Raw("(deudas.periodo + INTERVAL '$plazoVencimiento days') as vencimiento");
-
-
-        $group[] = "deudas.$debitoCampoRut";
-        $group[] = "deudas.$debitoCampoCodigo";
-        $group[] = "deudas.$debitoCampoRazonSocial";
-        $group[] = "deudas.$debitoCampoFolio";
-        $group[] = "deudas.periodo";
-        
         if( ((int)$recauda === 1) && ($activarNominaRecaudacion === true))
         {
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia evaluación de generación de débitos.', 'débitos', $categoriaAgenda);
@@ -50,13 +35,27 @@ class DebitoClass
             if($debitoUnicoPorNomina === false && $activarNominaRecaudacion === true )
             {
                 
+                $select[] = "deudas.$debitoCampoRut as rut";
+                $select[] = "deudas.$debitoCampoCodigo as poliza";
+                $select[] = "deudas.$debitoCampoRazonSocial as razon_social";
+                $select[] = "deudas.$debitoCampoFolio as folio_documento";
+                $select[] = "deudas.periodo as periodo";
+                $select[] = DB::Raw("ROUND(SUM(deudas.$debitoCampoSumaTotal)::numeric, 0) as total");
+                $select[] = DB::Raw("(deudas.periodo + INTERVAL '$plazoVencimiento days') as vencimiento");
+
+                $group[] = "deudas.$debitoCampoRut";
+                $group[] = "deudas.$debitoCampoCodigo";
+                $group[] = "deudas.$debitoCampoRazonSocial";
+                $group[] = "deudas.$debitoCampoFolio";
+                $group[] = "deudas.periodo";        
+
                 $debitos = Deuda::select($select)
                         ->where('deudas.subnomina_id', '=', $subnominaId)
                         ->where('deudas.created_at', '>=', date("Y-m-d 00:00:00"))
                         ->groupBy($group)
                         ->get();
 
-            }elseif($debitoUnicoPorNomina === true && $activarNominaRecaudacion === false )
+            }elseif($debitoUnicoPorNomina === true && $activarNominaRecaudacion === true )
             {
                 $select[] = "deudas.periodo as periodo";
                 $select[] = DB::Raw("ROUND(SUM(deudas.$debitoCampoSumaTotal)::numeric, 0) as total");
