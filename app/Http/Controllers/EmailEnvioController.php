@@ -89,7 +89,8 @@ class EmailEnvioController extends Controller
             'hardBounces' => 'rebote duro',
             'deferred' => 'diferido',
             'unsubscribed' => 'desuscrito',
-            'blocked' => 'bloqueado'
+            'blocked' => 'bloqueado',
+            'click' => 'click'
         ];
 
         $arrayEstadosCierre = Configuracion::getConfiguracionAtributo(1, [10], "estadosRebotes");
