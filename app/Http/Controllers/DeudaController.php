@@ -1086,7 +1086,7 @@ class DeudaController extends Controller
                                 "deudas.poliza",
                                 "deudas.rut",
                                 "deudas.razon_social",
-                                "clientes.id",
+                                "clientes.id as cliente_id",
                                 DB::raw("COALESCE(cliente_parametros.dia_aviso, 0) as dia_aviso"),
                                 DB::raw("COALESCE(cliente_parametros.generar_comprobante, 0) as envio_pdf"),
                                 DB::raw("COALESCE(cliente_parametros.generar_nomina_asegurado, 1) as envio_excel"),
