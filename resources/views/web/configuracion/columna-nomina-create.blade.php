@@ -262,6 +262,9 @@
                                                                             <option value="ConvertirUF" @selected($columnaNomina->formateo_entrada == 'ConvertirUF')>Convertir UF</option>
                                                                             <option value="ConvertirCLP" @selected($columnaNomina->formateo_entrada == 'ConvertirCLP')>Convertir CLP</option>
                                                                         </optgroup>
+                                                                        <optgroup label="Fórmulas">
+                                                                            <option value="CondicionalIf" @selected($columnaNomina->formateo_entrada == 'CondicionalIf')>Condicional SI</option>
+                                                                        </optgroup>
                                                                     </select>
                                                                     @error('formateo_entrada.'.$pos)
                                                                         <span class="text-danger">{{$message}}</span>
@@ -488,6 +491,9 @@
                                                                             <option value="ConvertirUF">Convertir UF</option>
                                                                             <option value="ConvertirCLP">Convertir CLP</option>
                                                                         </optgroup>                                                                        
+                                                                        <optgroup label="Fórmulas">
+                                                                            <option value="CondicionalIf">Condicional SI</option>
+                                                                        </optgroup>                                                                    
                                                                     </select>
                                                                     @error('formateo_entrada.'.$pos)
                                                                         <span class="text-danger">{{$message}}</span>

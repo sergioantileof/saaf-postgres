@@ -359,6 +359,7 @@
                                                     </optgroup>
                                                     <optgroup label="Fórmulas">
                                                         <option value="FuncionSI" @selected(old('formateo_entrada') == 'FuncionSI' || $columna->formateo_entrada == 'FuncionSI')>Funcion SI</option>
+                                                        <option value="CondicionalIf" @selected(old('formateo_entrada') == 'CondicionalIf' || $columna->formateo_entrada == 'CondicionalIf')>Condicional SI</option>
                                                     </optgroup>
                                                 </select>
                                                 @error('formateo_entrada')
