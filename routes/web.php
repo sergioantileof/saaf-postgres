@@ -160,6 +160,7 @@ Route::middleware(['auth:sanctum'])->prefix('dashboard')->group(function(){
     Route::get('suscripcion/{cobro_id}', [App\Http\Controllers\GraficosController::class, 'suscripcion'])->name('dashboard.suscripcion');
     Route::get('auditorias/{auditId}', [App\Http\Controllers\GraficosController::class, 'auditorias'])->name('dashboard.auditorias');
     Route::get('dashboardGeneralSponsor', [App\Http\Controllers\GraficosController::class, 'dashboardGeneralSponsor'])->name('dashboard.general.sponsor');
+    Route::get('dashboardCobranzaRecaudacion', [App\Http\Controllers\GraficosController::class, 'dashboardCobranzaRecaudacion'])->name('dashboard.cobranza.recaudacion');    
 });
 
 Route::middleware(['auth:sanctum'])->group(function () {
