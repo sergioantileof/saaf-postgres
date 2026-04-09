@@ -105,6 +105,10 @@
 
                                         <a href="{{ route('dashboard.suscripcion', [$nomina->id]) }}" class="side-menu__item">{{ucwords($nomina->id)}} - {{ucwords($nomina->titulo)}}</a>                                
 
+                                    @elseif($nomina->panel == 'cobranza-recaudacion')
+
+                                        <a href="{{route('dashboard.cobranza.recaudacion', '&nominaId='.$nomina->id)}}" class="side-menu__item">{{ucwords($nomina->id)}} - {{ucwords($nomina->titulo)}}</a>   
+
                                     @endif
                                 @endforeach
                             </li>
