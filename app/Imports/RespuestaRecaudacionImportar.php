@@ -74,6 +74,7 @@ class RespuestaRecaudacionImportar implements ToCollection
             $this->matrizColumnas[$columna->indice]['titulo'] = $columna->titulo;
             $this->matrizColumnas[$columna->indice]['tipo_dato'] = $columna->tipo_dato;
             $this->matrizColumnas[$columna->indice]['formateo_entrada'] = $columna->formateo_entrada;
+            $this->matrizColumnas[$columna->indice]['valor_matriz'] = $columna->valor_matriz;
         }        
 
         AgendaProceso::updateAgenda($this->agendaId, 16, 'Inicia proceso de importación', 'importación', $this->categoriaAgendaProceso);
@@ -105,12 +106,23 @@ class RespuestaRecaudacionImportar implements ToCollection
 
                         if($TipoDato == 'fecha' && $FormateoEntrada == 'Excel')
                         {
+                            
                             $valorWhere = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($fila[$Indice]);
-                        }else
+
+                        }elseif($FormateoEntrada == 'Entero')
                         {
+
+                            $valorWhere = ltrim($fila[$Indice], '0');
+                        
+                        }else
+                        {                            
+                        
                             $valorWhere = $fila[$Indice];
+                        
                         }
+
                         $matrizWhere[] = [$Nombre, "=", $valorWhere];
+                    
                     }
 
                     foreach($this->matrizColumnas as $matrizColumna)
@@ -120,22 +132,72 @@ class RespuestaRecaudacionImportar implements ToCollection
                         $TituloUpdate = $matrizColumna['titulo'];
                         $TipoDatoUpdate = $matrizColumna['tipo_dato'];
                         $FormateoEntradaUpdate = $matrizColumna['formateo_entrada']; 
-                        
-                        if($TipoDatoUpdate == 'fecha' && $FormateoEntradaUpdate == 'Excel')
-                        {
-                            $valorUpdate = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($fila[$IndiceUpdate]);
-                        }else
-                        {
-                            $valorUpdate = $fila[$IndiceUpdate];
-                        }
+                        $ValorMatrizUpdate = $matrizColumna['valor_matriz']; 
 
-                        $matrizUpdate[$NombreUpdate] = $valorUpdate;
-                        $matrizWhere2[] = [$NombreUpdate, "=", $valorUpdate];
+                        if($TituloUpdate == 'fecha' && $FormateoEntradaUpdate == 'Excel')
+                        {
+                            
+                            $valorUpdate = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($fila[$IndiceUpdate]);
+
+                        }elseif($FormateoEntradaUpdate == 'Entero')
+                        {
+
+                            $valorUpdate = ltrim($fila[$IndiceUpdate], '0');
+
+                        }elseif($FormateoEntradaUpdate == 'Entero')
+                        {
+
+                            $valorUpdate = ltrim($fila[$IndiceUpdate], '0');                            
+                        
+                        }elseif($FormateoEntradaUpdate == 'CondicionalIf')
+                        {
+                            $matriz = explode(":", $ValorMatrizUpdate);
+                            $indiceCampo = $matriz[0];
+                            $valorEvaluar = $matriz[1];
+                            $origenAsignar = $matriz[2];
+                            $valorAsignar = $matriz[3];
+                            $valorCampo = $fila[($indiceCampo-1)];
+
+                            if($valorCampo === $valorEvaluar)
+                            {
+                                if($origenAsignar === 'fijo')
+                                {
+                                    $valorUpdate = $valorAsignar;                                    
+                                }elseif($origenAsignar === 'base')
+                                {
+                                    $valorUpdate = $fila[($valorAsignar-1)];
+                                }
+
+                            }else{
+                                $valorUpdate = NULL;
+                            }
+
+                        }else
+                        {                            
+                        
+                            $valorUpdate = $fila[$IndiceUpdate];
+                        
+                        }                        
+
+                        if(!empty($valorUpdate))
+                        {
+                            $matrizUpdate[$NombreUpdate] = $valorUpdate;
+                            $matrizWhere2[] = [$NombreUpdate, "=", $valorUpdate];
+
+                        }elseif($valorUpdate === '0' || $valorUpdate === 0)
+                        {
+                            $valorUpdate = '0';
+                            $matrizUpdate[$NombreUpdate] = $valorUpdate;
+                            $matrizWhere2[] = [$NombreUpdate, "=", $valorUpdate];
+                            
+                        }
+                            
                     }
 
-                    $Deuda = Deuda::select("deudas.id", "deudas.estado", "deudas.poliza", "deudas.rut", "deudas.agrupador_2", "deudas.created_at")->where($matrizWhere)->first();
 
-                    $cadenaCuerpo = str_replace(["{", "}", "\"", ":", ","], ["", "", "", ": ", ", "], json_encode($matrizUpdate));
+                        $Deuda = Deuda::select("deudas.id", "deudas.estado", "deudas.poliza", "deudas.rut", "deudas.agrupador_2", "deudas.created_at")->where($matrizWhere)->first();
+
+                        $cadenaCuerpo = str_replace(["{", "}", "\"", ":", ","], ["", "", "", ": ", ", "], json_encode($matrizUpdate));
 
                     if(!empty($Deuda))
                     {
@@ -157,6 +219,7 @@ class RespuestaRecaudacionImportar implements ToCollection
                         $matrizUpdate['fecha_cierre'] = $fecha_fin; 
                         $matrizUpdate['sla'] = $sla;
                         $matrizUpdate['sla_estado'] = $sla_estado;
+                        // $matrizUpdate['estado_id'] = 7;//Finalizado
                         $matrizUpdate["updated_at"] = $fecha_fin;
 
                         $DeudaActualizada = Deuda::select("deudas.id")->where("deudas.id", "=", $IdDeuda)->where($matrizWhere2)->count();
@@ -214,8 +277,9 @@ class RespuestaRecaudacionImportar implements ToCollection
         }catch(Exception $e)
         {
             
-            $msj = 'Contactos: ' . ExcepcionHelpers::getExcepcion($e);
+            $msj = ExcepcionHelpers::getExcepcion($e);
             AgendaProceso::updateAgenda($this->agendaId, 17, $msj, 'error', $this->categoriaAgendaProceso);
+            return false;
 
         }
     }
@@ -278,6 +342,7 @@ class RespuestaRecaudacionImportar implements ToCollection
                         'columna_nominas.nulo as esnulo',
                         'columna_nominas.key_cuadratura',
                         'columna_nominas.formateo_entrada',
+                        'columna_nominas.valor_matriz',
                         'columnas.nombre as nombre',
                         'columnas.matriz',
                         'columnas.tipo_dato'
