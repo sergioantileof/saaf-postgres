@@ -4128,6 +4128,22 @@ class ExportarExcelController extends Controller
             "polizas.intermediario_rut",
             "polizas.intermediario_dv",
             "polizas.intermediario_nombre",
+
+            "poliza_grupos.codigo_fecu",
+            "poliza_grupos.cobertura_codigo",
+
+            //Importe de Prima
+            "deudas.decimal_1",
+            "deudas.decimal_6",
+            "poliza_grupos.prima",
+            "poliza_grupos.prorrateo",
+            
+            //Suma Asegurada
+            "deudas.decimal_1",
+            "deudas.decimal_7",            
+            "poliza_grupos.capital",
+            "poliza_grupos.capital_tope",
+
         ];
 
         $contenido = NULL;
@@ -4136,7 +4152,9 @@ class ExportarExcelController extends Controller
 
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Seleccionando información');
 
-            $detalles = Deuda::select($select)->leftJoin("polizas", "polizas.codigo", "=", "deudas.poliza")
+            $detalles = Deuda::select($select)
+                                    ->leftJoin("polizas", "polizas.codigo", "=", "deudas.poliza")
+                                    ->leftJoin("poliza_grupos", "poliza_grupos.id", "=", "poliza_grupos.poliza_id")
                                             ->whereIn("deudas.cobro_id", $nominas)
                                             ->when(count($polizas) > 0, fn($query) =>
                                                 $query->whereIn("deudas.poliza", $polizas)
@@ -4232,6 +4250,8 @@ class ExportarExcelController extends Controller
             $contenido .= 'Numero_Credito'. $separador;
             $contenido .= 'Monto_Inicial_Credito'. $separador;
             $contenido .= 'Numero_Cuota_Paga'. $separador;
+            $contenido .= 'Codigo_Cobertura'. $separador;
+            $contenido .= 'Ramo_FECU'. $separador;
             $contenido .= PHP_EOL;
 
             $contenidoSave = mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252');            
@@ -4258,6 +4278,11 @@ class ExportarExcelController extends Controller
                 $intermediario_rut = $detalle->intermediario_rut;
                 $intermediario_dv = Str::upper($detalle->intermediario_dv);
                 $intermediario_nombre = Str::ucfirst($detalle->intermediario_nombre);
+                $codigoCobertura = $detalle->cobertura_codigo;
+                $ramoFECU = $detalle->codigo_fecu;
+
+                $importePrima = 0;
+                $montoAsegurado = 0;
 
                 $contenido .= $periodo . $separador;//Periodo
                 $contenido .= $intermediario_rut . $separador;//Rut_Partner
@@ -4326,8 +4351,8 @@ class ExportarExcelController extends Controller
                 $contenido .= $periodo . $separador;//Fecha_Termino_Vigencia
                 $contenido .= '' . $separador;//Plan_Tecnico
                 $contenido .= '' . $separador;//Tipo_Endoso
-                $contenido .= '' . $separador;//Monto_Asegurado
-                $contenido .= '' . $separador;//Valor_Prima_Emitida
+                $contenido .= $montoAsegurado . $separador;//Monto_Asegurado
+                $contenido .= $importePrima . $separador;//Valor_Prima_Emitida
                 $contenido .= 'UF' . $separador;//Moneda_Prima_Emitida
                 $contenido .= '1' . $separador;//Numero_Cuotas_Prima
                 $contenido .= '' . $separador;//Fecha_Pago_Cuota_Prima
@@ -4338,6 +4363,8 @@ class ExportarExcelController extends Controller
                 $contenido .= $numero_documento . $separador;//Numero_Credito
                 $contenido .= '' . $separador;//Monto_Inicial_Credito
                 $contenido .= '' . $separador;//Numero_Cuota_Paga
+                $contenido .= $codigoCobertura . $separador;//Codigo_Cobertura
+                $contenido .= $ramoFECU . $separador;//Ramo_FECU
                 $contenido .= PHP_EOL;//SALTO_DE_LINEA
 
                 $contenidoSave = mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252');
@@ -4445,6 +4472,16 @@ class ExportarExcelController extends Controller
             "polizas.intermediario_rut",
             "polizas.intermediario_dv",
             "polizas.intermediario_nombre",
+
+            //Importe de Prima
+            "decimal_1",
+            "decimal_6",
+            "prima",
+
+            //Suma Asegurada
+            "capital",
+            "decimal_1",
+            "decimal_7",     
         ];
 
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Seleccionando información', 'selección de datos', $categoriaAgenda);
