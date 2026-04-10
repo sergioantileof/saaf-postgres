@@ -88,6 +88,11 @@ class GraficosController extends Controller
                         }elseif($panel == 'suscripcion'){
 
                                 return redirect()->route('dashboard.suscripcion', [$id]);
+
+                        }elseif($panel == 'cobranza-recaudacion'){
+
+                                return redirect()->route('dashboard.cobranza.recaudacion', '&nominaId='.$id);
+
                                 
                         }
                 }else
@@ -1896,6 +1901,133 @@ class GraficosController extends Controller
         return view('web.dashboard.general-sponsor', compact('matrizResmen', 'matrizResmenAnterior', 'periodoInicio', 'periodoFinal', 'periodoInicioAnterior', 
                                                                 'periodoFinalAnterior', 'matrizEstados', 'porcentajeAvance', 'nominasCantidad', 'periodos', 'yyyymm',
                                                                 'nominas', 'nominasEstados', 'subnominas'));
+
+    }
+    
+    public function dashboardCobranzaRecaudacion()
+    {
+
+        $cobroId = request()->input("nominaId");
+        $periodo = request()->input("periodo");
+
+        $periodo = "2025-12-01";
+
+        $existePeriodo = Subnomina::where("subnominas.cobro_id", "=", $cobroId)
+                                ->where("subnominas.periodo", "=", $periodo)
+                                ->count();
+        $periodo = ($existePeriodo == 0) ? date('Y-m-d', strtotime( $periodo."-1 month")) : $periodo;
+        $nomina = Cobro::find($cobroId);
+        $periodoAnterior = date('Y-m-d', strtotime( $periodo."-1 month"));
+        $periodos = Subnomina::select("subnominas.periodo")->where("subnominas.cobro_id", "=", $cobroId)
+                                ->distinct("subnominas.periodo")
+                                ->orderBy("periodo", "desc")
+                                ->get();
+
+        $subnominaUltima = Subnomina::where("subnominas.cobro_id", "=", $cobroId)
+                                        ->where("subnominas.periodo", "=", $periodo)
+                                        ->orderBy("periodo", "desc")->first();
+
+        $empresa_id = (empty($subnominaUltima->empresa_id)) ? NULL : $subnominaUltima->empresa_id;
+
+
+        $subnominaAnterior = Subnomina::where("subnominas.periodo", "=", $periodoAnterior)
+                                        ->where("subnominas.cobro_id", "=", $cobroId)
+                                        ->first();
+
+        $totalEnvioCorreoLeido = EnvioEmail::leftJoin("grupos", "grupos.titulo", "envio_emails.evento_2")
+                                ->select(
+                                    DB::Raw("COUNT(envio_emails.id) as cantidad")
+                                )
+                                ->where("envio_emails.periodo", "=", $periodo)
+                                ->whereNot("envio_emails.evento_2", "no leído")
+                                ->where("envio_emails.cobro_id", "=", $cobroId)
+                                ->where("grupos.grupo", "=", "accion_respuesta")
+                                ->first();
+
+
+        $totalEnvioCorreoAnteriorLeido = EnvioEmail::leftJoin("grupos", "grupos.titulo", "envio_emails.evento_2")
+                            ->select(
+                                DB::Raw("COUNT(envio_emails.id) as cantidad")
+                            )
+                            ->where("envio_emails.periodo", $periodoAnterior)
+                            ->where("envio_emails.cobro_id", "=", $cobroId)
+                            ->whereNot("envio_emails.evento_2", "no leído")
+                            ->where("grupos.grupo", "=", "accion_respuesta")
+                            ->first(); 
+
+
+        $totalEnvioCorreo = EnvioEmail::leftJoin("grupos", "grupos.titulo", "envio_emails.evento")
+                            ->select(
+                                DB::Raw("COUNT(envio_emails.id) as cantidad")
+                            )
+                            ->where("grupos.grupo", "=", "final_respuesta")
+                            ->where("envio_emails.cobro_id", "=", $cobroId)
+                            ->where("envio_emails.periodo", "=", $periodo)
+                            ->first();
+
+        $totalEnvioCorreoAnterior = EnvioEmail::leftJoin("grupos", "grupos.titulo", "envio_emails.evento")
+                            ->select(
+                                DB::Raw("COUNT(envio_emails.id) as cantidad")
+                            )
+                            ->where("grupos.grupo", "=", "final_respuesta")
+                            ->where("envio_emails.periodo", "=", $periodoAnterior)
+                            ->where("envio_emails.cobro_id", "=", $cobroId)
+                            ->first();    
+
+        $envioEmailSeguimientos = EnvioEmailSeguimiento::select(
+                                                    "email",
+                                                    "evento",
+                                                    DB::Raw("to_char(fecha,'YYYY-MM-DD') as fecha"),
+                                                    DB::Raw("to_char(fecha,'HH24:MI') as hora"),
+                                                )->orderBy("id", "desc")->limit(5)->get();
+
+        $seguimientos = EnvioEmail::leftJoin("grupos", "grupos.titulo", "envio_emails.evento")
+                                        ->select(
+                                            DB::Raw("CONCAT(UPPER(LEFT(envio_emails.evento, 1)), LOWER(SUBSTRING(envio_emails.evento, 2))) as evento"),
+                                            DB::Raw("COUNT(envio_emails.id) as cantidad"),
+                                            DB::Raw("SUM(1) as total"),
+                                        )
+                                        ->where("grupos.grupo", "final_respuesta")
+                                        ->where("envio_emails.periodo", "=", $periodo)
+                                        ->where("envio_emails.cobro_id", "=", $cobroId)
+                                        ->groupBy("envio_emails.evento")
+                                        ->get();
+        
+
+        $seguimientosEntregas = EnvioEmail::select(
+                                            DB::Raw("envio_emails.evento AS evento"),
+                                            DB::Raw("COUNT(envio_emails.id) as cantidad")
+                                        )
+                                        ->where("envio_emails.periodo", "=", $periodo)
+                                        ->groupBy("envio_emails.evento")
+                                        ->get();
+       
+        $seguimientosLecturas = EnvioEmail::select(
+                                        DB::Raw("envio_emails.evento_2 AS evento"),
+                                        DB::Raw("COUNT(envio_emails.id) as cantidad")
+                                    )
+                                    ->where("envio_emails.periodo", "=", $periodo)
+                                    ->groupBy("envio_emails.evento_2")
+                                    ->get();
+
+        $corredor = 0;
+
+        return view('web.dashboard.cobranza-recaudacion', compact('corredor', 'periodoAnterior'))
+                            ->with('seguimientosEntregas', $seguimientosEntregas)
+                            ->with('seguimientosLecturas', $seguimientosLecturas)
+                            ->with('cobro_id', $cobroId)
+                            ->with('totalEnvioCorreo', $totalEnvioCorreo)
+                            ->with('totalEnvioCorreoAnterior', $totalEnvioCorreoAnterior)
+                            ->with('subnominaAnterior', $subnominaAnterior)
+                            ->with('subnominaUltima', $subnominaUltima)
+                            ->with('envioEmailSeguimientos', $envioEmailSeguimientos)
+                            ->with('empresa_id', $empresa_id)
+                            ->with('totalEnvioCorreoLeido', $totalEnvioCorreoLeido)
+                            ->with('totalEnvioCorreoAnteriorLeido', $totalEnvioCorreoAnteriorLeido)
+                            ->with('seguimientos', $seguimientos)
+                            ->with('nomina', $nomina)
+                            ->with('periodoActual', $periodo)
+                            ->with('periodos', $periodos);
 
     }    
 }
