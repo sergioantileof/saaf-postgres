@@ -2,12 +2,13 @@
 
 namespace App\Livewire\Mandatos;
 
+use Exception;
+use App\Helpers\ExcepcionHelpers;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
 use App\Models\Cobro;
 use App\Models\Deuda;
 use App\Models\UniversoMandato;
-use Exception;
 use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
 use Livewire\Component;
@@ -18,16 +19,17 @@ class NovedadesImportar extends Component
     use WithFileUploads;
 
     public array $acciones = ["A" => "alta", "B" => "baja", "M" => "modificación"];
+    public array $indiceFecha = ["A" => 10, "B" => 12, "M" => 14];
+    public array $indiceHora = ["A" => 11, "B" => 13, "M" => 15];
     public object $nominas;
     public $archivo;
     public array $stringArchivo = [];
     public int $cobroId;
+    public ?string $tipoArchivo;
 
     public function mount()
     {
-        
-        $this->nominas = Cobro::where("estado_id", "=", 1)->get();
-
+        $this->nominas = Cobro::where("estado_id", "=", 1)->where("categoria", "=", "mandatos")->get();
     }
 
     public function procesoImportar()
@@ -39,6 +41,7 @@ class NovedadesImportar extends Component
 
         $this->validate([
             'archivo' => ['required', 'file', 'mimes:txt,TXT','max:3072'], // 4. Validación opcional
+            'tipoArchivo' => ['required', 'in:novedades,respuestas'],
         ]);
 
         $dirTemporal = "temporal/";
@@ -59,8 +62,8 @@ class NovedadesImportar extends Component
         }
 
         try{
+            
             //Leer archivo TXT
-
             $manejoArchivo = fopen($path, "r");
             $f = 0;
             $i = 0;
@@ -71,7 +74,7 @@ class NovedadesImportar extends Component
                 if($f >= 1)
                 {
                     $columna = explode(";", $fila);
-                    
+
                     $accion = $columna[0];         // B;
                     $accionName = $this->acciones[$accion];
                     $convenio = $columna[1];                // 30308018;
@@ -84,19 +87,35 @@ class NovedadesImportar extends Component
                     $tarjeta = $columna[5];                // 448165XXXXXX9063;
                     $fecha_vencimiento = $columna[6];                // 12/49;
                     $codigo = $columna[8];                // 01;
-                    $estado = $columna[9];                // ELI;
-                    $fecha = substr($columna[12], 0, 4)."-".substr($columna[12], 4, 2)."-".substr($columna[12], 6, 2); // 20260326;
-                    $hora = substr($columna[13], 0, 2).":".substr($columna[13], 2, 2).":".substr($columna[13], 4, 2); // 082432;
+
+                    $idArchivoFecha = $this->indiceFecha[$accion];
+                    $idArchivoHora = $this->indiceHora[$accion];
+                    $fecha = substr($columna[$idArchivoFecha], 0, 4)."-".substr($columna[$idArchivoFecha], 4, 2)."-".substr($columna[$idArchivoFecha], 6, 2); // 20260326;
+                    $hora = substr($columna[$idArchivoHora], 0, 2).":".substr($columna[$idArchivoHora], 2, 2).":".substr($columna[$idArchivoHora], 4, 2); // 082432;
                     $fechAccion = ($fecha === "--") ? NOW() : $fecha." ".$hora;
 
+                    $estado =  ($this->tipoArchivo === "novedades") ? $columna[9] : $columna[19];                // ELI;
+
                     $detalle = Deuda::where("identificador", "=", $identificador)->where("rut", "=", $rut)->orderBy("id", "desc")->first();
-                    $detalleId = (isset($detalle->id)) ? $detalle->id : 1;
+                    $detalleId = (isset($detalle->id)) ? $detalle->id : NULL;
+
+                    $matriz = [
+                        "proceso" => $this->tipoArchivo,
+                        "rut" => $rut."-".$dv,
+                        "acción" => $accionName,
+                        "convenio" => $convenio,
+                        "identificador" => $identificador,
+                        "tarjeta" => $tarjeta,
+                        "fecha" => $fecha,
+                        "estado" => $estado,
+                        "archivo" => $nameFile,
+                    ];
 
                     $universo = UniversoMandato::where("identificador", "=", $identificador)->orderBy("id", "desc")->first();
 
                     if(!empty($detalle))
                     {
-                        Deuda::where("identificador", "=", $identificador)->update(["fecha_respuesta" => $fechAccion, "codigo_respuesta" => $accionName, "imagen_1" => $nameFile]);
+                        Deuda::where("identificador", "=", $identificador)->update(["fecha_respuesta" => $fechAccion, "codigo_respuesta_1" => $accionName, "estado" => $estado, "imagen_1" => $nameFile]);
                     }
                     
                     if(!empty($universo))
@@ -106,7 +125,6 @@ class NovedadesImportar extends Component
 
                     $bitacora = Bitacora::where("parametro1", "=", $nameFile)->where("parametro2", "=", $identificador)->where("parametro3", "=", $rut."-".$dv)->count();
 
-
                     if($bitacora == 0)
                     {
                         //INICIO Generar registro de bitácora
@@ -115,13 +133,13 @@ class NovedadesImportar extends Component
                             'bitacora_tipo_id' => $bitacoraTipo->id,
                             'categoria' => $bitacoraTipo->descripcion,
                             'fecha' => NOW(),
-                            'glosa' => "Novedades $accionName: $identificador - $rut-$dv - $fechAccion",
+                            'glosa' => ucwords($this->tipoArchivo) . ": $accionName: $identificador - $rut-$dv - $fechAccion",
                             'parametro1' => $nameFile,
                             'parametro2' => $identificador,
                             'parametro3' => $rut."-".$dv,
                             'parametro4' => $accionName,
                             'rut' => $rut,
-                            'texto' => "Novedades $accionName: $identificador - $rut-$dv - $fechAccion - $tarjeta - $codigo - $estado - $fecha_vencimiento",
+                            'texto' => json_encode($matriz),
                             'clasificacion' => 'proceso',
                             'modulo' => 'deuda',
                             'modulo_id' => $detalleId,
@@ -137,22 +155,19 @@ class NovedadesImportar extends Component
                 $i++;
             }
                 
-            //dd($fila);
-            //$diskPublic->delete($path);
+            $diskPublic->delete($path);
 
-            $this->reset(['archivo', 'cobroId']);
+            $this->reset(['archivo', 'tipoArchivo', 'cobroId']);
             $this->dispatch('modal', id:'formImportarRecaudacionModal', estado:'hide');
             $this->dispatch("alerta", titulo: "Se procesó con éxito el archivo", icono: "success");
 
         }catch(Exception $e)
         {
 
-            $this->dispatch("alerta", titulo: "ERROR: " . $e->getMessage(), icono: "error");
-            $this->reset(['archivo', 'cobroId']);
+            $this->reset(['archivo', 'tipoArchivo', 'cobroId']);
+            $this->dispatch("alerta", titulo: "ERROR: " . ExcepcionHelpers::getExcepcion($e), icono: "error");
 
         }
-   
-
     }  
 
     public function render()

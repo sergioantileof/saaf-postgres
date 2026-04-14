@@ -19,6 +19,17 @@
                                         El archivo a importar no debe superar los 3 MB
                                     </p>
                                     <div class="row m-3">
+                                        <label for="cobroId" class="form-label">Tipo Archivo</label>
+                                        <select class="form-select" name="cargo_id" wire:model="tipoArchivo">
+                                            <option value="">Elegir...</option>
+                                            <option value="novedades">Novedades</option>
+                                            <option value="respuestas">Respuestas</option>                                    
+                                        </select>
+                                        @error('tipoArchivo')
+                                            <span class="text-danger">{{$message}}</span>
+                                        @enderror
+                                    </div>
+                                    <div class="row m-3">
                                         <label for="cobroId" class="form-label">Nómina</label>
                                         <select class="form-select" name="cargo_id" wire:model="cobroId">
                                             <option value="">Elegir...</option>
@@ -29,7 +40,7 @@
                                         @error('cobroId')
                                             <span class="text-danger">{{$message}}</span>
                                         @enderror
-                                    </div>
+                                    </div>                                    
                                     <div class="row m-3">
 
                                         <label for="archivo" class="form-label">Archivo</label>
