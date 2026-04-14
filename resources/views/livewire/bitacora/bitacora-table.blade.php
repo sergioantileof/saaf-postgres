@@ -99,19 +99,34 @@
                                         <tr>
                                             <th>Asunto</th>
                                         </tr>
+                                        <tr scope="row">
+                                            <td>{{$bitacoraVista->glosa}}</td>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
                                         @if($bitacoraVista->categoria != 'modificación manual')
                                         <tr>
                                             <th>Texto</th>
                                         </tr>
-                                        @endif
-                                    </thead>
-                                    <tbody>
                                         <tr scope="row">
-                                            <td>{{$bitacoraVista->glosa}}</td>
-                                        </tr>
-                                        @if($bitacoraVista->categoria != 'modificación manual')
-                                        <tr scope="row">
-                                            <td>{{$bitacoraVista->texto}}</td>
+                                            @if($this->jsonValido === true)
+                                                <td>
+                                                    <table class="table text-nowrap table-bordered my-2" style="width:100%">
+                                                        <thead>
+                                                            @foreach(json_decode($bitacoraVista->texto) as $titulo => $text)
+                                                                <tr>
+                                                                    <th class="bg-light"><strong>{{ucwords($titulo)}}</strong></th>
+                                                                    <th>{{ucwords($text)}}</th>
+                                                                </tr>
+                                                            @endforeach
+                                                        </thead>
+                                                    </table>
+                                                </td>
+                                            @elseif($this->jsonValido === false)
+                                                <td>
+                                                    {{$bitacoraVista->texto}}
+                                                </td>
+                                            @endif
                                         </tr>
                                         @endif
                                     </tbody>

@@ -4,7 +4,6 @@ namespace App\Livewire\Bitacora;
 
 use App\Models\Agrupador;
 use App\Models\Bitacora;
-use App\Models\Cobro;
 use App\Models\UserCobro;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
@@ -32,6 +31,7 @@ class BitacoraTable extends Component
 
     public $bitacoraVista;
     public $texto;
+    public $jsonValido;
 
     public function mount()
     {
@@ -66,10 +66,10 @@ class BitacoraTable extends Component
     {
 
         $this->bitacoraVista = Bitacora::find($id);
-        $this->texto = json_decode($this->bitacoraVista->texto);
+        $this->jsonValido = json_validate($this->bitacoraVista->texto);
+        $this->texto = ($this->jsonValido ===  true) ? json_decode($this->bitacoraVista->texto) : $this->bitacoraVista->texto;
         $this->dispatch('modal', estado:'show');
-
-
+        
     }
 
     public function render()
