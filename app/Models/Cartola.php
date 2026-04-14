@@ -44,6 +44,10 @@ class Cartola extends Model
         return $this->hasOne(Estado::class, 'id', 'estado_id');
     }
 
+    public function empresa(){
+        return $this->hasOne(Empresa::class, 'id', 'empresa_id');
+    }    
+
     protected static function booted()
     {
         $user = Auth::user();

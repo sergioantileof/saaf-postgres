@@ -161,6 +161,7 @@ Route::middleware(['auth:sanctum'])->prefix('dashboard')->group(function(){
     Route::get('auditorias/{auditId}', [App\Http\Controllers\GraficosController::class, 'auditorias'])->name('dashboard.auditorias');
     Route::get('dashboardGeneralSponsor', [App\Http\Controllers\GraficosController::class, 'dashboardGeneralSponsor'])->name('dashboard.general.sponsor');
     Route::get('dashboardCobranzaRecaudacion', [App\Http\Controllers\GraficosController::class, 'dashboardCobranzaRecaudacion'])->name('dashboard.cobranza.recaudacion');    
+    Route::get('cartolasBancarias', [App\Http\Controllers\GraficosController::class, 'cartolasBancarias'])->name('dashboard.cartolas.bancarias'); 
 });
 
 Route::middleware(['auth:sanctum'])->group(function () {
@@ -177,6 +178,8 @@ Route::middleware(['auth:sanctum'])->prefix('conciliacion')->group(function () {
     Route::get('resumen', [App\Http\Controllers\ConciliacionController::class, 'resumen'])->name('conciliacion.resumen');
     Route::get('resumenUsuario', [App\Http\Controllers\ConciliacionController::class, 'resumenUsuario'])->name('conciliacion.resumen.usuario');
     Route::get('construccion', [App\Http\Controllers\ConciliacionController::class, 'construccion'])->name('conciliacion.construccion');
+    Route::get('debitos', [App\Http\Controllers\ConciliacionController::class, 'debitos'])->name('conciliacion.debitos');
+    Route::get('debitosComprobantes', [App\Http\Controllers\ConciliacionController::class, 'debitosComprobantes'])->name('conciliacion.debitos.comprobantes');
 });
 
 Route::middleware(['auth:sanctum'])->prefix('pdf')->group(function () {

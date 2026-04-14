@@ -27,7 +27,36 @@ class ComprobanteDetalle extends Model
         'estado_id',
         'created_at',
         'updated_at',
+        'concepto_id',
     ];
+
+    public function debito(){
+        return $this->hasOne(Debito::class, "id", "debito_id");
+    }
+
+    public function credito(){
+        return $this->hasOne(Credito::class, "id", "credito_id");
+    }
+
+    public function rendicion(){
+        return $this->hasOne(Rendicion::class, "id", "rendicion_id");
+    }
+
+    public function caja(){
+        return $this->hasOne(Caja::class, "id", "caja_id");
+    }
+
+    public function user(){
+        return $this->hasOne(User::class, "id", "user_id");
+    }
+
+    public function empresa(){
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }
+
+    public function estadoTable(){
+        return $this->hasOne(Estado::class, "id", "estado_id");
+    }
 
     public static function createComprobanteDetalle(array $matriz)
     {
@@ -43,6 +72,7 @@ class ComprobanteDetalle extends Model
         $documento = $matriz['documento'];
         $tipo_documento = ( !isset($matriz['tipo_documento']) ) ? 'genérico' : $matriz['tipo_documento'];;
         $encabezado_id = $matriz['encabezado_id'];
+        $concepto_id = ( !isset($matriz['concepto_id']) ) ? NULL : $matriz['concepto_id'];
         $caja_id = $matriz['caja_id'];
         if( !empty($matriz['user_id']) )
         {
@@ -59,22 +89,23 @@ class ComprobanteDetalle extends Model
         }
 
         $comprobanteDetalle = ComprobanteDetalle::create([
-            'debito_id' => $debito_id,// BIGINT(20) UNSIGNED NULL DEFAULT NULL COMMENT 'tabla cobros corresponde a débitos',
-            'credito_id' => $credito_id,// BIGINT(20) UNSIGNED NULL DEFAULT NULL,
-            'rendicion_id' => $rendicion_id,// BIGINT(20) UNSIGNED NULL DEFAULT NULL,
-            'fecha' => $fecha,// DATE NOT NULL,
-            'total_debito' => $total_debito,// BIGINT(20) NULL DEFAULT '0',
-            'total_credito' => $total_credito,// BIGINT(20) NULL DEFAULT '0',
-            'total_diferencia' => $total_diferencia,// BIGINT(20) NULL DEFAULT '0',
-            'documento' => $documento,// ENUM('factura','boleta','nota cobro','transferencia','depósito','vale vista','génerico') NOT NULL COLLATE 'utf8mb4_unicode_ci',
-            'tipo_documento' => $tipo_documento,// ENUM('factura','boleta','nota cobro','transferencia','depósito','vale vista','génerico') NOT NULL COLLATE 'utf8mb4_unicode_ci',
-            'encabezado_id' => $encabezado_id,// BIGINT(20) UNSIGNED NOT NULL,
-            'caja_id' => $caja_id,// BIGINT(20) UNSIGNED NOT NULL,
-            'user_id' => $user_id,// BIGINT(20) UNSIGNED NOT NULL,
-            'empresa_id' => $empresa_id,// BIGINT(20) UNSIGNED NOT NULL,
-            'estado_id' => 11,//por defecto se crea con estado Ingresado NO NULL
-            'created_at' => now(),//NULL
-            'updated_at' => now()//NULL
+            'debito_id' => $debito_id,
+            'credito_id' => $credito_id,
+            'rendicion_id' => $rendicion_id,
+            'fecha' => $fecha,
+            'total_debito' => $total_debito,
+            'total_credito' => $total_credito,
+            'total_diferencia' => $total_diferencia,
+            'documento' => $documento,
+            'tipo_documento' => $tipo_documento,
+            'encabezado_id' => $encabezado_id,
+            'caja_id' => $caja_id,
+            'user_id' => $user_id,
+            'empresa_id' => $empresa_id,
+            'estado_id' => 11,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'concepto_id' => $concepto_id,
         ]);
 
         return $comprobanteDetalle->id;

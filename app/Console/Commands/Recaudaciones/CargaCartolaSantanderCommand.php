@@ -40,20 +40,25 @@ class CargaCartolaSantanderCommand extends Command
         $user_id = $proceso->user->id;
         $email_user = $proceso->user->email;
         $agenda_id = $proceso->id;
-        $archivo = $proceso->archivo   ;
+        $archivo = $proceso->archivo;
         $cobro_id = $proceso->cobro_id;
         $periodo = $proceso->periodo;
         $fecha_entrega = $proceso->fecha_entrega;
         $subnomina_id = $proceso->subnomina_id;
-
-            $diaLaboral = Fechas::diasLaboral();
+        $parametro1 = $proceso->parametro1;
+        $diaLaboral = Fechas::diasLaboral();
 
             if($diaLaboral)
             {
                 $importar = New ImportadorController();
-                $importar->importarCartolaAutomaticaJobs($agenda_id, $fecha_entrega);
+                if($parametro1 === "unico")
+                {
+                    $importar->importarCartolaAutomaticaArchivoUnicoJobs($agenda_id, $fecha_entrega, $archivo);
+                }elseif($parametro1 === "multiples")
+                {
+                    $importar->importarCartolaAutomaticaJobs($agenda_id, $fecha_entrega);
+                }
             }
         }
-
     }
 }

@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Exports;
+
+use Illuminate\Contracts\Support\Responsable;
+use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithCustomStartCell;
+use Maatwebsite\Excel\Concerns\WithColumnFormatting;
+use Maatwebsite\Excel\Concerns\Exportable;
+use Maatwebsite\Excel\Concerns\WithColumnWidths;
+use Maatwebsite\Excel\Concerns\WithMapping;
+use Maatwebsite\Excel\Concerns\WithStyles;
+use \Maatwebsite\Excel\Excel;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+
+class DebitosExportarFiltro implements FromCollection, WithCustomStartCell, Responsable, WithColumnWidths, WithStyles, WithHeadings, WithMapping, WithColumnFormatting
+{
+
+    //WithColumnFormatting, WithDrawings
+    use Exportable;
+
+    private $filters;
+    private $writeType = Excel::XLSX;
+    public $debitos;
+
+    public function __construct($debitos)
+    {
+        $this->debitos = $debitos;
+    }
+
+    public function collection()
+    {
+        return $this->debitos;
+
+    }
+
+    //Agrega cabeceras
+
+    public function headings(): array
+    {
+        return [
+            'Código',
+            'Contrato',
+            'Rut',
+            'Período',
+            'Vencimiento',
+            'Razón Social',
+            'Total',
+            'Estado',
+            'Categoría'
+        ];
+    }
+
+    public function startCell(): string
+    {
+        return 'A1';
+    }
+
+    public function map($datos): array
+    {
+        return [
+            $datos->id,
+            $datos->contrato,
+            $datos->rut,
+            $datos->periodo,
+            $datos->vencimiento,
+            ucwords($datos->razon_social),
+            $datos->total,
+            ucwords($datos->estadoTable->titulo),
+            $datos->categoria
+        ];
+    }
+
+    public function columnFormats(): array
+    {
+        return [
+            'D' => 'dd-mm-yyyy',
+            'E' => 'dd-mm-yyyy'
+        ];
+    }
+
+    public function columnWidths(): array
+    {
+        return [
+            'A' => 10,
+            'B' => 15,
+            'C' => 15,
+            'D' => 15,
+            'E' => 15,
+            'F' => 50,
+            'G' => 12,
+            'H' => 12,
+            'I' => 40,
+        ];
+    }
+
+    public function styles(Worksheet $sheet)
+    {
+        $sheet->setTitle('Detalle');
+        //$sheet->mergeCells('A5:F5');
+        //$sheet->setCellValue('I5', '=5+4');
+
+        $sheet->getStyle('A1:I1')->applyFromArray([
+            'font' => ['bold' => true, 'name' => 'Arial', 'size' => '11'],
+            'alignment' => ['hotizontal' => 'center'],
+            'fill' => ['fillType' => 'solid', 'startColor' => ['argb' => 'FFA0A0A0']],
+        ]);
+
+        $sheet->getStyle('A1:I'.$sheet->getHighestRow())->applyFromArray([
+            'borders' => ['allBorders' => ['borderStyle' => 'thin']],
+        ]);
+
+        $sheet->getStyle('A1')->applyFromArray([]); 
+    }
+}

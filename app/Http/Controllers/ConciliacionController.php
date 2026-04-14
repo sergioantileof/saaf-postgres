@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Helpers\CajaHelpers;
 use App\Helpers\ExcelHelpers;
+use App\Helpers\Rut;
 use App\Models\Bitacora;
 use App\Models\BitacoraProceso;
 use App\Models\BitacoraTipo;
@@ -873,20 +874,19 @@ class ConciliacionController extends Controller
        return $idEncabezado; 
     }
 
-    public static function storeConciliacionIndividual(array $debitosId, array $creditosId, int $caja_id, array $distribucionDebito)
+    public static function storeConciliacionIndividual(array $debitosId, array $creditosId, int $caja_id, array $conceptoIngreso, string $rutPagador, array $conceptos, array $conceptoIngresoCredito)
     {
 
-        //dd($distribucionDebito[25250]);
-        
+        $debitosIds = array_keys($debitosId);
         $user = Auth::user();
         $idsCreditos = $creditosId;
-        $idsDebitos = $debitosId;
+        $idsDebitos = $debitosIds;
         $caja_id = $caja_id;
         $creditos = Credito::whereIn("creditos.id", $idsCreditos)->get();
         $debitos = Debito::whereIn("debitos.id", $idsDebitos)->get();
         
-        $rut = $creditos[0]->rut;
-        $dv = $creditos[0]->dv;
+        $rut = $rutPagador;
+        $dv = Rut::obtieneDv($rutPagador);
         $nombre_pagador = $creditos[0]->descripcion_movimiento;
         $medio_pago = $creditos[0]->clasificacion;
         $clasificacion = "manual";
@@ -895,95 +895,113 @@ class ConciliacionController extends Controller
         $cobro_id = $cartola->cobro_id;
 
         $datosEnc = [
-            'rut_pagador' => $rut,//NO NULL
-            'dv_pagador' => $dv,//NULL
-            'nombre_pagador' => $nombre_pagador,//NULL
-            'medio_pago' => $medio_pago,//NO NULL ('tarjeta crédito','tarjeta débito','efectivo','transferencia','vale vista','depósito documento','depósito efectivo','génerico')
+            'rut_pagador' => $rut,
+            'dv_pagador' => $dv,
+            'nombre_pagador' => $nombre_pagador,
+            'medio_pago' => $medio_pago,//('tarjeta crédito','tarjeta débito','efectivo','transferencia','vale vista','depósito documento','depósito efectivo','génerico')
             'clasificacion' => $clasificacion,
-            'caja_id' => $caja_id,//NO NULL
+            'caja_id' => $caja_id,
         ];
 
-        $idEncabezado = ComprobanteEncabezado::createComprobanteEncabezado($datosEnc);
+        try{
 
-        if( $idEncabezado > 0 )
+            DB::transaction(function() use($datosEnc, $creditos, $debitos, $debitosId, $conceptos, $conceptoIngreso, $conceptoIngresoCredito, $caja_id, $cobro_id, $user)
+            {
+
+                $idEncabezado = ComprobanteEncabezado::createComprobanteEncabezado($datosEnc);
+
+                if( $idEncabezado > 0 )
+                {
+                    foreach($creditos as $credito)
+                    {
+                        $datosDet = [
+                            'debito_id' => NULL,
+                            'credito_id' => $credito->id,
+                            'fecha' => $credito->fecha,
+                            'total_debito' => NULL,
+                            'total_credito' => $credito->monto,
+                            'documento' => $credito->id,
+                            'tipo_documento' => $credito->clasificacion,
+                            'concepto_id' => (int)$conceptoIngresoCredito[$credito->id],
+                            'encabezado_id' => $idEncabezado,
+                            'caja_id' => $caja_id
+                        ];
+                        $datoCredito = [
+                            'fecha' => $credito->fecha,
+                            'credito_id' => $credito->id,
+                            'estado_id' => 11,//Ingresado
+                            'user_id' => $user->id,
+                        ];
+                        ComprobanteDetalle::createComprobanteDetalle($datosDet);
+                        Credito::updateEstadoCredito($datoCredito);
+
+                    }
+
+                    foreach($debitos as $debito)
+                    {
+                        $datosDet = [
+                            'debito_id' => $debito->id,
+                            'credito_id' => $credito->id,
+                            'fecha' => $debito->periodo,
+                            'total_debito' => $debitosId[$debito->id],//$debito->total $distribucionDebito[25250]
+                            'total_credito' => NULL,
+                            'documento' => $debito->folio_documento,
+                            'tipo_documento' => $conceptos[$conceptoIngreso[$debito->id]]["codigo"],
+                            'concepto_id' => (int)$conceptoIngreso[$debito->id],
+                            'encabezado_id' => $idEncabezado,
+                            'caja_id' => $caja_id,
+                        ];
+                        $datoDebito = [
+                            'debito_id' => $debito->id,
+                            'total_debito' => $debitosId[$debito->id],
+                            'estado_id' => 11//Ingresado
+                        ];
+                        ComprobanteDetalle::createComprobanteDetalle($datosDet);
+                        Debito::updateEstadoDebito($datoDebito);
+                    }
+
+                    $detalles = ComprobanteDetalle::select(
+                                                    DB::Raw("SUM(total_debito) as total_debito"),
+                                                    DB::Raw("SUM(total_credito) as total_credito")
+                                                )
+                                                ->where("encabezado_id", $idEncabezado)
+                                                ->first();
+
+                    //INICIO Generar registro de bitácora
+                    $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "conciliacion-individual")->where("cobro_id", "=", $cobro_id)->first();
+                    $datoBitacora = [
+                        'bitacora_tipo_id' => $bitacoraTipo->id,
+                        'categoria' => $bitacoraTipo->descripcion,
+                        'fecha' => now(),
+                        'glosa' => 'Glosa: '. $credito->descripcion_movimiento .' Fecha: ' .$credito->fecha . ' Monto: $' . number_format($credito->monto, 0, ',', '.') . ' ID: ' . $credito->id,
+                        'parametro1' => $credito->descripcion_movimiento,
+                        'parametro2' => $credito->fecha,
+                        'parametro3' => $credito->monto,
+                        'parametro4' => NULL,
+                        'rut' => $credito->rut,
+                        'texto' => NULL,
+                        'clasificacion' => 'proceso',
+                        'modulo' =>'conciliacion',
+                        'modulo_id' => $idEncabezado,
+                        'modulo_type' => 'App\Models\ComprobanteEncabezado',
+                    ];
+                    Bitacora::createBitacora($datoBitacora);
+                    //FIN Generar registro de bitácora
+
+                    ComprobanteEncabezado::updateComprobanteEncabezado($idEncabezado, $detalles->total_debito, $detalles->total_credito);
+                }
+            
+                return $idEncabezado;
+
+            });
+
+        }catch(\Exception $e)
         {
-            foreach($creditos as $credito)
-            {
-                $datosDet = [
-                    'debito_id' => NULL,
-                    'credito_id' => $credito->id,
-                    'fecha' => $credito->fecha,
-                    'total_debito' => NULL,
-                    'total_credito' => $credito->monto,
-                    'documento' => $credito->id,
-                    'tipo_documento' => $credito->clasificacion,
-                    'encabezado_id' => $idEncabezado,
-                    'caja_id' => $caja_id
-                ];
-                $datoCredito = [
-                    'fecha' => $credito->fecha,
-                    'credito_id' => $credito->id,
-                    'estado_id' => 11,//Ingresado
-                    'user_id' => $user->id,
-                ];
-                ComprobanteDetalle::createComprobanteDetalle($datosDet);
-                Credito::updateEstadoCredito($datoCredito);
 
-            }
+            return "ERROR: " . $e;
 
-            foreach($debitos as $debito)
-            {
-                $datosDet = [
-                    'debito_id' => $debito->id,
-                    'credito_id' => $credito->id,
-                    'fecha' => $debito->periodo,
-                    'total_debito' => $distribucionDebito[$debito->id],//$debito->total $distribucionDebito[25250]
-                    'total_credito' => NULL,
-                    'documento' => $debito->folio_documento,
-                    'tipo_documento' => $debito->tipo_documento,
-                    'encabezado_id' => $idEncabezado,
-                    'caja_id' => $caja_id,
-                ];
-                $datoDebito = [
-                    'debito_id' => $debito->id,
-                    'estado_id' => 11//Ingresado
-                ];
-                ComprobanteDetalle::createComprobanteDetalle($datosDet);
-                Debito::updateEstadoDebito($datoDebito);
-            }
-
-            $detalles = ComprobanteDetalle::select(
-                                            DB::Raw("SUM(total_debito) as total_debito"),
-                                            DB::Raw("SUM(total_credito) as total_credito")
-                                        )
-                                        ->where("encabezado_id", $idEncabezado)
-                                        ->first();
-
-            //INICIO Generar registro de bitácora
-            $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "conciliacion-individual")->where("cobro_id", "=", $cobro_id)->first();
-            $datoBitacora = [
-                'bitacora_tipo_id' => $bitacoraTipo->id,
-                'categoria' => $bitacoraTipo->descripcion,
-                'fecha' => now(),
-                'glosa' => 'Glosa: '. $credito->descripcion_movimiento .' Fecha: ' .$credito->fecha . ' Monto: $' . number_format($credito->monto, 0, ',', '.') . ' ID: ' . $credito->id,
-                'parametro1' => $credito->descripcion_movimiento,
-                'parametro2' => $credito->fecha,
-                'parametro3' => $credito->monto,
-                'parametro4' => NULL,
-                'rut' => $credito->rut,
-                'texto' => NULL,
-                'clasificacion' => 'proceso',
-                'modulo' =>'conciliacion',
-                'modulo_id' => $idEncabezado,
-                'modulo_type' => 'App\Models\ComprobanteEncabezado',
-            ];
-            Bitacora::createBitacora($datoBitacora);
-            //FIN Generar registro de bitácora
-
-            ComprobanteEncabezado::updateComprobanteEncabezado($idEncabezado, $detalles->total_debito, $detalles->total_credito);
         }
 
-       return $idEncabezado; 
     }
 
     public static function storeConciliacionGestionar(array $creditosId, array $datos)
@@ -1312,4 +1330,14 @@ class ConciliacionController extends Controller
 
         return $estado;
     }
+
+    public static function debitos()
+    {
+        return view('web.conciliaciones.debitos');
+    }
+
+    public static function debitosComprobantes()
+    {
+        return view('web.conciliaciones.debitos-comprobantes');
+    }    
 }

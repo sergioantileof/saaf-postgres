@@ -29,13 +29,20 @@ class Debito extends Model
         'empresa_id',
         'observacion',
         'estado',
+        'procesado',
         'created_at',
         'updated_at'
     ];
 
-    public function estado(){
+    public function estadoTable()
+    {
         return $this->hasOne(Estado::class, "id", "estado_id");
     }
+    
+    public function estado()
+    {
+        return $this->hasOne(Estado::class, "id", "estado_id");
+    } 
     
     public static function createDebito(array $matriz)
     {

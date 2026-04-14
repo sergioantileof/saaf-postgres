@@ -3206,7 +3206,7 @@ class ImportadorController extends Controller
                                     ->get();
                 */
 
-                $exportar = new ExportarExcel();
+                $exportar = new ExportarExcelController();
                 $exportar->generarCartolaDelDia();
 
                 AgendaProceso::updateAgenda($IdAgenda, 7, 'Proceso finalizado con éxito');
@@ -3231,7 +3231,288 @@ class ImportadorController extends Controller
         }
         
     }
+
+    public function importarCartolaAutomaticaArchivoUnicoJobs($IdAgenda, $fecha_cartola, $archivo)
+    {
+        $fechaBanco = Fechas::getDiaBancario();
+        $estado = NULL;
+        $inicio = date("Y-m-d H:i:s", time());
+        $fecha_cartola_query = str_replace("-", "", $fecha_cartola);
+        $nombre = NULL;
+        $f = NULL;
+
+        $emailProceso = new BrevoComunicacion();
+        $emailProceso->setTemplateHTML(1);
+        $emailProceso->setContenidoVariable(['{V1}', '{V2}', '{V3}', '{V4}', '{V5}', '{V6}', '{V7}', '{V8}', '{V9}', '{V10}']);
+        $emailProceso->setTags(['PROCESOS']);
+        $emailProceso->setAsunto('Importación de cartolas '.$fecha_cartola);
+
+        try {
+
+            $procesoId = 35;//importar cartolas bancarias
+            $nominaId = 1;
+            $respuestaDisco = $this->getDisco($procesoId, $nominaId);
+            $disk = $respuestaDisco['disk'];
+            $rutaDisco = $respuestaDisco['ruta'];
+
+            $emailProceso->setContenidoValores(['Proceso: ', 'Importación de cartolas', 'Fecha Cartola: ', $fecha_cartola, 'Estado: ', 'Iniciado', 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo('sergioantileo@k-leu.cl', 'Sergio Antileo');
+            $emailProceso->enviarEmailBrevo();
+            $emailProceso->setTo('ramonromero@k-leu.cl', 'Ramón Romero');
+            $emailProceso->enviarEmailBrevo();
+
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Proceso iniciado');
+
+            $cartolas = Cartola::where("estado_id", "=", 1)->get();
+            $crear = true;
+            $estado_id = 4;
+            $matrizCartolas = [];
+
+                //Comienza la iteración de cada cartola
+                foreach($cartolas as $c => $cartola)
+                {
+                    $f = 0;
+                    $empresa_id = $cartola->empresa_id;
+                    $cartola_cta_cte = $cartola->cta_cte;
+                    $cartola_cargo_abono = $cartola->cargo_abono;
+                    $cartola_banco = ucwords($cartola->banco->abreviado);
+                    $cobro_id = $cartola->cobro_id;
+                    $matrizCartolas[$cartola_cta_cte]['id'] = $cartola->id;
+                    $matrizCartolas[$cartola_cta_cte]['rut_empresa'] = $cartola->empresa->rut;
+                    $matrizCartolas[$cartola_cta_cte]['cargo_abono'] = explode(",", $cartola->cargo_abono);
+                    $cartolaUsers = CartolaUser::where("cartola_id", $cartola->id)->get();
+
+
+
+                    if( $cartolaUsers->count() > 0 )
+                    {
+                        foreach($cartolaUsers as $cartolaUser)
+                        {
+                            $matrizCartolas[$cartola->cta_cte]['distribucion'][] = $cartolaUser->user_id;
+                        }
     
+                    }elseif( $cartolaUsers->count() === 0 ){
+
+                        $matrizCartolas[$cartola->cta_cte]['distribucion'][] = 1;
+
+                    }
+
+                }
+
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Procesando cartola: ' . $cartola_cta_cte);
+
+                    //Construyo el nombre del archivo que debe buscar el sistema
+                    $archivoCartola = $archivo;
+
+                    //Compruebo si el nombre existe en el array que se genera desde los archivos del S3
+                    //$existe = array_key_exists($archivoCartola, $cartoasS3);
+                    $existe = 1;
+
+                    if( ($existe) )
+                    {
+                        //$archivoCredito = Credito::where("creditos.cartola_archivo", "=", $cartoasS3[$archivoCartola])->get();
+                        $archivoCredito = 0;
+
+                        //if( $archivoCredito->count() == 0 ){
+                        if( $archivoCredito == 0 ){
+
+                            $rutaGuardar = '/importacion/'.$archivoCartola;
+                            //Nombre del archivo
+                            $nombre = $archivoCartola;
+
+                            //Copiar archivo desde S3
+                            $est = Storage::disk('public')->put($rutaGuardar, $disk->get($rutaDisco.$archivoCartola));
+                            $importar = Storage::disk('public')->path($rutaGuardar);
+
+                            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($importar);
+                            $worksheet = $spreadsheet->getActiveSheet();
+                            $cantFilas = $worksheet->getHighestRow();//Total de filas
+                            $arrayContenido = $worksheet->toArray();//$arrayContenido[fila][columna]
+
+
+                            //Iteración de cada fila del archivo
+                            for($f = 0 ; $f < count($arrayContenido) ; $f++)
+                            {
+                                $fila = $arrayContenido[$f];
+                                
+                                if( $f > 0 )
+                                {
+
+                                    $IDBanco = $fila[0];
+                                    $NCuenta = $fila[1];
+                                    $Referencia = $fila[2];
+                                    $ImptTrns = str_replace([",", "."], ["",""], $fila[3]);
+                                    $Moneda = $fila[4];
+                                    $CdTrns = $fila[5];
+                                    $EstadoPago = $fila[6];
+                                    $FBanco = $fila[7];
+                                    $Estado = $fila[8];
+                                    $IDBnfro = $fila[9];
+                                    $Origen = $fila[10];
+                                    $Data = $fila[11];
+
+                                    //dd($IDBanco, $NCuenta, $Referencia, $ImptTrns, $Moneda, $CdTrns, $EstadoPago, $FBanco, $Estado, $Origen, $Data);
+
+
+                                    $cta_cte = $NCuenta;
+                                    $rut_empresa = $matrizCartolas[$cta_cte]['rut_empresa'];
+                                    $fecha_cartola = date("Y-m-d");
+                                    $hora_cartola = date("H:i:s");
+                                    $moneda = $Moneda;
+                                    $sucursal_1 = $Origen;
+                                    $fecha_desde =  date("Y-m-d");//\PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($Data)
+                                    $fecha_hasta =  date("Y-m-d");//\PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($Data)
+                                    $descripcion_movimiento = $IDBnfro;
+                                    list($mes, $dia, $anio) = explode("/", $FBanco);
+                                    $fecha = $anio . "-" . $mes . "-" . $dia;
+                                    //$fecha = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($FBanco);
+                                    $saldo = $ImptTrns;
+                                    $documento = (!empty($Referencia)) ? str_pad($Referencia, 12, '0', STR_PAD_LEFT): "000000000000";
+                                    $sucursal = $Estado;
+                                    $cargo_abono = "A";
+                                    $monto = $ImptTrns;
+
+                                    //Separación del Rut
+                                    $ruts = Rut::sepataRut($descripcion_movimiento);
+                                    $rut = $ruts['rut'];
+                                    $dv = $ruts['dv'];
+
+                                    $cartola_id = $matrizCartolas[$cta_cte]['id'];
+                    
+                                    $key = $cta_cte.'-'.$rut_empresa.'-'.$monto.'-'.$fecha.'-'.$saldo.'-'.$documento.'-'.$cargo_abono;
+                                    
+                                    $id_rand = array_rand($matrizCartolas[$cta_cte]['distribucion']);
+                                    $user_id = $matrizCartolas[$cta_cte]['distribucion'][$id_rand];
+                
+                                    $clasificacion = CartolaHelpers::MedioPagloGlosa($descripcion_movimiento);
+
+                                    if( in_array($cargo_abono, $matrizCartolas[$cta_cte]['cargo_abono']) )
+                                    {
+                                        $crear = true;
+                
+                                    }else{
+                                        $crear = false;
+                                    }
+                
+                                    $insert = [
+                                        'key' => $key,
+                                        'rut' => $rut,
+                                        'dv' => $dv,
+                                        'cta_cte' => $cta_cte,
+                                        'rut_empresa' => $rut_empresa,
+                                        'fecha_cartola' => $fecha_cartola,
+                                        'hora_cartola' => $hora_cartola,
+                                        'moneda' => $moneda,
+                                        'sucursal_1' => $sucursal_1,
+                                        'fecha_desde' => $fecha_desde,
+                                        'fecha_hasta' => $fecha_hasta,
+                                        'monto' => $monto,
+                                        'descripcion_movimiento' => $descripcion_movimiento,
+                                        'fecha' => $fecha,
+                                        'saldo' => $saldo,
+                                        'documento' => $documento,
+                                        'sucursal' => $sucursal,
+                                        'cargo_abono' => $cargo_abono,
+                                        'clasificacion' => $clasificacion,
+                                        'cartola_archivo' => $nombre,
+                                        'estado_id' => $estado_id,
+                                        'cartola_id' => $cartola_id,
+                                        'user_id' => $user_id,
+                                        'empresa_id' => $empresa_id,
+                                        'created_at' => NOW(),
+                                        'updated_at' => NOW(),
+                                    ];
+
+                                    $existeCredito = Credito::select(DB::Raw("COUNT(creditos.id) as cantidad"))->where("creditos.key", "=", $key)->count();
+
+                                    if( !empty($cartola_id) && ($crear == true) && ($existeCredito == 0) )
+                                    {
+                                        $creditoR = Credito::create($insert);
+                                        
+                                        $credito_id = $creditoR->id;
+                                        
+                                        //INICIO Generar registro de bitácora
+                                        $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "carga-creditos")->where("cobro_id", "=", $cobro_id)->first();
+                                        $datoBitacora = [
+                                            'bitacora_tipo_id' => $bitacoraTipo->id,
+                                            'categoria' => $bitacoraTipo->descripcion,
+                                            'fecha' => now(),
+                                            'glosa' => 'Glosa: '.$descripcion_movimiento .' Fecha: ' .$fecha . ' Monto: $' .number_format($monto, 0, ',', '.') . ' ID: ' . $credito_id,
+                                            'parametro1' => $descripcion_movimiento,
+                                            'parametro2' => $fecha,
+                                            'parametro3' => $monto,
+                                            'parametro4' => NULL,
+                                            'rut' => $rut,
+                                            'texto' => 'Glosa: '.$descripcion_movimiento .' Fecha: ' .$fecha . ' Monto: $' .number_format($monto, 0, ',', '.') . ' ID: ' . $credito_id,
+                                            'clasificacion' => 'proceso',
+                                            'modulo' =>'créditos',
+                                            'modulo_id' => $credito_id,
+                                            'modulo_type' => 'App\Models\Credito'
+                                        ];
+                                        Bitacora::createBitacora($datoBitacora);
+                                        //FIN Generar registro de bitácora
+                                    }
+
+                                }
+                                
+                            }//FIN for
+                    
+                            $datoBitacoraProceso = [
+                                'categoria' => 'cartola',
+                                'fecha' => now(),
+                                'glosa' => 'Carga Cartola: Banco ' . $cartola_banco . ' Cuenta '. $cartola_cta_cte,
+                                'parametro1' => $cartola_banco,
+                                'parametro2' => $cartola_cta_cte,
+                                'parametro3' => $cartola_cargo_abono,
+                                'parametro4' => NULL,
+                                'texto' => 'Carga Cartola: Banco ' . $cartola_banco . ' Cuenta '. $cartola_cta_cte,
+                                'modulo' =>'cartola',
+                                'cobro_id' => $cobro_id
+                            ];
+                            BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
+
+                            $msj = 'Nómina procesada con ' . ($f-1) . ' registro(s) Archivo: '.$nombre;
+                            $estado = "Exitoso";
+
+                            Storage::disk('public')->delete($rutaGuardar);
+
+                        }else{
+
+                            $msj = 'ARCHIVO:  ' . $archivoCartola. ' ya fue procesado';
+                            $estado = "Ya procesado: " . $msj;
+
+                        }
+                        
+                    }else{
+
+                        $msj = 'ARCHIVO:  ' . $archivoCartola . ' no existe en el repositorio';
+                        $estado = "No existen archivos: " . $msj ;
+                        AgendaProceso::updateAgenda($IdAgenda, 17, $estado);                        
+
+                    }
+
+                AgendaProceso::updateAgenda($IdAgenda, 7, 'Proceso finalizado con éxito');
+
+                $emailProceso->setContenidoValores(['Proceso: ', 'Importación de cartolas', 'Fecha Cartola: ', $fecha_cartola, 'Estado: ', 'Finalizado', 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
+                $emailProceso->setTo('sergioantileo@k-leu.cl', 'Sergio Antileo');
+                $emailProceso->enviarEmailBrevo();
+
+        }catch(Exception $e)
+        {
+
+            $estado  =  \App\Helpers\ExcepcionHelpers::getExcepcion($e, $nombre, "Fila: " . ($f+1));
+            AgendaProceso::updateAgenda($IdAgenda, 17, $estado);
+
+            dd($estado);
+
+            $emailProceso->setContenidoValores(['Proceso: ', 'Importación de cartolas', 'Fecha Cartola: ', $fecha_cartola, 'Estado: ', $estado, 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo('sergioantileo@k-leu.cl', 'Sergio Antileo');
+            $emailProceso->enviarEmailBrevo();
+
+        }
+        
+    }
+
     public function importarProceso(Request $request)
     {
         //Obtengo los datos del formulario enviado vía POST

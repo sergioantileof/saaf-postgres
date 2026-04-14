@@ -48,9 +48,12 @@
                         <li class="slide__category my-2"><span class="category-name">Administradores</span></li>
 
                         <li class="slide">
-                        @can('nominas.subnominas.activas')
-                            <a href="{{route('dashboard.general.sponsor')}}" class="side-menu__item">Sponsors</a>
-                        @endcan
+                            @can('dashboard.genericos.sponsor')
+                                <a href="{{route('dashboard.general.sponsor')}}" class="side-menu__item">Sponsors</a>
+                            @endcan
+                            @can('dashboard.genericos.cartolas')
+                                <a href="{{ route('dashboard.cartolas.bancarias')}}" class="side-menu__item">Cartolas Bancarias</a>
+                            @endcan
                         </li>
 
                         @php
@@ -587,6 +590,16 @@
                         @can('recaudacion.comprobante')
                         <li class="slide">
                             <a href="{{ route('conciliacion.comprobantes') }}" class="side-menu__item">Comprobantes</a>
+                        </li>
+                        @endcan
+                        @can('recaudacion.caja.debitos')
+                        <li class="slide">
+                            <a href="{{route('conciliacion.debitos')}}" class="side-menu__item">Buscar Débitos</a>
+                        </li>
+                        @endcan
+                        @can('recaudacion.caja.creditos')
+                        <li class="slide">
+                            <a href="{{route('conciliacion.debitos.comprobantes')}}" class="side-menu__item">Debitos Comprobantes</a>
                         </li>
                         @endcan
                         @can('recaudacion.conciliacion.resumen')
