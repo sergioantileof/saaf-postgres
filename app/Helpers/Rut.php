@@ -2,9 +2,6 @@
 
 namespace App\Helpers;
 
-use Exception;
-use Illuminate\Support\Facades\Log;
-
 class Rut 
 {
     public static function dividirRut($rut)
@@ -30,8 +27,8 @@ class Rut
         $rut = NULL;
         $dv = NULL;
 
-        $arrayBuscar = array("TEF ", "TEF  ", "PROVEEDORE ", "VENTA DEBI ", "Transferencia bancoestado de rut ", "Transferencia otro banco a rut ", "Transferencia otro banco de rut ");
-        $arrayReemplazar = array("", "", "", "", "");
+        $arrayBuscar = array("TEF ", "TEF  ", "PROVEEDORE ", "PAGO:PROVEEDORES ", "PAGO RECIBIDO MISMO BCO PMS ", "VENTA DEBI ", "Transferencia bancoestado de rut ", "Transferencia otro banco a rut ", "Transferencia otro banco de rut ");
+        $arrayReemplazar = array("", "", "", "", "", "", "", "", "");
 
         if( $primer_caracter === "0" )
         {
@@ -41,7 +38,25 @@ class Rut
             $largo_string_rut = strlen($string_rut);
             $rut = substr($string_rut, 0, ($prim-1))*1;
             $dv = substr($string_rut, -1);
-        }else{
+
+        }elseif(str_contains(strtoupper($glosa), "PAGO:PROVEEDORES") || str_contains(strtoupper($glosa), "PAGO:SANTANDER"))
+        {
+            list($string, $rutString) = explode(" ", $glosa);
+            $rutString = ltrim($rutString, '0');
+            $largo = strlen($rutString);
+            $rut = substr($rutString, 0, ($largo-1));
+            $dv = substr($rutString, ($largo-1), 1);
+
+        }elseif(str_contains(strtoupper($glosa), "PAGO:DE SUELDOS"))
+        {
+            list($string, $string2, $rutString) = explode(" ", $glosa);
+            $rutString = ltrim($rutString, '0');
+            $largo = strlen($rutString);
+            $rut = substr($rutString, 0, ($largo-1));
+            $dv = substr($rutString, ($largo-1), 1);            
+
+        }else
+        {
             $guion = strpos($glosa, "-");
             $primera_parte = substr($glosa, 0, $guion+2);
             $segunda_parte = trim(str_replace( $arrayBuscar, $arrayReemplazar, trim($primera_parte)));
@@ -57,12 +72,19 @@ class Rut
         return ['rut' => $rut, 'dv' => $dv];
     }
 
-    public static function obtieneDv($r){
-        $s=1;
-        for($m=0;$r!=0;$r/=10){
-            $s=($s+$r%10*(9-$m++%6))%11;
+    public static function obtieneDv($r)
+    {
+        $dv = NULL;
+        
+        if(!empty($r))
+        {
+            $s=1;
+            for($m=0;$r!=0;$r/=10){
+                $s=($s+$r%10*(9-$m++%6))%11;
+            }
+            $dv = chr($s?$s+47:75);            
         }
-        $dv = chr($s?$s+47:75);
+
         return $dv;
     }
 
