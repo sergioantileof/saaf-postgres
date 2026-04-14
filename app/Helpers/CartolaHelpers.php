@@ -91,11 +91,13 @@ class CartolaHelpers
 
             $clasificacion = "transferencia";    
         
+        }elseif( str_contains(strtolower($glosa), "previr") || str_contains(strtolower($glosa), "previsional") || str_contains(strtolower($glosa), "rec.folio")){
+
+            $clasificacion = "previred";    
+       
         }
 
         return $clasificacion;
 
     }
-
-
 }
