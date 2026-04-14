@@ -2029,5 +2029,259 @@ class GraficosController extends Controller
                             ->with('periodoActual', $periodo)
                             ->with('periodos', $periodos);
 
+    }
+    
+    public function cartolasBancarias()
+    {
+
+        $cobro_id = 1;
+
+        $periodoUltimo = Credito::select(DB::Raw("to_char(creditos.fecha, 'YYYY-MM-01') as periodo"))
+                                                ->groupBy(DB::Raw("to_char(creditos.fecha, 'YYYY-MM-01')"))
+                                                ->orderBy(DB::Raw("to_char(creditos.fecha, 'YYYY-MM-01')"), "DESC")
+                                                ->first();
+
+        $request = request();
+        $filtroBanco = $request->input('b');
+        $filtroCtacte = $request->input('c');
+        $filtroPeriodo = $request->input('p');
+
+        if(!empty($filtroPeriodo))
+        {
+                $fecha = $filtroPeriodo;
+
+        }elseif(!empty($periodoUltimo))
+        {
+                $fecha = $periodoUltimo->periodo;
+        }else{
+                $fecha = date("Y-m-01", time());
+        }
+
+        $estado_credito_finalizado = [7];
+        $empresa_id = 1;
+        
+
+        $cta_cte = (!empty($filtroCtacte)) ? $filtroCtacte : NULL;
+        $bancoId = (!empty($filtroBanco)) ? $filtroBanco : NULL;
+
+
+
+        $fecha_inicio = $fecha;
+        $periodoActual = date("Y-m", strtotime($fecha_inicio));
+        $periodoAnterior = date("Y-m", strtotime($fecha_inicio . "- 1 month")); 
+        
+        $recaudaDiario = [];
+
+        $nomina = Cobro::find($cobro_id);
+        $cartolas = Cartola::where("cartolas.empresa_id", "=", $empresa_id)->get();
+
+        $bancos = Banco::whereExists(function($query){
+                $query->from("cartolas")->whereColumn("cartolas.banco_id", "bancos.id");
+            })
+            ->orderBy("bancos.abreviado", "ASC")
+            ->get();
+
+        //OK
+        $clasificacionMesActual = Credito::select(DB::Raw("creditos.clasificacion AS clasificacion"), DB::Raw("COUNT(creditos.id) AS cantidad"))
+                                        ->leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
+                                        ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
+                                        ->where("creditos.empresa_id", "=", $empresa_id)
+                                        ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM')"), "=", $periodoActual)
+                                        ->where("creditos.cargo_abono", "=", "A")
+                                        ->when(!empty($cta_cte), fn ($query) => 
+                                                $query->where("creditos.cta_cte", "=", $cta_cte)
+                                        )
+                                        ->when(!empty($bancoId), fn ($query) => 
+                                                $query->where("bancos.id", "=", $bancoId)
+                                        )
+                                        ->groupBy("creditos.clasificacion")
+                                        ->get();
+        //OK
+        $clasificacionMesAnterior = Credito::select(DB::Raw("creditos.clasificacion AS clasificacion"), DB::Raw("COUNT(creditos.id) AS cantidad"))
+                                        ->leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
+                                        ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
+                                        ->where("creditos.empresa_id", "=", $empresa_id)
+                                        ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM')"), "=", $periodoAnterior)
+                                        ->where("creditos.cargo_abono", "=", "A")
+                                        ->when(!empty($cta_cte), fn ($query) => 
+                                                $query->where("creditos.cta_cte", "=", $cta_cte)
+                                        )
+                                        ->when(!empty($bancoId), fn ($query) => 
+                                                $query->where("bancos.id", "=", $bancoId)
+                                        )
+                                        ->groupBy("creditos.clasificacion")
+                                        ->get();
+
+        //OK
+        $recaudacionDiaria = Credito::select(DB::Raw("creditos.fecha AS fecha"), DB::Raw("COUNT(creditos.id) AS cantidad"), DB::Raw("SUM(creditos.monto) AS total"))
+                                        ->leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
+                                        ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
+                                        ->where("creditos.empresa_id", "=", $empresa_id)
+                                        ->where("creditos.fecha", ">=", $fecha)
+                                        ->where("creditos.cargo_abono", "=", "A")
+                                        ->when(!empty($cta_cte), fn ($query) => 
+                                                $query->where("creditos.cta_cte", "=", $cta_cte)
+                                        )
+                                        ->when(!empty($bancoId), fn ($query) => 
+                                                $query->where("bancos.id", "=", $bancoId)
+                                        )
+                                        ->groupBy(["creditos.fecha"])
+                                        ->get();
+        
+        foreach($recaudacionDiaria as $i => $recauDiaria )
+        {
+            $mes = date("n", strtotime($recauDiaria->fecha));
+            $mesAnterior = ($i>0) ? $recaudaDiario['mes'][$i-1]*1 : $mes;
+            $recaudaDiario['mes'][$i] = $mes;
+            $recaudaDiario['fecha'][$i] = $recauDiaria->fecha;
+
+            if( $mes == $mesAnterior){
+                $recaudaDiario['total'][$i] = ($i>0) ? $recauDiaria->total + $recaudaDiario['total'][$i-1]*1 : $recauDiaria->total*1;
+            }else{
+                $recaudaDiario['total'][$i] = $recauDiaria->total*1;
+            }
+
+        }
+
+        //OK
+        $estadosRecaudacion = Credito::leftJoin("estados", "creditos.estado_id", "=", "estados.id")
+                                        ->leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
+                                        ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
+                                        ->select(DB::Raw("creditos.fecha AS fecha"), DB::Raw("creditos.estado_id AS estado_id"), DB::Raw("estados.titulo AS estado"), DB::Raw("COUNT(creditos.id) AS cantidad"))
+                                        ->where("creditos.empresa_id", "=", $empresa_id)
+                                        ->where("creditos.fecha", ">=", $fecha)
+                                        ->where("creditos.cargo_abono", "=", "A")
+                                        ->when(!empty($cta_cte), fn ($query) => 
+                                                $query->where("creditos.cta_cte", "=", $cta_cte)
+                                        )
+                                        ->when(!empty($bancoId), fn ($query) => 
+                                                $query->where("bancos.id", "=", $bancoId)
+                                        )
+                                        ->groupBy(["creditos.estado_id", "creditos.fecha", "estados.titulo"])
+                                        ->orderBy("creditos.fecha", "ASC")
+                                        ->orderBy("creditos.estado_id", "ASC")
+                                        ->get();
+
+        $recaudacionCartera = Debito::select(DB::Raw("debitos.periodo AS periodo"), DB::Raw("SUM(debitos.total) AS total"), DB::Raw("SUM(debitos.abono) AS abono"))
+                            ->where("debitos.cobro_id", "=", $cobro_id)
+                            ->groupBy(["debitos.periodo"])
+                            ->orderBy("debitos.periodo", "ASC")
+                            ->get();
+
+        $subnominaActual = Subnomina::select(
+                                DB::Raw("SUM(subnominas.cantidad) as registros"),
+                                DB::Raw("SUM(subnominas.asegurados) as titular_carga"),
+                                DB::Raw("SUM(subnominas.polizas) as polizas"),
+                                DB::Raw("SUM(subnominas.empresas) as titulares")
+                                )
+                        ->where("subnominas.cobro_id", "=", $cobro_id)
+                        ->where(DB::Raw("to_char(subnominas.periodo, 'YYYY-MM')"), "=", $periodoActual)
+                        ->first();
+
+        $subnominaAnterior = Subnomina::select(
+                                DB::Raw("SUM(subnominas.cantidad) as registros"),
+                                DB::Raw("SUM(subnominas.asegurados) as titular_carga"),
+                                DB::Raw("SUM(subnominas.polizas) as polizas"),
+                                DB::Raw("SUM(subnominas.empresas) as titulares")
+                            )
+                    ->where("subnominas.cobro_id", "=", $cobro_id)
+                    ->where(DB::Raw("to_char(subnominas.periodo, 'YYYY-MM')"), "=", $periodoAnterior)
+                    ->first();
+
+        //OK
+        $creditosMesActual = Credito::select(DB::Raw("SUM(creditos.monto) AS total"), DB::Raw("COUNT(creditos.id) AS cantidad"))
+                                        ->leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
+                                        ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
+                                        ->where("creditos.empresa_id", "=", $empresa_id)
+                                        ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM')"), "=", $periodoActual)
+                                        ->where("creditos.cargo_abono", "=", "A")
+                                        ->when(!empty($cta_cte), fn ($query) => 
+                                                $query->where("creditos.cta_cte", "=", $cta_cte)
+                                        )
+                                        ->when(!empty($bancoId), fn ($query) => 
+                                                $query->where("bancos.id", "=", $bancoId)
+                                        )
+                                        ->first();
+
+        $creditosMesAnterior = Credito::leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
+                                        ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
+                                        ->select(DB::Raw("SUM(creditos.monto) AS total"), DB::Raw("COUNT(creditos.id) AS cantidad"))
+                                        ->where("creditos.empresa_id", "=", $empresa_id)
+                                        ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM')"), "=", $periodoAnterior)
+                                        ->where("creditos.cargo_abono", "=", "A")
+                                        ->when(!empty($cta_cte), fn ($query) => 
+                                                $query->where("creditos.cta_cte", "=", $cta_cte)
+                                        )
+                                        ->when(!empty($bancoId), fn ($query) => 
+                                                $query->where("bancos.id", "=", $bancoId)
+                                        )
+                                        ->first();   
+
+        $creditosFinalizadoMesActual = Credito::leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
+                                        ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
+                                        ->select(DB::Raw("SUM(creditos.monto) AS total"), DB::Raw("COUNT(creditos.id) AS cantidad"))
+                                        ->where("creditos.empresa_id", "=", $empresa_id)
+                                        ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM')"), "=", $periodoActual)
+                                        ->where("creditos.cargo_abono", "=", "A")
+                                        ->whereIn("creditos.estado_id", $estado_credito_finalizado)
+                                        ->when(!empty($cta_cte), fn ($query) => 
+                                                $query->where("creditos.cta_cte", "=", $cta_cte)
+                                        )
+                                        ->when(!empty($bancoId), fn ($query) => 
+                                                $query->where("bancos.id", "=", $bancoId)
+                                        )
+                                        ->first();
+
+        $creditosFinalizadoMesAnterior = Credito::leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
+                                        ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")        
+                                        ->select(DB::Raw("SUM(creditos.monto) AS total"), DB::Raw("COUNT(creditos.id) AS cantidad"))
+                                        ->where("creditos.empresa_id", "=", $empresa_id)
+                                        ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM')"), "=", $periodoAnterior)
+                                        ->where("creditos.estado_id", $estado_credito_finalizado)
+                                        ->when(!empty($cta_cte), fn ($query) => 
+                                                $query->where("creditos.cta_cte", "=", $cta_cte)
+                                        )
+                                        ->when(!empty($bancoId), fn ($query) => 
+                                                $query->where("bancos.id", "=", $bancoId)
+                                        )
+                                        ->first();
+
+        $creditosPorBancoMesActual = Credito::select(DB::Raw("bancos.abreviado AS banco"), DB::Raw("COUNT(creditos.id) AS cantidad"))
+                                        ->leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
+                                        ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
+                                        ->where("creditos.empresa_id", "=", $empresa_id)
+                                        ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM')"), "=", $periodoActual)
+                                        ->where("creditos.cargo_abono", "=", "A")
+                                        ->groupBy("bancos.abreviado")
+                                        ->get();
+
+        $cantFinal = Credito::where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM')"), "=", $periodoActual)->whereIn("creditos.estado_id", [7, 11])->count();
+        $cantTotal = Credito::where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM')"), "=", $periodoActual)->count();
+        $kpiConciliacion = ($cantFinal == 0) ? 0:  round(($cantFinal / $cantTotal) * 100, 2);
+
+        return view('web.dashboard.cartolas-bancarias')
+                        ->with('bancos', $bancos)
+                        ->with('bancoId', $bancoId)
+                        ->with('cartolas', $cartolas)
+                        ->with('recaudacionDiaria', $recaudacionDiaria)
+                        ->with('clasificacionMesActual', $clasificacionMesActual)
+                        ->with('clasificacionMesAnterior', $clasificacionMesAnterior)
+                        ->with('estadosRecaudacion', $estadosRecaudacion)
+                        ->with('recaudacionCartera', $recaudacionCartera)
+                        ->with('cobro_id', $cobro_id)
+                        ->with('cta_cte', $cta_cte)
+                        ->with('fecha', $fecha)
+                        ->with('periodoActual', $periodoActual)
+                        ->with('periodoAnterior', $periodoAnterior)
+                        ->with('nomina', $nomina)
+                        ->with('subnominaActual', $subnominaActual)
+                        ->with('subnominaAnterior', $subnominaAnterior)
+                        ->with('creditosMesActual', $creditosMesActual)
+                        ->with('creditosMesAnterior', $creditosMesAnterior)
+                        ->with('creditosFinalizadoMesActual', $creditosFinalizadoMesActual)
+                        ->with('creditosFinalizadoMesAnterior', $creditosFinalizadoMesAnterior)
+                        ->with('creditosPorBancoMesActual', $creditosPorBancoMesActual)
+                        ->with('recaudaDiario', $recaudaDiario)
+                        ->with('kpiConciliacion', $kpiConciliacion);
     }    
 }
