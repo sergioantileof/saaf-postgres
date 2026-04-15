@@ -94,8 +94,6 @@ class NovedadesImportar extends Component
                 return false;
             }
 
-
-
         }
         $path = $diskPublic->path($rutaDescarga);
 
@@ -127,6 +125,7 @@ class NovedadesImportar extends Component
                     $accionName = $this->acciones[$accion];
                     $convenio = $columna[1];                // 30308018;
                     $identificador = ltrim($columna[2], '0');                // 00000002253772027232;
+                    $identificadorBuscar = $columna[2];                // 00000002253772027232;
 
                     $rutDv = (str_contains($columna[4], "-")) ? explode("-", $columna[4]) : [NULL, NULL];                // ) $columna[4];                // 13081884-6;
                     $rut = $rutDv[0]; 
@@ -159,16 +158,16 @@ class NovedadesImportar extends Component
                         "archivo" => $nameFile,
                     ];
 
-                    $universo = UniversoMandato::where("identificador", "=", $identificador)->orderBy("id", "desc")->first();
+                    $universo = UniversoMandato::where("identificador", "=", $identificadorBuscar)->orderBy("id", "desc")->first();
 
                     if(!empty($detalle))
                     {
-                        Deuda::where("identificador", "=", $identificador)->update(["fecha_respuesta" => $fechAccion, "codigo_respuesta_1" => $accionName, "estado" => $estado, "imagen_1" => $nameFile]);
+                        Deuda::where("identificador", "=", $identificador)->update(["cuenta" => $tarjeta, "fecha_respuesta" => $fechAccion, "codigo_respuesta_1" => $accionName, "estado" => $estado, "imagen_1" => $nameFile]);
                     }
                     
                     if(!empty($universo))
                     {
-                        UniversoMandato::where("identificador", "=", $identificador)->update(["updated_at" => $fechAccion, "estado_proceso" => $accionName, "novedades" => $nameFile]);
+                        UniversoMandato::where("identificador", "=", $identificadorBuscar)->update(["updated_at" => $fechAccion, "estado_proceso" => $accionName, "novedades" => $nameFile]);
                     }
 
                     $bitacora = Bitacora::where("parametro1", "=", $nameFile)->where("parametro2", "=", $identificador)->where("parametro3", "=", $rut."-".$dv)->count();
@@ -203,7 +202,7 @@ class NovedadesImportar extends Component
                 $i++;
             }
                 
-            $diskPublic->delete($path);
+            $diskPublic->delete($rutaDescarga);
 
             $this->reset(['archivo', 'archivoString', 'tipoArchivo', 'cobroId']);
             $this->dispatch('modal', id:'formImportarRecaudacionModal', estado:'hide');
