@@ -102,7 +102,7 @@ class Email extends Model
 
     //Relación uno a muchos
     public function archivos(){
-        return $this->hasMany(EmailArchivo::class, "emails.id", "email_archivos.email_id");
+        return $this->hasMany(EmailArchivo::class, "email_archivos.email_id", "emails.id");
     }
 
     //Relación uno a muchos
