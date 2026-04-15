@@ -125,7 +125,7 @@
                                                 @if($subnomina->nomina->recauda == 1)
                                                     <a href="{{ route('subnominas.debitos', [$subnomina->id]) }}" class="btn btn-primary-light m-2">Ver Detalle</a>
                                                 @elseif($subnomina->nomina->recauda == 0)
-                                                    <a href="{{ route('deudas', [$subnomina->nomina->id]) }}" class="btn btn-primary-light m-2">Ver Detalle</a>
+                                                    <a href="{{ route('deudas', [$subnomina->nomina->id, '&idSub='.$subnomina->id]) }}" class="btn btn-primary-light m-2">Ver Detalle</a>
                                                 @endif
                                             @endcan
 

@@ -52,7 +52,7 @@
                     <x-jet.msj-sesion />
                
                     <div class="pt-4 pb-8 px-4">
-                        @livewire('deuda.deuda-table', ['cobro_id' => $cobro->id, 'corredor' => str_replace("-", " ", $corredor)])
+                        @livewire('deuda.deuda-table', ['idSub' => $idSub,'cobro_id' => $cobro->id, 'corredor' => str_replace("-", " ", $corredor)])
                     </div>
                 </div>
 

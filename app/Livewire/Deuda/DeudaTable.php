@@ -21,7 +21,8 @@ class DeudaTable extends DataTableComponent
     public $cobro_id;
     public $corredor;
     public $nomina;
-
+    public $idSub;
+    
     protected $listeners = [
         'actualizaDeudaTable' => 'mount'
     ];
@@ -156,6 +157,9 @@ class DeudaTable extends DataTableComponent
         return Deuda::query()->where('cobro_id', '=', $this->cobro_id)
                             ->when(!empty($this->corredor), fn($query) =>
                                 $query->where("deudas.intermediario", "=", $this->corredor)
+                            )
+                            ->when(!empty($this->idSub), fn($query) =>
+                                $query->where("deudas.subnomina_id", "=", $this->idSub)
                             );
     }
 }
