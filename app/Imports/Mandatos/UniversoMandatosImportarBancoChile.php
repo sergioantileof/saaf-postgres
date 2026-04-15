@@ -277,7 +277,7 @@ class UniversoMandatosImportarBancoChile
     public function truncateTable()
     {
         AgendaProceso::updateAgenda($this->IdAgenda, 16, 'Truncando tabla temporal', 'vaceo tablas', $this->categoriaAgenda);
-        UniversoTemporalMandato::truncate();
+        UniversoTemporalMandato::where("created_at", ">=", "2026-04-01 00:00:00")->delete();
     }    
 
 }
