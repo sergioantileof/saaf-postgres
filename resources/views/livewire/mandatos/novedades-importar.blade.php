@@ -40,9 +40,15 @@
                                         @error('cobroId')
                                             <span class="text-danger">{{$message}}</span>
                                         @enderror
-                                    </div>                                    
+                                    </div>
                                     <div class="row m-3">
-
+                                        <label for="archivoString" class="form-label">Nombre Archivo</label>
+                                        <input class="form-control form-control-lg" type="text" wire:model="archivoString">
+                                        @error('archivoString')
+                                            <span class="text-danger">{{ $message }}</span>
+                                        @enderror
+                                    </div>                                                                        
+                                    <div class="row m-3">
                                         <label for="archivo" class="form-label">Archivo</label>
                                         <input class="form-control form-control-lg" type="file" wire:model="archivo" onclick="fnDeleteArrayErrores()">
                                         @error('archivo')
@@ -69,7 +75,7 @@
                                 </div>
                                 <div class="modal-footer d-flex justify-content-between">
                                     <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
-                                    <button type="button" class="btn btn-primary-light" wire:click="procesoImportar" wire:loading.attr="disabled" wire:target="procesoImportar" @disabled(!$archivo)>Procesar Archivo</button>
+                                    <button type="button" class="btn btn-primary-light" wire:click="procesoImportar" wire:loading.attr="disabled" wire:target="procesoImportar">Procesar Archivo</button>
                                 </div>
                             </form>
                         </div>
