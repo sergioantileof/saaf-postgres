@@ -14,6 +14,7 @@ class UniversoMandatosImportar
     public $codigoBanco;
     public $delimitador;
     public $rutaDescarga;
+    public $fileName;
     public $IdAgenda;
     public $categoriaAgenda;
     public $totalRegistros;
@@ -29,7 +30,8 @@ class UniversoMandatosImportar
         $this->rutaDescarga = $importar;
         $this->IdAgenda = $IdAgenda;
         $this->categoriaAgenda = $categoriaAgenda; 
-
+        $this->fileName = basename($importar);
+        
         $this->truncateTable();
 
     }
@@ -149,7 +151,7 @@ class UniversoMandatosImportar
             foreach($eliminados as $eliminado)
             {
                 $id = $eliminado->id;
-                UniversoMandato::where('id', '=', $id)->update(['estado_proceso' => 'eliminado', 'novedades' => 'actualización universos']);
+                UniversoMandato::where('id', '=', $id)->update(['estado_proceso' => 'eliminado', 'novedades' => $this->fileName]);
             }            
         }else{
 
@@ -200,7 +202,7 @@ class UniversoMandatosImportar
                 $insert[$i]['estado'] = $nuevo->estado;
                 $insert[$i]['fecha_activacion'] = $nuevo->fecha_activacion;
                 $insert[$i]['estado_proceso'] = 'nuevo';
-                $insert[$i]['novedades'] = 'actualización universos';
+                $insert[$i]['novedades'] = $this->fileName;
                 $insert[$i]['created_at'] = NOW();
                 $insert[$i]['updated_at'] = NOW();
 
