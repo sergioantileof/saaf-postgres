@@ -7,23 +7,26 @@ use App\Helpers\ExcepcionHelpers;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
 use App\Models\Cobro;
+use App\Models\ConfiguracionesGlobal;
 use App\Models\Deuda;
 use App\Models\UniversoMandato;
 use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
 use Livewire\Component;
+use App\Traits\DiscoConexion;
 
 class NovedadesImportar extends Component
 {
     
     use WithFileUploads;
+    use DiscoConexion;
 
     public array $acciones = ["A" => "alta", "B" => "baja", "M" => "modificación"];
     public array $indiceFecha = ["A" => 10, "B" => 12, "M" => 14];
     public array $indiceHora = ["A" => 11, "B" => 13, "M" => 15];
     public object $nominas;
     public $archivo;
-    public array $stringArchivo = [];
+    public ?string $archivoString = NULL;
     public int $cobroId;
     public ?string $tipoArchivo;
 
@@ -35,28 +38,73 @@ class NovedadesImportar extends Component
     public function procesoImportar()
     {
 
-        $this->stringArchivo = [];
-
         $diskPublic = Storage::disk('public');
+        $configGlobales = [];
+        $configGlobales = ConfiguracionesGlobal::getConfiguraciones("universo_mandatos", "importar");
+        $idDiscoUniversos = (isset($configGlobales["idDiscoUniversos"]["valor"]) ) ? $configGlobales["idDiscoUniversos"]["valor"] : NULL;
+        $rutaAlmacenamiento = (isset($configGlobales["rutaAlmacenamiento"]["valor"]) ) ? $configGlobales["rutaAlmacenamiento"]["valor"] : NULL;
+    
+        $rutaS3 = $rutaAlmacenamiento;
+        $rutaBusquedaS3 = $rutaS3.$this->archivoString;
+        $rutaDescarga = $rutaS3.$this->archivoString;
+        $descarga = false;
+
+        //Obtener el Storage
+        $diskRespuesta = $this->getDiscoById($idDiscoUniversos);
+        $disk = $diskRespuesta['disk'];
+        $existe = $disk->exists($rutaBusquedaS3);
 
         $this->validate([
-            'archivo' => ['required', 'file', 'mimes:txt,TXT','max:3072'], // 4. Validación opcional
+            'archivo' => ['nullable', 'file', 'mimes:txt,TXT','max:3072'],
+            'archivoString' => ['required_if:archivo,null'],
             'tipoArchivo' => ['required', 'in:novedades,respuestas'],
         ]);
 
-        $dirTemporal = "temporal/";
+        $dirTemporal = "universos/";
         
-        $extensionFile =  $this->archivo->getClientOriginalExtension();
-        $nameFile =  $this->archivo->getClientOriginalName();
-        
-        $path = $this->archivo->storeAs($dirTemporal, $nameFile, 'public');
-        $existeFile = $diskPublic->exists($path);
-        $path = $diskPublic->path($path);
+        // $extensionFile =  $this->archivo->getClientOriginalExtension();
+        if(empty($this->archivoString) && !empty($this->archivo))
+        {
+
+            $nameFile =  $this->archivo->getClientOriginalName();
+            $path = $this->archivo->storeAs($dirTemporal, $nameFile, 'public');
+
+            $rutaDescarga = $rutaDescarga.$nameFile;
+
+        }elseif(!empty($this->archivoString) && empty($this->archivo))
+        {
+
+            $nameFile =  $this->archivoString;
+
+            if(!$existe)
+            {
+                $this->dispatch("alerta", titulo: "No se pudo procesar el archivo dado que no existe en el origen", icono: "error");
+                $this->reset(['archivo', 'archivoString', 'tipoArchivo', 'cobroId']);
+                $this->dispatch('modal', id:'formAccionMasivaImportar', estado:'hide');
+                return false;
+            }
+
+            $descarga = $diskPublic->put($rutaDescarga, $disk->get($rutaBusquedaS3));
+
+            if(!$descarga)
+            {
+                $this->dispatch("alerta", titulo: "No se pudo descargar el archivo, favor vuelva a intentarlo", icono: "error");
+                $this->reset(['archivo', 'archivoString', 'tipoArchivo', 'cobroId']);
+                $this->dispatch('modal', id:'formAccionMasivaImportar', estado:'hide');
+                return false;
+            }
+
+
+
+        }
+        $path = $diskPublic->path($rutaDescarga);
+
+        $existeFile = $diskPublic->exists($rutaDescarga);
 
         if(!$existeFile)
         {
             $this->dispatch("alerta", titulo: "No se pudo procesar con éxito el archivo, favor vuelva a intentarlo", icono: "error");
-            $this->reset(['archivo']);
+            $this->reset(['archivo', 'archivoString', 'tipoArchivo', 'cobroId']);
             $this->dispatch('modal', id:'formAccionMasivaImportar', estado:'hide');
             return false;
         }
@@ -157,14 +205,14 @@ class NovedadesImportar extends Component
                 
             $diskPublic->delete($path);
 
-            $this->reset(['archivo', 'tipoArchivo', 'cobroId']);
+            $this->reset(['archivo', 'archivoString', 'tipoArchivo', 'cobroId']);
             $this->dispatch('modal', id:'formImportarRecaudacionModal', estado:'hide');
             $this->dispatch("alerta", titulo: "Se procesó con éxito el archivo", icono: "success");
 
         }catch(Exception $e)
         {
 
-            $this->reset(['archivo', 'tipoArchivo', 'cobroId']);
+            $this->reset(['archivo', 'archivoString', 'tipoArchivo', 'cobroId']);
             $this->dispatch("alerta", titulo: "ERROR: " . ExcepcionHelpers::getExcepcion($e), icono: "error");
 
         }
