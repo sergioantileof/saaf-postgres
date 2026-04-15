@@ -53,6 +53,12 @@
                                 <td>{{$universo->estado}}</td>
                                 <td>{{$universo->fecha_activacion}}</td>
                             </tr>
+                            <tr scope="row">
+                                <td colspan="2"><strong>Estado Proceso</strong>: {{ucwords($universo->estado_proceso)}}</td>
+                                <td colspan="2"><strong>Archivo Proceso</strong>: {{$universo->novedades}}</td>
+                                <td colspan="2"><strong>Fecha Actualización</strong>: {{$universo->updated_at}}</td>
+                                <td colspan="4">&nbsp;</td>
+                            </tr>
                         @endforeach
                     @elseif( ($universos->count() == 0) && (!empty($identificador)) )
                             <tr scope="row">
