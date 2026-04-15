@@ -3522,7 +3522,10 @@ class ImportadorController extends Controller
         $cobro_id = (isset($requests['cobro_id'])) ? $requests['cobro_id'] : 1;
         $user = Auth::user();
 
-        try {
+        $metodoDeImportacion = ConfiguracionesGlobal::getConfiguracionAtributo("metodoDeImportacion");
+
+        try{
+
             $Proceso = "cartola-bancaria";
             $UserId = $user->id;
             $EmpresaId = $empresa_id;
@@ -3532,12 +3535,23 @@ class ImportadorController extends Controller
             $Archivo = NULL;
             $Periodo = $fecha_cartola;
             $FechaEntrega = $fecha_cartola;
-    
-            AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega);
+            $UserAsignaId = NULL;
+            $Parametro1 = $metodoDeImportacion;
+            $Parametro2 = NULL;
+            $Parametro3 = NULL;
+            $Observacion = NULL;
+            $Matriz = NULL;
+            $Accion = 'ejecutar';
+            $Hora = NULL;
+            $Estado = 1;
+            $Salida = NULL;
+
+            AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, $UserAsignaId, $Parametro1, $Parametro2, $Parametro3, $Observacion, $Matriz, $Accion, $Hora, $Estado, $Salida);
     
             $msj = 'Se agendó el proceso para actualizar el seguimiento de los correos electrónicos';
 
-        }catch(Exception $e) {
+        }catch(Exception $e)
+        {
 
             $msj = 'ERROR: ' . $e->getMessage();
 
