@@ -14,6 +14,7 @@ class PolizasGruposListado extends Component
     public $user;
     public $id;
     public $codigo;
+  	public $codigo_fecu;
     public $plan;
 	public $grupo;
 	public $cobertura_codigo;
@@ -22,6 +23,7 @@ class PolizasGruposListado extends Component
     public $capital_tope;
     public $prima;
 	public $prorrateo;
+    public $prorrateo_matriz;
     public $subgrupo;
 	public $edad_hijo_maxima;
     public $disabled;
@@ -66,6 +68,7 @@ class PolizasGruposListado extends Component
         
         $this->id = $polizaGrupoSelect->id;
         $this->codigo = $polizaGrupoSelect->codigo;
+        $this->codigo_fecu = $polizaGrupoSelect->codigo_fecu;
         $this->plan = $polizaGrupoSelect->plan;
         $this->grupo = $polizaGrupoSelect->grupo;
         $this->cobertura_codigo = $polizaGrupoSelect->cobertura_codigo;
@@ -74,6 +77,7 @@ class PolizasGruposListado extends Component
         $this->capital_tope = $polizaGrupoSelect->capital_tope;
         $this->prima = $polizaGrupoSelect->prima;
         $this->prorrateo = $polizaGrupoSelect->prorrateo;
+        $this->prorrateo_matriz = $polizaGrupoSelect->prorrateo_matriz;
         $this->edad_hijo_maxima = $polizaGrupoSelect->edad_hijo_maxima;
         $this->subgrupo = $polizaGrupoSelect->subgrupo;
         $this->edad_ingreso = $polizaGrupoSelect->edad_ingreso;
@@ -92,6 +96,7 @@ class PolizasGruposListado extends Component
         
         $this->id = $polizaGrupoSelect->id;
         $this->codigo = $polizaGrupoSelect->codigo;
+        $this->codigo_fecu = $polizaGrupoSelect->codigo_fecu;
         $this->plan = $polizaGrupoSelect->plan;
         $this->grupo = $polizaGrupoSelect->grupo;
         $this->cobertura_codigo = $polizaGrupoSelect->cobertura_codigo;
@@ -100,6 +105,7 @@ class PolizasGruposListado extends Component
         $this->capital_tope = $polizaGrupoSelect->capital_tope;
         $this->prima = $polizaGrupoSelect->prima;
         $this->prorrateo = $polizaGrupoSelect->prorrateo;
+        $this->prorrateo_matriz = $polizaGrupoSelect->prorrateo_matriz;
         $this->edad_hijo_maxima = $polizaGrupoSelect->edad_hijo_maxima;
         $this->subgrupo = $polizaGrupoSelect->subgrupo;
         $this->edad_ingreso = $polizaGrupoSelect->edad_ingreso;
@@ -118,6 +124,7 @@ class PolizasGruposListado extends Component
         PolizaGrupo::where("id", "=", $this->id)
             ->update([
             'codigo' => $this->codigo,
+            'codigo_fecu' => $this->codigo_fecu,
             'plan' => $this->plan,
             'grupo' => $this->grupo,
             'cobertura_codigo' => $this->cobertura_codigo,
@@ -126,6 +133,7 @@ class PolizasGruposListado extends Component
             'capital_tope' => $this->capital_tope,
             'prima' => $this->prima,
             'prorrateo' => $this->prorrateo,
+            'prorrateo_matriz' => $this->prorrateo_matriz,
             'edad_hijo_maxima' => $this->edad_hijo_maxima,
             'edad_ingreso' => $this->edad_ingreso,
             'edad_permanencia' => $this->edad_permanencia,
@@ -136,6 +144,7 @@ class PolizasGruposListado extends Component
 
         $this->reset([
             'codigo',
+            'codigo_fecu',
             'plan',
             'grupo',
             'cobertura_codigo',
@@ -144,6 +153,7 @@ class PolizasGruposListado extends Component
             'capital_tope',
             'prima',
             'prorrateo',
+            'prorrateo_matriz',
             'edad_hijo_maxima',
             'edad_ingreso',
             'edad_permanencia',

@@ -22,6 +22,13 @@
                                 @enderror
                             </div>
                             <div class="col-xl-6 my-2">
+                                <label for="codigo_fecu" class="form-label">Código FECU</label>
+                                <input type="text" class="form-control" wire:model="codigo_fecu" {{$disabled}}>
+                                @error('codigo_fecu')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>                            
+                            <div class="col-xl-6 my-2">
                                 <label for="plan" class="form-label">Plan</label>
                                 <input type="text" class="form-control" wire:model="plan" {{$disabled}}>
                                 @error('plan')
@@ -81,6 +88,13 @@
                                 <label for="prorrateo" class="form-label">Prorrateo</label>
                                 <input type="text" class="form-control" wire:model="prorrateo" {{$disabled}}>
                                 @error('prorrateo')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-xl-6 my-2">
+                                <label for="prorrateo_matriz" class="form-label">Prorrateo Matriz</label>
+                                <input type="text" class="form-control" wire:model="prorrateo_matriz" {{$disabled}}>
+                                @error('prorrateo_matriz')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>

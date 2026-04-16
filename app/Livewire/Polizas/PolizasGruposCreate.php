@@ -15,12 +15,14 @@ class PolizasGruposCreate extends Component
     public $codigo;
     public $plan;
 	public $grupo;
-	public $cobertura_codigo;
+	public $codigo_fecu;
+    public $cobertura_codigo;
 	public $cobertura_titulo;
 	public $capital;
     public $capital_tope;
     public $prima;
 	public $prorrateo;
+    public $prorrateo_matriz;
 	public $edad_hijo_maxima;
     public $subgrupo;
     public $disabled;
@@ -57,12 +59,14 @@ class PolizasGruposCreate extends Component
             'codigo' => $this->codigo,
             'plan' => $this->plan,
             'grupo' => $this->grupo,
+            'codigo_fecu' => $this->codigo_fecu,
             'cobertura_codigo' => $this->cobertura_codigo,
             'cobertura_titulo' => $this->cobertura_titulo,
             'capital' => $this->capital,
             'capital_tope' => $this->capital_tope,
             'prima' => $this->prima,
             'prorrateo' => $this->prorrateo,
+            'prorrateo_matriz' => $this->prorrateo_matriz,
             'edad_hijo_maxima' => $this->edad_hijo_maxima,
             'edad_ingreso' => $this->edad_ingreso,
             'edad_permanencia' => $this->edad_permanencia,
@@ -76,6 +80,7 @@ class PolizasGruposCreate extends Component
 
         $this->reset([
             'codigo',
+            'codigo_fecu',
             'plan',
             'grupo',
             'cobertura_codigo',
@@ -84,6 +89,7 @@ class PolizasGruposCreate extends Component
             'capital_tope',
             'prima',
             'prorrateo',
+            'prorrateo_matriz',
             'edad_hijo_maxima',
             'edad_ingreso',
             'edad_permanencia',

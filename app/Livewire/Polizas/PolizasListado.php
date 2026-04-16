@@ -27,6 +27,7 @@ class PolizasListado extends Component
     public $contratante_rut;
     public $contratante_dv;
     public $contratante_nombre;
+    public $contratante_apellido;
     public $contratante_holding;
     public $intermediario_rut;
     public $intermediario_dv;
@@ -115,6 +116,7 @@ class PolizasListado extends Component
         $this->contratante_rut = $polizaSelect->contratante_rut;
         $this->contratante_dv = $polizaSelect->contratante_dv;
         $this->contratante_nombre = $polizaSelect->contratante_nombre;
+        $this->contratante_apellido = $polizaSelect->contratante_apellido;
         $this->contratante_holding = $polizaSelect->contratante_holding;
         $this->intermediario_rut = $polizaSelect->intermediario_rut;
         $this->intermediario_dv = $polizaSelect->intermediario_dv;
@@ -153,6 +155,7 @@ class PolizasListado extends Component
         $this->contratante_rut = $polizaSelect->contratante_rut;
         $this->contratante_dv = $polizaSelect->contratante_dv;
         $this->contratante_nombre = $polizaSelect->contratante_nombre;
+        $this->contratante_apellido = $polizaSelect->contratante_apellido;
         $this->contratante_holding = $polizaSelect->contratante_holding;
         $this->intermediario_rut = $polizaSelect->intermediario_rut;
         $this->intermediario_dv = $polizaSelect->intermediario_dv;
@@ -191,6 +194,7 @@ class PolizasListado extends Component
                 'contratante_rut' => $this->contratante_rut,
                 'contratante_dv' => Rut::calcularDigitoVerificador($this->contratante_rut), 
                 'contratante_nombre' => $this->contratante_nombre,
+                'contratante_apellido' => $this->contratante_apellido,
                 'contratante_holding' => $this->contratante_holding,
                 'intermediario_rut' => $this->intermediario_rut,
                 'intermediario_dv' => Rut::calcularDigitoVerificador($this->intermediario_rut), 
@@ -220,6 +224,7 @@ class PolizasListado extends Component
             'contratante_rut',
             'contratante_dv', 
             'contratante_nombre',
+            'contratante_apellido',
             'contratante_holding',
             'intermediario_rut',
             'intermediario_dv', 

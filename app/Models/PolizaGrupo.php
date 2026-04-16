@@ -19,6 +19,7 @@ class PolizaGrupo extends Model
         'capital',
         'prima',
         'prorrateo',
+        'prorrateo_matriz',
         'edad_hijo_maxima',
         'edad_ingreso',
         'edad_permanencia',

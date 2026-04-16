@@ -100,6 +100,13 @@
                                 @enderror
                             </div>
                             <div class="col-xl-6 my-2">
+                                <label for="contratante_apellido" class="form-label">Contratante Apellidos</label>
+                                <input type="text" class="form-control" wire:model="contratante_apellido" {{$disabled}}>
+                                @error('contratante_apellido')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>                            
+                            <div class="col-xl-6 my-2">
                                 <label for="contratante_holding" class="form-label">Contratante Holding</label>
                                 <input type="text" class="form-control" wire:model="contratante_holding" {{$disabled}}>
                                 @error('contratante_holding')
