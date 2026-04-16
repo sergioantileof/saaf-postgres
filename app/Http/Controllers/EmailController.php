@@ -639,7 +639,7 @@ class EmailController extends Controller
                             $links = ($existenLinks === 0) ? "0" : "1";
                             $solicitudes = ($existenLinks === 0) ? 1 : $existenLinks;
 
-                            $fecha = \Carbon\Carbon::createFromFormat('Y-m-d H:i:s', $header['date'])->addHours(-3);
+                            $fecha = \Carbon\Carbon::createFromFormat('Y-m-d H:i:s', $header['date'])->addHours(-4);
                             $uid = $header['uid'];
                             $size = NULL;
                             $leido = 0;
