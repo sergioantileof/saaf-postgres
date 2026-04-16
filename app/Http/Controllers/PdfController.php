@@ -479,10 +479,16 @@ class PdfController extends Controller
         {
 
             $datos = ['cuerpo' => $cuerpo, 'asunto' => $asunto];
-            $pdf = Pdf::loadView("web.pdf.requerimiento_email_pdf", $datos)
-                                        ->setPaper('A4', 'landscape')
-                                        ->setOption(['dpi' => 180]);//landscape / portrait
+            $pdf = Pdf::loadView("web.pdf.requerimiento_email_pdf", $datos);
+            //$pdf->setPaper('A4', 'landscape');
+            $pdf->setPaper(array(0,0,792.00, 1224.00), 'landscape'); 
+            $pdf->setOption(['dpi' => 180]);//landscape / portrait
+            $pdf->setOption('margin-top', 3);
+            $pdf->setOption('margin-bottom', 3);
+            $pdf->setOption('isRemoteEnabled', true);
+            $pdf->setOption('isHtml5ParserEnabled', true);
             $pdf->save($rutaDescarga);
+
             $est = $disk->put($disco->ruta.$nombreArchivo, Storage::disk('raiz')->get($rutaCarga), 'public');
             Email::where("id", "=", $idEmail)->update(["pdf_email" => "2"]);
 
@@ -516,7 +522,7 @@ class PdfController extends Controller
         }
 
         return $rutaDescarga;
-    } 
+    }
 
     public function generarComprobantePDFDescuentoPlanilla($medioPagoClienteId, $disk, $ruta)
     {
