@@ -546,6 +546,8 @@ Route::middleware(['auth:sanctum'])->prefix('configuraciones')->group(function (
     Route::get('globales', [App\Http\Controllers\ConfiguracionController::class, 'globales'])->name('configuraciones.globales');    
     Route::get('tasasCambios', [App\Http\Controllers\ConfiguracionController::class, 'tasascambios'])->name('configuraciones.tasascambios');
     Route::get('tareasProgramadas', [App\Http\Controllers\ConfiguracionController::class, 'tareasProgramadas'])->name('configuraciones.tareas.programadas');
+    Route::get('codigos', [App\Http\Controllers\ConfiguracionController::class, 'codigos'])->name('configuraciones.codigos');
+    Route::get('codigosComprobantes', [App\Http\Controllers\ConfiguracionController::class, 'codigosComprobantes'])->name('configuraciones.codigos.comprobantes');        
 });
 
 // RUTAS DEL MÓDULO PARA ADMINISTRAR DATOS DE CONTACTOS

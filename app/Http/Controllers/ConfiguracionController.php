@@ -1280,4 +1280,14 @@ class ConfiguracionController extends Controller
     {
         return view('web.configuracion.tareas-programadas');
     }
+
+    public function codigos()
+    {
+        return view('web.configuracion.codigos');
+    }
+    
+    public function codigosComprobantes()
+    {
+        return view('web.configuracion.codigos-comprobantes');
+    }    
 }

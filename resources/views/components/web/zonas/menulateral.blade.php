@@ -783,11 +783,21 @@
                             <a href="{{ route('configuraciones.bitacoratipos') }}" class="side-menu__item">Bitácora de Tipos</a>
                         </li>
                         @endcan
+                        @can('configuracion.lateral.codigos')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.codigos') }}" class="side-menu__item">Códigos</a>
+                        </li>
+                        @endcan
                         @can('configuracion.lateral.columnas')
                         <li class="slide">
                             <a href="{{ route('configuraciones.columnas') }}" class="side-menu__item">Columnas</a>
                         </li>
                         @endcan
+                        @can('configuracion.lateral.codigos.comprobantes')
+                        <li class="slide">
+                            <a href="{{ route('configuraciones.codigos.comprobantes') }}" class="side-menu__item">Comprobantes Conceptos</a>
+                        </li>
+                        @endcan                        
                         @can('configuracion.lateral.globales')
                         <li class="slide">
                             <a href="{{ route('configuraciones.globales') }}" class="side-menu__item">Configuraciones Globales</a>
