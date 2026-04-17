@@ -595,6 +595,7 @@ class ColumnaNomina extends Model
                                     'columna_nominas.auxiliar_nombre',
                                     'columna_nominas.auxiliar_campo',                                    
                                     'columna_nominas.base_campo',
+                                    'columna_nominas.editable',
                                     'columnas.nombre as nombre',
                                     'columnas.posicion as posicion',
                                     'columnas.nulo',

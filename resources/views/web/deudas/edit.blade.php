@@ -30,9 +30,9 @@
                     <div class="pt-4 pb-8 px-4">
                         <div class="row py-2">
                             <div class="col-xl-5">
-                                <a href="{{ route('deudas', $deuda->cobro_id) }}" class="btn btn-secondary">Listado</a>
-                                <a href="{{ route('deudas.show', $deuda->id) }}" class="btn btn-secondary">Ver Detalle</a>
-                                <button type="submit" class="btn btn-secondary">Actualizar</button>
+                                <a href="{{ route('deudas', $deuda->cobro_id) }}" class="btn btn-success-light">Listado</a>
+                                <a href="{{ route('deudas.show', $deuda->id) }}" class="btn btn-secondary-light">Ver Detalle</a>
+                                <button type="submit" class="btn btn-primary-light">Actualizar</button>
                             </div>
                         </div>
                         <div class="row py-2">
@@ -44,19 +44,18 @@
                             }elseif($matrizTipoDatos[$i] == "fecha"){
                                 $tipo_input = "date";
                             }
-
                             @endphp
                                 <div class="col-xl-3 my-2">
                                     <label for="first-name" class="form-label">{{$matrizTitulos[$i]}}</label>
-                                    <input type="{{$tipo_input}}" class="form-control" name="{{$matrizCampo}}" value="{{$detalle->$matrizCampo}}"/>
+                                    <input type="{{$tipo_input}}" class="form-control" name="{{$matrizCampo}}" value="{{$detalle->$matrizCampo}}" @disabled(!$matrizEditables[$i]) />
                                 </div>
                             @endforeach
                         </div>
                         <div class="row py-2">
                             <div class="col-xl-5">
-                                <a href="{{ route('deudas', $deuda->cobro_id) }}" class="btn btn-secondary">Listado</a>
-                                <a href="{{ route('deudas.show', $deuda->id) }}" class="btn btn-secondary">Ver Detalle</a>
-                                <button type="submit" class="btn btn-secondary">Actualizar</button>
+                                <a href="{{ route('deudas', $deuda->cobro_id) }}" class="btn btn-success-light">Listado</a>
+                                <a href="{{ route('deudas.show', $deuda->id) }}" class="btn btn-secondary-light">Ver Detalle</a>
+                                <button type="submit" class="btn btn-primary-light">Actualizar</button>
                             </div>
                         </div>
                     </div>

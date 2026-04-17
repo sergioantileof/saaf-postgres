@@ -90,7 +90,7 @@ class DeudaController extends Controller
         $matrizTitulos = [];
         $deuda = Deuda::find($id);
         $cobro_id = $deuda->cobro_id;
-        $origen = ['base', 'actualizar', 'digitacion'];
+        $origen = ['base', 'actualizar', 'digitacion', 'autollenado'];        
         $disk = NULL;
 
         $columnas = ColumnaNomina::getColunaNominaActivo($cobro_id, "entrada", $origen);
@@ -146,10 +146,11 @@ class DeudaController extends Controller
         $matrizTitulos = [];
         $matrizTipoDatos = [];
         $matrizNulos = [];
+        $matrizEditables = [];
         $deuda = Deuda::find($id);
         $cobro_id = $deuda->cobro_id;
 
-        $columnas = ColumnaNomina::getColunaNominaActivo($cobro_id, "entrada");
+        $columnas = ColumnaNomina::getColunaNominaActivo($cobro_id, "entrada", ['base', 'actualizar', 'autollenado']);
 
         foreach($columnas as $columna)
         {
@@ -157,11 +158,12 @@ class DeudaController extends Controller
             array_push($matrizTitulos, $columna->titulo);
             array_push($matrizTipoDatos, $columna->tipo_dato);
             array_push($matrizNulos, $columna->nulo);
+            array_push($matrizEditables, $columna->editable);
         }
 
         $detalle = Deuda::select($matrizCampos)->where("deudas.id", "=", $id)->first();
 
-        return view('web.deudas.edit')
+        return view('web.deudas.edit', compact('matrizEditables'))
                             ->with('deuda', $deuda)
                             ->with('detalle', $detalle)
                             ->with('matrizCampos', $matrizCampos)
@@ -174,16 +176,17 @@ class DeudaController extends Controller
     public function update(Request $request, Deuda $deuda)
     {
         $request = $request->all();
-
         $matrizCampos = [];
         $cobro_id = $request['cobro_id'];
-        $columnas = ColumnaNomina::getColunaNominaActivo($cobro_id, "entrada");
+        $columnas = ColumnaNomina::getColunaNominaActivo($cobro_id, "entrada", ['base', 'actualizar', 'autollenado']);
 
         foreach($columnas as $columna)
         {
-            $matrizCampos[$columna->nombre] = $request[$columna->nombre];
+            if($columna->editable == '1')
+            {
+                $matrizCampos[$columna->nombre] = $request[$columna->nombre];
+            }
         }
-
         
         Deuda::where('id', $request['id'])->update($matrizCampos);
 
