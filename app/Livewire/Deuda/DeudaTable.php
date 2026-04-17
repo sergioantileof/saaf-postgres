@@ -2,18 +2,11 @@
 
 namespace App\Livewire\Deuda;
 
-use App\Models\Cobro;
 use App\Models\ColumnaNomina;
 use App\Models\Deuda;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Illuminate\Database\Eloquent\Builder;
-use Rappasoft\LaravelLivewireTables\Views\Columns\LinkColumn;
-use Rappasoft\LaravelLivewireTables\Views\Columns\ButtonGroupColumn;
-use Illuminate\Support\Facades\Auth;
-use Rappasoft\LaravelLivewireTables\Views\Filters\SelectFilter;
-use Rappasoft\LaravelLivewireTables\Views\Filters\MultiSelectDropdownFilter;
-use Rappasoft\LaravelLivewireTables\Views\Filters\NumberFilter;
 use Rappasoft\LaravelLivewireTables\Views\Filters\TextFilter;
 
 class DeudaTable extends DataTableComponent
@@ -66,7 +59,6 @@ class DeudaTable extends DataTableComponent
             //'exportar' => 'Export',
         ];
     }
-
 
     public function filters(): array
     {
@@ -143,7 +135,8 @@ class DeudaTable extends DataTableComponent
             }
         }
 
-        $matriz[] = Column::make("Estado", "estado.titulo")->sortable()->searchable()->excludeFromColumnSelect()->format(fn($value) => ucwords($value));
+        //$matriz[] = Column::make("Estado", "estado.titulo")->sortable()->searchable()->excludeFromColumnSelect()->format(fn($value) => ucwords($value));
+
         $matriz[] = Column::make("Acciones", "id")->format(function ($value) {
                     return view('web.deudas.btn-deuda')->with('value', $value);
                 });
