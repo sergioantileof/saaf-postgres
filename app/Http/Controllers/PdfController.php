@@ -524,6 +524,69 @@ class PdfController extends Controller
         return $rutaDescarga;
     }
 
+    public static function generarEmailHTML($idEmail, $disk, $disco)
+    {
+
+        $email = Email::find($idEmail);
+
+        $subruta = 'archivos/emails/';
+        $ruta = public_path($subruta);
+        $nombreArchivo = $email->id . '_detalle_email.html';
+        $rutaDescarga = $ruta.$nombreArchivo;
+        $rutaCarga = $subruta.$nombreArchivo;
+        $cuerpo = empty($email->cuerpo) ? NULL : ($email->cuerpo);
+        $asunto = empty($email->asunto) ? NULL : $email->asunto;
+
+        try
+        {
+
+            try{
+
+                $contenido = iconv("UTF-8", "ISO-8859-1", $cuerpo);
+
+            }catch(Exception $e1)
+            {
+                $contenido = utf8_decode($cuerpo);
+
+            }
+
+            $disk->put($disco->ruta.$nombreArchivo, $contenido, 'public');
+
+            Email::where("id", "=", $idEmail)->update(["pdf_email" => "2"]);
+
+            $uid = $email->uid;
+            $mensajeId = $email->mensaje_id;
+            $idEmail = $email->id;
+            $empresaId = $email->empresa_id;
+            $cobroId = $email->cobro_id;
+            $ruta = $disco->ruta;
+            $extension = pathinfo($rutaDescarga, PATHINFO_EXTENSION);
+            $type = mime_content_type($rutaDescarga);
+            $size = filesize($rutaDescarga);
+        
+            unlink($rutaDescarga);
+
+            $archivoExiste = EmailArchivo::where("nombre", "=", $nombreArchivo)->where("email_id", "=", $idEmail)->count();
+        
+                if( $archivoExiste === 0)
+                {
+                    EmailArchivo::createEmailArchivo($uid, $mensajeId, $ruta, $nombreArchivo, $extension, $type, $size, $idEmail, $empresaId, $cobroId);
+                }
+
+        }catch(Exception $e)
+        {
+    
+            $mensaje = $e->getMessage();
+
+            Log::info("Error Email ID: " . $idEmail);
+            Log::info("Mensaje: " . $mensaje);
+            
+        }
+
+        return $rutaDescarga;
+
+    }    
+
     public function generarComprobantePDFDescuentoPlanilla($medioPagoClienteId, $disk, $ruta)
     {
 

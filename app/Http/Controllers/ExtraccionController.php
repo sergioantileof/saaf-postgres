@@ -192,7 +192,8 @@ class ExtraccionController extends Controller
                             $existeDirFechaUser = $disk->exists($dirUserIdEmail);
 
                             //Genero el PDF con el contenido del emails
-                            $pdf = PdfController::generarEmailPDF($idEmail, $disk, $disco);
+                            PdfController::generarEmailPDF($idEmail, $disk, $disco);
+                            PdfController::generarEmailHTML($idEmail, $disk, $disco);
 
                             //Si no existe el directorio del usuario en la fecha, se crea
                             if($existeDirFechaUser === false)
