@@ -329,9 +329,7 @@ Route::middleware(['auth:sanctum'])->prefix('busquedas')->group(function () {
 // RUTAS DEL MÓDULO PARA ADMINISTRAR DATOS DE CLIENTES
 Route::middleware(['auth:sanctum'])->prefix('clientes')->group(function () {
     Route::get('informacion', [App\Http\Controllers\ClienteController::class, 'informacion'])->name('clientes.informacion');
-    
     Route::get('transbankInscripcion/{idMedioPago}', [App\Http\Controllers\ClienteController::class, 'transbankInscripcion'])->name('clientes.transbank.inscripcion');
-
     Route::get('/{id}', [App\Http\Controllers\ClienteController::class, 'index'])->name('clientes');
     Route::get('show/{id}', [App\Http\Controllers\ClienteController::class, 'show'])->name('clientes.show');
     Route::get('create{id}', [App\Http\Controllers\ClienteController::class, 'create'])->name('clientes.create');
@@ -339,7 +337,9 @@ Route::middleware(['auth:sanctum'])->prefix('clientes')->group(function () {
     Route::post('update', [App\Http\Controllers\ClienteController::class, 'update'])->name('clientes.update');
     Route::get('mediosPagos/{id}', [App\Http\Controllers\ClienteController::class, 'mediosPagos'])->name('clientes.mediospagos');
     Route::get('parametros/{id}', [App\Http\Controllers\ClienteController::class, 'parametros'])->name('clientes.parametros');
+    Route::get('parametrosCodigos/{id}', [App\Http\Controllers\ClienteController::class, 'parametrosCodigos'])->name('clientes.parametros.codigos');
     Route::post('storeParametros', [App\Http\Controllers\ClienteController::class, 'storeParametros'])->name('clientes.store.parametros');
+    Route::post('storeParametrosCodigos', [App\Http\Controllers\ClienteController::class, 'storeParametrosCodigos'])->name('clientes.store.parametros.codigos');
 });
 
 Route::get('registro/{uuid}', [App\Http\Controllers\ClienteController::class, 'registro'])->name('clientes.registro');

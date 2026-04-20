@@ -2,41 +2,38 @@
 
 namespace App\Exports;
 
-use App\Models\Deuda;
 use Maatwebsite\Excel\Concerns\FromArray;
-use Maatwebsite\Excel\Concerns\FromCollection;
-use Maatwebsite\Excel\Concerns\Exportable;
-use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithTitle;
+use Maatwebsite\Excel\Concerns\WithCustomStartCell;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 
-class ExcelEmpresaExportar implements FromArray, WithColumnWidths, WithTitle
+class ExcelEmpresaExportar implements FromArray, WithTitle, ShouldAutoSize, WithCustomStartCell
 {
     protected $detalle;
     protected $titulo;
+    protected $filaInicio;
+    protected $columnaInicio;
 
-    public function __construct(array $detalle, $titulo = "")
+    public function __construct(array $detalle, $titulo = "", $filaInicio = 1, $columnaInicio = 'A')
     {
         $this->detalle = $detalle;
         $this->titulo = $titulo;
+        $this->filaInicio = (int)$filaInicio;
+        $this->columnaInicio = (string)strtoupper($columnaInicio);
     }
 
     public function array(): array
     {
         return $this->detalle;
     }
-    public function columnWidths(): array
-    {
-        return [
-            'A' => 15,
-            'B' => 5, 
-            'C' => 40, 
-            'D' => 15, 
-            'E' => 10 
-        ];
-    }
 
     public function title(): string
     {
         return $this->titulo;
     }
+
+    public function startCell(): string
+    {
+        return $this->columnaInicio . $this->filaInicio;
+    }    
 }

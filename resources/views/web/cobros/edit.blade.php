@@ -177,17 +177,19 @@
                                         <div class="col-sm-12 col-md-6 col-lg-3">
                                             <label for="input-placeholder" class="form-label">Dashboard</label>
                                             <select class="form-select" name="panel" required>
-                                                <option value="" @selected($cobro->panel == "no")>Elegir...</option>
-                                                <option value="empleador" @selected($cobro->panel == "empleador")>Empleador</option>
+                                                <option value="" @selected($cobro->panel == "")>Elegir...</option>
+                                                <option value="campaña" @selected($cobro->panel == "campaña")>Campaña</option>
+                                                <option value="campaña-cobranza" @selected($cobro->panel == "campaña-cobranza")>Campaña Cobranza</option>
+                                                <option value="cobranza-recaudacion" @selected($cobro->panel == "cobranza-recaudacion")>Cobranza Recaudación</option>                                                
                                                 <option value="colectivo" @selected($cobro->panel == "colectivo")>Colectivo</option>
                                                 <option value="colectivo-bajas" @selected($cobro->panel == "colectivo-bajas")>Colectivo Bajas</option>
                                                 <option value="colectivo-preexistencias" @selected($cobro->panel == "colectivo-preexistencias")>Colectivo Preexistencias</option>
-                                                <option value="recaudacion" @selected($cobro->panel == "recaudacion")>Recaudación</option>
                                                 <option value="conciliacion" @selected($cobro->panel == "conciliacion")>Conciliación</option>
+                                                <option value="empleador" @selected($cobro->panel == "empleador")>Empleador</option>
                                                 <option value="mandato" @selected($cobro->panel == "mandato")>Mandatos</option>
-                                                <option value="campaña" @selected($cobro->panel == "campaña")>Campaña</option>
-                                                <option value="campaña-cobranza" @selected($cobro->panel == "campaña-cobranza")>Campaña Cobranza</option>
+                                                <option value="recaudacion" @selected($cobro->panel == "recaudacion")>Recaudación</option>
                                                 <option value="sponsor" @selected($cobro->panel == "sponsor")>Sponsor</option>
+                                                <option value="suscripcion-cliente" @selected($cobro->panel == "suscripcion-cliente")>Suscribir Cliente</option>
                                             </select>
                                             @error('panel')
                                                 <span class="text-danger">{{$message}}</span>

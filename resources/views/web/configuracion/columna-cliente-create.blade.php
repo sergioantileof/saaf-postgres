@@ -102,6 +102,7 @@
                                                     <th>Índice</th>
                                                     <th>Título</th>
                                                     @if( ($tipo == 'entrada') or ($tipo == 'salida') or ($tipo == 'respuesta') )
+                                                        <th>Formato Salida</th>
                                                         <th>Formato</th>
                                                         <th>Origen</th>
                                                         <th>Valor Fijo</th>
@@ -133,13 +134,40 @@
                                                         </td>
                                                         @if( ($tipo == 'entrada') or ($tipo == 'salida') or ($tipo == 'respuesta') )
                                                             <td>
+                                                                <select class="form-select" name="formateo_salida[]">
+                                                                    <option value="" @selected($columnaNomina->formateo_salida == "")>Elegir...</option>
+                                                                    <optgroup label="Fecha">
+                                                                        <option value="DDMMAAAA" @selected($columnaNomina->formateo_salida == "DDMMAAAA")>DDMMAAAA</option>
+                                                                        <option value="AAAAMMDD" @selected($columnaNomina->formateo_salida == "AAAAMMDD")>AAAAMMDD</option>
+                                                                        <option value="AAAA-MM-DD" @selected($columnaNomina->formateo_salida == "AAAA-MM-DD")>AAAA-MM-DD</option>
+                                                                        <option value="AAAA/MM/DD" @selected($columnaNomina->formateo_salida == "AAAA/MM/DD")>AAAA/MM/DD</option>
+                                                                        <option value="DD-MM-AAAA" @selected($columnaNomina->formateo_salida == "DD-MM-AAAA")>DD-MM-AAAA</option>
+                                                                        <option value="DD/MM/AAAA" @selected($columnaNomina->formateo_salida == "DD/MM/AAAA")>DD/MM/AAAA</option>
+                                                                    </optgroup>
+                                                                    <optgroup label="Rut">
+                                                                        <option value="9999999" @selected($columnaNomina->formateo_salida == "9999999")>9999999</option>
+                                                                        <option value="9999999-0" @selected($columnaNomina->formateo_salida == "9999999-0")>9999999-0</option>
+                                                                        <option value="99999990" @selected($columnaNomina->formateo_salida == "99999990")>99999990</option>
+                                                                    </optgroup>
+                                                                    <optgroup label="Texto">
+                                                                        <option value="Mayúscula" @selected($columnaNomina->formateo_salida == "Mayúscula")>Mayúscula</option>
+                                                                        <option value="Minúscula" @selected($columnaNomina->formateo_salida == "Minúscula")>Minúscula</option>
+                                                                        <option value="Primeras-Mayúsculas" @selected($columnaNomina->formateo_salida == "Primeras-Mayúsculas")>Primeras Mayúsculas</option>
+                                                                        <option value="Concatenar" @selected($columnaNomina->formateo_salida == 'Concatenar')>Concatenar</option>
+                                                                    </optgroup>
+                                                                    <optgroup label="Números">
+                                                                        <option value="AutoIncremento" @selected($columnaNomina->formateo_salida == "AutoIncremento")>Auto Incremento</option>
+                                                                        <option value="9999999999" @selected($columnaNomina->formateo_salida == '9999999999')>9999999999</option>
+                                                                        <option value="99.999.999" @selected($columnaNomina->formateo_salida == "99.999.999")>99.999.999</option>
+                                                                        <option value="Decimal" @selected($columnaNomina->formateo_salida == 'Decimal')>Decimal</option>
+                                                                    </optgroup>                                                           
+                                                                </select>
+                                                            </td>
+                                                            <td>
                                                                 <select name="formato[]" class="form-select">
-                                                                    <option value="" @if($columnaNomina->formato == "") selected @endif>Elegir...</option>
-                                                                    <option value="LPAD([valor],[largo],'0')" @if($columnaNomina->formato == "LPAD([valor],[largo],'0')") selected @endif>0 Izq</option>
-                                                                    <option value="RPAD([valor],[largo],'0')" @if($columnaNomina->formato == "RPAD([valor],[largo],'0')") selected @endif>0 Der</option>
-                                                                    <option value="to_char([valor], 'YYYY-MM')" @if($columnaNomina->formato == "to_char([valor], 'YYYY-MM')") selected @endif>AAAAMM</option>
-                                                                    <option value="to_char([valor],'DD-MM-YYYY')" @if($columnaNomina->formato == "to_char([valor],'DD-MM-YYYY')") selected @endif>DD-MM-AAAA</option>
-                                                                    <option value="to_char([valor], '%m-%Y')" @if($columnaNomina->formato == "to_char([valor], '%m-%Y')") selected @endif>MM-AAAA</option>
+                                                                    <option value="" @selected($columnaNomina->formato == "")>Elegir...</option>
+                                                                    <option value="RellenoIzquierda" @selected($columnaNomina->formato == "RellenoIzquierda")>Relleno Izquierda</option>
+                                                                    <option value="RellenoDerecha" @selected($columnaNomina->formato == "RellenoDerecha")>Relleno Derecha</option>
                                                                 </select>
                                                             </td>
                                                             <td>
@@ -208,13 +236,40 @@
                                                         </td>
                                                         @if( ($tipo == 'entrada') or ($tipo == 'salida') or ($tipo == 'respuesta') )
                                                             <td>
+                                                                <select class="form-select" name="formateo_salida[]">
+                                                                    <option value="">Elegir...</option>
+                                                                    <optgroup label="Fecha">
+                                                                        <option value="DDMMAAAA">DDMMAAAA</option>
+                                                                        <option value="AAAAMMDD">AAAAMMDD</option>
+                                                                        <option value="AAAA-MM-DD">AAAA-MM-DD</option>
+                                                                        <option value="AAAA/MM/DD">AAAA/MM/DD</option>
+                                                                        <option value="DD-MM-AAAA">DD-MM-AAAA</option>
+                                                                        <option value="DD/MM/AAAA">DD/MM/AAAA</option>
+                                                                    </optgroup>
+                                                                    <optgroup label="Rut">
+                                                                        <option value="9999999">9999999</option>
+                                                                        <option value="9999999-0">9999999-0</option>
+                                                                        <option value="99999990">99999990</option>
+                                                                    </optgroup>
+                                                                    <optgroup label="Texto">
+                                                                        <option value="Mayúscula">Mayúscula</option>
+                                                                        <option value="Minúscula">Minúscula</option>
+                                                                        <option value="Primeras-Mayúsculas">Primeras Mayúsculas</option>
+                                                                        <option value="Concatenar">Concatenar</option>
+                                                                    </optgroup>
+                                                                    <optgroup label="Números">
+                                                                        <option value="AutoIncremento">Auto Incremento</option>
+                                                                        <option value="9999999999">9999999999</option>
+                                                                        <option value="99.999.999">99.999.999</option>
+                                                                        <option value="Decimal">Decimal</option>
+                                                                    </optgroup>
+                                                                </select>
+                                                            </td>                                                        
+                                                            <td>
                                                                 <select class="form-select" name="formato[]">
                                                                     <option value=""selected>Elegir...</option>
-                                                                    <option value="LPAD([valor],[largo],'0')">0 Izq</option>
-                                                                    <option value="RPAD([valor],[largo],'0')">0 Der</option>
-                                                                    <option value="to_char([valor], 'YYYY-MM')">AAAAMM</option>
-                                                                    <option value="to_char([valor],'DD-MM-YYYY')">DD-MM-AAAA</option>
-                                                                    <option value="to_char([valor], '%m-%Y')">MM-AAAA</option>
+                                                                    <option value="RellenoIzquierda">Relleno Izquierda</option>
+                                                                    <option value="RellenoDerecha">Relleno Derecha</option>
                                                                 </select>
                                                             </td>
                                                             <td>

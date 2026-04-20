@@ -18,6 +18,9 @@ class ClienteParametro extends Model
         'generar_comprobante',
         'generar_nomina_asegurado',
         'generar_comprobante_pago',
+        'formato_planilla',
+        'fila_inicio',
+        'columna_inicio',
         'estado_id',
         'cobro_id',
         'user_id',
@@ -36,5 +39,4 @@ class ClienteParametro extends Model
     public function user(){
         return $this->hasOne(User::class, "id", "user_id");
     }
-
 }

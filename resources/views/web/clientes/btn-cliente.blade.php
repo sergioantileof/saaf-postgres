@@ -9,6 +9,7 @@
     
     @can('clientes.configurar.parametros')
         <a class="btn btn-primary-light m-1" href="{{ route('clientes.parametros', $value)}}">Parámetros</a>
+        <a class="btn btn-purple-light m-1" href="{{ route('clientes.parametros.codigos', $value)}}">Códigos Asociados</a>
     @endcan
 
     <br>

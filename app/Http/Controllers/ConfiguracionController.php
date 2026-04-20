@@ -29,7 +29,6 @@ class ConfiguracionController extends Controller
         $columnableId = $clienteId;
         $columnableType = 'App\Models\Cliente';
 
-        //$columnas = Columna::where('modulo', 'deudas')->orderBy("columnas.titulo", "ASC")->get();
         $columnas = ColumnaNomina::getColunmaNominaTodoCobroId($cobroId, "entrada");
         $columnaNominas = ColumnaNomina::getColunmaNominaTipoCliente($tipo, $cobroId, $columnableId, $columnableType);
 
@@ -407,9 +406,9 @@ class ConfiguracionController extends Controller
         $request->validate($reglas, $mensajes);
         
         $request = $request->all();
-        $informeId = $request['informeId'];
+        $informeId = (isset($request['informeId'])) ? $request['informeId'] : NULL;
         $cobro_id = $request['cobro_id'];
-        $rendicion_recaudador_id = $request['rendicion_recaudador_id'];
+        $rendicion_recaudador_id = (isset($request['rendicion_recaudador_id'])) ? $request['rendicion_recaudador_id'] : NULL;
         $empresa_id = $request['empresa_id'];
         $url = $request['url'];
         $tipo = $request['tipo'];
@@ -419,7 +418,7 @@ class ConfiguracionController extends Controller
         }else{
             $modulo = 'deudas';
         }
-        $categoria = $request['categoria'];
+        $categoria = (isset($request['categoria'])) ? $request['categoria'] : 'cliente';
         $id = $request['id'];
         $columna_id = $request['columna_id'];
         $indice = $request['indice'];
@@ -438,6 +437,7 @@ class ConfiguracionController extends Controller
         
         for ($i = 0 ; $i < count($columna_id) ; $i++)
         { 
+            $formato = (!isset($request['formato'][$i])) ? NULL : $request['formato'][$i];
             $formateo_entrada = (!isset($request['formateo_entrada'][$i])) ? NULL : $request['formateo_entrada'][$i];
             $formateo_salida = (!isset($request['formateo_salida'][$i])) ? NULL : $request['formateo_salida'][$i];
             $origen = (!isset($request['origen'][$i])) ? 'base' : $request['origen'][$i];
@@ -482,6 +482,7 @@ class ConfiguracionController extends Controller
                         'rendicion_recaudador_id' => $rendicion_recaudador_id,
                         'indice' => $indice[$i],
                         'titulo' => $titulo[$i],
+                        'formato' => $formato,
                         'formateo_entrada' => $formateo_entrada,
                         'formateo_salida' => $formateo_salida,
                         'origen' => $origen,
@@ -532,6 +533,7 @@ class ConfiguracionController extends Controller
                     'columna_id' => $columna_id[$i],
                     'indice' => $indice[$i],
                     'titulo' => $titulo[$i],
+                    'formato' => $formato,
                     'formateo_entrada' => $formateo_entrada,
                     'formateo_salida' => $formateo_salida,
                     'origen' => $origen,
@@ -774,7 +776,6 @@ class ConfiguracionController extends Controller
         }
 
     }
-
 
     /* MÉTODOS PARA GESTIONAR LOS GRÁFICOS Y LAS COLUMNAS DE LOS GRÁFICOS */
     public function graficoCreate($cobroId)

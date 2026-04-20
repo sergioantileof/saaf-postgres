@@ -1909,15 +1909,14 @@ class GraficosController extends Controller
 
         $cobroId = request()->input("nominaId");
         $periodo = request()->input("periodo");
+        $periodo = (empty($periodo)) ? NULL : str_replace("=", "", $periodo);
 
-        $periodo = "2025-12-01";
-
-        $existePeriodo = Subnomina::where("subnominas.cobro_id", "=", $cobroId)
-                                ->where("subnominas.periodo", "=", $periodo)
-                                ->count();
+        $existePeriodo = Subnomina::where("subnominas.cobro_id", "=", $cobroId)->where("subnominas.periodo", "=", $periodo)->count();
+        
         $periodo = ($existePeriodo == 0) ? date('Y-m-d', strtotime( $periodo."-1 month")) : $periodo;
         $nomina = Cobro::find($cobroId);
         $periodoAnterior = date('Y-m-d', strtotime( $periodo."-1 month"));
+       
         $periodos = Subnomina::select("subnominas.periodo")->where("subnominas.cobro_id", "=", $cobroId)
                                 ->distinct("subnominas.periodo")
                                 ->orderBy("periodo", "desc")

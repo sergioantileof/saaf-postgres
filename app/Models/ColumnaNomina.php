@@ -253,7 +253,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunmaNominaTipo($tipo, $cobro_id, $hoja = NULL, $modulos = ['deudas'])
+    public static function getColunmaNominaTipo($tipo, $cobro_id, $hoja = NULL, $modulos = ['deudas'], $categoria = ['empresa'])
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -293,6 +293,7 @@ class ColumnaNomina extends Model
                                 ->when(!empty($hoja), fn ($query) => 
                                     $query->where('columna_nominas.hoja_excel', $hoja)
                                 )
+                                ->whereIn('columna_nominas.categoria', $categoria)
                                 ->whereIn('columnas.modulo', $modulos)
                                 ->where('columna_nominas.estado_id', 1)//1=activo
                                 ->orderBy('columna_nominas.indice', 'asc')

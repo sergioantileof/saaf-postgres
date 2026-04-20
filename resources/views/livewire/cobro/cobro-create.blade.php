@@ -130,15 +130,16 @@
                                                             <div class="form-floating">
                                                                 <select class="form-control" data-trigger wire:model="panel" required>
                                                                     <option value="">Elegir...</option>
-                                                                    <option value="empleador">Empleador</option>
+                                                                    <option value="campaña">Campaña</option>
+                                                                    <option value="campaña-cobranza">Campaña Cobranza</option>
+                                                                    <option value="cobranza-recaudacion">Cobranza Recaudación</option>
                                                                     <option value="colectivo">Colectivo</option>
                                                                     <option value="colectivo-bajas">Colectivo Bajas</option>
                                                                     <option value="colectivo-preexistencias">Colectivo Preexistencias</option>
-                                                                    <option value="recaudacion">Recaudación</option>
                                                                     <option value="conciliacion">Conciliación</option>
+                                                                    <option value="empleador">Empleador</option>
                                                                     <option value="mandato">Mandatos</option>
-                                                                    <option value="campaña">Campaña</option>
-                                                                    <option value="campaña-cobranza">Campaña Cobranza</option>
+                                                                    <option value="recaudacion">Recaudación</option>
                                                                     <option value="sponsor">Sponsor</option>
                                                                     <option value="suscripcion-cliente">Suscribir Cliente</option>
                                                                 </select>

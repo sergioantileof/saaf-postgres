@@ -66,7 +66,7 @@
                                         @endcan                                        
 
                                         @can('nominas.subnominas.generar.archivos')
-                                            @if($nomina->categoria == 'empresa')
+                                            @if($nomina->categoria == 'empresa' || $nomina->categoria == 'empresa-apv')
                                                 @if( $periodoActual === \Carbon\Carbon::parse($subnomina->periodo)->format('Y-m'))
                                                     <form method="POST" id="formularioGenerarArchivos_{{$subnomina->id}}" action="{{ route('deudas.archivo.generar') }}">
                                                         @csrf
@@ -86,7 +86,7 @@
                                         @endcan
 
                                         @can('nominas.subnominas.generar.envio.emails')
-                                            @if($nomina->categoria == 'empresa' && $nomina->email_empresa == 1)
+                                            @if(($nomina->categoria == 'empresa' || $nomina->categoria == 'empresa-apv') && $nomina->email_empresa == 1)
 
                                                 @if( $periodoActual ===  \Carbon\Carbon::parse($subnomina->periodo)->format('Y-m'))
                                                     <form method="POST" id="formularioEnviarEmails_{{$subnomina->id}}" action="{{route('agenda.envio.emails.empleador.proceso', [true, $subnomina->cobro_id, $subnomina->periodo]) }}">

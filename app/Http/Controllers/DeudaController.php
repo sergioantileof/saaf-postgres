@@ -8,6 +8,7 @@ use App\Class\NotificacionesClass;
 use App\Models\Deuda;
 use App\Models\Debito;
 use App\Models\Cliente;
+use App\Models\ClienteParametrosCodigo;
 use App\Models\Cobro;
 use App\Models\Contacto;
 use App\Models\ColumnaNomina;
@@ -23,16 +24,20 @@ use App\Traits\DiscoConexion;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\ExcelEmpresaExportar;
+use App\Exports\TxtAnchoFijoEmpresaExportar;
 use App\Helpers\Columnas;
+use App\Helpers\ExcepcionHelpers;
 use App\Jobs\AgendaEnvioEmailEmpleador;
 use App\Models\Agrupador;
 use App\Models\App;
+use App\Models\Configuracion;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
 use Exception;
+use Illuminate\Support\Facades\Log;
 
 class DeudaController extends Controller
 {
@@ -385,10 +390,8 @@ class DeudaController extends Controller
 
     public function generarArchivoEmpleador($IdAgenda, $cobro_id, $subnomina_id, $periodo, $user_id, $matriz = [])
     {
-
+        
         $emailProceso = new BrevoComunicacion();
-        $emailProceso->setSender('notificacion@k-leu.cl', 'Notificación Plataforma K-Leu');
-        $emailProceso->setReplyTo('notificacion@k-leu.cl', 'Notificación Plataforma K-Leu');
         $emailProceso->setTemplateHTML(1);
         $emailProceso->setContenidoVariable(['{V1}', '{V2}', '{V3}', '{V4}', '{V5}', '{V6}', '{V7}', '{V8}', '{V9}', '{V10}']);
         $emailProceso->setTags(['Procesos']);
@@ -396,6 +399,7 @@ class DeudaController extends Controller
         $user = User::find($user_id); 
         $tipo = 'salida';
         $cobro = Cobro::where('id', $cobro_id)->first();
+        $nominaId = $cobro->id;
         $empresa_id = $cobro->empresa_id;
         $categoria_empresa = 'empresa';
         $categoria_cliente = 'cliente';
@@ -406,9 +410,7 @@ class DeudaController extends Controller
 
         $asunto = 'Generación archivo débitos ' . date("Y-m-d H:i:s");
         $proceso = 'Generación archivo débitos';
-        $fecha = date("Y-m-d H:i:s");
         $mensaje ='Ha iniciado el proceso de generación de archivos de débito';
-        $estado = NULL;
         
         $emailProceso->setAsunto($asunto);
         $emailProceso->setContenidoValores(['Proceso:', $proceso, 'Mensaje:', $mensaje, 'Fecha:', date('d-m-Y H:i:s')]);
@@ -423,34 +425,43 @@ class DeudaController extends Controller
         $ruta_storage = storage_path('app/public/');
         $dir_cobro = 'cobro_'.$cobro->id.'/'.$periodoArch.'/';
 
-        $string = NULL;
-        $contador = 1;
         $poliza = NULL;
         $rut = NULL;
         $cantidadDetalle = NULL;
 
         try {
 
-            $columna = Columnas::getColumnasArchivo($cobro->id, $categoria_empresa, $tipo);
-
+            $columna = Columnas::getColumnasArchivo($nominaId, $categoria_empresa, $tipo);
             $agrupa_select = $columna['agrupa_select'];
             $agrupa_query = $columna['agrupa_query'];
             $campoTitulos = $columna['campoTitulos'];
 
+            $config = Configuracion::getConfiguraciones($nominaId, [16]);
 
+            $atributoNombreArchivo = (isset($config['atributoNombreArchivo'])) ? (string)$config['atributoNombreArchivo']['valor'] : NULL;
+            $formatoGeneracionPlanilla = (isset($config['formatoGeneracionPlanilla'])) ? (string)$config['formatoGeneracionPlanilla']['valor'] : NULL;
+            $filaInicioPlanilla = (isset($config['filaInicioPlanilla'])) ? (string)$config['filaInicioPlanilla']['valor'] : NULL;                        
+            $columnaInicioPlanilla = (isset($config['columnaInicioPlanilla'])) ? (string)$config['columnaInicioPlanilla']['valor'] : NULL;
+
+            $campoDistinct = $atributoNombreArchivo;
+            
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Seleccionando base de clientes', 'selección de datos', $Categoria);
 
             $clientesPeriodos = DB::table('deudas')
                             ->leftJoin("clientes", "clientes.rut", "deudas.rut")
-                            ->leftJoin('cliente_parametros', function ($join) {
-                                $join->on('cliente_parametros.cliente_id', '=', 'clientes.id')->on('cliente_parametros.codigo', '=', 'deudas.poliza');
+                            ->leftJoin('cliente_parametros', function($join) use($campoDistinct){
+                                $join->on("cliente_parametros.cliente_id", "=", "clientes.id")->on("cliente_parametros.codigo", "=", "deudas.$campoDistinct");
                             })
                             ->select(
-                                DB::raw("DISTINCT deudas.poliza AS poliza"),
-                                DB::raw("CAST(deudas.rut AS SIGNED) AS rut"),
+                                DB::raw("DISTINCT deudas.$campoDistinct AS poliza"),
+                                DB::raw("deudas.rut::numeric AS rut"),
                                 DB::raw("clientes.id AS cliente_id"),
+                                DB::raw("COALESCE(cliente_parametros.id, 0) AS cliente_parametro_id"),
                                 DB::raw("COALESCE(cliente_parametros.generar_comprobante, 0) AS envio_pdf"),
                                 DB::raw("COALESCE(cliente_parametros.generar_nomina_asegurado, 1) AS envio_excel"),
+                                DB::raw("COALESCE(cliente_parametros.formato_planilla, 'excel') AS formato_planilla"),
+                                DB::raw("COALESCE(cliente_parametros.fila_inicio, 1) AS fila_inicio"),
+                                DB::raw("COALESCE(cliente_parametros.columna_inicio, 'A') AS columna_inicio"),                                
                                 DB::raw("
                                 (SELECT 
                                         COUNT(columna_nominas.id) 
@@ -461,45 +472,83 @@ class DeudaController extends Controller
                                     AND columna_nominas.columnable_id = clientes.id 
                                     AND columna_nominas.estado_id = 1
                                 ) as columnanominas
-                                ")
+                                "),
+                                DB::raw("
+                                (SELECT 
+                                        COUNT(cliente_parametros_codigos.id) 
+                                    FROM cliente_parametros_codigos 
+                                    WHERE cliente_parametros_codigos.cobro_id = deudas.cobro_id
+                                    AND cliente_parametros_codigos.codigo_matriz = deudas.$campoDistinct 
+                                    AND cliente_parametros_codigos.cliente_id = clientes.id 
+                                    AND cliente_parametros_codigos.estado_id = 1
+                                ) as parametroscodigos
+                                ")                                
                             )
                             ->where('deudas.cobro_id', $cobro_id)
                             ->where('deudas.subnomina_id', $subnomina_id)
                             ->where('deudas.periodo', $periodo)
                             ->get();
 
-            
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Generando archivos...', 'generación', $Categoria);
 
-            foreach ($clientesPeriodos as $clientePeriodo) {
+            foreach ($clientesPeriodos as $clientePeriodo)
+            {
 
-                $poliza = $clientePeriodo->poliza;
+                $polizaArchivo = $clientePeriodo->poliza;
+                $poliza = [$clientePeriodo->poliza];
                 $rut = $clientePeriodo->rut;
                 $cliente_id = $clientePeriodo->cliente_id;
+                $cliente_parametro_id = $clientePeriodo->cliente_parametro_id;
                 $envio_pdf = $clientePeriodo->envio_pdf;
                 $envio_excel = $clientePeriodo->envio_excel;
+                $formato_planilla = $clientePeriodo->formato_planilla;
+                $fila_inicio = $clientePeriodo->fila_inicio;
+                $columna_inicio = $clientePeriodo->columna_inicio;
                 $columnanominas = $clientePeriodo->columnanominas;
+                $parametroscodigos = $clientePeriodo->parametroscodigos;
                 
-                $titulo = 'Debitos_'.$poliza.'_'.$rut.'_'.$periodoArch.'.xlsx';
+                $titulo = 'Debitos_'.$polizaArchivo.'_'.$rut.'_'.$periodoArch;
                 
+                if( $parametroscodigos > 0)
+                {
+                    $codigos = ClienteParametrosCodigo::select("codigo_asociado")->where("cliente_id", "=", $cliente_id)->where("codigo_matriz", "=", $polizaArchivo)->where("estado_id", "=", 1)->get();
+
+                    foreach ($codigos as $codigo)
+                    {
+                        $poliza[] = $codigo->codigo_asociado;
+                    }
+                }
+
                 if( $columnanominas > 0 )
                 {
-                    $columnaCli = Columnas::getColumnasArchivo($cobro->id, $categoria_cliente, $tipo, $cliente_id);
-                    $agrupa_select = $columnaCli['agrupa_select'];
-                    $agrupa_query = $columnaCli['agrupa_query'];
-                    $campoTitulos = $columnaCli['campoTitulos'];
-                }
-                
+                    $columnaCli = Columnas::getColumnasArchivoClienteById($cobro->id, $categoria_cliente, $tipo, $cliente_id);
+                    $agrupa_select1 = $columnaCli['agrupa_select'];
+                    $agrupa_query1 = $columnaCli['agrupa_query'];
+                    $campoTitulos1 = $columnaCli['campoTitulos'];
 
-                $deudas = DB::table('deudas')
-                        ->select($agrupa_select)
+                    $deudas = DB::table('deudas')
+                        ->select($agrupa_select1)
                         ->where('deudas.cobro_id', $cobro_id)
                         ->where('deudas.subnomina_id', $subnomina_id)
                         ->where('deudas.periodo', $periodo)
-                        ->where('deudas.poliza', $poliza)
+                        ->whereIn('deudas.'.$campoDistinct, $poliza)
                         ->where("deudas.rut", $rut)
-                        ->groupBy($agrupa_query)
+                        ->groupBy($agrupa_query1)
                         ->get();
+
+                }else{
+
+                    $deudas = DB::table('deudas')
+                            ->select($agrupa_select)
+                            ->where('deudas.cobro_id', $cobro_id)
+                            ->where('deudas.subnomina_id', $subnomina_id)
+                            ->where('deudas.periodo', $periodo)
+                            ->whereIn('deudas.'.$campoDistinct, $poliza)
+                            ->where("deudas.rut", $rut)
+                            ->groupBy($agrupa_query)
+                            ->get();
+
+                }
 
                 $cantidadDetalle = $deudas->count();
 
@@ -507,12 +556,31 @@ class DeudaController extends Controller
                 {
 
                     $deudas = json_decode( json_encode($deudas), true);
-                    array_unshift($deudas, $campoTitulos);
-        
-                    $export = new ExcelEmpresaExportar([$deudas], "Debitos $periodoArch");
-        
-                    Excel::store($export, $dir_cobro.$titulo, 'public');
-                    
+
+                    $formatoPlanilla = ((int)$cliente_parametro_id > 0 && $columnanominas > 0) ? $formato_planilla : $formatoGeneracionPlanilla;
+                    $filaInicio = ((int)$cliente_parametro_id > 0 && $columnanominas > 0) ? $fila_inicio : $filaInicioPlanilla;
+                    $columnaInicio = ((int)$cliente_parametro_id > 0 && $columnanominas > 0) ? $columna_inicio : $columnaInicioPlanilla;
+
+                    if($formatoPlanilla == "excel")
+                    {
+
+                        $extension = '.xlsx';
+                        $titulo = $titulo.$extension;
+                        array_unshift($deudas, ( $columnanominas > 0 ) ? $campoTitulos1 :  $campoTitulos);
+
+                        $export = new ExcelEmpresaExportar([$deudas], "Debitos $periodoArch", $filaInicio, $columnaInicio);
+                        Excel::store($export, $dir_cobro.$titulo, 'public'); 
+
+                    }elseif($formatoPlanilla == "txt-ancho-fijo")
+                    {
+
+                        $extension = '.txt';
+                        $titulo = $titulo.$extension;
+                        $export = new TxtAnchoFijoEmpresaExportar([$deudas], "Debitos $periodoArch", $filaInicio, $columnaInicio);
+                        $export->generarArchivo($ruta_storage.$dir_cobro.$titulo);
+
+                    }
+                            
                     $existeArchivo = file_exists($ruta_storage.$dir_cobro.$titulo) ;
         
                     if( $existeArchivo )
@@ -522,11 +590,11 @@ class DeudaController extends Controller
 
                         Documento::insert([
                             'titulo' => $titulo,
-                            'extension' => 'xlsx',
+                            'extension' => $extension,
                             'ruta' => $ruta_storage.$dir_cobro,
                             'tamano' => $tamano,
                             'cantidad' => $cantidadDetalle,
-                            'parametro1' => $poliza,
+                            'parametro1' => $polizaArchivo,
                             'parametro2' => $rut,
                             'parametro3' => $periodo,
                             'parametro4' => NULL,
@@ -592,9 +660,7 @@ class DeudaController extends Controller
             
             $asunto = 'Generación archivo débitos ' . date("Y-m-d H:i:s");
             $proceso = 'Generación archivo débitos';
-            $fecha = date("Y-m-d H:i:s");
             $mensaje ='Proceso finalizado con éxito, se generaron ' . $registros . ' documentos.';
-            $estado = NULL;
 
             AgendaProceso::updateAgenda($IdAgenda, 7, $mensaje, 'termino', $Categoria);
 
@@ -605,15 +671,15 @@ class DeudaController extends Controller
 
             return $registros;
 
-        } catch (Exception $e) {
+        } catch (Exception $e)
+        {
+            $error = ExcepcionHelpers::getExcepcion($e);
 
-            AgendaProceso::updateAgenda($IdAgenda, 17, 'Proceso fallido: '.$e->getMessage() . ' Línea: ' . $e->getLine() . ' File: ' . $e->getFile(), 'error', $Categoria);
+            AgendaProceso::updateAgenda($IdAgenda, 17, 'Proceso fallido: ' . $error, 'error', $Categoria);
 
             $asunto = 'Generación archivo débitos ' . date("Y-m-d H:i:s");
             $proceso = 'Generación archivo débitos';
-            $fecha = date("Y-m-d H:i:s");
             $mensaje ='Se ha generado una excepción en el proceso: '.$e->getMessage();
-            $estado = NULL;
 
             $emailProceso->setAsunto($asunto);
             $emailProceso->setContenidoValores(['Proceso:', $proceso, 'Línea:',  $e->getLine(), 'File:',  $e->getFile(), 'Mensaje:', $mensaje, 'Fecha:', date('d-m-Y H:i:s')]);
@@ -621,7 +687,7 @@ class DeudaController extends Controller
             $emailProceso->enviarEmailBrevo();
 
             return false;
-       }
+        }
 
 
     }
@@ -1083,37 +1149,39 @@ class DeudaController extends Controller
 
                     $clientesPeriodos = Deuda::
                             leftJoin("clientes", "clientes.rut", "deudas.rut")
-                            ->leftJoin('cliente_parametros', function ($join) {
-                                $join->on('cliente_parametros.cliente_id', '=', 'clientes.id')->on('cliente_parametros.codigo', '=', 'deudas.poliza');
+                            ->leftJoin('cliente_parametros', function ($join) use($atributoNombreArchivo) {
+                                $join->on("cliente_parametros.cliente_id", "=", "clientes.id")->on("cliente_parametros.codigo", "=", "deudas.$atributoNombreArchivo");
                             })
                             ->select(
-                                "deudas.poliza",
-                                "deudas.rut",
-                                "deudas.razon_social",
-                                "clientes.id as cliente_id",
+                                DB::raw("deudas.$atributoNombreArchivo as poliza"),
+                                DB::raw("deudas.rut::numeric as rut"),
+                                DB::raw("deudas.razon_social"),
+                                DB::raw("clientes.id as cliente_id"),
                                 DB::raw("COALESCE(cliente_parametros.dia_aviso, 0) as dia_aviso"),
                                 DB::raw("COALESCE(cliente_parametros.generar_comprobante, 0) as envio_pdf"),
                                 DB::raw("COALESCE(cliente_parametros.generar_nomina_asegurado, 1) as envio_excel"),
-                                DB::raw("
-                                        (SELECT 
-                                                COUNT(contactos.id) 
-                                            FROM contactos 
-                                            WHERE contactos.codigo = poliza 
-                                            AND contactos.cliente_id = cliente_id 
-                                            AND contactos.estado_id = 1
-                                        ) as contactos
-                                        ")
+                                DB::raw("(SELECT COUNT(contactos.id) FROM contactos WHERE LTRIM(contactos.codigo) = LTRIM(deudas.$atributoNombreArchivo) AND contactos.cliente_id = clientes.id AND contactos.estado_id = 1) as contactos")
                             )
                             ->where('deudas.cobro_id', "=", $cobroId)
                             ->where('deudas.subnomina_id', "=", $subnominaId)
                             ->where('deudas.periodo', "=", $periodo)
+                            //->where('contactos', ">", 0)
                             ->when($masivo, fn($query) => 
                                 $query->whereNull("cliente_parametros.dia_aviso")
                             )
                             ->when(!$masivo, fn($query, $dia) => 
                                 $query->where("cliente_parametros.dia_aviso", "=", $dia)
                             )
-                            ->having("contactos", ">", "0")
+                            ->groupBy([
+                                "deudas.$atributoNombreArchivo", 
+                                "deudas.rut", 
+                                "deudas.razon_social", 
+                                "clientes.id",
+                                DB::raw("cliente_parametros.dia_aviso"),
+                                DB::raw("cliente_parametros.generar_comprobante"),
+                                DB::raw("cliente_parametros.generar_nomina_asegurado"),
+                            ])
+                            ->having(DB::raw("(SELECT COUNT(contactos.id) FROM contactos WHERE LTRIM(contactos.codigo) = LTRIM(deudas.$atributoNombreArchivo) AND contactos.cliente_id = clientes.id AND contactos.estado_id = 1)"), ">", "0")
                             ->get();
 
                     $registros = $clientesPeriodos->count();                            
@@ -1188,7 +1256,7 @@ class DeudaController extends Controller
                             $contactos = Contacto::select("contactos.nombre", "contactos.valor", "contactos.destino", "contactos.codigo")
                                                     ->where('contactos.cobro_id', $cobroId)
                                                     ->where('contactos.cliente_id', $cliente_id)
-                                                    ->where('contactos.codigo', $poliza)
+                                                    ->where(DB::Raw('LTRIM(contactos.codigo)'), $poliza)
                                                     ->where('contactos.tipo', "email")
                                                     ->where('contactos.estado_id', 1)
                                                     ->get();
@@ -1244,8 +1312,7 @@ class DeudaController extends Controller
                                         $id_envio = $envio->id;
                                         $existe = in_array($contador, $bloques);
                                         $minuto = ($existe == true) ? $minuto+$minutoSuma : $minuto; 
-                                        AgendaEnvioEmailEmpleador::dispatch($poliza, $periodo, $archivos, $titulos, $id_envio, $email, $matrizConfirg)
-                                                                    ->delay(Carbon::now()->addMinutes($minuto));
+                                        AgendaEnvioEmailEmpleador::dispatch($poliza, $periodo, $archivos, $titulos, $id_envio, $email, $matrizConfirg)->delay(Carbon::now()->addMinutes($minuto));
                                         $contador++;
 
                                         //INICIO Generar registro de bitácora
@@ -1319,6 +1386,8 @@ class DeudaController extends Controller
                 $Mensaje = $Error;
                 $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Ruta: ', $rutaFormateadaServer, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
                 NotificacionesClass::enviarNotificacionProceso($cobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);     
+
+                dd($Mensaje);
 
                 return false;
                 

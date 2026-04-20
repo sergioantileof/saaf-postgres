@@ -68,7 +68,9 @@
                                             <table class="table text-nowrap table-bordered" style="width:100%">
                                                 <thead>
                                                     <tr>
+                                                        <th>&nbsp;</th>
                                                         <th>Código</th>
+                                                        <th>Generación de Planilla ( Formato / Columna Inicio / Fila Inicio )</th>
                                                         <th>Día Aviso</th>
                                                         <th>Método Envío</th>
                                                         <th>Comprobante PDF</th>
@@ -84,9 +86,22 @@
                                                     @foreach($clienteParametros as $clienteParametro)
                                                         <tr scope="row">
                                                             <td>
+                                                                <input class="form-checkbox" type="checkbox" name="incluidos[]" id="incluidos{{$i}}" value="{{$i}}">
+                                                            </td>                                                            
+                                                            <td>
                                                                 <input class="form-control" type="hidden" name="ids[]" id="ids{{$i}}" value="{{$clienteParametro->id}}">
                                                                 <input class="form-control" type="hidden" name="cobro_ids[]" id="cobro_ids{{$i}}" value="{{$clienteParametro->cobro_id}}">
                                                                 <input class="form-control" type="text" name="codigos[]" id="codigos{{$i}}" value="{{$clienteParametro->codigo}}">
+                                                            </td>
+                                                            <td>
+                                                                <div class="input-group">
+                                                                    <select class="form-select w-25" name="formatos_planillas[]" id="formatos_planillas{{$i}}">
+                                                                        <option value="excel" @selected($clienteParametro->formato_planilla === 'excel')>Excel</option>
+                                                                        <option value="txt-ancho-fijo" @selected($clienteParametro->formato_planilla === 'txt-ancho-fijo')>Txt Ancho Fijo</option>
+                                                                    </select>
+                                                                    <input class="form-control w-25" type="text" name="columnas_inicios[]" id="columnas_inicios{{$i}}" value="{{$clienteParametro->columna_inicio}}">
+                                                                    <input class="form-control w-25" type="number" name="filas_inicios[]" id="filas_inicios{{$i}}" value="{{$clienteParametro->fila_inicio}}">
+                                                                </div>
                                                             </td>
                                                             <td><input class="form-control" type="number" name="dia_avisos[]" id="dia_avisos{{$i}}" value="{{$clienteParametro->dia_aviso}}"></td>
                                                             <td>
@@ -144,9 +159,22 @@
                                                     @foreach($polizas as $poliza)
                                                         <tr scope="row">
                                                             <td>
+                                                                <input class="form-checkbox" type="checkbox" name="incluidos[]" id="incluidos{{$i}}" value="{{$i}}">
+                                                            </td>
+                                                            <td>
                                                                 <input class="form-control" type="hidden" name="ids[]" id="ids{{$i}}" value="0">
                                                                 <input class="form-control" type="hidden" name="cobro_ids[]" id="cobro_ids{{$i}}" value="{{$poliza->cobro_id}}">
                                                                 <input class="form-control" type="text" name="codigos[]" id="codigos{{$i}}" value="{{$poliza->poliza}}">
+                                                            </td>
+                                                            <td>
+                                                                <div class="input-group">
+                                                                    <select class="form-select w-25" name="formatos_planillas[]" id="formatos_planillas{{$i}}">
+                                                                        <option value="excel" selected>Excel</option>
+                                                                        <option value="txt-ancho-fijo">Txt Ancho Fijo</option>
+                                                                    </select>
+                                                                    <input class="form-control w-25" type="text" name="columnas_inicios[]" id="columnas_inicios{{$i}}" value="A">
+                                                                    <input class="form-control w-25" type="number" name="filas_inicios[]" id="filas_inicios{{$i}}" value="1">
+                                                                </div>
                                                             </td>
                                                             <td><input class="form-control" type="number" name="dia_avisos[]" id="dia_avisos{{$i}}"></td>
                                                             <td>
