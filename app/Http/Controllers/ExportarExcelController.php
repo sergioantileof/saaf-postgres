@@ -1192,9 +1192,14 @@ class ExportarExcelController extends Controller
         $archivo = EmailArchivo::find($idArchivo);
         $archivoNombre = $archivo->nombre;
         $rutaDescarga = $archivo->ruta;
-        $existe = $disk->exists($rutaDescarga);
+        $existe = $disk->exists($rutaDescarga.$archivoNombre);
+        
+        if(!$existe)
+        {
+            return $disk->download($rutaDescarga.$archivoNombre, $archivoNombre);
+        }
 
-        return $disk->download($rutaDescarga, $archivoNombre);
+        return redirect()->back()->with('mensaje', 'Archivo no encontrado: ' . $rutaDescarga.$archivoNombre);
     }
 
     public function generarCartolaDelDia($fecha = NULL, $IdAgenda = NULL)
