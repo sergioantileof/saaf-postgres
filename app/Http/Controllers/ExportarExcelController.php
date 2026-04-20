@@ -4125,6 +4125,7 @@ class ExportarExcelController extends Controller
             "deudas.disponible_1",
             "deudas.fecha_1",
             "deudas.numero_documento",
+            "deudas.cobro_id",
             "polizas.intermediario_rut",
             "polizas.intermediario_dv",
             "polizas.intermediario_nombre",
@@ -4137,6 +4138,7 @@ class ExportarExcelController extends Controller
             "deudas.decimal_6",
             "poliza_grupos.prima",
             "poliza_grupos.prorrateo",
+            "poliza_grupos.prorrateo_matriz",
             
             //Suma Asegurada
             "deudas.decimal_1",
@@ -4154,18 +4156,20 @@ class ExportarExcelController extends Controller
 
             $detalles = Deuda::select($select)
                                     ->leftJoin("polizas", "polizas.codigo", "=", "deudas.poliza")
-                                    ->leftJoin("poliza_grupos", "poliza_grupos.id", "=", "poliza_grupos.poliza_id")
-                                            ->whereIn("deudas.cobro_id", $nominas)
-                                            ->when(count($polizas) > 0, fn($query) =>
-                                                $query->whereIn("deudas.poliza", $polizas)
-                                            )
-                                            ->when(count($periodos) > 0, fn($query) =>
-                                                $query->whereIn("deudas.periodo", $periodos)
-                                            )
-                                            ->when(!empty($anio), fn($query) =>
-                                                $query->where(DB::Raw("to_char(deudas.periodo, 'YYYY')"), "=", $anio)
-                                            )
-                                            ->get();
+                                    ->rightJoin("poliza_grupos", "poliza_grupos.poliza_id", "=", "polizas.id")
+                                    ->whereIn("deudas.cobro_id", $nominas)
+                                    ->when(count($polizas) > 0, fn($query) =>
+                                        $query->whereIn("deudas.poliza", $polizas)
+                                    )
+                                    ->when(count($periodos) > 0, fn($query) =>
+                                        $query->whereIn("deudas.periodo", $periodos)
+                                    )
+                                    ->when(!empty($anio), fn($query) =>
+                                        $query->where(DB::Raw("to_char(deudas.periodo, 'YYYY')"), "=", $anio)
+                                    )
+                                    ->orderBy('deudas.poliza', 'asc')
+                                    ->orderBy('deudas.rut_2', 'asc')
+                                    ->get();
 
             $totalRegistros = (!empty($detalles)) ? $detalles->count() : 0;
             
@@ -4261,9 +4265,21 @@ class ExportarExcelController extends Controller
 
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia escritura del archivo');
 
+            //Importe de Prima
+            $var_163 = [5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 44, 45, 47];
+            $var_157 = [30, 42, 43];
+            $var_244 = [31, 32];
+            $var_94 = [46, 48];
+
+            //Suma Asegurada
+            $var_164 = [5, 9, 10, 11, 12, 13, 25, 27, 28, 30, 31, 32, 42, 43, 44, 45, 47];
+            $var_165 = [6, 7, 14, 15, 16, 20, 21, 22, 23, 17, 18, 19, 24, 26, 29];
+            $var_094 = [46, 48];
+
             foreach($detalles as $detalle)
             {
            
+                $cobroId = $detalle->cobro_id;
                 $periodo = $detalle->periodo;
                 $rut_2 = $detalle->rut_2;
                 $dv_2 = Str::upper($detalle->dv_2);
@@ -4281,8 +4297,82 @@ class ExportarExcelController extends Controller
                 $codigoCobertura = $detalle->cobertura_codigo;
                 $ramoFECU = $detalle->codigo_fecu;
 
-                $importePrima = 0;
-                $montoAsegurado = 0;
+                //Importe de Prima
+                $decimal_1 = $detalle->decimal_1;
+                $decimal_6 = $detalle->decimal_6;
+                $prima = $detalle->prima;
+                $prorrateo = $detalle->prorrateo;
+            
+                //Suma Asegurada
+                $decimal_1 = $detalle->decimal_1;
+                $decimal_7 = $detalle->decimal_7;
+                $capital = $detalle->capital;
+                $capital_tope = $detalle->capital_tope;
+
+                $prorrateo_matriz = $detalle->prorrateo_matriz;
+
+                if(in_array($cobroId, $var_163))
+                {
+
+                    $importePrima = ($decimal_6 * ($prorrateo/100));//163
+                
+                }elseif(in_array($cobroId, $var_157))
+                {
+
+                    $importePrima = $decimal_6;//157
+
+                }elseif(in_array($cobroId, $var_244))
+                {
+
+                    $importePrima = $prima;//244
+                    
+                }elseif(in_array($cobroId, $var_94))
+                {
+
+                    $importePrima = 0.00000000;//94    
+                    $prorrateoMatriz = (!empty($prorrateo_matriz)) ? explode(":", $prorrateo_matriz) : NULL;
+                    if(!empty($ValorMatriz))
+                    {
+                        $arrayRangos = (!empty($ValorMatriz)) ? explode(":", $ValorMatriz) : NULL;
+                        $keyRango = NULL;
+                        $valorPrima = number_format($decimal_1, 2, '.', '');
+    
+                        foreach($arrayRangos as $z => $value)
+                        {
+                            $keyRango = NULL;
+                            $anterior = ($z == 0) ? 0 : $arrayRangos[$z-1];
+                            $actual = $value;
+                            if(($valorPrima > $anterior) && ($valorPrima <= $actual))
+                            {
+                                $keyRango = $z;
+                                break;
+                            }
+                        }
+    
+                        $importePrima = ($keyRango != '') ? $prorrateoMatriz[$keyRango] : $prorrateoMatriz[0];                        
+                    }
+
+                }
+
+                if(in_array($cobroId, $var_164))
+                {
+
+                    $montoAsegurado = $decimal_7;//164
+
+                }elseif(in_array($cobroId, $var_165))
+                {
+
+                    $montoAsegurado = $capital;//165
+
+                }elseif(in_array($cobroId, $var_094))
+                {
+
+                    $montoAsegurado = $decimal_1;//94                    
+                
+                }
+
+                $importePrima = round($importePrima, 4);
+                $montoAsegurado = round($montoAsegurado, 2);
 
                 $contenido .= $periodo . $separador;//Periodo
                 $contenido .= $intermediario_rut . $separador;//Rut_Partner
