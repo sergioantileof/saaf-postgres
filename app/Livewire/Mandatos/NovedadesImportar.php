@@ -191,6 +191,7 @@ class NovedadesImportar extends Component
                             'modulo' => 'deuda',
                             'modulo_id' => $detalleId,
                             'modulo_type' => 'App\Models\Deuda',
+                            'cobro_id' => $this->cobroId
                         ];
                         Bitacora::createBitacora($datoBitacora);
                         //FIN Generar registro de bitácora
