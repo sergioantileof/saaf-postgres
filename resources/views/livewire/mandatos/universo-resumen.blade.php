@@ -1,7 +1,7 @@
 <div>
     <div class="row mb-4">
         <div class="col-2">
-            <label for="estado" class="form-label">Estado</label>
+            <label for="estado" class="form-label">Estado Transbank</label>
             <select class="form-select"  wire:model="estado">
                 <option value="">Elegir...</option>
                 <option value="INF">Informado</option>
@@ -11,7 +11,28 @@
                 <span class="text-danger">{{$message}}</span>
             @enderror
         </div>
-        <div class="col-3">
+        <div class="col-2">
+            <label for="estado" class="form-label">Estado Proceso</label>
+            <select class="form-select"  wire:model="estadoProceso">
+                <option value="">Elegir...</option>
+                <option value="nuevo">Nuevos</option>
+                <option value="eliminado">Eliminados</option>
+            </select>
+            @error('estado')
+                <span class="text-danger">{{$message}}</span>
+            @enderror
+        </div>   
+        <div class="col-2">
+            <label for="fechaActivacion" class="form-label">Rango Fecha Actualización</label>
+            <div class="input-group">
+                <input type="date" class="form-control" wire:model="fechaActualizacionInicio">
+                <input type="date" class="form-control" wire:model="fechaActualizacionFin">
+            </div>
+            @error('fechaActivacionInicio')
+                <span class="text-danger">{{$message}}</span>
+            @enderror
+        </div>             
+        <div class="col-2">
             <label for="fechaActivacion" class="form-label">Rango Fecha Activación</label>
             <div class="input-group">
                 <input type="date" class="form-control" wire:model="fechaActivacionInicio">

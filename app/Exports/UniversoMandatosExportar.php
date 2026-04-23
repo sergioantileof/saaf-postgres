@@ -11,7 +11,6 @@ use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use \Maatwebsite\Excel\Excel;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class UniversoMandatosExportar implements FromCollection, WithCustomStartCell, Responsable, WithColumnWidths, WithStyles, WithHeadings, WithMapping, WithColumnFormatting
@@ -45,6 +44,9 @@ class UniversoMandatosExportar implements FromCollection, WithCustomStartCell, R
             'Estado',
             'Acción',
             'Fecha Activación',
+            'Estado Proceso',
+            'Archivo Proceso',
+            'Fecha Actualización',
         ];
     }
 
@@ -64,6 +66,9 @@ class UniversoMandatosExportar implements FromCollection, WithCustomStartCell, R
             $datos->tipo_accion,
             $datos->estado,
             $datos->fecha_activacion,
+            ucwords($datos->estado_proceso),
+            $datos->novedades,
+            $datos->updated_at,
         ];
     }
 
@@ -84,13 +89,16 @@ class UniversoMandatosExportar implements FromCollection, WithCustomStartCell, R
             'E' => 30,
             'F' => 10,
             'G' => 10,
-            'H' => 20
+            'H' => 20,
+            'I' => 20,
+            'J' => 50,
+            'K' => 20
         ];
     }
 
     public function styles(Worksheet $sheet)
     {
-        $colFinal = "H";
+        $colFinal = "K";
         $sheet->setTitle('Detalle');
 
         $sheet->getStyle('A1:'.$colFinal.'1')->applyFromArray([

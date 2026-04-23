@@ -13,17 +13,27 @@ class UniversoResumen extends Component
     
     #[Url(as: 'e', except: NULL)]
     public string|null $estado = NULL;
+
+    #[Url(as: 'ep', except: NULL)]    
+    public string|null $estadoProceso = NULL;
     
     #[Url(as: 'fai', except: NULL)]
     public string|null $fechaActivacionInicio = NULL;
 
     #[Url(as: 'faf', except: NULL)]
-    public string|null $fechaActivacionFin = NULL;    
+    public string|null $fechaActivacionFin = NULL;   
+    
+    #[Url(as: 'fui', except: NULL)]
+    public string|null $fechaActualizacionInicio = NULL;
+
+    #[Url(as: 'fuf', except: NULL)]
+    public string|null $fechaActualizacionFin = NULL;   
     
     protected $rules = [
         //'identificador' => 'required',
         //'estado' => 'required',
-        'fechaActivacionInicio' => 'required',
+        'fechaActualizacionInicio' => 'required',
+        'fechaActivacionInicio' => 'required_if:fechaActualizacionInicio,null',
     ];    
 
     public function filtrarMandato()
@@ -58,15 +68,21 @@ class UniversoResumen extends Component
     public function getQuery()
     {
         $query = UniversoMandato::when(!empty($this->estado), fn ($query) => 
-                $query->where("estado", "=", $this->estado)
+                $query->where("universo_mandatos.estado", "=", $this->estado)
             )
             ->when(!empty($this->fechaActivacionInicio), fn ($query) => 
-                $query->whereBetween("fecha_activacion", [$this->fechaActivacionInicio." 00:00:00", $this->fechaActivacionFin." 23:59:59"])
+                $query->whereBetween("universo_mandatos.fecha_activacion", [$this->fechaActivacionInicio." 00:00:00", $this->fechaActivacionFin." 23:59:59"])
             )
-            ->when(empty($this->estado) && empty($this->fechaActivacionInicio), fn ($query) => 
-                $query->where("id", "=", "0")
+            ->when(!empty($this->fechaActualizacionInicio), fn ($query) => 
+                $query->whereBetween("universo_mandatos.updated_at", [$this->fechaActualizacionInicio." 00:00:00", $this->fechaActualizacionFin." 23:59:59"])
+            )            
+            ->when(!empty($this->estadoProceso), fn ($query) => 
+                $query->where("universo_mandatos.estado_proceso", "=", $this->estadoProceso)
             )
-            ->orderBy("fecha_activacion", "desc")
+            ->when(empty($this->estado) && empty($this->fechaActivacionInicio) && empty($this->estadoProceso) && empty($this->fechaActualizacionInicio), fn ($query) => 
+                $query->where("universo_mandatos.id", "=", "0")
+            )
+            ->orderBy("universo_mandatos.fecha_activacion", "desc")
             ->get();
 
         return $query;
