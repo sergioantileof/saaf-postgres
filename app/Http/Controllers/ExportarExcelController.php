@@ -4484,6 +4484,8 @@ class ExportarExcelController extends Controller
             AgendaProceso::updateAgenda($IdAgenda, 17, $msj);
 
         }
+
+        ini_set('memory_limit', '2024M');
     }
 
     public function exportarReporteSeguroCmf($IdAgenda, $MatrizWhere, $limitDescarga, $cobroId, $informeId, $limitIninio = 0)
