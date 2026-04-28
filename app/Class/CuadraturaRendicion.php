@@ -15,20 +15,19 @@ use Illuminate\Support\Facades\DB;
 
 class CuadraturaRendicion 
 {
-    public $agendaId;
-    public $emailUser;
-    public $userId;
-    public $rendicionRecaudadorId;
-    public $rendicionEncabezadoId;
-    public $fecha;
-    public $categoriaAgenda;
-    public $estadoRendicion;
-    public $estadoRendicionEncabezado;
+    public int $agendaId;
+    public string $emailUser;
+    public int $userId;
+    public ?int $rendicionRecaudadorId;
+    public ?int $rendicionEncabezadoId;
+    public string $fecha;
+    public string $categoriaAgenda;
+    public int $estadoRendicion;
+    public int $estadoRendicionEncabezado;
 
-    public function __construct($agendaId, $emailUser, $periodo, $userId, $rendicionRecaudadorId, $rendicionEncabezadoId)
+    public function __construct(int $agendaId, string $emailUser, string $periodo, int $userId, int|null $rendicionRecaudadorId, int|null $rendicionEncabezadoId)
     {
-        AgendaProceso::updateAgenda($this->agendaId, 16, 'Proceso iniciado', 'inicio', $this->categoriaAgenda);
-
+        
         $this->agendaId = $agendaId;
         $this->emailUser = $emailUser;
         $this->userId = $userId;
@@ -38,6 +37,7 @@ class CuadraturaRendicion
         $this->categoriaAgenda = 'cuadratura rendición';
         $this->estadoRendicion = 28;
         $this->estadoRendicionEncabezado = 28;
+        AgendaProceso::updateAgenda($this->agendaId, 16, 'Proceso iniciado', 'inicio', $this->categoriaAgenda);
 
     }
 
@@ -103,7 +103,25 @@ class CuadraturaRendicion
                 {
                     $CampoDeuda = $columna->campo_cuadratura;
                     $CampoRendicion = $columna->nombre;
-                    $matriz =  ["deudas.$CampoDeuda", "=", "rendiciones.$CampoRendicion"];
+                    
+                    if($CampoDeuda === "numero_documento")
+                    {
+                        $campo1 = DB::Raw("CAST(deudas.$CampoDeuda AS INT)");                        
+                    }else
+                    {
+                        $campo1 = DB::Raw("deudas.$CampoDeuda");
+                    }
+
+                    if($CampoRendicion === "codigo_autorizacion")
+                    {
+                        $campo2 = DB::Raw("CAST(rendiciones.$CampoRendicion AS INT)");                        
+                    }else
+                    {
+                        $campo2 = DB::Raw("rendiciones.$CampoRendicion");
+                    }
+                    
+                    $matriz =  [$campo1, "=", $campo2];
+
                     array_push($Select, "deudas.$CampoDeuda");
                     array_push($Select, "rendiciones.$CampoRendicion");
                     array_push($matrizJoin, $matriz);
@@ -222,6 +240,18 @@ class CuadraturaRendicion
                     //Actualizar Rendición Encabezado
                     if($montoActualizado > 0 && $cantidadActualizado > 0)
                     {
+
+                        $infoRendicion = Rendicion::select(
+                                                DB::Raw("SUM(rendiciones.monto) as total"), 
+                                                DB::Raw("COUNT(rendiciones.id) as cantidad")
+                                            )
+                                            ->where("rendicion_encabezado_id", "=", $this->rendicionEncabezadoId)
+                                            ->where("estado_id", "=", 28)
+                                            ->first();
+                        
+                        $montoActualizado = $infoRendicion->total;
+                        $cantidadActualizado = $infoRendicion->cantidad;
+
                         RendicionEncabezado::where("id", "=", $rendicionEncabezadoId)->update([
                             'total_cuadrado' => $montoActualizado,
                             'cantidad_cuadrado' => $cantidadActualizado,
@@ -259,7 +289,10 @@ class CuadraturaRendicion
                     "auxiliares.valor_1 as titulo",
                     "deudas.identificador as documento",
                     DB::Raw("COUNT(*) as cantidad"),
-                    DB::Raw("IF(auxiliares.valor_2 = 'cargo', SUM(deudas.total)*-1, SUM(deudas.total)) as total"),
+                    DB::Raw("CASE 
+                                WHEN auxiliares.valor_2 = 'debito' THEN SUM(deudas.total*-1)
+                                ELSE SUM(deudas.total)
+                            END AS total"),
                     DB::Raw("(SELECT COUNT(d1.id) FROM deudas AS d1 WHERE d1.identificador = deudas.identificador AND d1.periodo = deudas.periodo AND d1.estado_id = 28) AS cuadrada_cantidad"),
                     DB::Raw("(SELECT SUM(d2.total) FROM deudas AS d2 WHERE d2.identificador = deudas.identificador AND d2.periodo = deudas.periodo AND d2.estado_id = 28) AS cuadrada_pesos"),
                     DB::Raw("(SELECT COUNT(d3.id) FROM deudas AS d3 WHERE d3.identificador = deudas.identificador AND d3.periodo = deudas.periodo AND d3.estado_id = 4) AS no_cuadrada_cantidad"),
