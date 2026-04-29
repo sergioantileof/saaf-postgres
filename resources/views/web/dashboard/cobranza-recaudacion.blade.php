@@ -30,6 +30,8 @@
             'totalEnvioCorreoLeido' => $totalEnvioCorreoLeido,
             'totalEnvioCorreoAnteriorLeido' => $totalEnvioCorreoAnteriorLeido, 
             'envioEmailSeguimientos' => $envioEmailSeguimientos,
+            'seguimientosEntregas' => $seguimientosEntregas,
+            'seguimientosLecturas' => $seguimientosLecturas,
             'cobroId' => $cobro_id
         ])
     @endif
@@ -128,9 +130,31 @@
             chart5.render();
         }
 
+        function graficoPIE2(datos, idElemento, alto, colores, titulo, tituloX, tituloY, tipo)
+        {
+            var options = {
+                series: datos.cantidad,
+                chart: {
+                    height: alto,
+                    type: 'pie',
+                },
+                colors: colores,
+                labels: datos.campo,
+                legend: {
+                    position: "bottom"
+                },
+                dataLabels: {
+                    dropShadow: {
+                        enabled: false
+                    }
+                },
+            };
+            var chart = new ApexCharts(document.querySelector(idElemento), options);
+            chart.render();
+        }
+
         function graficoPIE(datos, idElemento, alto, colores, titulo, tituloX, tituloY, tipo)
         {
-
             var options = {
                 series: datos.cantidad,
                 chart: {
