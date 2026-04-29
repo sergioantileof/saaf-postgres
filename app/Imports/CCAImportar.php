@@ -414,7 +414,7 @@ class CCAImportar
                             $indtefmasiva = strtolower($partesFila[24]);
                             $noperacion = trim($partesFila[25]);
 
-                            $clasificacion = ($bcoori == '0732') ? 'cargo' : 'abono';
+                            $clasificacion = ($bcoori == '0732') ? 'debito' : 'credito';
 
                             $matrizInsert01[] = [
                                 'fechacomp' => $fechacomp,
