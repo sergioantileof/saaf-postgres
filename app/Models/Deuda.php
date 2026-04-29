@@ -200,6 +200,11 @@ class Deuda extends Model
         return $this->hasOne(MedioPago::class, "id", "medio_pago_id");
     }
 
+    public function clienteRut()
+    {
+        return $this->hasOne(Cliente::class, "rut", "rut");
+    }
+
     //Relación uno a muchos
     public function bitacoras()
     {
