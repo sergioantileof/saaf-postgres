@@ -398,14 +398,14 @@ class AgendaProcesoController extends Controller
                                             ->where("estado_id", "=", 7)
                                             ->count();
 
-        if( (($existe == 0) && ($forzarImportacion == null)) || (($existe == 1) && ($forzarImportacion == 1)))
+        if( (($existe == 0) && ($forzarImportacion == null)) || (($existe >= 1) && ($forzarImportacion == true)) )
         {
 
             AgendaProceso::createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $ArchivoFinal, $Periodo, $FechaEntrega, $UserAsignaId, $Parametro1, $Parametro2, $Parametro3, $Observacion, $Matriz, $Accion, $Hora);
             $msj = 'Se agendó el proceso para importar la rendición.';
             return redirect()->route('monitor.index')->with('mensaje', $msj);
 
-        }elseif( $existe == 1)
+        }elseif( ($existe >= 1) && ($forzarImportacion == null) )
         {
 
             $msj = "Ya existe una agenda ejecutada para los parámetros: <ul><li>Proceso: $Proceso</li><li>Período: $Periodo</li><li>Archivo: $Archivo</li></ul>";
