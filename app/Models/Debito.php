@@ -31,7 +31,8 @@ class Debito extends Model
         'estado',
         'procesado',
         'created_at',
-        'updated_at'
+        'updated_at',
+        'cliente_id',
     ];
 
     public function estadoTable()
@@ -43,7 +44,17 @@ class Debito extends Model
     {
         return $this->hasOne(Estado::class, "id", "estado_id");
     } 
-    
+
+    public function clienteRut()
+    {
+        return $this->hasOne(Cliente::class, "clientes.rut", "debitos.rut");
+    }
+
+    public function contactosemails()
+    {
+        return $this->hasMany(Contacto::class, 'cliente_id', 'cliente_id')->where('contactos.tipo', '=', 'email');
+    }
+
     public static function createDebito(array $matriz)
     {
         $estado = 0;
