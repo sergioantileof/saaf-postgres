@@ -70,7 +70,7 @@ class RendicionTxtImportar
         $this->fechaEntrega = $fecha_entrega;
         $this->feriados = Fechas::getFeriados();
         $this->categoriaNomina = $categoriaNomina;
-        $this->filaInicio = $fila_inicio;
+        $this->filaInicio = $fila_inicio-1;
         $this->IdAgenda = $IdAgenda;
         $this->limpiarCaracteres = ["/", "-", "'", "´", "\"", "\'"];
         $this->reemplazarCaracteres = ["", "", "", "", "", ""];
