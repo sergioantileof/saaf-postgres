@@ -4,10 +4,14 @@ namespace App\Livewire\Cobro;
 
 use App\Models\ComunicacionesCiclo;
 use App\Models\Template;
+use Illuminate\Support\Facades\Storage;
+use Livewire\WithFileUploads;
 use Livewire\Component;
 
 class ComunicacionCicloTable extends Component
 {
+
+    use WithFileUploads;
     
     public $comunicacionId;
     public $cobroId;
@@ -37,6 +41,12 @@ class ComunicacionCicloTable extends Component
     public array $variable_template = [];
     public array $variable_origen = [];
     public array $campos = [];
+
+    public string $templateArchivoContenido;
+    public $variablesMatrices;
+
+    public array $archivosAdjuntos;
+    public $archivoAdjunto;
 
     protected $listeners = [
         'actualizaComunicacionCicloTable' => 'mount'
@@ -181,7 +191,7 @@ class ComunicacionCicloTable extends Component
         }
 
         $this->dispatch('abrirModal', id:'modificarCobroComunicacionVariablesModal', estado:'show');
-    }    
+    }  
 
     public function modificarCobroComunicacionVariables()
     {
@@ -220,6 +230,142 @@ class ComunicacionCicloTable extends Component
         
         }
 
+
+    }
+
+    public function formTemplate($idComunicacionCiclo)
+    {
+        $comunicacionCiclo = ComunicacionesCiclo::with(['template'])->find($idComunicacionCiclo);
+
+        $this->idComunicacionCiclo = $idComunicacionCiclo;
+        $this->template_id = $comunicacionCiclo->template_id;
+        $this->asunto = $comunicacionCiclo->asunto;
+        $this->variables = $comunicacionCiclo->variables;
+        $this->variables_origen = $comunicacionCiclo->variables_origen;
+        $variables_Matrices = $comunicacionCiclo->variables_matriz;
+        $this->campos = $this->matrizCamposOrigen($this->variables_origen);
+
+        $templateArchivo = $comunicacionCiclo->template->archivo;
+        
+        $pathTemplate = public_path("templates/".$templateArchivo); 
+        $this->templateArchivoContenido = file_get_contents($pathTemplate);
+
+        if( !empty($variables_Matrices) )
+        {
+            $this->variablesMatrices = json_decode($variables_Matrices);
+        }
+
+        $this->dispatch('abrirModal', id:'modificarCobroComunicacionTemplateModal', estado:'show');
+    }
+
+    public function formArchivoAdjunto($idComunicacionCiclo)
+    {
+        $this->idComunicacionCiclo = $idComunicacionCiclo;
+
+        $comunicacionCiclo = ComunicacionesCiclo::find($idComunicacionCiclo);
+        $archivos_adjuntos = $comunicacionCiclo->archivos_adjuntos;
+
+        if( !empty($archivos_adjuntos) )
+        {
+            $archivosAdjuntos = json_decode($archivos_adjuntos);
+            foreach($archivosAdjuntos as $archivo => $ruta)
+            {
+                $this->archivosAdjuntos[$archivo] = $ruta;
+            }        
+        }
+
+        $this->dispatch('abrirModal', id:'modificarComunicacionAdjuntosModal', estado:'show');
+    }
+
+
+    public function procesoArchivosAdjuntos()
+    {
+
+        $matriz = [];
+        $dirTemporal = "comunicaciones/adjuntos/";
+
+        $diskPublic = Storage::disk('public');
+
+        $this->validate([
+            'archivoAdjunto' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx', 'max:10072'],
+        ]);
+        
+        $nameFile =  $this->archivoAdjunto->getClientOriginalName();
+
+        $existeFile = $diskPublic->exists($dirTemporal.$nameFile);
+
+        if($existeFile)
+        {
+            $diskPublic->delete($dirTemporal.$nameFile);
+        }
+
+        $path = $this->archivoAdjunto->storeAs($dirTemporal, $nameFile, 'public');
+        
+        $existeFile = $diskPublic->exists($path);
+        $pathFinal = $diskPublic->path($path);
+
+        if($existeFile)
+        {
+            $matriz[$nameFile] = $pathFinal;
+
+            $comunicacionCiclo = ComunicacionesCiclo::find($this->idComunicacionCiclo);
+            $archivos_adjuntos = $comunicacionCiclo->archivos_adjuntos;
+            if( !empty($archivos_adjuntos) )
+            {
+                $archivosAdjuntos = json_decode($archivos_adjuntos);
+
+                foreach($archivosAdjuntos as $archivo => $ruta)
+                {
+                    $matriz[$archivo] = $ruta;
+                }        
+            }
+        }
+
+        $matrizEncode = json_encode($matriz);
+        ComunicacionesCiclo::where("id", "=", $this->idComunicacionCiclo)->update(['archivos_adjuntos' => $matrizEncode]);
+
+        $this->reset(['idComunicacionCiclo', 'archivoAdjunto']);
+        $this->dispatch('abrirModal', id:'modificarComunicacionAdjuntosModal', estado:'hide');
+        $this->dispatch('alerta', titulo:'El Archivo Adjunto fue asociado al proceso de Comunicación.');
+        $this->mount();
+
+    }
+
+    public function eliminarArchivoAdjunto($archivoEliminar)
+    {
+
+        if($archivoEliminar)
+        {
+            $comunicacionCiclo = ComunicacionesCiclo::find($this->idComunicacionCiclo);
+
+            $archivos_adjuntos = $comunicacionCiclo->archivos_adjuntos;
+
+            if( !empty($archivos_adjuntos) )
+            {
+                $archivosAdjuntos = json_decode($archivos_adjuntos);
+
+                foreach($archivosAdjuntos as $archivo => $ruta)
+                {
+                    if($archivo !== $archivoEliminar)
+                    {
+                        $matriz[$archivo] = $ruta;
+                        $this->archivosAdjuntos[$archivo] = $ruta;
+                    }else
+                    {
+                        unlink($ruta);
+                    }
+                }
+            }
+
+            $matrizEncode = (!empty($matriz)) ? json_encode($matriz) : NULL;
+            ComunicacionesCiclo::where("id", "=", $this->idComunicacionCiclo)->update(['archivos_adjuntos' => $matrizEncode]);
+        
+        }
+
+        $this->reset(['idComunicacionCiclo', 'archivosAdjuntos']);
+        $this->dispatch('abrirModal', id:'modificarComunicacionAdjuntosModal', estado:'hide');
+        $this->dispatch('alerta', titulo:"El Archivo $archivoEliminar fue eliminado del proceso de Comunicación.");
+        $this->mount();
 
     }
 
