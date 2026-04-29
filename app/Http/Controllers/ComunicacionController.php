@@ -3,16 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Class\NotificacionesClass;
+use App\Jobs\EnvioEmailComunicacion;
 use App\Models\Comunicacion;
 use App\Models\ComunicacionesCiclo;
+use App\Models\Configuracion;
 use App\Models\Debito;
 use App\Models\Deuda;
+use App\Models\Documento;
 use App\Models\EnvioEmail;
+use App\Models\Template;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use App\Traits\DiscoConexion;
 
 class ComunicacionController extends Controller
 {
     
+    use DiscoConexion;
+
     public function ejecutaEnviosEmail()
     {
 
@@ -512,4 +520,267 @@ class ComunicacionController extends Controller
 
     }
 
+    // MÉTODOS PARA EL ENVÍO DE EMAILS 
+
+    public function ejecutarEnvioComunicacionesProgramadas(int $idAgenda, int $comunicacionCicloId, int $subnominaId, array $configuraciones, int $userId)
+    {
+
+        $modulo_type = NULL;
+        $Proceso = "Proceso de envío de comunicaciones";
+        $modulo = "comunicaciones";
+        $categoria = "ciclo $comunicacionCicloId";
+        
+        $comunicacionCiclo = ComunicacionesCiclo::with(['comunicacion'])->where("id", "=", $comunicacionCicloId)->where("estado_id", "=", 1)->first();
+
+        $comunicacionId = $comunicacionCiclo->comunicacion->id;
+        $comunicacionCobroId = $comunicacionCiclo->comunicacion->cobro_id;
+        $comunicacionEmpresaId = $comunicacionCiclo->comunicacion->nomina->empresa_id;
+        $metodo = $comunicacionCiclo->metodo;
+        $accion = $comunicacionCiclo->accion;
+        $secuencia = $comunicacionCiclo->secuencia;
+        $evento = $comunicacionCiclo->evento;
+        $estados = $comunicacionCiclo->estados;
+        $espera_tipo = $comunicacionCiclo->espera_tipo;
+        $espera_tiempo = $comunicacionCiclo->espera_tiempo;
+
+        $template_id = $comunicacionCiclo->template_id;
+        $asunto = $comunicacionCiclo->asunto;
+        $envio_titulo = $comunicacionCiclo->envio_titulo;
+        $envio_nombre = $comunicacionCiclo->envio_nombre;
+        $respuesta_titulo = $comunicacionCiclo->respuesta_titulo;
+        $respuesta_nombre = $comunicacionCiclo->respuesta_nombre;
+        $proveedor = $comunicacionCiclo->proveedor;
+        $variables = $comunicacionCiclo->variables;
+        $variables_origen = $comunicacionCiclo->variables_origen;
+        $variables_matriz = $comunicacionCiclo->variables_matriz;
+        $archivos_adjuntos = $comunicacionCiclo->archivos_adjuntos;
+        $archivos_dinamicos = $comunicacionCiclo->archivos_dinamicos;
+
+
+        $diskPublic = Storage::disk("public");
+        $rutaPublic = "debitosTemporal/";
+
+        $atributoNombreArchivo = Configuracion::getConfiguracionAtributo($comunicacionCicloId, [16], "atributoNombreArchivo");
+        //Obtener el Storage
+        $idDiscoAlmacenamientoServer = Configuracion::getConfiguracionAtributo($comunicacionCicloId, [16], "idDiscoAlmacenamientoServer");
+        $diskServerRespuesta = $this->getDiscoById($idDiscoAlmacenamientoServer);
+        $diskServer = $diskServerRespuesta['disk'];
+        $rutaDiscoServer = ( (($diskServerRespuesta['ruta'] === '/' || empty($diskServerRespuesta['ruta'])) && !empty($rutaAlmacenamientoServer) ) ) ? $rutaAlmacenamientoServer : $diskServerRespuesta['ruta'];
+        //Si no existe el disco de sale del proceso finalizandolo con error
+        if($diskServer == null)
+        {
+            $Asunto = $Proceso;
+            $Tags = ["Procesos"];
+            $EmailUsers = ["sergio@antileo.cl"];
+            $EstadoId = 17;
+            $Titulo = "error en disco";
+            $Mensaje = "No existe el disco de conexión de Servidor con el ID: $idDiscoAlmacenamientoServer";
+            $Contenido = ['Proceso: ', $Proceso, 'Coclo Id: ', $comunicacionCicloId, 'Mensaje: ', $Mensaje];
+            NotificacionesClass::enviarNotificacionProceso($comunicacionCobroId, $Asunto, $Tags, $Contenido, $EmailUsers, NULL, NULL, NULL, NULL, NULL);
+            //NotificacionesClass::enviarNotificacionProceso($comunicacionCobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);
+            return false;
+        }
+
+        $existeDirectorio = $diskServer->exists($rutaDiscoServer);
+       
+
+        $template = Template::where("id", "=", $template_id)->first();
+        if(empty($template))
+        {
+            echo "Template no existe para el Id: $template_id" . PHP_EOL;
+            return false;
+        }
+        $templateTexto = $template->texto;
+        $templateArchivo = $template->archivo;
+        $pathTemplate = public_path("templates/".$templateArchivo); 
+        $templateArchivoContenido = file_get_contents($pathTemplate);
+
+        $variablesString = [];
+        $variablesCampos = [];
+        $variablesGroupBy = [];
+        $archivosAdjuntos = [];
+
+        if( !empty($variables_matriz) )
+        {
+            $variables_matriz = json_decode($variables_matriz);
+        }
+
+        $variablesString[] = '{Email}';
+
+        foreach($variables_matriz as $nombreVariable => $origenVariable)
+        {
+            $variablesString[] = $nombreVariable;
+            $variablesCampos[] = $origenVariable;
+            $variablesSelect[] = DB::raw($origenVariable);
+        }
+        
+        $periodoInArray = in_array("periodo", $variablesCampos);
+        $rutInArray = in_array("rut", $variablesCampos);
+        $polizaInArray = in_array("poliza", $variablesCampos);
+        $contratoInArray = in_array("contrato", $variablesCampos);
+
+        $variablesSelect[] = DB::raw("id");
+        $variablesGroupBy[] = DB::raw("id");
+
+        if(!$periodoInArray) 
+        {
+            $variablesSelect[] = DB::raw("periodo");
+            $variablesGroupBy[] = DB::raw("periodo");
+        }
+        
+        if(!$rutInArray)
+        {
+            $variablesSelect[] = DB::raw("rut");
+            $variablesGroupBy[] = DB::raw("rut");
+        }   
+        
+        $variablesSelect[] = DB::raw("cliente_id");
+        $variablesGroupBy[] = DB::raw("cliente_id");
+
+        if($variables_origen === "base-personas")
+        {
+
+            if(!$polizaInArray)
+            {
+                $variablesSelect[] = DB::raw("poliza");
+                $variablesGroupBy[] = DB::raw("poliza");
+            }      
+
+            $variablesSelect[] = DB::raw("(SELECT COUNT(contactos.id) FROM contactos WHERE LTRIM(contactos.codigo) = LTRIM(deudas.$atributoNombreArchivo) AND contactos.cliente_id = deudas.cliente_id AND contactos.estado_id = 1) as cantidadcontactos");
+            $having = DB::raw("(SELECT COUNT(contactos.id) FROM contactos WHERE LTRIM(contactos.codigo) = LTRIM(deudas.$atributoNombreArchivo) AND contactos.cliente_id = deudas.cliente_id AND contactos.estado_id = 1)");
+
+            $modulo_type = 'App\Models\Deuda';
+
+            $datos = Deuda::with(['clienteRut', 'contactosemails'])
+                                ->select($variablesSelect)
+                                ->where("cobro_id", "=", $comunicacionCobroId)
+                                ->where("subnomina_id", "=", $subnominaId)
+                                ->inRandomOrder()
+                                ->groupBy($variablesGroupBy)
+                                ->having("cantidadcontactos", ">", 0)
+                                ->limit(1)
+                                ->get();
+
+        }elseif($variables_origen === "base-debitos")
+        {
+
+            if(!$contratoInArray)
+            {
+                $variablesSelect[] = DB::raw("contrato");
+                $variablesGroupBy[] = DB::raw("contrato");
+            }
+            
+            $variablesSelect[] = DB::raw("(SELECT COUNT(contactos.id) FROM contactos WHERE LTRIM(contactos.codigo) = LTRIM(debitos.contrato) AND contactos.cliente_id = debitos.cliente_id AND contactos.estado_id = 1) as cantidadcontactos");
+            $having = DB::raw("(SELECT COUNT(contactos.id) FROM contactos WHERE LTRIM(contactos.codigo) = LTRIM(debitos.contrato) AND contactos.cliente_id = debitos.cliente_id AND contactos.estado_id = 1)");
+
+            $modulo_type = 'App\Models\Debito';
+
+            $datos = Debito::with(['clienteRut', 'contactosemails'])
+                                ->select($variablesSelect)
+                                ->where("cobro_id", "=", $comunicacionCobroId)
+                                ->where("subnomina_id", "=", $subnominaId)
+                                //->whereIn("contrato", ["00000020000000", "00000070000000"])
+                                //->limit(2)
+                                ->groupBy($variablesGroupBy)
+                                ->having($having, ">", 0)
+                                ->get();
+
+        }
+
+        $datosTotales = $datos->count();
+        
+        foreach($datos as $d => $dato)
+        {
+
+            if( !empty($archivos_adjuntos) )
+            {
+                $archivosAdjuntos = json_decode($archivos_adjuntos);
+                foreach($archivosAdjuntos as $archivo => $ruta)
+                {
+                    $existeArchivo = file_exists($ruta);
+                
+                    if(!$existeArchivo)
+                    {
+                        echo "Archivo $archivo no existe en la ruta definida" . PHP_EOL;
+                        return false;
+                    }
+                }        
+            }
+
+            //Variables predefinidas
+            $id = $dato->id;
+            $periodo = $dato->periodo;
+            $rut = $dato->rut;
+            $poliza = (isset($dato->poliza)) ? $dato->poliza : $dato->contrato;
+
+            $variableDatos = [];
+            $cliente = $dato->cliente;
+            $contactosEmails = $dato->contactosemails;
+            $contactosEmailsTotales = $contactosEmails->count();
+            //$email = ($contactosEmailsTotales >= 1) ? $contactosEmails[0]->valor : NULL;
+
+            foreach($contactosEmails as $contactosEmail)
+            {
+                $email = $contactosEmail->valor;
+                if( !empty($email) )
+                {
+                    if($archivos_dinamicos == true)
+                    {
+
+                        $documentos = Documento::where("rut", "=", $rut)->where("parametro1", "=", $poliza)->where("parametro3", "=", $periodo)->get();
+                        
+                        foreach($documentos as $documento)
+                        {
+                            $titulo = $documento->titulo;
+                            $ruta = $documento->ruta;
+                            $storage = $documento->storage;
+                            $rutaDescarga = NULL;
+
+                            if( $storage == 'servidor')
+                            {
+                                $existeArchivo = file_exists($ruta.$titulo);
+                                
+                            }elseif( $storage == 'disco')
+                            {
+                                $existeArchivo = $diskServer->exists($ruta.$titulo);
+                                $diskPublic->put($rutaPublic.$titulo, $diskServer->get($ruta.$titulo));
+                                $rutaDescarga = $diskPublic->path($rutaPublic.$titulo);
+
+                            }
+
+                            if($existeArchivo)
+                            {
+                                $archivosAdjuntos[$titulo] = (empty($rutaDescarga)) ? $ruta.$titulo : $rutaDescarga;
+                            }
+
+                        }
+
+                    }
+                    $matrizEnvioEmail = [
+                        'categoria' => $categoria,
+                        'metodo' => $metodo,
+                        'periodo' => $periodo,
+                        'rut' => $rut,
+                        'proveedor' => $proveedor,
+                        'modulo' => $modulo,
+                        'id' => $id,
+                        'modulo_type' => $modulo_type,
+                        'userId' => $userId,
+                        'comunicacionCobroId' => $comunicacionCobroId,
+                        'comunicacionEmpresaId' => $comunicacionEmpresaId,
+                        'comunicacionId' => $comunicacionId,
+                        'comunicacionCicloId' => $comunicacionCicloId,
+                    ];
+                    EnvioEmailComunicacion::dispatch($email, $dato, $envio_titulo, $envio_nombre, $respuesta_titulo, $respuesta_nombre, $template_id, $variablesString, $variableDatos, $asunto, $variablesCampos, $matrizEnvioEmail, $archivosAdjuntos);
+                    
+                    $archivosAdjuntos = [];
+
+                    echo $email . " => " . $rut . PHP_EOL;
+                }
+
+            }
+
+        }
+
+    }    
 }
