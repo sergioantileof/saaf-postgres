@@ -3,6 +3,11 @@
     .modal-xl {
         max-width: 90% !important;
     }
+
+    .modal-md {
+        max-width: 80% !important;
+    }
+
     .modal-lg-1 {
         max-width: 50% !important;
     }
@@ -47,18 +52,18 @@
             @can('rendicion.lateral.detalle')
                 <span class="px-2">
 
-                    <button wire:click="actualizarCompronente" class="m-1 btn btn-secondary-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled">Recargar</button>
+                    <button wire:click="actualizarCompronente" class="m-1 btn btn-secondary-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="actualizarCompronente">Recargar</button>
 
-                    <button wire:click="abrirFormFiltros" class="m-1 btn btn-primary-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled">Filtros</button>
+                    <button wire:click="abrirFormFiltros" class="m-1 btn btn-primary-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="abrirFormFiltros">Filtros</button>
 
                     @can('rendicion.detalle.exportar.excel.final')
-                        <button wire:click="exportarExcelFinal" class="m-1 btn btn-success-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled"><i class="ri-file-excel-2-line"></i> Descargar Reporte</button>
+                        <button wire:click="exportarExcelFinal" class="m-1 btn btn-success-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="exportarExcelFinal"><i class="ri-file-excel-2-line"></i> Descargar Reporte</button>
                     @else
                         <button onclick="alerta('No tienes permiso para ejecutar este proceso')" class="m-1 btn btn-success-light btn-wave">Descargar Reporte</button>
                     @endcan
 
                     @can('rendicion.detalle.reasignar')
-                        <button wire:click="formReasignarUsuarios" class="m-1 btn btn-danger-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled"><i class="ri-users line"></i> Asignar Usuarios</button>
+                        <button wire:click="formReasignarUsuarios" class="m-1 btn btn-danger-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="formReasignarUsuarios"><i class="ri-users line"></i> Asignar Usuarios</button>
                     @else
                         <button onclick="alerta('No tienes permiso para ejecutar este proceso')" class="m-1 btn btn-danger-light btn-wave">Asignar Usuarios</button>
                     @endcan
@@ -68,11 +73,11 @@
                     @endcan
 
                     @can('rendicion.agenda.cuadratura.sin.rendicion')
-                        <button wire:click="formAgendarCuadraturaSinRendicion" class="m-1 btn btn-primary-light btn-wave" title="Agendar proceso Cuadratura Sin Rendiciones" wire:loading.class="opacity-50" wire:loading.attr="disabled" id="btnAgendar">Agendar Sin Rendición</button>
+                        <button wire:click="formAgendarCuadraturaSinRendicion" class="m-1 btn btn-primary-light btn-wave" title="Agendar proceso Cuadratura Sin Rendiciones" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="formAgendarCuadraturaSinRendicion">Agendar Sin Rendición</button>
                     @endcan
 
                     @can('rendicion.agenda.cuadratura.informe.cierre')
-                        <button wire:click="formAgendarCuadraturaInformeResumen" class="m-1 btn btn-teal-light btn-wave" title="Agendar proceso Cuadratura Sin Rendiciones" wire:loading.class="opacity-50" wire:loading.attr="disabled" id="btnAgendar">Agendar Resumen Cuadratura</button>
+                        <button wire:click="formAgendarCuadraturaInformeResumen" class="m-1 btn btn-teal-light btn-wave" title="Agendar proceso Cuadratura Sin Rendiciones" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="formAgendarCuadraturaInformeResumen">Agendar Resumen Cuadratura</button>
                     @endcan
                 </span>
             @endcan
@@ -88,8 +93,8 @@
                         <th>Proceso</th>
                         <th>Categoría</th>
                         <th>Archivo</th>
-                        <th>Monto / Cuadrado</th>
-                        <th>Cantidad / Cuadrado</th>
+                        <th>Totales</th>
+                        <th>Cuadrados</th>
                         <th>Pendientes</th>
                         <th>Fecha</th>
                         <th>Estado</th>
@@ -109,36 +114,43 @@
                             <td>
                                 {{number_format($encabezado->total, 0, ',', '.')}}
                                 <br><br>
-                                {{number_format($encabezado->total_cuadrado, 0, ',', '.')}}
+                                {{number_format($encabezado->cantidad, 0, ',', '.')}}
                             </td>
                             <td>
-                                {{number_format($encabezado->cantidad, 0, ',', '.')}}
+                                {{number_format($encabezado->total_cuadrado, 0, ',', '.')}}
                                 <br><br>
                                 {{number_format($encabezado->cantidad_cuadrado, 0, ',', '.')}}
                             </td>
-                            <td>{{number_format($encabezado->pendientes, 0, ',', '.')}}</td>
+                            <td>
+                                {{number_format($encabezado->total - $encabezado->total_cuadrado, 0, ',', '.')}}
+                                <br><br>
+                                {{number_format($encabezado->cantidad - $encabezado->cantidad_cuadrado, 0, ',', '.')}}
+                            </td>
                             <td>{{$encabezado->fecha}}</td>
                             <td>{{ucwords($encabezado->estado->titulo)}}</td>
                             <td>
                                 @can('rendicion.detalle.modificar')
-                                    <a href="{{route('rendiciones.detalle', $encabezado->id)}}" class="btn btn-warning-light m-1" title="Gestionar Rendición"><i class="ri-file-edit-line"></i></a>
+                                    <a href="{{route('rendiciones.detalle', $encabezado->id)}}" class="btn btn-warning-light m-1" title="Gestionar Rendición">Gestionar Rendición</a>
                                 @endcan
                                 @can('rendicion.detalle.dinamico.modificar')
-                                    <a href="{{route('rendiciones.detalle.dinamico', $encabezado->id)}}" class="btn btn-teal-light m-1" title="Gestionar Detalle Rendición"><i class="ri-file-edit-line"></i></a>
+                                    <a href="{{route('rendiciones.detalle.dinamico', $encabezado->id)}}" class="btn btn-teal-light m-1" title="Gestionar Detalle Rendición">Detalle Rendición</a>
                                 @endcan
                                 @can('rendicion.detalle.modificar.estado')
                                     @if($encabezado->estado_id != 7)
-                                        <button wire:click="formCambioEstadoModal({{$encabezado->id}})" class="m-1 btn btn-danger-light btn-wave" title="Cambio de Estado" wire:loading.class="opacity-50" wire:loading.attr="disabled"><i class="ri-file-settings-line"></i></button>
+                                        <button wire:click="formCambioEstadoModal({{$encabezado->id}})" class="m-1 btn btn-danger-light" title="Cambio de Estado" wire:loading.class="opacity-50" wire:loading.attr="disabled">Cambio Estado</button>
                                     @endif
                                 @endcan
                                 @can('rendicion.detalle.encabezado.modificar')
-                                    <button wire:click="formModificarEncabezado({{$encabezado->id}})" class="m-1 btn btn-success-light btn-wave" title="Editar información del encabezado" wire:loading.class="opacity-50" wire:loading.attr="disabled"><i class="ri-edit-2-line"></i></button>
+                                    <button wire:click="formModificarEncabezado({{$encabezado->id}})" class="m-1 btn btn-success-light" title="Editar información del encabezado" wire:loading.class="opacity-50" wire:loading.attr="disabled">Editar</button>
                                 @endcan
+                                <br>
                                 @if(($encabezado->cantidad > 0 && $encabezado->total > 0) && $encabezado->pendientes > 0)
                                     @can('rendicion.detalle.agendar.cuadratura')
-                                        <button onclick="agendarCuadratura({{$encabezado->id}})" class="m-1 btn btn-primary-light btn-wave" title="Agendar proceso Cuadratura" wire:loading.class="opacity-50" wire:loading.attr="disabled"><i class="ri-settings-2-line"></i></button>
+                                        <button onclick="agendarCuadratura({{$encabezado->id}})" class="m-1 btn btn-teal-light" title="Agendar proceso Cuadratura" wire:loading.class="opacity-50" wire:loading.attr="disabled">Agendar Cuadratura</button>
                                     @endcan
                                 @endif
+                                <button wire:click="showPendienteConciliacionTransaccion({{$encabezado->id}})" class="m-1 btn btn-primary-light" title="Detalle Pendientes Transacciones" wire:loading.class="opacity-50" wire:loading.attr="disabled">Transacciones Pendientes</button>
+                                <button wire:click="showPendienteConciliacionRendicion({{$encabezado->id}})" class="m-1 btn btn-secondary-light" title="Detalle Pendientes Rendiciones" wire:loading.class="opacity-50" wire:loading.attr="disabled">Rendiciones Pendientes</button>
                             </td>
                         </tr>
                     @endforeach
@@ -151,7 +163,6 @@
             </div>
         </div>
     </div>
-
 
     <div wire:ignore.self class="modal fade" id="filtrosModal" tabindex="-1" aria-labelledby="filtrosModalLabel" aria-hidden="true" role="dialog">
         <div class="modal-dialog modal-lg" role="document" style="width: 100%;">
@@ -193,8 +204,8 @@
                             </table>
                         </div>
                         <div class="modal-footer d-flex justify-content-between">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                            <button type="button" class="btn btn-primary" wire:click="borrarFiltros" wire:loading.class="opacity-50" wire:loading.attr="disabled">Borrar Filtros</button>
+                            <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                            <button type="button" class="btn btn-primary-light" wire:click="borrarFiltros" wire:loading.class="opacity-50" wire:loading.attr="disabled">Borrar Filtros</button>
                         </div>
                     </form>
                 </div>
@@ -233,8 +244,8 @@
                             </table>
                         </div>
                         <div class="modal-footer d-flex justify-content-between">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                            <button type="button" class="btn btn-primary" wire:click="actualizarEstado" wire:loading.class="opacity-50" wire:loading.attr="disabled">Actualizar</button>
+                            <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                            <button type="button" class="btn btn-primary-light" wire:click="actualizarEstado" wire:loading.class="opacity-50" wire:loading.attr="disabled">Actualizar</button>
                         </div>
                     </form>
                 </div>
@@ -322,8 +333,8 @@
                             </table>
                         </div>
                         <div class="modal-footer d-flex justify-content-between">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                            <button type="button" class="btn btn-primary" wire:click="procesoReasignarUsuarios" wire:loading.class="opacity-50" wire:loading.attr="disabled">Guardar</button>
+                            <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                            <button type="button" class="btn btn-primary-light" wire:click="procesoReasignarUsuarios" wire:loading.class="opacity-50" wire:loading.attr="disabled">Guardar</button>
                         </div>
                     </form>
                 </div>
@@ -400,8 +411,8 @@
                             @enderror
                         </div>
                         <div class="modal-footer d-flex justify-content-between">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                            <button type="button" class="btn btn-primary" wire:click="actualizarEncabezado" wire:loading.class="opacity-50" wire:loading.attr="disabled">Actualizar</button>
+                            <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                            <button type="button" class="btn btn-primary-light" wire:click="actualizarEncabezado" wire:loading.class="opacity-50" wire:loading.attr="disabled">Actualizar</button>
                         </div>
                     </form>
                 </div>
@@ -441,14 +452,15 @@
                             </table>
                         </div>
                         <div class="modal-footer d-flex justify-content-between">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                            <button type="button" class="btn btn-primary" wire:click="procesoAgendarCuadraturaSinRendicion" wire:loading.class="opacity-50" wire:loading.attr="disabled">Agendar</button>
+                            <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                            <button type="button" class="btn btn-primary-light" wire:click="procesoAgendarCuadraturaSinRendicion" wire:loading.class="opacity-50" wire:loading.attr="disabled">Agendar</button>
                         </div>
                     </form>
                 </div>
             </div>
         </div>
     </div>
+
     <div wire:ignore.self class="modal fade" id="formAgendarCuadraturaInformeResumenModal" tabindex="-1" aria-labelledby="formAgendarCuadraturaInformeResumenModalLabel" aria-hidden="true" role="dialog">
         <div class="modal-dialog modal-lg" role="document" style="width: 100%;">
             <div class="modal-content">
@@ -479,14 +491,128 @@
                             </table>
                         </div>
                         <div class="modal-footer d-flex justify-content-between">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                            <button type="button" class="btn btn-primary" wire:click="procesoAgendarCuadraturaInformeResumen" wire:loading.class="opacity-50" wire:loading.attr="disabled">Agendar</button>
+                            <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                            <button type="button" class="btn btn-primary-light" wire:click="procesoAgendarCuadraturaInformeResumen" wire:loading.class="opacity-50" wire:loading.attr="disabled">Agendar</button>
                         </div>
                     </form>
                 </div>
             </div>
         </div>
-    </div>    
+    </div>
+    
+    <div wire:ignore.self class="modal fade" id="showPendienteConciliacionTransaccionModal" tabindex="-1" aria-labelledby="showPendienteConciliacionTransaccionModalLabel" aria-hidden="true" role="dialog">
+        <div class="modal-dialog modal-md" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="showPendienteConciliacionTransaccionModalLabel">
+                        Transacciones Pendientes
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form wire:submit="procesoReasignarUsuarios">
+                        <div class="table-responsive">
+                            @empty(!$pendientesDeudas)
+                                
+                                <h6 class="my-2">Se encontraron {{$pendientesDeudas->count()}} registros</h6>
+
+                                <div style="display: block; max-height: 600px; overflow-y: auto;">
+                                    <table class="table text-nowrap table-bordered m-3" style="width:100%;">
+                                        <thead>
+                                            <tr class="bg-light">
+                                                <th>Id</th>
+                                                <th>Contrato</th>
+                                                <th>Razón Social</th>
+                                                <th>Identificador</th>
+                                                <th>Fecha Cargo</th>
+                                                <th>Período</th>
+                                                <th>Número de Documento</th>
+                                                <th>Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach($pendientesDeudas as $pendienteDeuda)
+                                            <tr>
+                                                <td>{{$pendienteDeuda->id}}</td>
+                                                <td>{{ucwords($pendienteDeuda->poliza)}}</td>
+                                                <td>{{ucwords($pendienteDeuda->razon_social)}}</td>
+                                                <td>{{ucwords($pendienteDeuda->identificador)}}</td>
+                                                <td>{{ucwords($pendienteDeuda->fecha_cargo)}}</td>
+                                                <td>{{ucwords($pendienteDeuda->periodo)}}</td>
+                                                <td>{{ucwords($pendienteDeuda->numero_documento)}}</td>
+                                                <td>{{ucwords($pendienteDeuda->total)}}</td>
+                                            </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endempty
+                        </div>
+                        <div class="modal-footer d-flex justify-content-between">
+                            <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                            <button type="button" class="btn btn-primary-light" wire:click="exportarTransaccionesPendientes" wire:loading.class="opacity-50" wire:loading.attr="disabled">Exportar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div> 
+
+    <div wire:ignore.self class="modal fade" id="showPendienteConciliacionRendicionModal" tabindex="-1" aria-labelledby="showPendienteConciliacionRendicionModalLabel" aria-hidden="true" role="dialog">
+        <div class="modal-dialog modal-md" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="showPendienteConciliacionRendicionModalLabel">
+                        Rendiciones Pendientes
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form wire:submit="procesoReasignarUsuarios">
+                        <div class="table-responsive overflow-auto" style="max-height: 500px;">
+                            @empty(!$pendientesRendiciones)
+                            
+                                <h6 class="my-2">Se encontraron {{$pendientesRendiciones->count()}} registros</h6>
+                                
+                                <div style="display: block; max-height: 600px; overflow-y: auto;">
+                                    <table class="table text-nowrap table-bordered m-3" style="width:100%">
+                                        <tbody>
+                                            <tr class="bg-light">
+                                                <th>Id</th>
+                                                <th>Contrato</th>
+                                                <th>Razón Social</th>
+                                                <th>Identificador</th>
+                                                <th>Fecha Cargo</th>
+                                                <th>Período</th>
+                                                <th>Número de Documento</th>
+                                                <th>Total</th>
+                                            </tr>
+                                            @foreach($pendientesRendiciones as $pendienteRendicion)
+                                            <tr>
+                                                <td>{{$pendienteRendicion->id}}</td>
+                                                <td>{{ucwords($pendienteRendicion->rut)}}</td>
+                                                <td>{{ucwords($pendienteRendicion->transaccion_codigo)}}</td>
+                                                <td>{{ucwords($pendienteRendicion->transaccion_codigo_2)}}</td>
+                                                <td>{{ucwords($pendienteRendicion->pago_fecha)}}</td>
+                                                <td>{{ucwords($pendienteRendicion->fecha_validada)}}</td>
+                                                <td>{{ucwords($pendienteRendicion->codigo_autorizacion)}}</td>
+                                                <td>{{ucwords($pendienteRendicion->monto)}}</td>
+                                            </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endempty
+                        </div>
+                        <div class="modal-footer d-flex justify-content-between">
+                            <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                            <button type="button" class="btn btn-primary-light" wire:click="exportarRendicionesPendientes" wire:loading.class="opacity-50" wire:loading.attr="disabled">Exportar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>     
     @push('js')
         <script>
 
