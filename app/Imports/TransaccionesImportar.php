@@ -7,7 +7,7 @@ use App\Class\SubNominaClass;
 use App\Models\Deuda;
 use App\Models\Cobro;
 use App\Models\AgendaProceso;
-use App\Helpers\Rut;
+use App\Helpers\Texto;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -46,7 +46,6 @@ class TransaccionesImportar
         $this->userId = $userId;
         $this->storageLocal = Storage::disk('public'); 
 
-
         AgendaProceso::updateAgenda($this->agendaId, 16, 'Proceso iniciado', 'inicio', $this->categoriaAgenda);
 
         $this->disco();
@@ -65,6 +64,8 @@ class TransaccionesImportar
         $nombre = $cobro->disco_nombre;
         $url = $cobro->disco_url;
         $ruta = $cobro->disco_ruta;
+
+        $disk = Storage::class;
 
         if( $driver == 'sftp' ){
 
@@ -189,7 +190,7 @@ class TransaccionesImportar
                             $identificador = trim(substr($linea, 2, 22));
                             $codigo_respuesta_1 = trim(substr($linea, 24, 22));
                             $poliza = trim(substr($linea, 46, 19));
-                            $cuenta = trim(substr($linea, 65, 19));
+                            $cuenta = Texto::truncarCaracteres(trim(substr($linea, 65, 19)), 'XXXXXX', 6, 6);
                             $fecha_emision = trim(substr($linea, 84, 8));
                             $hora_1 = trim(substr($linea, 92, 6));
                             $fecha_cargo = trim(substr($linea, 98, 8));
