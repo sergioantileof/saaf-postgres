@@ -31,12 +31,17 @@
                                             <td>{{ucwords($comunicacion->estado->titulo)}}</td>
                                             <td>{{ucwords($comunicacion->ciclos->count())}}</td>
                                             <td>
-                                                @can('nominas.comunicaciones.modificar')
-                                                    <a wire:click="formActualizaMedioPago({{$comunicacion->id}})" class="px-2 btn btn-danger-light btn-wave m-1" wire:loading.class="opacity-50" wire:loading.attr="disabled">Modificar</a>
-                                                @endcan
-                                                @can('nominas.comunicaciones.ciclos')
-                                                    <a href="{{route('cobros.comunicaciones.ciclos', [$comunicacion->id, $comunicacion->cobro_id])}}"  class="px-2 btn btn-warning-light btn-wave m-1" wire:loading.class="opacity-50" wire:loading.attr="disabled">Ciclos</a>
-                                                @endcan
+                                                <div class="btn-group">
+                                                    @can('nominas.comunicaciones.modificar')
+                                                        <a wire:click="formActualizaMedioPago({{$comunicacion->id}})" class="btn btn-danger-light" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="formActualizaMedioPago">Modificar</a>
+                                                    @endcan
+                                                    @can('nominas.comunicaciones.ciclos')
+                                                        <a href="{{route('cobros.comunicaciones.ciclos', [$comunicacion->id, $comunicacion->cobro_id])}}"  class="btn btn-warning-light" wire:loading.class="opacity-50" wire:loading.attr="disabled">Ciclos</a>
+                                                    @endcan
+                                                    @can('nominas.comunicaciones.agendar')
+                                                        <a wire:click="formAgendarEnvio({{$comunicacion->id}})" class="btn btn-success-light" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="formAgendarEnvio">Agendar Envío</a>
+                                                    @endcan
+                                                </div>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -128,11 +133,76 @@
             </div>
         </div>
     </div>
+
+    <div wire:ignore.self class="modal fade" id="formAgendarEnvioComunicacionModal" tabindex="-1" aria-labelledby="formAgendarEnvioComunicacionModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <!-- Scrollable modal -->
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="formAgendarEnvioComunicacionModalLabel">
+                        Agendar Envío de Comunicación
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form wire:submit.prevent="procesoAgendarEnvio">
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-12 my-2">
+                                <label for="fechaEnvio" class="form-label">Fecha de Envío</label>
+                                <div class="input-group">
+                                    <input type="date" class="form-control" wire:model="fechaEnvio">
+                                    <input type="time" class="form-control" wire:model="horaEnvio">
+                                </div>
+                                @error('fechaEnvio')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                                @error('horaEnvio')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror                                
+                            </div>
+                            <div class="col-12 my-2">
+                                <label for="comunicacionCicloId" class="form-label">Tipo</label>
+                                <select class="form-select" wire:model="comunicacionCicloId">
+                                    <option value="">Elegir...</option>
+                                    @empty(!$comunicacionesCiclos)
+                                        @foreach($comunicacionesCiclos as $comunicacionCiclo)
+                                        <option value="{{$comunicacionCiclo->id}}">{{$comunicacionCiclo->secuencia}} - {{$comunicacionCiclo->evento}} - {{$comunicacionCiclo->asunto}}</option>
+                                        @endforeach
+                                    @endempty
+                                </select>
+                                @error('comunicacionCicloId')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                            <div class="col-12 my-2">
+                                <label for="subnominaId" class="form-label">Subnómina</label>
+                                <select class="form-select" wire:model="subnominaId">
+                                    <option value="">Elegir...</option>
+                                    @empty(!$subnominas)
+                                        @foreach($subnominas as $subnomina)
+                                        <option value="{{$subnomina->id}}">{{$subnomina->id}} - {{$subnomina->periodo}} - {{$subnomina->archivo}}</option>
+                                        @endforeach
+                                    @endempty
+                                </select>
+                                @error('subnominaId')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary-light" wire:click="procesoAgendarEnvio" wire:loading.attr="disabled" wire:target="procesoAgendarEnvio" >Agendar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>    
     <!-- End:: row-4 -->
     @push('js')
         <script>
             Livewire.on('alerta', function(msj){
-                Swal.fire('Mensaje', msj.titulo, 'info')
+                Swal.fire('Mensaje', msj.titulo, msj.icono ?? 'info');
             });
             Livewire.on('abrirModal', function(msj){
                 $('#'+msj.id).modal(msj.estado);
