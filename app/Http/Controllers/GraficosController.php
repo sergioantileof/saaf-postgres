@@ -2011,8 +2011,8 @@ class GraficosController extends Controller
 
         $corredor = 0;
 
-        return view('web.dashboard.cobranza-recaudacion', compact('corredor', 'periodoAnterior', 'seguimientosEntregas', 'seguimientosLecturas', 'cobro_id', 'totalEnvioCorreo', 'totalEnvioCorreoAnterior',
-        'subnominaAnterior', 'subnominaUltima', 'envioEmailSeguimientos', 'empresa_id', 'totalEnvioCorreoLeido', 'totalEnvioCorreoAnteriorLeido', 'seguimientos', 'nomina', 'periodoActual', 'periodos'));
+        return view('web.dashboard.cobranza-recaudacion', compact('corredor', 'periodoAnterior', 'seguimientosEntregas', 'seguimientosLecturas', 'cobroId', 'totalEnvioCorreo', 'totalEnvioCorreoAnterior',
+        'subnominaAnterior', 'subnominaUltima', 'envioEmailSeguimientos', 'empresa_id', 'totalEnvioCorreoLeido', 'totalEnvioCorreoAnteriorLeido', 'seguimientos', 'nomina', 'periodo', 'periodos'));
 
     }
     

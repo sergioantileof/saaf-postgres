@@ -10,16 +10,16 @@
     @livewire('graficos.cobranza-recaudacion.buscador', [
         'periodos' => $periodos, 
         'titulo' => $nomina->titulo, 
-        'cobroId' => $cobro_id, 
-        'periodoActual' => $periodoActual
+        'cobroId' => $cobroId, 
+        'periodoActual' => $periodo
     ])
     
     @livewire('graficos.cobranza-recaudacion.totales-superiores', [
         'corredor' => $corredor, 
         'subnominaUltima' => $subnominaUltima, 
         'subnominaAnterior' => $subnominaAnterior, 
-        'cobroId' => $cobro_id,
-        'periodoActual' => $periodoActual,
+        'cobroId' => $cobroId,
+        'periodoActual' => $periodo,
         'periodoAnterior' => $periodoAnterior
     ])
 
@@ -32,7 +32,7 @@
             'envioEmailSeguimientos' => $envioEmailSeguimientos,
             'seguimientosEntregas' => $seguimientosEntregas,
             'seguimientosLecturas' => $seguimientosLecturas,
-            'cobroId' => $cobro_id
+            'cobroId' => $cobroId
         ])
     @endif
 
@@ -40,12 +40,12 @@
         <div class="col-xl-12 text-center my-1">
             <h5>Recaudación</h5>
         </div>
-        @livewire('graficos.cobranza-recaudacion.evolucion-prima', ['cobroId' => $cobro_id])
-        @livewire('graficos.cobranza-recaudacion.evolucion-asegurados', ['cobroId' => $cobro_id])
-        @livewire('graficos.cobranza-recaudacion.recaudacion-mes', ['cobroId' => $cobro_id, 'periodoActual' => $periodoActual])
-        @livewire('graficos.cobranza-recaudacion.evolucion-recaudacion', ['cobroId' => $cobro_id, 'periodoActual' => $periodoActual])
-        @livewire('graficos.cobranza-recaudacion.recaudacion-efectividad', ['cobroId' => $cobro_id, 'periodoActual' => $periodoActual])
-        @livewire('graficos.cobranza-recaudacion.recaudacion-respuestas', ['cobroId' => $cobro_id, 'periodoActual' => $periodoActual])
+        @livewire('graficos.cobranza-recaudacion.evolucion-prima', ['cobroId' => $cobroId])
+        @livewire('graficos.cobranza-recaudacion.evolucion-asegurados', ['cobroId' => $cobroId])
+        @livewire('graficos.cobranza-recaudacion.recaudacion-mes', ['cobroId' => $cobroId, 'periodoActual' => $periodo])
+        @livewire('graficos.cobranza-recaudacion.evolucion-recaudacion', ['cobroId' => $cobroId, 'periodoActual' => $periodo])
+        @livewire('graficos.cobranza-recaudacion.recaudacion-efectividad', ['cobroId' => $cobroId, 'periodoActual' => $periodo])
+        @livewire('graficos.cobranza-recaudacion.recaudacion-respuestas', ['cobroId' => $cobroId, 'periodoActual' => $periodo])
     </div>
 
     @push('js')
