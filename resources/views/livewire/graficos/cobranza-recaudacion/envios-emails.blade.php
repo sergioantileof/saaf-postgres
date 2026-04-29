@@ -153,4 +153,12 @@
             </div>
         </div>
     </div>
+@push('js')
+    <script>
+    $(document).ready(function(){
+        graficoPIE2(@json($arrayGrafico1), "#pie-eventos-entrega", "350", @json($colores1), "Seguimientos de Entrega", null, null, null);
+        graficoPIE2(@json($arrayGrafico2), "#pie-eventos-lectura", "350", @json($colores2), "Seguimientos de Lectura", null, null, null);
+    });
+    </script>
+@endpush    
 </div>
