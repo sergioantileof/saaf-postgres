@@ -86,8 +86,14 @@
                                         @if($agenda->estado->id == 4)
                                             <br>
                                             <br>
-                                            <button onclick="fn_cambioEstadoProceso({{$agenda->id}}, 1)" class="btn btn-teal-light m-2">Autorizar</button>
-                                            <button onclick="fn_cambioEstadoProceso({{$agenda->id}}, 12)" class="btn btn-danger-light m-2">Anular</button>
+                                            <button onclick="fn_cambioEstadoProceso({{$agenda->id}}, 1, 'proceso aprobado por')" class="btn btn-teal-light m-2">Autorizar</button>
+                                            <button onclick="fn_cambioEstadoProceso({{$agenda->id}}, 12, 'proceso anulado por')" class="btn btn-danger-light m-2">Anular</button>
+                                        @elseif($agenda->estado->id == 17)
+                                            <br>
+                                            <button onclick="fn_cambioEstadoProceso({{$agenda->id}}, 1, 'proceso reagendado por')" class="btn btn-teal-light m-2">Reagendar</button>
+                                        @elseif($agenda->estado->id == 1)
+                                            <br>
+                                            <button onclick="fn_cambioEstadoProceso({{$agenda->id}}, 12, 'proceso anulado por')" class="btn btn-danger-light m-2">Anular Ejecución</button>                                            
                                         @endif
                                     @endcan
                                 </td>
@@ -204,7 +210,7 @@
         Livewire.on('cerrar-modal', function(msj){
             $('#formMostrarDetalleProcesoModal').modal('hide');
         });
-        function fn_cambioEstadoProceso(id, estado)
+        function fn_cambioEstadoProceso(id, estado, observacion)
         {
             Swal.fire({
                 icon: "warning",
@@ -217,7 +223,7 @@
                 }
             }).then((result) => {
                 if (result.isConfirmed) {
-                    @this.cambioEstadoProceso(id, estado);
+                    @this.cambioEstadoProceso(id, estado, observacion);
                 }
             });
         }

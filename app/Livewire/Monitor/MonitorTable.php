@@ -30,7 +30,7 @@ class MonitorTable extends Component
     public object $detalles;
     public object $estados;
 
-    public $user;
+    public object $user;
 
     public function mount()
     {
@@ -85,10 +85,10 @@ class MonitorTable extends Component
 
     }
 
-    public function cambioEstadoProceso(int $ide, int $estado)
+    public function cambioEstadoProceso(int $ide, int $estado, string $observacion)
     {
         $usuario = ucwords($this->user->name) . ' ' . ucwords($this->user->lastname);
-        $mensaje = ($estado == 1) ? 'Proceso aprobado por ' . $usuario : 'Proceso anulado por ' . $usuario ;
+        $mensaje = ucwords($observacion) . ' ' . $usuario;
         $categoriaAgenda = 'autorización';
         
         AgendaProceso::updateAgenda($ide, $estado, $mensaje, 'autorización', $categoriaAgenda);
