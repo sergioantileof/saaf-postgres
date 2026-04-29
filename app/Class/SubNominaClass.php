@@ -14,7 +14,10 @@ class SubNominaClass
     static public function generarSubNomina($IdAgenda, $cobroId, $empresaId, $periodoForm, $userId, $archivo, $categoriaAgenda)
     {
 
-        AgendaProceso::updateAgenda($IdAgenda, 16, 'Generando subnómina', 'subnomina', $categoriaAgenda);
+        if($IdAgenda > 0)
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Generando subnómina', 'subnomina', $categoriaAgenda);
+        }
 
         $subnominaActual = Subnomina::where("cobro_id", $cobroId)->where("empresa_id", $empresaId)->where("periodo", $periodoForm)->first();
 
@@ -48,7 +51,10 @@ class SubNominaClass
     static public function actualizaSubNomina($IdAgenda, $subnominaId, $cobroId, $periodoForm, $categoriaAgenda)
     {
 
-        AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia actualización de subnómina.', 'subnomina', $categoriaAgenda);
+        if($IdAgenda > 0)
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia actualización de subnómina.', 'subnomina', $categoriaAgenda);
+        }
 
         $deudaDatos = Deuda::select(
                                 DB::Raw("COUNT(deudas.id) as cantidad"),                        
