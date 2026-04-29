@@ -2,17 +2,21 @@
 
 namespace App\Livewire\Rendicion;
 
+use App\Exports\PendientesRendicionesExportar;
+use App\Exports\PendientesTransaccionesExportar;
 use App\Models\AgendaProceso;
+use App\Models\Deuda;
 use App\Models\Estado;
+use App\Models\Rendicion;
 use App\Models\RendicionEncabezado;
 use App\Models\User;
 use App\Models\UserRendicion;
-use App\Rules\FechaMenor;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Maatwebsite\Excel\Facades\Excel;
 
 class Listado extends Component
 {
@@ -45,6 +49,10 @@ class Listado extends Component
     public $fechaProcesoSinRendicion;
     public $fechaProcesoInformeResumen;
     public $hoy;
+
+    public object $pendientesDeudas;
+    public object $pendientesRendiciones;
+    public int $encabezadoId;
 
     protected $rules = [
                 'procesoMod' => 'required',
@@ -252,7 +260,7 @@ class Listado extends Component
 
     }
 
-    public function procesoAgendarCuadratura($idRenEnc)
+    public function procesoAgendarCuadratura(int $idRenEnc)
     {
         $rendicionEncabezado = RendicionEncabezado::find($idRenEnc);
 
@@ -408,6 +416,94 @@ class Listado extends Component
     public function actualizarCompronente()
     {
         return $this->render();
+    }
+
+    public function showPendienteConciliacionTransaccion(int $encabezadoId)
+    {
+
+        $this->encabezadoId = $encabezadoId;
+        $this->pendientesDeudas = Deuda::select(
+                        "deudas.id", 
+                        "deudas.poliza",
+                        "deudas.razon_social",
+                        "deudas.identificador",
+                        "deudas.fecha_cargo",
+                        "deudas.periodo",
+                        "deudas.numero_documento",
+                        "deudas.total"
+                    )
+                    ->where("deudas.identificador", "=", "11080")
+                    ->where("deudas.estado_id", "=", 4)
+                    ->get();
+
+        $this->dispatch('abrirModal', id:'showPendienteConciliacionTransaccionModal', estado:'show');
+
+    }
+
+    public function showPendienteConciliacionRendicion(int $encabezadoId)
+    {
+
+        $this->encabezadoId = $encabezadoId;
+        $this->pendientesRendiciones = Rendicion::select(
+                        "rendiciones.id", 
+                        "rendiciones.rut",
+                        "rendiciones.transaccion_codigo",
+                        "rendiciones.transaccion_codigo_2",
+                        "rendiciones.pago_fecha",
+                        "rendiciones.fecha_validada",
+                        "rendiciones.codigo_autorizacion",
+                        "rendiciones.monto"
+                    )
+                    ->where("rendiciones.rendicion_encabezado_id", "=", $encabezadoId)
+                    ->where("rendiciones.estado_id", "=", 4)
+                    ->get();
+
+        $this->dispatch('abrirModal', id:'showPendienteConciliacionRendicionModal', estado:'show');
+
+    }    
+
+    public function exportarTransaccionesPendientes()
+    {
+
+            $pendientesDeudas = Deuda::select(
+                        "deudas.id", 
+                        "deudas.poliza",
+                        "deudas.razon_social",
+                        "deudas.identificador",
+                        "deudas.fecha_cargo",
+                        "deudas.periodo",
+                        "deudas.numero_documento",
+                        "deudas.total"
+                    )
+                    ->where("deudas.identificador", "=", "11080")
+                    ->where("deudas.estado_id", "=", 4)
+                    ->get();
+
+        $this->dispatch('abrirModal', id:'showPendienteConciliacionTransaccionModal', estado:'hide');
+        $this->reset(['pendientesDeudas', 'encabezadoId']);
+        return Excel::download(new PendientesTransaccionesExportar($pendientesDeudas), 'Transacciones_Pendientes_'.date("YmdHis").'.xlsx');
+    }
+
+    public function exportarRendicionesPendientes()
+    {
+
+        $pendientesRendiciones = Rendicion::select(
+                        "rendiciones.id", 
+                        "rendiciones.rut",
+                        "rendiciones.transaccion_codigo",
+                        "rendiciones.transaccion_codigo_2",
+                        "rendiciones.pago_fecha",
+                        "rendiciones.fecha_validada",
+                        "rendiciones.codigo_autorizacion",
+                        "rendiciones.monto"
+                    )
+                    ->where("rendiciones.rendicion_encabezado_id", "=", $this->encabezadoId)
+                    ->where("rendiciones.estado_id", "=", 4)
+                    ->get();
+
+        $this->dispatch('abrirModal', id:'showPendienteConciliacionRendicionModal', estado:'hide');
+        $this->reset(['pendientesRendiciones', 'encabezadoId']);
+        return Excel::download(new PendientesRendicionesExportar($pendientesRendiciones), 'Rendiciones_Pendientes_'.date("YmdHis").'.xlsx');
     }
 
     public function render()
