@@ -15,14 +15,14 @@ class Cuadratura extends Component
 {
 
     #[Url(as: 'fecha', except: '')]
-    public $fechaFiltro = '';
+    public string $fechaFiltro = '';
     
     #[Url(as: 'documento', except: '')]
-    public $documentoFiltro = '';
+    public string $documentoFiltro = '';
 
-    public $user;
-    public $auxiliares;
-    public $periodos;
+    public object $user;
+    public object $auxiliares;
+    public object $periodos;
 
     public function mount()
     {
@@ -81,8 +81,12 @@ class Cuadratura extends Component
             $cuadraturasTotales = RendicionCierre::select(
                                 "rendicion_cierres.tipo",
                                 DB::Raw("SUM(rendicion_cierres.cantidad) as cantidad"),
-                                DB::Raw("IF(rendicion_cierres.tipo = 'cargo', SUM(rendicion_cierres.total)*-1, SUM(rendicion_cierres.total)) as total")
-                            )
+                                DB::Raw("SUM(
+                                            CASE 
+                                                WHEN rendicion_cierres.tipo = 'debito' THEN rendicion_cierres.total*-1
+                                                ELSE rendicion_cierres.total
+                                            END
+                                            ) AS total"))
                             ->where("rendicion_cierres.estado_id", "=", 1)
                             ->where("rendicion_cierres.periodo", "=", $this->fechaFiltro)
                             ->when(!empty($this->documentoFiltro), fn($query) => 
@@ -92,10 +96,7 @@ class Cuadratura extends Component
                             ->orderBy("rendicion_cierres.tipo", "asc")
                             ->get();
 
-            $saldoClienteResumenDiaActual = SaldoClienteResumen::where("periodo", "=", $this->fechaFiltro)->first();
             $saldoClienteResumenDiaAnterior = SaldoClienteResumen::where("periodo", "=", $diaAnterior)->first();
-
-            $disponible_total_pesosActual = (empty($saldoClienteResumenDiaActual)) ? 0 : $saldoClienteResumenDiaActual->disponible_total_pesos;
             $disponible_total_pesosAnterior = (empty($saldoClienteResumenDiaAnterior)) ? 0 : $saldoClienteResumenDiaAnterior->disponible_total_pesos;
 
         }else
@@ -103,11 +104,9 @@ class Cuadratura extends Component
 
             $cuadraturas = [];
             $cuadraturasTotales = [];
-            $saldoClienteResumen = [];
-            $disponible_total_pesosActual = NULL;
             $disponible_total_pesosAnterior = NULL;
         }
 
-        return view('livewire.rendicion.cuadratura', compact('cuadraturas', 'cuadraturasTotales', 'disponible_total_pesosActual', 'disponible_total_pesosAnterior'));
+        return view('livewire.rendicion.cuadratura', compact('cuadraturas', 'cuadraturasTotales', 'disponible_total_pesosAnterior'));
     }
 }

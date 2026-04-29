@@ -28,60 +28,17 @@ class DetalleDinamico extends Component
     #[Url(as: 'es', except: '')]
     public $estadoFiltro = '4';
 
-    public $cobroId;
-    public $idEncabezado;
-
-    public $rendicionConciliacion;
-    public $user;
-
-    public $idRendicion;
-
-    public $montoTotal = 0;
-    public $cantidadTotal = 0;
-    public $montoTotalPendiente = 0;
-    public $cantidadTotalPendiente = 0;
-
-    public $columnas = ColumnaNomina::class;
-    public $columnasDetalles = ColumnaNomina::class;
-    public $columnasDetallesTransacciones = ColumnaNomina::class;
-
-    public $encabezado = RendicionEncabezado::class;
-    public $detalleTransacciones = [];
-    public $columnasWhere = [];
+    public int $cobroId;
+    public int $idEncabezado;
+    public object $rendicionConciliacion;
+    public object $user;
+    public int $idRendicion;
+    public object $columnasDetalles;
+    public object $detalleTransacciones;
 
     public function mount()
     {
         $this->user = Auth::user();
-
-        $rendicionCodigoEntrega = Rendicion::select(
-                                                    "rendiciones.codigo_entrega",
-                                                    DB::Raw("SUM(rendiciones.monto) as total"),
-                                                    DB::Raw("COUNT(rendiciones.id) as cantidad")
-                                                    )
-                                                    ->where("rendiciones.rendicion_encabezado_id", "=", $this->idEncabezado)
-                                                    ->groupBy("rendiciones.codigo_entrega")
-                                                    ->first();
-        $rendicionCodigoEntregaPendiente = Rendicion::select(
-                                                    "rendiciones.codigo_entrega",
-                                                    DB::Raw("SUM(rendiciones.monto) as total"),
-                                                    DB::Raw("COUNT(rendiciones.id) as cantidad")
-                                                    )
-                                                    ->where("rendiciones.rendicion_encabezado_id", "=", $this->idEncabezado)
-                                                    ->where("rendiciones.estado_id", "=", 4)
-                                                    ->groupBy("rendiciones.codigo_entrega")
-                                                    ->first();
-
-        if(!empty($rendicionCodigoEntrega))
-        {
-            $this->montoTotal = $rendicionCodigoEntrega->total;
-            $this->cantidadTotal = $rendicionCodigoEntrega->cantidad;
-        }
-
-        if(!empty($rendicionCodigoEntregaPendiente))
-        {
-            $this->montoTotalPendiente = $rendicionCodigoEntregaPendiente->total;
-            $this->cantidadTotalPendiente = $rendicionCodigoEntregaPendiente->cantidad;
-        }
     }
 
     public function updating($property, $value)
@@ -114,48 +71,53 @@ class DetalleDinamico extends Component
 
     }
 
-    public function verDetalle($id)
+    public function verDetalleRendicion($id)
     {
-        
+
         $this->idRendicion = $id;
-        
-        $columnasWhere = [];
         $rut = NULL;
         $cuenta = NULL;
 
         $encabezado = RendicionEncabezado::leftJoin("rendicion_recaudadores", "rendicion_recaudadores.id", "=", "rendicion_encabezados.rendicion_recaudador_id")
                                                     ->where("rendicion_encabezados.id", "=", $this->idEncabezado)
                                                     ->first();
-
-        $this->columnasDetalles = ColumnaNomina::getColumnasNominasRendicionRecaudadorAll($encabezado->rendicion_recaudador_id, $encabezado->cobro_id, 'rendicion', ['base', 'actualizar'], 'rendiciones');
-
-        foreach($this->columnasDetalles as $columna)
-        {
-            $columnasWhere[] = "rendiciones.".$columna->nombre;
-        }
-
-        $this->rendicionConciliacion = Rendicion::select($columnasWhere)->find($id);
-
-        $rut = (!empty($this->rendicionConciliacion->rut)) ? $this->rendicionConciliacion->rut : NULL;
-        $cuenta = (!empty($this->rendicionConciliacion->cuenta)) ? $this->rendicionConciliacion->cuenta : NULL;
+        $columnasDetalles = ColumnaNomina::getColumnasNominasRendicionRecaudadorAll($encabezado->rendicion_recaudador_id, $encabezado->cobro_id, 'rendicion', ['base', 'actualizar'], 'rendiciones');
+        $rendicionConciliacion = Rendicion::find($id);
+        
+        $rut = (!empty($rendicionConciliacion->rut)) ? $rendicionConciliacion->rut : NULL;
+        $cuenta = (!empty($rendicionConciliacion->cuenta)) ? $rendicionConciliacion->cuenta : NULL;
 
         $this->detalleTransacciones = Deuda::leftJoin("polizas", "polizas.codigo", "=", "deudas.poliza")
-                                        ->leftJoin("saldo_documentos", "saldo_documentos.rut", "=", "deudas.poliza")
-                                        ->leftJoin("estados", "estados.id", "=", "deudas.estado_id", "saldo_documentos.nro_documento")
-                                        ->select("polizas.contratante_rut", "deudas.*", "estados.titulo as estado_titulo", )
+                                        //->leftJoin("saldo_documentos", "saldo_documentos.rut", "=", "deudas.poliza")
+                                        ->leftJoin("estados", "estados.id", "=", "deudas.estado_id")
+                                        ->select(
+                                            "polizas.contratante_rut", 
+                                            "deudas.id",
+                                            "deudas.identificador",
+                                            "deudas.observacion",
+                                            "deudas.razon_social",
+                                            "deudas.poliza",
+                                            "deudas.fecha_cargo",
+                                            "deudas.disponible_8",
+                                            "deudas.disponible_1",
+                                            "deudas.periodo",
+                                            "deudas.total", 
+                                            "estados.titulo as estado_titulo"
+                                        )
                                         ->when(!empty($rut), function($query) use($rut){
                                             $query->where("polizas.contratante_rut", "=", $rut);
                                         })
-                                        ->when(!empty($cuenta), function($query) use($cuenta){
-                                            $query->where("saldo_documentos.nro_documento", "=", $cuenta);
-                                        })
+                                        // ->when(!empty($cuenta), function($query) use($cuenta){
+                                        //     $query->where("saldo_documentos.nro_documento", "=", $cuenta);
+                                        // })
                                         ->orderBy("deudas.estado_id", "desc")
                                         ->limit(20)
                                         ->get();
 
+        $this->columnasDetalles = $columnasDetalles;
+        $this->rendicionConciliacion = $rendicionConciliacion;
+
         $this->dispatch('abrirModal', id:'detalleModal', estado:'show');
-        $this->render();
-        $this->mount();
 
     }
 
@@ -180,18 +142,53 @@ class DetalleDinamico extends Component
 
     public function render()
     {
+
+        $montoTotal = 0;
+        $cantidadTotal = 0;
+        $montoTotalPendiente = 0;
+        $cantidadTotalPendiente = 0;
+
+        $rendicionCodigoEntrega = Rendicion::select(
+                                                    "rendiciones.codigo_entrega",
+                                                    DB::Raw("SUM(rendiciones.monto) as total"),
+                                                    DB::Raw("COUNT(rendiciones.id) as cantidad")
+                                                    )
+                                                    ->where("rendiciones.rendicion_encabezado_id", "=", $this->idEncabezado)
+                                                    ->groupBy("rendiciones.codigo_entrega")
+                                                    ->first();
+        $rendicionCodigoEntregaPendiente = Rendicion::select(
+                                                    "rendiciones.codigo_entrega",
+                                                    DB::Raw("SUM(rendiciones.monto) as total"),
+                                                    DB::Raw("COUNT(rendiciones.id) as cantidad")
+                                                    )
+                                                    ->where("rendiciones.rendicion_encabezado_id", "=", $this->idEncabezado)
+                                                    ->where("rendiciones.estado_id", "=", 4)
+                                                    ->groupBy("rendiciones.codigo_entrega")
+                                                    ->first();
+
+        if(!empty($rendicionCodigoEntrega))
+        {
+            $montoTotal = $rendicionCodigoEntrega->total;
+            $cantidadTotal = $rendicionCodigoEntrega->cantidad;
+        }
+
+        if(!empty($rendicionCodigoEntregaPendiente))
+        {
+            $montoTotalPendiente = $rendicionCodigoEntregaPendiente->total;
+            $cantidadTotalPendiente = $rendicionCodigoEntregaPendiente->cantidad;
+        }    
         
-        $this->encabezado = RendicionEncabezado::leftJoin("rendicion_recaudadores", "rendicion_recaudadores.id", "=", "rendicion_encabezados.rendicion_recaudador_id")
+        $encabezado = RendicionEncabezado::leftJoin("rendicion_recaudadores", "rendicion_recaudadores.id", "=", "rendicion_encabezados.rendicion_recaudador_id")
                                                     ->where("rendicion_encabezados.id", "=", $this->idEncabezado)
                                                     ->first();
 
-        $this->columnas = ColumnaNomina::getColumnasNominasRendicionRecaudador($this->encabezado->rendicion_recaudador_id, $this->encabezado->cobro_id, 'rendicion', ['base', 'actualizar'], 'rendiciones');
+        $columnas = ColumnaNomina::getColumnasNominasRendicionRecaudador($encabezado->rendicion_recaudador_id, $encabezado->cobro_id, 'rendicion', ['base', 'actualizar'], 'rendiciones');
 
-        $this->columnasWhere[] = "rendiciones.id";
+        $columnasWhere[] = "rendiciones.id";
         
-        foreach($this->columnas as $columna)
+        foreach($columnas as $columna)
         {
-            $this->columnasWhere[] = "rendiciones.".$columna->nombre;
+            $columnasWhere[] = "rendiciones.".$columna->nombre;
         }
 
         $infoEstados = Estado::leftJoin("estado_modulos", "estado_modulos.estado_id", "estados.id")
@@ -200,7 +197,7 @@ class DetalleDinamico extends Component
                                         ->orderBy("estados.titulo", "asc")
                                         ->get();
 
-        $rendiciones = Rendicion::select($this->columnasWhere)
+        $rendiciones = Rendicion::select($columnasWhere)
                         ->where("rendiciones.rendicion_encabezado_id", "=", $this->idEncabezado)
                         ->when(!empty($this->fechaFiltro), fn ($query) => 
                             $query->where("rendiciones.fecha", "=", $this->fechaFiltro)
@@ -213,6 +210,6 @@ class DetalleDinamico extends Component
                         )
                         ->paginate(30);
 
-        return view('livewire.rendicion.detalle-dinamico', compact('infoEstados', 'rendiciones'));
+        return view('livewire.rendicion.detalle-dinamico', compact('infoEstados', 'rendiciones', 'columnas', 'encabezado', 'columnasWhere', 'montoTotal', 'cantidadTotal', 'montoTotalPendiente', 'cantidadTotalPendiente'));
     }
 }

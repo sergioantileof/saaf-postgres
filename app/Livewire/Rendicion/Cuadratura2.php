@@ -66,7 +66,7 @@ class Cuadratura2 extends Component
                     "auxiliares.valor_1 as titulo",
                     "deudas.identificador as documento",
                     DB::Raw("COUNT(*) as cantidad"),
-                    DB::Raw("IF(auxiliares.valor_2 = 'cargo', SUM(deudas.total)*-1, SUM(deudas.total)) as total"),
+                    DB::Raw("IF(auxiliares.valor_2 = 'debito', SUM(deudas.total)*-1, SUM(deudas.total)) as total"),
                     DB::Raw("(SELECT COUNT(d1.id) FROM deudas AS d1 WHERE d1.identificador = deudas.identificador AND d1.periodo = deudas.periodo AND d1.estado_id = 28) AS cuadradacantidad"),
                     DB::Raw("(SELECT SUM(d2.total) FROM deudas AS d2 WHERE d2.identificador = deudas.identificador AND d2.periodo = deudas.periodo AND d2.estado_id = 28) AS cuadradatotal"),
                     DB::Raw("(SELECT COUNT(d3.id) FROM deudas AS d3 WHERE d3.identificador = deudas.identificador AND d3.periodo = deudas.periodo AND d3.estado_id = 1) AS nocuadradacantidad"),
@@ -89,7 +89,7 @@ class Cuadratura2 extends Component
                 ->select(
                     "auxiliares.valor_2 as tipo",
                     DB::Raw("COUNT(*) as cantidad"),
-                    DB::Raw("IF(auxiliares.valor_2 = 'cargo', SUM(deudas.total)*-1, SUM(deudas.total)) as total")
+                    DB::Raw("IF(auxiliares.valor_2 = 'debito', SUM(deudas.total)*-1, SUM(deudas.total)) as total")
                 )
                 ->when(!empty($this->fechaFiltro), fn($query) => 
                     $query->where("deudas.periodo", "=", $this->fechaFiltro)
