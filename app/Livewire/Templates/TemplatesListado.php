@@ -84,10 +84,10 @@ class TemplatesListado extends Component
     {
 
         $this->validate($this->rules);
-        
+
         if(!empty($this->fileHtml))
         {
-            $uploadFile = $this->procesoImportar();            
+            $uploadFile = $this->procesoImportar();
         }
 
         Template::where("id", "=", $this->id)
@@ -103,7 +103,7 @@ class TemplatesListado extends Component
                 'estado_id' => $this->estado_id
             ]);
 
-        $this->reset(['tipo', 'nombre', 'observacion', 'origen_contenido', 'archivo', 'texto', 'cobro_id', 'user_id', 'estado_id', 'template_wsp']);
+        $this->reset(['tipo', 'nombre', 'observacion', 'origen_contenido', 'archivo', 'texto', 'cobro_id', 'user_id', 'estado_id', 'template_wsp', 'fileHtml']);
         $this->dispatch('modal', id:'formModificarModal', estado:'hide');
         $this->dispatch('alerta', titulo: 'El Template fue actualizado correctamente.');
         $this->mount();
@@ -113,14 +113,27 @@ class TemplatesListado extends Component
     public function procesoImportar()
     {
 
-        $diskPublic = Storage::disk('raiz');
-        $this->validate([
-            'fileHtml' => ['required', 'file', 'mimes:html','max:3072'],
-        ]);
         $dirTemporal = $this->rutaTemplatesHtml;
+
+        $diskPublic = Storage::disk('raiz');
+
+        $this->validate([
+            'fileHtml' => ['required', 'file', 'mimes:html', 'max:10072'],
+        ]);
+        
         $nameFile =  $this->fileHtml->getClientOriginalName();
+
+        $existeFile = $diskPublic->exists($dirTemporal.$nameFile);
+
+        if($existeFile)
+        {
+            $delete = $diskPublic->delete($dirTemporal.$nameFile);
+        }
+
         $this->archivo = $nameFile;
+        
         $path = $this->fileHtml->storeAs($dirTemporal, $nameFile, 'raiz');
+        
         $existeFile = $diskPublic->exists($path);
 
         return $existeFile;
