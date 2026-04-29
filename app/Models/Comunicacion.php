@@ -16,6 +16,8 @@ class Comunicacion extends Model
         'cobro_id',
         'titulo',
         'tipo',
+        'periodicidad',
+        'accion',
         'estado_id'
     ];
 
