@@ -13,22 +13,22 @@ use Livewire\Component;
 class MonitorTable extends Component
 {
     #[Url(as: 'p', except: '')]
-    public $proceso = '';
+    public string  $proceso = '';
 
-    #[Url(as: 'n', except: '')]
-    public $nomina = '';
+    #[Url(as: 'n', except: NULL)]
+    public ?int $nomina = NULL;
 
     #[Url(as: 'f', except: '')]
-    public $fecha = '';    
+    public string $fecha = '';    
 
-    #[Url(as: 'e', except: '')]
-    public $estado_id = '';    
+    #[Url(as: 'e', except: NULL)]
+    public ?int $estado_id = NULL;    
     
-    public $procesos;
-    public $nominas;
-    public $agendas;
-    public $detalles;
-    public $estados;
+    public object $procesos;
+    public object $nominas;
+    public object $agendas;
+    public object $detalles;
+    public object $estados;
 
     public $user;
 
@@ -41,25 +41,25 @@ class MonitorTable extends Component
 
     }
 
-    public function updatedProceso($value)
+    public function updatedProceso(string $value)
     {
         $this->proceso = $value;
         $this->mount();
     }
 
-    public function updatedNomina($value)
+    public function updatedNomina(string $value)
     {
         $this->nomina = $value;
         $this->mount();
     }
 
-    public function updatedFecha($value)
+    public function updatedFecha(string $value)
     {
         $this->fecha = $value;
         $this->mount();
     }    
 
-    public function updatedEstadoId($value)
+    public function updatedEstadoId(string $value)
     {
         $this->estado_id = $value;
         $this->mount();
@@ -77,7 +77,7 @@ class MonitorTable extends Component
         $this->mount();
     }
 
-    public function verDetalle($ide)
+    public function verDetalle(int $ide)
     {
 
         $this->detalles = AgendaProcesoDetalle::where('agenda_id', '=', $ide)->orderBy('id', 'desc')->get();
@@ -85,7 +85,7 @@ class MonitorTable extends Component
 
     }
 
-    public function cambioEstadoProceso($ide, $estado)
+    public function cambioEstadoProceso(int $ide, int $estado)
     {
         $usuario = ucwords($this->user->name) . ' ' . ucwords($this->user->lastname);
         $mensaje = ($estado == 1) ? 'Proceso aprobado por ' . $usuario : 'Proceso anulado por ' . $usuario ;
