@@ -1,5 +1,4 @@
 <div>
-    <!-- Start:: row-4 -->
     <div class="row">
         <div class="col-xl-12">
             <!--<form>-->
@@ -57,6 +56,14 @@
                                                             <a wire:click="formVariables({{$comunicacionCiclo->id}})" class="px-2 btn btn-warning-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled">Variables</a>
                                                         @endcan
                                                     @endif
+                                                    @if($comunicacionCiclo->template->id)
+                                                        {{-- @can('nominas.comunicaciones.modificar') --}}
+                                                            <a wire:click="formTemplate({{$comunicacionCiclo->id}})" class="px-2 btn btn-success-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled">Template</a>
+                                                        {{-- @endcan --}}
+                                                    @endif
+                                                    {{-- @can('nominas.comunicaciones.modificar') --}}
+                                                        <a wire:click="formArchivoAdjunto({{$comunicacionCiclo->id}})" class="px-2 btn btn-secondary-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled">Adjuntos</a>
+                                                    {{-- @endcan --}}
                                                 </td>
                                             </tr>
                                         @endforeach
@@ -257,8 +264,8 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                        <button type="button" class="btn btn-primary" wire:click="modificarCobroComunicacion" wire:loading.attr="disabled" wire:target="modificarCobroComunicacion" >Guardar</button>
+                        <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary-light" wire:click="modificarCobroComunicacion" wire:loading.attr="disabled" wire:target="modificarCobroComunicacion" >Guardar</button>
                     </div>
                 </form>
             </div>
@@ -326,14 +333,150 @@
                         </table>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                        <button type="button" class="btn btn-primary" wire:click="modificarCobroComunicacionVariables" wire:loading.attr="disabled" wire:target="modificarCobroComunicacionVariables" >Guardar</button>
+                        <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary-light" wire:click="modificarCobroComunicacionVariables" wire:loading.attr="disabled" wire:target="modificarCobroComunicacionVariables" >Guardar</button>
                     </div>
                 </form>
             </div>
         </div>
-    </div>    
-    <!-- End:: row-4 -->
+    </div>  
+    
+    <div wire:ignore.self class="modal fade" id="modificarCobroComunicacionTemplateModal" tabindex="-1" aria-labelledby="modificarCobroComunicacionTemplateModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <!-- Scrollable modal -->
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="modificarCobroComunicacionTemplateModalLabel">
+                        Visualizar Template
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form wire:submit.prevent="modificarCobroComunicacionTemplate">
+                    <div class="modal-body">
+
+                        @if ($errors->any())
+                            <div class="alert alert-danger">
+                                <ul>
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+                        <table class="table text-nowrap table-bordered" style="width:100%">
+                            <thead>
+                                <tr>
+                                    <th>Variable Template</th>
+                                    <th>Variable Origen</th>
+                                </tr>
+                            </thead>
+                            @if(!empty($variablesMatrices))
+                            <tbody>
+                                @foreach($variablesMatrices as $nombreVariable => $origenVariable)
+                                    <tr scope="row">
+                                        <td>{{$nombreVariable}}</td>
+                                        <td>{{$origenVariable}}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            @endif
+                        </table>
+                    </div>
+                    <div class="row">
+                        <div class="col-xl-12">
+                            <div class="card custom-card">
+                                <div class="card-header">
+                                    <div class="card-title">
+                                        Editar Template
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <iframe srcdoc="{{$templateArchivoContenido}}" style="width:100%; height:550px; border:none;"></iframe>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary-light" wire:click="modificarCobroComunicacionVariables" wire:loading.attr="disabled" wire:target="modificarCobroComunicacionVariables" >Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div wire:ignore.self class="modal fade" id="modificarComunicacionAdjuntosModal" tabindex="-1" aria-labelledby="modificarComunicacionAdjuntosModalLabel" data-bs-keyboard="false" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="modificarCobroComunicacionVariablesModalLabel">
+                        Archivos Adjuntos
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form wire:submit.prevent="procesoArchivosAdjuntos">
+                    <div class="modal-body">
+
+                        @if ($errors->any())
+                            <div class="alert alert-danger">
+                                <ul>
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+                        <table class="table text-nowrap table-bordered" style="width:100%">
+                            <thead>
+                                <tr>
+                                    <th>Archivos</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr scope="row">
+                                    <td colspan="2">
+                                        <input type="file" class="form-control" wire:model="archivoAdjunto">
+                                        @error('archivoAdjunto')
+                                            <span class="text-danger">{{$message}}</span>
+                                        @enderror
+                                        <div class="row">
+                                            <div class="col-12" wire:loading wire:target="archivoAdjunto">
+                                                <p class="text-success text-center">
+                                                    Subiendo archivo...
+                                                </p>
+                                            </div>
+
+                                            <div class="col-12" wire:loading wire:target="procesoArchivosAdjuntos">
+                                                <p class="text-success text-center">
+                                                    Procesando archivo...
+                                                </p>
+                                            </div>
+                                        </div>                                        
+                                    </td>
+                                </tr>
+                                <tr scope="row">
+                                    <td colspan="2">Archivos</td>
+                                </tr>
+                                @foreach($archivosAdjuntos as $archivo => $ruta)
+                                    <tr scope="row">
+                                        <td>{{$archivo}}</td>
+                                        <td><button type="button" class="btn btn-danger-light" wire:click="eliminarArchivoAdjunto('{{$archivo}}')">Eliminar</button></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary-light" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-primary-light" wire:click="procesoArchivosAdjuntos" wire:loading.attr="disabled" wire:target="procesoArchivosAdjuntos" >Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>  
+
     @push('js')
         <script>
             Livewire.on('alerta', function(msj){
