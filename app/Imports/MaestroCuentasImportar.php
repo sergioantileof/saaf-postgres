@@ -10,6 +10,7 @@ use App\Models\SaldoClienteResumen;
 use App\Models\Cobro;
 use App\Models\AgendaProceso;
 use App\Helpers\Rut;
+use App\Helpers\Texto;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -17,10 +18,10 @@ use Illuminate\Support\Facades\Storage;
 class MaestroCuentasImportar
 {
 
-    public $lineas_procesadas = 0;
-    public $lineas_procesadas01 = 0;
-    public $lineas_procesadas02 = 0;
-    public $lineas_procesadasPOL = 0;
+    public int $lineas_procesadas = 0;
+    public int $lineas_procesadas01 = 0;
+    public int $lineas_procesadas02 = 0;
+    public int $lineas_procesadasPOL = 0;
 
     public $agendaId;
     public $emailUser;
@@ -58,9 +59,8 @@ class MaestroCuentasImportar
     {
         AgendaProceso::updateAgenda($this->agendaId, 16, 'Vaciando tablas', 'vaceo tablas', $this->categoriaAgenda);
         
-        //Poliza::truncate();
-        SaldoCliente::truncate();
-        SaldoDocumento::truncate();
+        SaldoCliente::where("saldo_clientes.created_at", ">=", "2026-01-01 00:00:00")->delete();
+        SaldoDocumento::where("saldo_documentos.created_at", ">=", "2026-01-01 00:00:00")->delete();
     }
 
     public function disco()
@@ -300,7 +300,7 @@ class MaestroCuentasImportar
                         {
 
                             $contrato = substr($linea, 2, 19);
-                            $nro_tarjeta = substr($linea, 21, 19);
+                            $nro_tarjeta = Texto::truncarCaracteres(substr($linea, 21, 19), 'XXXXXX', 6, 6);
                             $rut02 = substr($linea, 40, 10);
                             $fecha_apertura = substr($linea, 50, 8);//fecha_inicio
                             $condicion_tarjeta = substr($linea, 58, 1);
@@ -422,7 +422,7 @@ class MaestroCuentasImportar
                 }catch(Exception $e)
                 {
 
-                    Log::info($e-->getMessage());
+                    Log::info($e->getMessage());
 
                 }
 
