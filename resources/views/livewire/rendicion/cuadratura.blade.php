@@ -66,7 +66,7 @@
                     <tbody>
                         @foreach($cuadraturasTotales as $cuadraturaTotal)
                         @php
-                        if($cuadraturaTotal->tipo == 'cargo')
+                        if($cuadraturaTotal->tipo == 'debito')
                         {
                             $cantidadesA = $cuadraturaTotal->cantidad;
                             $totalesA = $cuadraturaTotal->total*-1;
@@ -91,19 +91,22 @@
                             <td>{{number_format($totales, 0, ',', '.')}}</td>
                         </tr>
                         <tr scope="row">
+                            @php
+                                $disponible_total_pesosActual = $disponible_total_pesosAnterior+$totales;
+                            @endphp
                             <td>Saldo Final:</td>
                             <td>{{number_format(0, 0, ',', '.')}}</td>
                             <td>{{number_format($disponible_total_pesosActual, 0, ',', '.')}}</td>
                         </tr>
                         @php
                             $totalGeneralPesos = ($disponible_total_pesosAnterior + $totales);
-                            $diferenciaPesos = ($disponible_total_pesosActual - $totalGeneralPesos);
+                            $diferenciaPesos = ($disponible_total_pesosAnterior - $disponible_total_pesosActual);
                         @endphp                        
-                        <tr scope="row">
+                        {{-- <tr scope="row">
                             <td>Diferencia:</td>
                             <td>&nbsp;</td>
                             <td>{{number_format($diferenciaPesos, 0, ',', '.')}}</td>
-                        </tr>                        
+                        </tr>                         --}}
                     </tbody>
                 </table>
             </div>
