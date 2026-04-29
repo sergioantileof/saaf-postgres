@@ -27,6 +27,10 @@ class ComunicacionesCiclo extends Model
 	    'respuesta_nombre',
         'proveedor',
         'estado_id',
+        'variables',
+        'variables_origen',
+        'variables_matriz',
+        'archivos_adjuntos',
     ];
 
     // uno a muchos intervo
