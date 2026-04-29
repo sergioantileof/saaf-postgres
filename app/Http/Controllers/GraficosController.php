@@ -1943,7 +1943,6 @@ class GraficosController extends Controller
                                 ->where("grupos.grupo", "=", "accion_respuesta")
                                 ->first();
 
-
         $totalEnvioCorreoAnteriorLeido = EnvioEmail::leftJoin("grupos", "grupos.titulo", "envio_emails.evento_2")
                             ->select(
                                 DB::Raw("COUNT(envio_emails.id) as cantidad")
@@ -1992,41 +1991,28 @@ class GraficosController extends Controller
                                         ->groupBy("envio_emails.evento")
                                         ->get();
         
-
         $seguimientosEntregas = EnvioEmail::select(
-                                            DB::Raw("envio_emails.evento AS evento"),
+                                            DB::Raw("envio_emails.evento AS campo"),
                                             DB::Raw("COUNT(envio_emails.id) as cantidad")
                                         )
                                         ->where("envio_emails.periodo", "=", $periodo)
+                                        ->where("envio_emails.cobro_id", "=", $cobroId)
                                         ->groupBy("envio_emails.evento")
                                         ->get();
        
         $seguimientosLecturas = EnvioEmail::select(
-                                        DB::Raw("envio_emails.evento_2 AS evento"),
+                                        DB::Raw("envio_emails.evento_2 AS campo"),
                                         DB::Raw("COUNT(envio_emails.id) as cantidad")
                                     )
                                     ->where("envio_emails.periodo", "=", $periodo)
+                                    ->where("envio_emails.cobro_id", "=", $cobroId)
                                     ->groupBy("envio_emails.evento_2")
                                     ->get();
 
         $corredor = 0;
 
-        return view('web.dashboard.cobranza-recaudacion', compact('corredor', 'periodoAnterior'))
-                            ->with('seguimientosEntregas', $seguimientosEntregas)
-                            ->with('seguimientosLecturas', $seguimientosLecturas)
-                            ->with('cobro_id', $cobroId)
-                            ->with('totalEnvioCorreo', $totalEnvioCorreo)
-                            ->with('totalEnvioCorreoAnterior', $totalEnvioCorreoAnterior)
-                            ->with('subnominaAnterior', $subnominaAnterior)
-                            ->with('subnominaUltima', $subnominaUltima)
-                            ->with('envioEmailSeguimientos', $envioEmailSeguimientos)
-                            ->with('empresa_id', $empresa_id)
-                            ->with('totalEnvioCorreoLeido', $totalEnvioCorreoLeido)
-                            ->with('totalEnvioCorreoAnteriorLeido', $totalEnvioCorreoAnteriorLeido)
-                            ->with('seguimientos', $seguimientos)
-                            ->with('nomina', $nomina)
-                            ->with('periodoActual', $periodo)
-                            ->with('periodos', $periodos);
+        return view('web.dashboard.cobranza-recaudacion', compact('corredor', 'periodoAnterior', 'seguimientosEntregas', 'seguimientosLecturas', 'cobro_id', 'totalEnvioCorreo', 'totalEnvioCorreoAnterior',
+        'subnominaAnterior', 'subnominaUltima', 'envioEmailSeguimientos', 'empresa_id', 'totalEnvioCorreoLeido', 'totalEnvioCorreoAnteriorLeido', 'seguimientos', 'nomina', 'periodoActual', 'periodos'));
 
     }
     
