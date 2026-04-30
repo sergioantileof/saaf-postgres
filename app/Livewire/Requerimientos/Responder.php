@@ -328,7 +328,7 @@ class Responder extends Component
                 $cuerpo = $mensaje;
                 $fecha = now();
 
-                if( $estadoId == 20 )
+                if( $estadoId == 20 || $estadoId == 27 )
                 {
                     Email::updateEmailHeader($sla_tipo, $sla_valor, $respuesta_a, $mensajeId, $cuerpo, $fecha, $feriados, $estadoId);
                 }
