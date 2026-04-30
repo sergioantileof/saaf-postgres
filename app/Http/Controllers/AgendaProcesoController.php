@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 class AgendaProcesoController extends Controller
 {
 
-    public function agendaReportesForm($informeId)
+    public function agendaReportesForm(int $informeId)
     {
         $informe = ColumnaInforme::find($informeId);
         $cobroId = $informe->cobro_id;
@@ -151,7 +151,7 @@ class AgendaProcesoController extends Controller
 
     }
 
-    public function agendaReportesDefaultForm($cobroId)
+    public function agendaReportesDefaultForm(int $cobroId)
     {
         $nomina = Cobro::with(['parametro'])->where("id", "=", $cobroId)->first();
         $informeFiltros = ColumnaNomina::with(['columna'])
@@ -331,7 +331,7 @@ class AgendaProcesoController extends Controller
 
     }
 
-    public function agendaRendicionesForm($idRendicionrecaudador)
+    public function agendaRendicionesForm(int $idRendicionrecaudador)
     {
         $cobro_id = 1;
         $procesoImportarRendicion = ProcesoSeleccionado::select('titulo', 'estado_id')->where('proceso_id', '=', 27)->where('cobro_id', '=', $cobro_id)->first();
@@ -415,7 +415,7 @@ class AgendaProcesoController extends Controller
 
     }
 
-    public function agendaRendicionesManualesForm($idRendicionrecaudador)
+    public function agendaRendicionesManualesForm(int $idRendicionrecaudador)
     {
         $cobro_id = 1;
         $procesoImportarRendicion = ProcesoSeleccionado::select('titulo', 'estado_id')->where('proceso_id', '=', 27)->where('cobro_id', '=', $cobro_id)->first();
