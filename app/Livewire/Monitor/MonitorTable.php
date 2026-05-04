@@ -38,43 +38,38 @@ class MonitorTable extends Component
         $this->estados = EstadoModulo::getEstadosModulos('agenda_procesos');
         $this->nominas = Cobro::all();
         $this->procesos = AgendaProceso::select("agenda_procesos.proceso")->groupBy("agenda_procesos.proceso")->get();
+        $this->fecha = (empty($this->fecha)) ? date('Y-m-d') : $this->fecha;
 
     }
 
     public function updatedProceso(string $value)
     {
         $this->proceso = $value;
-        $this->mount();
     }
 
     public function updatedNomina(string $value)
     {
         $this->nomina = $value;
-        $this->mount();
     }
 
     public function updatedFecha(string $value)
     {
         $this->fecha = $value;
-        $this->mount();
     }    
 
     public function updatedEstadoId(string $value)
     {
         $this->estado_id = $value;
-        $this->mount();
     }   
 
     public function actualizar()
     {   
-        $this->mount();
         $this->render();
     }
 
     public function borrarFiltros()
     {
         $this->reset('proceso', 'nomina', 'fecha');
-        $this->mount();
     }
 
     public function verDetalle(int $ide)
@@ -104,8 +99,11 @@ class MonitorTable extends Component
                                 ->when(!empty($this->nomina), fn ($query) => 
                                     $query->where("agenda_procesos.cobro_id", "=", $this->nomina)
                                 )
+                                // ->when(!empty($this->fecha), fn ($query) => 
+                                //     $query->whereBetween("agenda_procesos.created_at", [$this->fecha . ' 00:00:00', $this->fecha . ' 23:59:59'])
+                                // )
                                 ->when(!empty($this->fecha), fn ($query) => 
-                                    $query->whereBetween("agenda_procesos.created_at", [$this->fecha . ' 00:00:00', $this->fecha . ' 23:59:59'])
+                                    $query->whereBetween("agenda_procesos.fecha", [$this->fecha, $this->fecha])
                                 )
                                 ->when(!empty($this->estado_id), fn ($query) => 
                                     $query->where("agenda_procesos.estado_id", "=", $this->estado_id)

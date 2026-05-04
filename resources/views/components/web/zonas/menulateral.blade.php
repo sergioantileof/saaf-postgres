@@ -728,6 +728,11 @@
                         <li class="slide">
                             <a href="{{ route('monitor.index') }}" class="side-menu__item">Listado</a>
                         </li>
+                        @can('monitor.lateral.malla.table')
+                        <li class="slide">
+                            <a href="{{ route('monitor.malla') }}" class="side-menu__item">Mallas Procesos</a>
+                        </li>
+                        @endcan
                     </ul>
                 </li>
             @endcan

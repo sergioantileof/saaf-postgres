@@ -553,6 +553,7 @@ Route::middleware(['auth:sanctum'])->prefix('configuraciones')->group(function (
 // RUTAS DEL MÓDULO PARA ADMINISTRAR DATOS DE CONTACTOS
 Route::middleware(['auth:sanctum'])->prefix('monitor')->group(function () {
     Route::get('/', [App\Http\Controllers\MonitorController::class, 'index'])->name('monitor.index');
+    Route::get('malla', [App\Http\Controllers\MonitorController::class, 'malla'])->name('monitor.malla');
 });
 
 // RUTAS DEL MÓDULO PARA ADMINISTRAR DATOS DE RECAUDADORES

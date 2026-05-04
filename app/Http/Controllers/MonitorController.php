@@ -11,4 +11,9 @@ class MonitorController extends Controller
     {
         return view('web.monitor.index');
     }
+
+    public function malla()
+    {
+        return view('web.monitor.malla');
+    }
 }
