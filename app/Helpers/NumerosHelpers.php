@@ -5,7 +5,7 @@ namespace App\Helpers;
 class NumerosHelpers 
 {
 
-    public static function porcentaje($valor1, $valor2)  
+    public static function porcentaje(int $valor1, int $valor2)  
     {
         $polizasPorcentaje = 0;
         $polizasDiferencia = $valor1 - $valor2;
@@ -18,7 +18,7 @@ class NumerosHelpers
 
     }
 
-    public static function getPorcentaje($actual, $anterior, $decimal = 2)  
+    public static function getPorcentaje(int $actual, int $anterior, $decimal = 2)  
     {
         $color = "success";
         $porcentaje = 0;
@@ -35,5 +35,14 @@ class NumerosHelpers
         return array('porcentaje' => $porcentaje, 'color' => $color);
     }
 
+    public static function getNumeroSigno(int $valor, string $categ)  
+    {
 
+        if($categ == 'debito')
+        {
+            $valor = $valor*-1;
+        }
+
+        return $valor;
+    }
 }
