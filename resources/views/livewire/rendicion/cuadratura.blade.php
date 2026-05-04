@@ -140,11 +140,11 @@
                                     <td>{{number_format($cuadratura->cantidad, 0, ',', '.')}}</td>
                                     <td>{{number_format($cuadratura->total, 0, ',', '.')}}</td>
                                     <td>{{number_format($cuadratura->cuadrada_cantidad, 0, ',', '.')}}</td>
-                                    <td>{{number_format($cuadratura->cuadrada_pesos, 0, ',', '.')}}</td>
+                                    <td>{{number_format(\App\Helpers\NumerosHelpers::getNumeroSigno($cuadratura->cuadrada_pesos, $cuadratura->tipo), 0, ',', '.')}}</td>
                                     <td>{{number_format($cuadratura->no_cuadrada_cantidad, 0, ',', '.')}}</td>
-                                    <td>{{number_format($cuadratura->no_cuadrada_pesos, 0, ',', '.')}}</td>
+                                    <td>{{number_format(\App\Helpers\NumerosHelpers::getNumeroSigno($cuadratura->no_cuadrada_pesos, $cuadratura->tipo), 0, ',', '.')}}</td>
                                     <td>{{number_format($cuadratura->historico_cantidad, 0, ',', '.')}}</td>
-                                    <td>{{number_format($cuadratura->historico_pesos, 0, ',', '.')}}</td>                            
+                                    <td>{{number_format(\App\Helpers\NumerosHelpers::getNumeroSigno($cuadratura->historico_pesos, $cuadratura->tipo), 0, ',', '.')}}</td>   
                                 </tr>
                             @endif
                         @endforeach
