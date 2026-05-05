@@ -8,6 +8,7 @@ use App\Models\BitacoraTipo;
 use App\Models\Debito;
 use App\Models\Deuda;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class DebitoClass 
 {
@@ -40,6 +41,7 @@ class DebitoClass
                 $select[] = "deudas.$debitoCampoRazonSocial as razon_social";
                 $select[] = "deudas.$debitoCampoFolio as folio_documento";
                 $select[] = "deudas.periodo as periodo";
+                $select[] = "deudas.cliente_id as cliente_id";
                 $select[] = DB::Raw("ROUND(SUM(deudas.$debitoCampoSumaTotal)::numeric, 0) as total");
                 $select[] = DB::Raw("(deudas.periodo + INTERVAL '$plazoVencimiento days') as vencimiento");
 
@@ -47,7 +49,8 @@ class DebitoClass
                 $group[] = "deudas.$debitoCampoCodigo";
                 $group[] = "deudas.$debitoCampoRazonSocial";
                 $group[] = "deudas.$debitoCampoFolio";
-                $group[] = "deudas.periodo";        
+                $group[] = "deudas.periodo";   
+                $group[] = "deudas.cliente_id";
 
                 $debitos = Deuda::select($select)
                         ->where('deudas.subnomina_id', '=', $subnominaId)
@@ -58,13 +61,14 @@ class DebitoClass
             }elseif($debitoUnicoPorNomina === true && $activarNominaRecaudacion === true )
             {
                 $select[] = "deudas.periodo as periodo";
+                $select[] = "deudas.cliente_id as cliente_id";
                 $select[] = DB::Raw("ROUND(SUM(deudas.$debitoCampoSumaTotal)::numeric, 0) as total");
                 $select[] = DB::Raw("(deudas.periodo + INTERVAL '$plazoVencimiento days') as vencimiento");
 
                 $debitos = Deuda::select($select)
                         ->where('deudas.subnomina_id', '=', $subnominaId)
                         ->where('deudas.created_at', '>=', date("Y-m-d 00:00:00"))
-                        ->groupBy(["periodo"])
+                        ->groupBy(["periodo", "cliente_id"])
                         ->get();
             }
 
@@ -96,6 +100,7 @@ class DebitoClass
                             'subnomina_id' => $subnominaId,
                             'cobro_id' => $cobroId,
                             'empresa_id' => $empresaId,
+                            'cliente_id' => $debito->cliente_id
                         ];
 
                     }elseif($debitoUnicoPorNomina === true)
@@ -118,6 +123,7 @@ class DebitoClass
                             'subnomina_id' => $subnominaId,
                             'cobro_id' => $cobroId,
                             'empresa_id' => $empresaId,
+                            'cliente_id' => $debito->cliente_id
                         ];
 
                     }

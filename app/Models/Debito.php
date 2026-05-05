@@ -62,6 +62,7 @@ class Debito extends Model
                                 ->where("rut", "=", $matriz['rut'])
                                 ->where("contrato", "=", $matriz['contrato'])
                                 ->where("folio_documento", "=", $matriz['folio_documento'])
+                                ->where("cliente_id", "=", $matriz['cliente_id'])
                                 ->count(); 
 
         if($debitoVal == 0)
@@ -86,6 +87,7 @@ class Debito extends Model
                     'subnomina_id' => $matriz['subnomina_id'],
                     'cobro_id' => $matriz['cobro_id'],
                     'empresa_id' => $matriz['empresa_id'],
+                    'cliente_id' => $matriz['cliente_id'],
                     'created_at' => now(),
                     'updated_at' => now()
             ]);
