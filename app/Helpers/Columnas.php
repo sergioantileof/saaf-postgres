@@ -131,6 +131,7 @@ class Columnas
             foreach ($ColumnaInformeDetalles as $ColumnaInformeDetalle)
             {
                 
+                $stringSelect = NULL;
                 $indice = $ColumnaInformeDetalle->indice;
                 $titulo = $ColumnaInformeDetalle->titulo;
                 $formato = $ColumnaInformeDetalle->formato;
@@ -344,7 +345,6 @@ class Columnas
                     $stringSelect = DB::Raw($nombre);
                 }
 
-
                 array_push($Select, $stringSelect);
                 
                 if(isset($tituloA) && !empty($tituloA))
@@ -356,7 +356,16 @@ class Columnas
                 }else
                 {
 
-                    array_push($GroupBy, $nombre);
+                    if( (strpos(strtolower($nombre), "sum") === 0) || (strpos(strtolower($nombre), "count") === 0) || (strpos(strtolower($nombre), "avg") === 0) )
+                    {
+
+                        
+                    }else{
+                            
+                        array_push($GroupBy, $nombre);
+
+                    }
+
                     array_push($Titulos, $titulo);
                 
                 }
@@ -400,6 +409,7 @@ class Columnas
             foreach ($ColumnaInformeDetalles as $ColumnaInformeDetalle)
             {
                 
+                $stringSelect = NULL;
                 $indice = $ColumnaInformeDetalle->indice;
                 $titulo = $ColumnaInformeDetalle->titulo;
                 $formato = $ColumnaInformeDetalle->formato;
@@ -613,7 +623,6 @@ class Columnas
                     $stringSelect = DB::Raw($nombre);
                 }
 
-
                 array_push($Select, $stringSelect);
                 
                 if(isset($tituloA) && !empty($tituloA))
@@ -625,7 +634,16 @@ class Columnas
                 }else
                 {
 
-                    array_push($GroupBy, $nombre);
+                    if( (strpos(strtolower($nombre), "sum") === 0) || (strpos(strtolower($nombre), "count") === 0) || (strpos(strtolower($nombre), "avg") === 0) )
+                    {
+
+                        
+                    }else{
+                            
+                        array_push($GroupBy, $nombre);
+
+                    }
+
                     array_push($Titulos, $titulo);
                 
                 }
