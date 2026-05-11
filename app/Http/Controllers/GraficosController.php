@@ -256,7 +256,7 @@ class GraficosController extends Controller
 
         $periodoUltimo = Subnomina::select(DB::Raw("to_char(subnominas.periodo, 'YYYY-MM') as periodo"))
                                                                         ->where("subnominas.cobro_id", "=", $cobro_id)
-                                                                        ->groupBy(DB::Raw("to_char(subnominas.periodo, ''YYYY-MM')"))
+                                                                        ->groupBy(DB::Raw("to_char(subnominas.periodo, 'YYYY-MM')"))
                                                                         ->first();
 
         if(!empty($p))
@@ -304,7 +304,7 @@ class GraficosController extends Controller
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
-                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, ''YYYY-MM')"), "=", $periodoFiltroCall)
+                                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM')"), "=", $periodoFiltroCall)
                                                 ->where("alodesk_llamadas.type", "=", "out")
                                                 ->first();
 
@@ -352,7 +352,6 @@ class GraficosController extends Controller
 
         $periodos = Subnomina::select(DB::Raw("DISTINCT to_char(subnominas.periodo, 'YYYY-MM') as periodo"))
                                         ->where("subnominas.cobro_id", "=", $cobro_id)
-                                        ->distinct("subnominas.periodo")
                                         ->orderBy("periodo", "desc")
                                         ->get();
 
