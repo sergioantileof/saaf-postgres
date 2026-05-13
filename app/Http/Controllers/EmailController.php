@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use Exception;
 use App\Class\DiscoAlmacenamiento;
 use App\Events\Requerimiento\NuevoRequerimientoEvent;
 use App\Helpers\Fechas;
 use App\Helpers\MailEntrada;
 use App\Helpers\ExcepcionHelpers;
+use App\Jobs\EmailBandejaDescargarArchivosJob;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
+use App\Models\Boveda;
 use App\Models\ConfiguracionesBandeja;
 use App\Models\Disco;
 use App\Models\Email;
@@ -18,15 +21,20 @@ use App\Models\EmailMail;
 use App\Models\ProcesoUser;
 use App\Models\RequerimientoSubcategoria;
 use Webklex\PHPIMAP\ClientManager;
-use Exception;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Microsoft\Graph\GraphServiceClient;
+use Microsoft\Graph\Generated\Users\Item\MailFolders\Item\Messages\MessagesRequestBuilderGetRequestConfiguration;
+use Microsoft\Kiota\Authentication\Oauth\ClientCredentialContext;
+use App\Traits\CreateTokenApi;
 
 class EmailController extends Controller
 {
+
+    use CreateTokenApi;
     
-    public function leeEmailBandeja($fecha)
+    public function leeEmailBandeja(string $fecha)
     {
         $feriados = Fechas::getFeriados();
         $EmailBandejas = EmailBandeja::all();
@@ -162,7 +170,7 @@ class EmailController extends Controller
 
     }
 
-    public function leerBandejasIMAP($fechaProceso)
+    public function leerBandejasIMAP(string $fechaProceso)
     {
 
         ini_set('max_execution_time', 360);
@@ -459,7 +467,7 @@ class EmailController extends Controller
 
     }
 
-    public function leerBandejasIMAP2($fechaProceso)
+    public function leerBandejasIMAP2(string $fechaProceso)
     {
 
         Log::build(['driver' => 'single', 'path' => storage_path('logs/imap.log')])->info("Inicio: " . NOW());
@@ -816,4 +824,304 @@ class EmailController extends Controller
             Log::build(['driver' => 'single', 'path' => storage_path('logs/imap.log')])->info("Fin Error: " . NOW());
         }
     }
+
+    public function leerBandejasAPI(string $fechaProceso)
+    {
+
+        Log::build(['driver' => 'single', 'path' => storage_path('logs/imap-api.log')])->info("Inicio: " . NOW());
+
+        ini_set('max_execution_time', 180);
+        ini_set('memory_limit', '5024M');
+
+        $fechaInicio = $fechaProceso . 'T00:00:00Z';
+        $fechaFin =  $fechaProceso . 'T23:59:59Z';
+        $filter = "receivedDateTime ge {$fechaInicio} and receivedDateTime le {$fechaFin}";
+
+
+
+        try {
+
+            $configs = ConfiguracionesBandeja::getAllConfiguraciones();
+            $bandejas = EmailBandeja::where("email_bandejas.estado_id", "=", 1)->where("email_bandejas.tipo", "=", "email")->where("email_bandejas.protocolo", "=", "api")->get();
+ 
+            if($bandejas->count() > 0)
+            {
+
+                //$diskPublic = Storage::disk('raiz');
+
+                $frases = [];
+                $subcategorias = RequerimientoSubcategoria::all();
+            
+                foreach($subcategorias as $subcategoria)
+                {
+                    $palabras = $subcategoria->palabras_claves;
+                    $idSub = $subcategoria->id;
+                    $idCat = $subcategoria->requerimiento_categoria_id;
+            
+                    if(!empty($palabras))
+                    {
+                        $dividirPalabras = explode(',', $palabras);
+                        foreach($dividirPalabras as $dividirPalabra)
+                        {
+                            $frases[strtolower($dividirPalabra)]['key'] = strtolower($dividirPalabra);
+                            $frases[strtolower($dividirPalabra)]['idSub'] = $idSub;
+                            $frases[strtolower($dividirPalabra)]['idCat'] = $idCat;
+                        }
+                    }
+                }
+
+                //Obtengo los feriados guardados en la base de datos
+                //$feriados = Fechas::getFeriados();
+                //$fechaFiltro = $fechaProceso;
+                //$directorio = '/archivos/emails/';
+                //$rutaDescarga = public_path().$directorio;
+                //$matrizExtensiones = ["xlsx", "xls", "csv", "pdf", "gif", "jpg", "jpeg", "tiff", "png", "txt", "doc", "docx", "zip", "msg", "undefined", "ndefined"];
+                $defaultEstadoId = 4;//Pendiente
+                $default_user_id = 1;
+                $matrizUsers = [];
+
+                foreach($bandejas as $bandeja)
+                {
+                    $sla_tipo = $bandeja->sla_tipo;
+                    $sla_valor = $bandeja->sla_valor;
+                    $usuario = $bandeja->usuario;
+                    $bandeja_id = $bandeja->id;
+                    $emailFolder = $bandeja->bandeja;
+                    
+                    
+                    $config = ConfiguracionesBandeja::getConfiguraciones($bandeja->id);
+                    $tenantId = (isset($config["tenantId"])) ? $config["tenantId"]["valor"] : NULL;
+                    $clienteId = (isset($config["clienteId"])) ? $config["clienteId"]["valor"] : NULL;
+                    $bovedaSecretId = (isset($config["bovedaSecretId"])) ? $config["bovedaSecretId"]["valor"] : NULL;
+                    $accesoApiId = (isset($config["accesoApiId"])) ? $config["accesoApiId"]["valor"] : NULL;
+                    $accesoApiCliente = (isset($config["accesoApiCliente"])) ? $config["accesoApiCliente"]["valor"] : NULL;
+                    $accesoApiNombre = (isset($config["accesoApiNombre"])) ? $config["accesoApiNombre"]["valor"] : NULL;
+                    // $tenantId = env('MS_GRAPH_TENANT_ID');
+
+                    $linksDescargas = ( isset($configs[$bandeja_id]['linksDescargas']['valor']) && !empty($configs[$bandeja_id]['linksDescargas']['valor'])) ? $configs[$bandeja_id]['linksDescargas']['valor'] : [];
+                    $idDiscoDescarga = ( isset($configs[$bandeja_id]['idDiscoDescarga']['valor']) && !empty($configs[$bandeja_id]['idDiscoDescarga']['valor'])) ? $configs[$bandeja_id]['idDiscoDescarga']['valor'] : NULL;
+                    $idDiscoVisualizacion = ( isset($configs[$bandeja_id]['idDiscoVisualizacion']['valor']) && !empty($configs[$bandeja_id]['idDiscoVisualizacion']['valor'])) ? $configs[$bandeja_id]['idDiscoVisualizacion']['valor'] : NULL;
+                    $nombreBuzon = ( isset($configs[$bandeja_id]['nombreBuzon']['valor']) && !empty($configs[$bandeja_id]['nombreBuzon']['valor'])) ? $configs[$bandeja_id]['nombreBuzon']['valor'] : 'INBOX';   
+                
+                    
+                    $clientSecret = Boveda::getBovedaByIdSecret($bovedaSecretId);
+                    
+                    $token = $this->getTokenGraphApi($accesoApiCliente, $accesoApiNombre, $bandeja_id);
+                    
+                    if(empty($idDiscoDescarga))
+                    {
+                        Log::info("Error: no está definido el ID del disco para descarga, favor realiza la configuración");
+                        return false;                        
+                    }
+
+                    $disco = Disco::where("discos.id", "=", $idDiscoDescarga)->first();
+
+                    if(empty($disco))
+                    {
+                        Log::info("Error: el disco con ID $idDiscoDescarga no está definido en la tabla, favor realiza la configuración");
+                        return false;                        
+                    }
+
+                    $almacenamiento = new DiscoAlmacenamiento($disco);
+                    $disk = $almacenamiento->getDisco();
+                    $discoRuta = $disco->ruta;
+
+
+                    $tokenRequestContext = new ClientCredentialContext($tenantId, $clienteId, $clientSecret);
+                    $graphServiceClient = new GraphServiceClient($tokenRequestContext);
+                    $requestConfiguration = new MessagesRequestBuilderGetRequestConfiguration();
+
+                    $headers = ['Prefer' => 'outlook.body-content-type="text"'];
+                    $requestConfiguration->headers = $headers;
+                    $queryParameters = MessagesRequestBuilderGetRequestConfiguration::createQueryParameters();
+                    $queryParameters->filter = $filter;
+                    //$queryParameters->top = 20; // Limitar resultados
+                    $requestConfiguration->queryParameters = $queryParameters;
+
+                    $messages = $graphServiceClient->users()->byUserId($usuario)->mailFolders()->byMailFolderId('inbox')->messages()->get($requestConfiguration)->wait();
+
+                    $procesoUsers = ProcesoUser::where("proceso_id", "=", 1)->where("email_bandeja_id", "=", $bandeja_id)->where("estado_id", "=", 1)->get();
+
+                    if($procesoUsers->count() > 0)
+                    {
+                        foreach($procesoUsers as $procesoUser)
+                        {
+                            array_push($matrizUsers, $procesoUser->user_id);
+                        }
+                    }else
+                    {
+                        array_push($matrizUsers, $default_user_id);
+                    }
+                    
+                    foreach ($messages->getValue() as $message)
+                    {
+
+                        $id_rand = array_rand($matrizUsers);
+                        $userId = $matrizUsers[$id_rand];
+                        $msgn = 0;
+                        $tieneAdjuntos = $message->getHasAttachments();
+                        $mensajeId = $message->getId();
+                        $internetMensajeId = $message->getInternetMessageId();
+                        $asunto = $message->getSubject();
+                        $fecha = $message->getReceivedDateTime()->format('Y-m-d H:i:s');
+                        $asunto = Str::limit(\App\Support\Rfc2047::decode($message->getSubject() ?? ''), 255, NULL);
+                        $cuerpoHTML = $message->getBody()->getContent();
+                        $cuerpoTEXT = NULL;
+                        if(!empty($cuerpoHTML))
+                        {
+                            $cuerpo = $cuerpoHTML;
+                        }else{
+                            $cuerpo = $cuerpoTEXT;
+                        }
+
+                        $existenLinks = 0;
+
+                        foreach($linksDescargas as $link)
+                        {
+                            if(str_contains($cuerpo, $link))
+                            {
+                                $existenLinks++;
+                            }
+                        }
+
+                        //Nuevos atributos
+                        $links = ($existenLinks === 0) ? "0" : "1";
+                        $solicitudes = ($existenLinks === 0) ? 1 : $existenLinks;
+
+                        //$fecha = \Carbon\Carbon::createFromFormat('Y-m-d H:i:s', $header['date'])->addHours(-4);
+                        $uid = 0;
+                        $size = NULL;
+                        $leido = 0;
+                        $empresaId = $bandeja->empresa_id;
+                        $cobroId = $bandeja->cobro_id;
+                        $respuesta_a = NULL;
+                        $estadoId = $defaultEstadoId;//20 respondido
+
+                        $existeEmail = Email::where("emails.mensaje_id", "=", $mensajeId)->where("emails.email_bandeja_id", "=", $bandeja_id)->first();
+
+                        if( empty($existeEmail) )
+                        {
+
+                            $idEmail = Email::createEmailHeader($usuario, $bandeja_id, $mensajeId, $asunto, $cuerpo, $fecha, $uid, $size, $leido, $empresaId, $cobroId, $userId, $msgn, $estadoId, $solicitudes, $links);
+                            
+                            //INICIO Generar registro de bitácora
+                            $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "requerimiento-nuevo")->where("cobro_id", "=", $cobroId)->first();
+                            $datoBitacora = [
+                                'bitacora_tipo_id' => $bitacoraTipo->id,
+                                'categoria' => $bitacoraTipo->descripcion,
+                                'fecha' => $fecha,
+                                'glosa' => Str::limit($asunto, 200, NULL) . " ID Requerimiento: " . $idEmail,
+                                'parametro1' => $idEmail,
+                                'parametro2' => $respuesta_a,
+                                'parametro3' => $uid,
+                                'parametro4' => NULL,
+                                'rut' => NULL,
+                                'texto' => $asunto . " ID Requerimiento: " . $idEmail,
+                                'clasificacion' => 'email',
+                                'modulo' =>'requerimiento',
+                                'modulo_id' => $idEmail,
+                                'modulo_type' => 'App\Models\Emails',
+                                'cobro_id' => $cobroId,
+                                'empresa_id' => '1'
+                            ];
+                            Bitacora::createBitacora($datoBitacora);
+                            //FIN Generar registro de bitácora
+
+                            //Se realiza iteración de la matriz de palabras claves en búsqueda de coincidencias en Asunto y Cuerpo
+                            foreach ($frases as $key => $valor)
+                            {
+                                $coincidenciaSubcategoriaAsunto = str_contains(strtolower($asunto), $key);
+                                $coincidenciaSubcategoriaCuerpo = str_contains(strtolower($cuerpoHTML), $key);
+                                
+                                if(($coincidenciaSubcategoriaAsunto > 0) || ($coincidenciaSubcategoriaCuerpo > 0))
+                                {
+                                    $subcategoriaId = $valor['idSub'];
+                                    Email::updateSubcategoria($subcategoriaId, $idEmail);
+                                }
+                            }
+                    
+                            //Lanzar el llamado al JOBS para que descargue los archivos del emails
+                            if($tieneAdjuntos == true)
+                            {
+                                EmailBandejaDescargarArchivosJob::dispatch($mensajeId, $empresaId, $cobroId, $discoRuta, $idEmail, $idDiscoDescarga, $usuario, $token);
+                            }
+
+                            //FROM
+                            $fromName = $message->getFrom()->getEmailAddress()->getName();
+                            $fromEmail = $message->getFrom()->getEmailAddress()->getAddress();
+                            //TO
+                            $toRecipients = $message->getToRecipients();
+                            //CC
+                            $ccRecipients = $message->getCcRecipients();
+            
+                            //FROM
+                            if( !empty($fromName) )
+                            {
+                                list($us, $dom) = (!empty($fromEmail)) ? explode("@", $fromEmail) : [NULL, NULL];
+                                $tipo = 'from';
+                                $nombre = $fromName;
+                                $usuario = $us;
+                                $host = $dom;
+                                $mail = $fromEmail;
+                                EmailMail::createEmailMail($tipo, $uid, $mensajeId, $nombre, $usuario, $host, $mail, $idEmail, $empresaId, $cobroId);
+                            }
+
+                            //TO
+                            if( count($toRecipients) > 0 )
+                            {
+                                //Insertar los datos del TO
+                                foreach($toRecipients as $toRecipient)
+                                {
+                                    $toName = $toRecipient->getEmailAddress()->getName();
+                                    $toEmail = $toRecipient->getEmailAddress()->getAddress();
+                                    list($us, $dom) = (!empty($fromEmail)) ? explode("@", $toEmail) : [NULL, NULL];                                    
+                                    $tipo = 'to';
+                                    $nombre = $toName;
+                                    $usuario = $us;
+                                    $host = $dom;
+                                    $mail = $toEmail;
+                                    EmailMail::createEmailMail($tipo, $uid, $mensajeId, $nombre, $usuario, $host, $mail, $idEmail, $empresaId, $cobroId);
+                                }
+                            }
+
+                            //CC
+                            if( count($ccRecipients) > 0 )
+                            {
+                                //Insertar los datos del TO
+                                foreach($ccRecipients as $ccRecipient)
+                                {
+                                    $ccName = $ccRecipient->getEmailAddress()->getName();
+                                    $ccEmail = $ccRecipient->getEmailAddress()->getAddress();
+                                    list($us, $dom) = (!empty($fromEmail)) ? explode("@", $ccEmail) : [NULL, NULL];                                    
+                                    $tipo = 'cc';
+                                    $nombre = $ccName;
+                                    $usuario = $us;
+                                    $host = $dom;
+                                    $mail = $ccEmail;
+                                    EmailMail::createEmailMail($tipo, $uid, $mensajeId, $nombre, $usuario, $host, $mail, $idEmail, $empresaId, $cobroId);
+                                }
+                            }
+                        }
+
+                    }
+
+                }
+
+                NuevoRequerimientoEvent::dispatch();
+                
+                Log::build(['driver' => 'single', 'path' => storage_path('logs/imap.log')])->info("Fin: " . NOW());
+
+                return true;
+            
+            }
+
+        }catch(Exception $e)
+        {
+        
+            $mensaje = ExcepcionHelpers::getExcepcion($e);
+            Log::error($mensaje);
+            Log::build(['driver' => 'single', 'path' => storage_path('logs/imap.log')])->info("Fin Error: " . NOW());
+        
+        }
+    }    
 }

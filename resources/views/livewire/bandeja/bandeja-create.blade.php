@@ -55,6 +55,7 @@
                                     <option value="">Elegir...</option>
                                     <option value="imap">IMAP</option>
                                     <option value="pop3">POP3</option>
+                                    <option value="api">API</option>
                                 </select>                                
                                 @error('protocolo')
                                     <span class="text-danger">{{$message}}</span>

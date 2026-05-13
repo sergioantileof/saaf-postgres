@@ -66,4 +66,19 @@ class Boveda extends Model
           
     }
 
+    public static function getBovedaByIdSecret(int $id)
+    {
+
+        $secret_key = NULL;
+        $boveda = Boveda::find($id);
+
+        if(!empty($boveda))
+        {
+           $secret_key = Crypt::decryptString($boveda->secret_key);
+        }
+
+        return $secret_key;
+          
+    }    
+
 }

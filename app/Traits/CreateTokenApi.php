@@ -5,13 +5,15 @@ namespace App\Traits;
 use App\Models\ApisAcceso;
 use App\Models\Boveda;
 use App\Models\Configuracion;
+use App\Models\ConfiguracionesBandeja;
 use App\Models\ConfiguracionesGlobal;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 trait CreateTokenApi
 {
 
-    public function getToken($cliente, $nombreApi, $nominaId = NULL)
+    public function getToken(string $cliente, string $nombreApi, int $nominaId = NULL)
     {
 
         if( !empty($nominaId) && (int)$nominaId > 0 )
@@ -104,5 +106,87 @@ trait CreateTokenApi
 
     }
 
+    public function getTokenGraphApi(string $cliente, string $nombreApi, int $bandejaId)
+    {
+
+        $config = ConfiguracionesBandeja::getConfiguraciones($bandejaId);
+
+        $tenantId = (isset($config["tenantId"])) ? $config["tenantId"]["valor"] : NULL;
+        $clienteId = (isset($config["clienteId"])) ? $config["clienteId"]["valor"] : NULL;
+        $bovedaSecretId = (isset($config["bovedaSecretId"])) ? $config["bovedaSecretId"]["valor"] : NULL;
+        $accesoApiId = (isset($config["accesoApiId"])) ? $config["accesoApiId"]["valor"] : NULL;
+        $accesoApiCliente = (isset($config["accesoApiCliente"])) ? $config["accesoApiCliente"]["valor"] : NULL;
+        $accesoApiNombre = (isset($config["accesoApiNombre"])) ? $config["accesoApiNombre"]["valor"] : NULL;
+        
+
+        if(empty($bovedaSecretId))
+        {
+            Log::error("ID Boveda Solicitud Token no esta definido, debe ser configurado en configuraciones");
+            return false;
+        }
+
+        $boveda = Boveda::getBovedaById($bovedaSecretId);
+
+        if(empty($boveda))
+        {
+            Log::error("ID Boveda Solicitud Token $bovedaSecretId no existe en la tabla bovedas");            
+            return false;
+        }
+
+        $basic = $boveda["secret_key"];
+        $ApiExternaUrl = $boveda["url_externa"];
+        $datos = array(
+            "client_id" => $clienteId,
+            "client_secret" => $basic,
+            "grant_type" => "client_credentials", 
+            "scope" => "https://graph.microsoft.com/.default"
+            );
+
+        //$apiAcceso = ApisAcceso::where("cliente", "=", $cliente)->where("nombre", "=", $nombreApi)->first();
+        $apiAcceso = ApisAcceso::find($accesoApiId);
+        $expired_at = (!empty($apiAcceso)) ? $apiAcceso->expired_at : NULL;
+        $access_token = (!empty($apiAcceso)) ? $apiAcceso->access_token : NULL;
+        $expired_at = (!empty($apiAcceso)) ? \Carbon\Carbon::parse($apiAcceso->expired_at) : NULL;
+        $access_token = (!empty($apiAcceso)) ? $apiAcceso->access_token : NULL;
+        $fechaActual = NOW();        
+
+        if( (empty($apiAcceso)) || ($expired_at->isBefore($fechaActual)) )
+        {
+
+            $response = Http::asForm()->post($ApiExternaUrl, $datos);
+
+            $info = json_decode($response);
+            $token_type = $info->token_type;//"Bearer"
+            $expires_in = $info->expires_in-120;//3599
+            $ext_expires_in = $info->ext_expires_in;//3599
+            $access_token = $info->access_token; 
+            $expired_at = NOW()->addSecond($expires_in);
+
+            if(empty($apiAcceso))
+            {
+                $apiAcceso = ApisAcceso::create([
+                    'cliente' => $cliente,
+                    'nombre' => $nombreApi,
+                    'token_type' => $token_type,
+                    'expires_in' => $expires_in,
+                    'ext_expires_in' => $ext_expires_in,
+                    'access_token' => $access_token,
+                    'expired_at' => $expired_at
+                ]);
+            }else
+            {
+                ApisAcceso::where("id", "=", $apiAcceso->id)->update([
+                    'token_type' => $token_type,
+                    'expires_in' => $expires_in,
+                    'ext_expires_in' => $ext_expires_in,
+                    'access_token' => $access_token,
+                    'expired_at' => $expired_at
+                ]);
+            }
+        }
+
+        return $access_token;
+
+    }    
 
 }
