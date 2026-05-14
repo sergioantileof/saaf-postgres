@@ -4070,7 +4070,7 @@ class ExportarExcelController extends Controller
 
     public function exportarReporteSeguro($IdAgenda, $MatrizWhere, $limitDescarga, $cobro_id, $informeId, $limitIninio = 0)
     {
-        ini_set('memory_limit', '5024M');
+        ini_set('memory_limit', '8024M');
 
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso.');
 
@@ -4129,8 +4129,15 @@ class ExportarExcelController extends Controller
             "deudas.apellidos_2",
             "deudas.disponible_1",
             "deudas.fecha_1",
+            "deudas.folio_documento",
             "deudas.numero_documento",
             "deudas.cobro_id",
+
+            //Fechas de Vigencias
+            "deudas.fecha_2",
+            "deudas.fecha_3",
+            "deudas.fecha_respuesta",
+
             "polizas.intermediario_rut",
             "polizas.intermediario_dv",
             "polizas.intermediario_nombre",
@@ -4170,7 +4177,7 @@ class ExportarExcelController extends Controller
                                         $query->whereIn("deudas.periodo", $periodos)
                                     )
                                     ->when(!empty($anio), fn($query) =>
-                                        $query->where(DB::Raw("to_char(deudas.periodo, 'YYYY')"), "=", $anio)
+                                        $query->where(DB::Raw("TO_CHAR(deudas.periodo, 'YYYY')"), "=", $anio)
                                     )
                                     ->orderBy('deudas.poliza', 'asc')
                                     ->orderBy('deudas.rut_2', 'asc')
@@ -4263,7 +4270,8 @@ class ExportarExcelController extends Controller
             $contenido .= 'Ramo_FECU'. $separador;
             $contenido .= PHP_EOL;
 
-            $contenidoSave = mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252');            
+            //$contenidoSave = mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252');
+            $contenidoSave = $contenido;            
             file_put_contents($storage.$archivo, $contenidoSave, FILE_APPEND);
 
             $contenido = NULL;
@@ -4281,6 +4289,17 @@ class ExportarExcelController extends Controller
             $var_165 = [6, 7, 14, 15, 16, 20, 21, 22, 23, 17, 18, 19, 24, 26, 29];
             $var_094 = [46, 48];
 
+            //Fecha Inicio y Término
+            $var_fecha2 = [25, 42, 43, 44];
+            $var_periodo = [30];
+
+            $var_fecha3 = [25];
+            $var_fechaRespuesta = [30, 42, 43, 44];
+            $var_fechaUltimoDia = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 31, 32, 35, 38, 45, 46, 47, 48];
+
+            $var_numeroDocumento = [];
+            $var_folioDocumento = [];
+
             foreach($detalles as $detalle)
             {
            
@@ -4296,6 +4315,7 @@ class ExportarExcelController extends Controller
                 $disponible_1 = $detalle->disponible_1;
                 $fecha_1 = $detalle->fecha_1;
                 $numero_documento = $detalle->numero_documento;
+                $folio_documento = $detalle->folio_documento;
                 $intermediario_rut = $detalle->intermediario_rut;
                 $intermediario_dv = Str::upper($detalle->intermediario_dv);
                 $intermediario_nombre = Str::ucfirst($detalle->intermediario_nombre);
@@ -4315,6 +4335,11 @@ class ExportarExcelController extends Controller
                 $capital_tope = $detalle->capital_tope;
 
                 $prorrateo_matriz = $detalle->prorrateo_matriz;
+
+                $fecha_2 = $detalle->fecha_2;
+                $fecha_3 = $detalle->fecha_3;
+                $fecha_respuesta = $detalle->fecha_respuesta;
+                $fechaUltimaoDia = \Carbon\Carbon::parse($periodo)->endOfMonth()->format("Y-m-d");
 
                 if(in_array($cobroId, $var_163))
                 {
@@ -4376,6 +4401,53 @@ class ExportarExcelController extends Controller
                 
                 }
 
+
+                if(in_array($cobroId, $var_fecha2))
+                {
+                    $fechInicioVigencia = $fecha_2;
+
+                }elseif(in_array($cobroId, $var_periodo))
+                {
+
+                    $fechInicioVigencia = $periodo;                    
+                
+                }else
+                {
+                
+                    $fechInicioVigencia = $periodo;
+
+                }
+
+                if(in_array($cobroId, $var_fecha3))
+                {
+                    $fechTerminoVigencia = $fecha_3;
+
+                }elseif(in_array($cobroId, $var_fechaRespuesta))
+                {
+
+                    $fechTerminoVigencia = $fecha_respuesta;
+
+                }elseif(in_array($cobroId, $var_fechaUltimoDia))
+                {
+
+                    $fechTerminoVigencia = $fechaUltimaoDia;                                        
+                }else
+                {
+                    $fechTerminoVigencia = $periodo;
+                }
+                
+                if(in_array($cobroId, $var_numeroDocumento))
+                {
+                    $numeroCredito = $numero_documento;
+
+                }elseif(in_array($cobroId, $var_folioDocumento))
+                {
+
+                    $numeroCredito = $folio_documento;
+                }else{
+                    $numeroCredito = NULL;
+                }
+
                 $importePrima = round($importePrima, 4);
                 $montoAsegurado = round($montoAsegurado, 2);
 
@@ -4391,7 +4463,7 @@ class ExportarExcelController extends Controller
                 $contenido .= $apellidos_1 . $separador;//Apellido_Paterno_Contratante
                 $contenido .= $apellidos_2 . $separador;//Apellido_Materno_Contratante
                 $contenido .= 'CL' . $separador;//País_Origen_Contratante
-                $contenido .= '' . $separador;//Nacionalidad_Contratante
+                $contenido .= 'CL' . $separador;//Nacionalidad_Contratante
                 $contenido .= $disponible_1 . $separador;//Sexo_Contratante
                 $contenido .= $fecha_1 . $separador;//Fecha_Nacimiento_Contratante
                 $contenido .= '' . $separador;//Razon_Social_Contratante
@@ -4405,7 +4477,7 @@ class ExportarExcelController extends Controller
                 $contenido .= $apellidos_1 . $separador;//Apellido_Paterno_Asegurado
                 $contenido .= $apellidos_2 . $separador;//Apellido_Materno_Asegurado
                 $contenido .= 'CL' . $separador;//País_Origen_Asegurado
-                $contenido .= '' . $separador;//Nacionalidad_Asegurado
+                $contenido .= 'CL' . $separador;//Nacionalidad_Asegurado
                 $contenido .= $disponible_1 . $separador;//Sexo_Asegurado
                 $contenido .= $fecha_1 . $separador;//Fecha_Nacimiento_Asegurado
                 $contenido .= '' . $separador;//Razon_Social_Asegurado
@@ -4419,7 +4491,7 @@ class ExportarExcelController extends Controller
                 $contenido .= $apellidos_1 . $separador;//Apellido_Paterno_Pagador
                 $contenido .= $apellidos_2 . $separador;//Apellido_Materno_Pagador
                 $contenido .= 'CL' . $separador;//País_Origen_Pagador
-                $contenido .= '' . $separador;//Nacionalidad_Pagador
+                $contenido .= 'CL' . $separador;//Nacionalidad_Pagador
                 $contenido .= $disponible_1 . $separador;//Sexo_Pagador
                 $contenido .= $fecha_1 . $separador;//Fecha_Nacimiento_Pagador
                 $contenido .= '' . $separador;//Razon_Social_Pagador
@@ -4433,7 +4505,7 @@ class ExportarExcelController extends Controller
                 $contenido .= $apellidos_1 . $separador;//Apellido_Paterno_Beneficiario
                 $contenido .= $apellidos_2 . $separador;//Apellido_Materno_Beneficiario
                 $contenido .= 'CL' . $separador;//País_Origen_Beneficiario
-                $contenido .= '' . $separador;//Nacionalidad_Beneficiario
+                $contenido .= 'CL' . $separador;//Nacionalidad_Beneficiario
                 $contenido .= $disponible_1 . $separador;//Sexo_Beneficiario
                 $contenido .= $fecha_1 . $separador;//Fecha_Nacimiento_Beneficiario
                 $contenido .= '' . $separador;//Razon_Social_Beneficiario
@@ -4442,8 +4514,8 @@ class ExportarExcelController extends Controller
                 $contenido .= '' . $separador;//Mail_Beneficiario
                 $contenido .= $poliza . $separador;//Numero_Poliza
                 $contenido .= $poliza . $separador;//Numero_Propuesta
-                $contenido .= $periodo . $separador;//Fecha_Inicio _Vigencia
-                $contenido .= $periodo . $separador;//Fecha_Termino_Vigencia
+                $contenido .= $fechInicioVigencia . $separador;//Fecha_Inicio _Vigencia
+                $contenido .= $fechTerminoVigencia . $separador;//Fecha_Termino_Vigencia
                 $contenido .= '' . $separador;//Plan_Tecnico
                 $contenido .= '' . $separador;//Tipo_Endoso
                 $contenido .= $montoAsegurado . $separador;//Monto_Asegurado
@@ -4451,18 +4523,19 @@ class ExportarExcelController extends Controller
                 $contenido .= 'UF' . $separador;//Moneda_Prima_Emitida
                 $contenido .= '1' . $separador;//Numero_Cuotas_Prima
                 $contenido .= '' . $separador;//Fecha_Pago_Cuota_Prima
-                $contenido .= '' . $separador;//Valor_Cuota_Prima
+                $contenido .= $importePrima . $separador;//Valor_Cuota_Prima
                 $contenido .= 'UF' . $separador;//Moneda_Cuota_Prima
                 $contenido .= 'Vida' . $separador;//Tipo_Producto
                 $contenido .= '' . $separador;//Saldo_Insoluto
-                $contenido .= $numero_documento . $separador;//Numero_Credito
+                $contenido .= $numeroCredito . $separador;//Numero_Credito
                 $contenido .= '' . $separador;//Monto_Inicial_Credito
                 $contenido .= '' . $separador;//Numero_Cuota_Paga
                 $contenido .= $codigoCobertura . $separador;//Codigo_Cobertura
                 $contenido .= $ramoFECU . $separador;//Ramo_FECU
                 $contenido .= PHP_EOL;//SALTO_DE_LINEA
 
-                $contenidoSave = mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252');
+                //$contenidoSave = mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252');
+                $contenidoSave = $contenido;
                 file_put_contents($storage.$archivo, $contenidoSave, FILE_APPEND);
                 $contenido = NULL;
 
@@ -4487,7 +4560,7 @@ class ExportarExcelController extends Controller
 
         ini_set('memory_limit', '2024M');
     }
-
+    
     public function exportarReporteSeguroCmf($IdAgenda, $MatrizWhere, $limitDescarga, $cobroId, $informeId, $limitIninio = 0)
     {
 
