@@ -35,7 +35,6 @@ class MonitorTable extends Component
     public function mount()
     {
         $this->user = Auth::user();
-        $this->estados = EstadoModulo::getEstadosModulos('agenda_procesos');
         $this->nominas = Cobro::all();
         $this->procesos = AgendaProceso::select("agenda_procesos.proceso")->groupBy("agenda_procesos.proceso")->get();
         $this->fecha = (empty($this->fecha)) ? date('Y-m-d') : $this->fecha;
@@ -112,6 +111,8 @@ class MonitorTable extends Component
                                 ->limit(50)
                                 ->get();
 
+        $this->estados = EstadoModulo::getEstadosModulos('agenda_procesos');
+                                        
         return view('livewire.monitor.monitor-table');
     }
 }
