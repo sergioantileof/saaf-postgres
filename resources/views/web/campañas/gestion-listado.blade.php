@@ -58,20 +58,30 @@
                                     <option value="">Todos...</option>
                                     <option value="1" @selected($nuevos == '1')>Contactos Nuevos</option>
                                 </select>
-                            </div>                            
+                            </div> 
                             <div class="col-sm-12 col-md-3 col-xl-2">
-                                <button type="submit" class="btn btn-primary-light m-2">Filtrar</button>
-
-                                <a href="{{route('cobros.gestion.campaña')}}" class="btn btn-secondary-light m-2">Borrar Filtros</a>
+                                <div class="btn-group">
+                                    <button type="submit" class="btn btn-primary-light">Filtrar</button>
+                                    <a href="{{route('cobros.gestion.campaña')}}" class="btn btn-secondary-light">Borrar Filtros</a>
+                                </div>
                             </div>
-                        </div>
                         <div class="row d-flex">
                             <div class="col-sm-12 col-md-4 col-xl-2">
                                 <select class="form-select m-2 @empty(!$nomina) border-danger  @endempty" name="nomina">
-                                    <option value="">Elegir Estado...</option>
+                                    <option value="">Elegir Nómina...</option>
                                     @foreach($nominas as $nom)
                                         <option value="{{$nom->id}}" @selected($nom->id == $nomina)>{{ucwords($nom->titulo)}}</option>
                                     @endforeach
+                                </select>
+                            </div>
+                            <div class="col-sm-12 col-md-4 col-xl-2">
+                                <select class="form-select m-2 @empty(!$subnomina) border-danger  @endempty" name="subnomina">
+                                    <option value="">Elegir Subnómina...</option>
+                                    @empty(!$subnominas)
+                                    @foreach($subnominas as $subnom)
+                                        <option value="{{$subnom->id}}" @selected($subnom->id == $subnomina)>{{ucwords($subnom->periodo)}} - {{$subnom->archivo}}</option>
+                                    @endforeach
+                                    @endempty
                                 </select>
                             </div>
                         </div>                        

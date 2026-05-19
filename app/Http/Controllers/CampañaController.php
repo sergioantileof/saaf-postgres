@@ -16,6 +16,7 @@ use App\Models\EmailArchivo;
 use App\Models\EmailBandeja;
 use App\Models\EmailMail;
 use App\Models\EstadoModulo;
+use App\Models\Subnomina;
 use App\Models\Template;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -34,6 +35,7 @@ class CampañaController extends Controller
     
     public function gestionCampaña(Request $request)
     {
+        $subnominas = NULL;
         $userOnLine = Auth::user();
         $usuarios = [];
         $rut = $request->input('rut');
@@ -43,8 +45,15 @@ class CampañaController extends Controller
         $usuario = $request->input('usuario');
         $nuevos = $request->input('nuevos');
         $nomina = $request->input('nomina');
+        $subnomina = $request->input('subnomina');
 
         $nominas = Cobro::where("categoria", "=", "campaña")->get();
+
+        if(!empty($nomina))
+        {
+            $subnominas = Subnomina::where("cobro_id", "=", $nomina)->where("estado_id", "=", 1)->get();
+        }
+
         $columnaEstados = Agrupador::where("modulo", "=", "tabla_deuda_estados")->orderBy("titulo", "asc")->get();
         $users = Deuda::leftJoin("users", "users.id", "=", "deudas.user_id")->select("user_id", "users.name", "users.lastname")->where("categoria", "=", "campaña")->distinct("user_id")->get();
 
@@ -79,7 +88,10 @@ class CampañaController extends Controller
                                 })
                                 ->when(!empty($nomina), function($query) use($nomina){  
                                     $query->where("deudas.cobro_id", "=", $nomina);
-                                })                                
+                                })
+                                ->when(!empty($subnomina), function($query) use($subnomina){  
+                                    $query->where("deudas.subnomina_id", "=", $subnomina);
+                                })                                               
                                 ->when(!empty($razonSocial), function($query) use($razonSocial){  
                                     $query->where("deudas.razon_social", "LIKE", "%".$razonSocial."%");
                                 })
@@ -89,8 +101,8 @@ class CampañaController extends Controller
                                 ->orderBy("rut", "asc")
                                 ->paginate(20);
 
-        return view('web.campañas.gestion-listado', compact('nuevos', 'datos', 'nominas', 'rut', 'poliza', 'estado', 'razonSocial', 'usuario', 'columnaEstados', 'users', 'nomina'));
-
+        return view('web.campañas.gestion-listado', compact('nuevos', 'datos', 'nominas', 'rut', 'poliza', 'estado', 'razonSocial', 'usuario', 'columnaEstados', 'users', 'nomina', 'subnominas', 'subnomina'));
+        
     }
 
     public function gestionCampañaAlertas(Request $request)
