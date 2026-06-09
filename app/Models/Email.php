@@ -102,15 +102,19 @@ class Email extends Model
 
     //Relación uno a muchos
     public function archivos(){
-        return $this->hasMany(EmailArchivo::class, "email_archivos.email_id", "emails.id");
+        return $this->hasMany(EmailArchivo::class, "email_id", "id");
     }
 
+    public function archivosPdfs(){
+        return $this->hasMany(EmailArchivo::class, "email_id", "id")->where("email_archivos.extension", "=", "pdf");
+    }
+        
     //Relación uno a muchos
     public function mails(){
         return $this->hasMany(EmailMail::class, "id", "email_id");
     }
 
-    public static function createRespuesta($email, $bandejaId, $mensajeId, $asunto, $cuerpo, $fecha, $uid, $size, $leido, $empresaId, $cobroId, $estadoId, $respuesta_a, $Msgn)
+    public static function createRespuesta($email, $bandejaId, $mensajeId, $asunto, $cuerpo, $fecha, $uid, $size, $leido, $empresaId, $cobroId, $estadoId, $respuesta_a, $Msgn, $idSubcategoria = NULL)
     {
         $origen = 'plataforma';
         $user_id = Auth::user()->id;
@@ -129,6 +133,7 @@ class Email extends Model
             'leido' => $leido,
             'respondido_mensaje_id' => $respuesta_a,
             'estado_id' => $estadoId,
+            'requerimiento_subcategoria_id' => $idSubcategoria,
             'user_id' => $user_id,
             'empresa_id' => $empresaId,
             'cobro_id' => $cobroId,
