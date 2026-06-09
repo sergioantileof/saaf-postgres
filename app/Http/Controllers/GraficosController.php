@@ -20,6 +20,7 @@ use App\Models\EnvioEmailSeguimiento;
 use App\Models\Grafico;
 use App\Models\Rendicion;
 use App\Models\Subnomina;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -449,11 +450,10 @@ class GraficosController extends Controller
 
     }
 
-    public function campañaCobranza($cobro_id)
+    public function campañaCobranza(int $cobro_id, Request $request)
     {
         $inicioMes = date("Y-m-01");
         $inicioPer = date("Y-m");
-        $request = request();
         $p = $request->input('p');
 
         $periodoUltimo = Subnomina::select("subnominas.periodo")
@@ -466,7 +466,6 @@ class GraficosController extends Controller
                                                 ->orderBy("subnominas.cobro_id", "DESC")
                                                 ->latest()->skip(1)->take(1)->first();
                                                 
-
         if(!empty($p))
         {
                 $periodo = $p;
@@ -496,12 +495,15 @@ class GraficosController extends Controller
         $estados = ["finalizado", "pagado"];
         $estados2 = ["anulada"];
 
+        $inicioMesLlamas = date("Y-m-01 00:00::00", strtotime("-2 months"));
+
         $llamadasOUTFechas = AlodeskLlamada::select(
                                                         DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM-DD') AS periodo"),
                                                         DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS cantidad"),
                                                         DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                                 )
                                                 ->where("alodesk_llamadas.type", "=", "out")
+                                                ->where("alodesk_llamadas.calldate", ">=", $inicioMesLlamas)                                                
                                                 ->groupBy(DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM-DD')"))
                                                 ->orderBy(DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM-DD')"), "asc")
                                                 ->get();
