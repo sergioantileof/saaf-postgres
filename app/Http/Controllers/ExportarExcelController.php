@@ -47,7 +47,7 @@ class ExportarExcelController extends Controller
 {
     use DiscoConexion;
 
-    public function reporteRendicion($idEncabezado)
+    public function reporteRendicion(int $idEncabezado)
     {
 
         $encabezado = RendicionEncabezado::find($idEncabezado);
@@ -69,7 +69,7 @@ class ExportarExcelController extends Controller
         return true;
     }
 
-    public function reporteRendicionMovil($idEncabezado)
+    public function reporteRendicionMovil(int $idEncabezado)
     {
 
         $encabezado = RendicionEncabezado::find($idEncabezado);
@@ -589,7 +589,7 @@ class ExportarExcelController extends Controller
 
     }
 
-    public function reporteRendicionDomiciliaria($idEncabezado)
+    public function reporteRendicionDomiciliaria(int $idEncabezado)
     {
 
         $encabezado = RendicionEncabezado::find($idEncabezado);
@@ -859,7 +859,7 @@ class ExportarExcelController extends Controller
 
     }
 
-    public function reporteRendicionDinamica($idEncabezado)
+    public function reporteRendicionDinamica(int $idEncabezado)
     {
 
         $columnasWhere = [];
@@ -962,7 +962,7 @@ class ExportarExcelController extends Controller
 
     }
 
-    public function reporteUserCodigosFiltros($mostrando, $tipoAcceso, $UserId)
+    public function reporteUserCodigosFiltros(string $mostrando, string $tipoAcceso, int $UserId)
     {
 
         $archivo = "Códigos_Usuario_".$UserId.".xlsx";
@@ -1142,7 +1142,7 @@ class ExportarExcelController extends Controller
 
     }
     
-    public function descargar($excel, $archivo)
+    public function descargar(object $excel, string $archivo)
     {
         # Le pasamos la ruta de guardado
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -1152,12 +1152,12 @@ class ExportarExcelController extends Controller
         $writer->save('php://output');
     }
 
-    static function descargarArchivo($rutaArchivo, $titulo)
+    static function descargarArchivo(string $rutaArchivo, string $titulo)
     {
         return response()->download($rutaArchivo, $titulo);
     }
     
-    public function descargaArchivoMail($idArchivo)
+    public function descargaArchivoMail(int $idArchivo)
     {
     
         $discoId = 1;
@@ -1202,7 +1202,7 @@ class ExportarExcelController extends Controller
         return redirect()->back()->with('mensaje', 'Archivo no encontrado: ' . $rutaDescarga.$archivoNombre);
     }
 
-    public function generarCartolaDelDia($fecha = NULL, $IdAgenda = NULL)
+    public function generarCartolaDelDia(?string $fecha = NULL, ?int $IdAgenda = NULL)
     {
 
         if(!empty($IdAgenda))
@@ -1332,7 +1332,7 @@ class ExportarExcelController extends Controller
         return $contar;
     }
 
-    public function generarCartolaDelDiaBancoChile($fecha = NULL, $IdAgenda = NULL)
+    public function generarCartolaDelDiaBancoChile(?string $fecha = NULL, ?int $IdAgenda = NULL)
     {
 
         if(!empty($IdAgenda))
@@ -1454,7 +1454,7 @@ class ExportarExcelController extends Controller
         return $contar;
     }
 
-    public function reporteInformeDeuda($IdAgenda, $MatrizWhere, $limitDescarga, $cobro_id, $informeId, $limitIninio = 0)
+    public function reporteInformeDeuda(int $IdAgenda, array $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
     {
         ini_set('memory_limit', '5024M');
 
@@ -2119,7 +2119,7 @@ class ExportarExcelController extends Controller
         }
     }
     
-    public function reporteInformeDeudaTxt($IdAgenda, $MatrizWhere, $limitDescarga, $cobro_id, $informeId, $limitIninio = 0)
+    public function reporteInformeDeudaTxt(int $IdAgenda, array $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
     {
         ini_set('memory_limit', '5024M');
 
@@ -2882,7 +2882,7 @@ class ExportarExcelController extends Controller
         }
     }
 
-    public function reporteInformeDeudaEspecial($IdAgenda, $MatrizWhere, $limitDescarga, $cobro_id, $informeId, $limitIninio = 0)
+    public function reporteInformeDeudaEspecial(int $IdAgenda, array $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
     {
         //ini_set('memory_limit', '3024M');
 
@@ -3530,7 +3530,7 @@ class ExportarExcelController extends Controller
         }
     }
 
-    public function reporteInformeDeudaDefault($IdAgenda, $MatrizWhere, $limitDescarga, $cobro_id, $limitIninio = 0)
+    public function reporteInformeDeudaDefault(int $IdAgenda, array $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $limitIninio = 0)
     {
         ini_set('memory_limit', '5024M');
 
@@ -4068,7 +4068,7 @@ class ExportarExcelController extends Controller
         }
     }
 
-    public function exportarReporteSeguro($IdAgenda, $MatrizWhere, $limitDescarga, $cobro_id, $informeId, $limitIninio = 0)
+    public function exportarReporteSeguro(int $IdAgenda, array $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
     {
         ini_set('memory_limit', '8024M');
 
@@ -4278,8 +4278,10 @@ class ExportarExcelController extends Controller
 
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia escritura del archivo');
 
+            $matrizSexo = ["F" => "F", "f" => "F", "femenino" => "F", "M" => "M", "m" => "M", "masculino" => "M", NULL => NULL, "" => NULL];
+            
             //Importe de Prima
-            $var_163 = [5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 44, 45, 47];
+            $var_163 = [5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 44, 45, 47, 1, 2, 3, 4, 8, 33, 34, 35, 36, 37, 38, 39, 40, 41, 44, 45, 47];
             $var_157 = [30, 42, 43];
             $var_244 = [31, 32];
             $var_94 = [46, 48];
@@ -4298,7 +4300,7 @@ class ExportarExcelController extends Controller
             $var_fechaUltimoDia = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 31, 32, 35, 38, 45, 46, 47, 48];
 
             $var_numeroDocumento = [];
-            $var_folioDocumento = [];
+            $var_folioDocumento = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 41, 42, 45, 46, 47, 48, 49];
 
             foreach($detalles as $detalle)
             {
@@ -4312,7 +4314,7 @@ class ExportarExcelController extends Controller
                 $apellidos_1 = Str::ucfirst($detalle->apellidos_1);
                 $apellidos_2 = Str::ucfirst($detalle->apellidos_2);
                 $nombreCompleto = $nombres .' '. $apellidos_1.' '.$apellidos_2;
-                $disponible_1 = $detalle->disponible_1;
+                $disponible_1 = $matrizSexo[$detalle->disponible_1];
                 $fecha_1 = $detalle->fecha_1;
                 $numero_documento = $detalle->numero_documento;
                 $folio_documento = $detalle->folio_documento;
@@ -4561,7 +4563,7 @@ class ExportarExcelController extends Controller
         ini_set('memory_limit', '2024M');
     }
     
-    public function exportarReporteSeguroCmf($IdAgenda, $MatrizWhere, $limitDescarga, $cobroId, $informeId, $limitIninio = 0)
+    public function exportarReporteSeguroCmf(int $IdAgenda, array $MatrizWhere, ?int $limitDescarga, int $cobroId, int $informeId, int $limitIninio = 0)
     {
 
         /*
