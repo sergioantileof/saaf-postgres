@@ -1057,7 +1057,8 @@ class RequerimientosListado extends Component
         }else
         {
 
-            $requerimientos = Email::leftJoin("requerimiento_subcategorias", "requerimiento_subcategorias.id", "=", "emails.requerimiento_subcategoria_id")
+            $requerimientos = Email::with(['archivos', 'archivosPdfs'])
+                                ->leftJoin("requerimiento_subcategorias", "requerimiento_subcategorias.id", "=", "emails.requerimiento_subcategoria_id")
                                 ->leftJoin("requerimiento_categorias", "requerimiento_categorias.id", "=", "requerimiento_subcategorias.requerimiento_categoria_id")
                                 ->leftJoin("users", "users.id", "=", "emails.user_id")
                                 ->leftJoin("estados", "estados.id", "=", "emails.estado_id")
