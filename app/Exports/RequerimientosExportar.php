@@ -11,7 +11,6 @@ use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithStyles;
-use \Maatwebsite\Excel\Excel;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class RequerimientosExportar implements FromCollection, WithCustomStartCell, Responsable, WithColumnWidths, WithStyles, WithHeadings, WithMapping, WithColumnFormatting
@@ -20,12 +19,9 @@ class RequerimientosExportar implements FromCollection, WithCustomStartCell, Res
     //WithColumnFormatting, WithDrawings
     use Exportable;
 
-    private $filters;
-    private $fileName = 'DetalleComparacion.xlsx';
-    private $writeType = Excel::XLSX;
-    public $datos;
+    public object $datos;
 
-    public function __construct($datos)
+    public function __construct(object $datos)
     {
         $this->datos = $datos;
     }
@@ -48,7 +44,8 @@ class RequerimientosExportar implements FromCollection, WithCustomStartCell, Res
             'categoría',
             'Subcategoría',
             'Estado',
-            'Id Requerimiento'
+            'Id Requerimiento',
+            'Archivos PDF',
         ];
     }
 
@@ -67,7 +64,8 @@ class RequerimientosExportar implements FromCollection, WithCustomStartCell, Res
             ucwords($dato->categoria),
             ucwords($dato->subcategoria),
             ucwords($dato->estado),
-            $dato->id
+            $dato->id,
+            (!empty($dato->archivosPdfs->count())) ? $dato->archivosPdfs->count() : '0',
         ];
     }
 
@@ -88,7 +86,8 @@ class RequerimientosExportar implements FromCollection, WithCustomStartCell, Res
             'E' => 25,
             'F' => 25,
             'G' => 15,
-            'H' => 20
+            'H' => 20,
+            'I' => 20
         ];
     }
 
@@ -98,13 +97,13 @@ class RequerimientosExportar implements FromCollection, WithCustomStartCell, Res
         //$sheet->mergeCells('A5:F5');
         //$sheet->setCellValue('I5', '=5+4');
 
-        $sheet->getStyle('A1:H1')->applyFromArray([
+        $sheet->getStyle('A1:I1')->applyFromArray([
             'font' => ['bold' => true, 'name' => 'Arial', 'size' => '11'],
             'alignment' => ['hotizontal' => 'center'],
             'fill' => ['fillType' => 'solid', 'startColor' => ['argb' => 'FFA0A0A0']],
         ]);
 
-        $sheet->getStyle('A1:H'.$sheet->getHighestRow())->applyFromArray([
+        $sheet->getStyle('A1:I'.$sheet->getHighestRow())->applyFromArray([
             'borders' => ['allBorders' => ['borderStyle' => 'thin']],
         ]);
 
