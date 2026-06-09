@@ -3,7 +3,6 @@
 namespace App\Class;
 
 use App\Models\Boveda;
-use App\Models\Configuracion;
 use App\Models\ConfiguracionesGlobal;
 use App\Models\Template;
 use Exception;
@@ -12,29 +11,33 @@ use Illuminate\Support\Facades\Log;
 class BrevoComunicacion 
 {
 
-    protected $apiInstance;
+    protected object $apiInstance;
         
-    public $nameSender;
-    public $emailSender;
-    public $nameReplyTo;
-    public $emailReplyTo;
-    public $pathTemplate;
+    public string $nameSender;
+    public string $emailSender;
+    public string $nameSender2;
+    public string $emailSender2;
+    public string $nameReplyTo;
+    public string $emailReplyTo;
+    public string $nameReplyTo2;
+    public string $emailReplyTo2;
+    public string $pathTemplate;
  
-     public $template;
-    public $nameTo;
-    public $emailTo;
+    public string $template;
+    public ?string $nameTo;
+    public string $emailTo;
 
-    public $pathArchivo = [];
-    public $nameArchivo = [];
+    public array $pathArchivo = [];
+    public array $nameArchivo = [];
 
-    public $variables;
-    public $valores;
+    public array $variables;
+    public array $valores;
 
-    public $tags;
-    public $asunto;
-    public $messageId;
-    public $templateHTML;
-    public $contenidoCuerpo;
+    public array $tags;
+    public string $asunto;
+    public string $messageId;
+    public string $templateHTML;
+    public string $contenidoCuerpo;
 
     public function __construct()
     {
@@ -57,10 +60,10 @@ class BrevoComunicacion
 
         $confiGlobal = ConfiguracionesGlobal::getConfiguraciones("notificaciones_generales", "email");
         
-        $this->nameSender = (isset($confiGlobal["nameSender"]["valor"]) && !empty($confiGlobal["nameSender"]["valor"])) ? $confiGlobal["nameSender"]["valor"] : NULL;
-        $this->emailSender = (isset($confiGlobal["emailSender"]["valor"]) && !empty($confiGlobal["emailSender"]["valor"])) ? $confiGlobal["emailSender"]["valor"] : NULL;
-        $this->nameReplyTo = (isset($confiGlobal["nameSender"]["valor"]) && !empty($confiGlobal["nameSender"]["valor"])) ? $confiGlobal["nameSender"]["valor"] : NULL;
-        $this->emailReplyTo = (isset($confiGlobal["emailSender"]["valor"]) && !empty($confiGlobal["emailSender"]["valor"])) ? $confiGlobal["emailSender"]["valor"] : NULL;
+        $this->nameSender2 = (isset($confiGlobal["nameSender"]["valor"]) && !empty($confiGlobal["nameSender"]["valor"])) ? $confiGlobal["nameSender"]["valor"] : NULL;
+        $this->emailSender2 = (isset($confiGlobal["emailSender"]["valor"]) && !empty($confiGlobal["emailSender"]["valor"])) ? $confiGlobal["emailSender"]["valor"] : NULL;
+        $this->nameReplyTo2 = (isset($confiGlobal["nameSender"]["valor"]) && !empty($confiGlobal["nameSender"]["valor"])) ? $confiGlobal["nameSender"]["valor"] : NULL;
+        $this->emailReplyTo2 = (isset($confiGlobal["emailSender"]["valor"]) && !empty($confiGlobal["emailSender"]["valor"])) ? $confiGlobal["emailSender"]["valor"] : NULL;
         $this->pathTemplate = (isset($confiGlobal["rutaTemplatesHtml"]["valor"]) && !empty($confiGlobal["rutaTemplatesHtml"]["valor"])) ? $confiGlobal["rutaTemplatesHtml"]["valor"] : NULL;
  
         $secret_key = $boveda["secret_key"];
@@ -75,13 +78,13 @@ class BrevoComunicacion
         $this->emailTo = $email;
     }
 
-    public function setSender(string $email, string $name)
+    public function setSender(string $email, string $name = NULL)
     {
         $this->nameSender = $name;
         $this->emailSender = $email;
     }
 
-    public function setReplyTo(string $email, string $name)
+    public function setReplyTo(string $email, string $name = NULL)
     {
         $this->nameReplyTo = $name;
         $this->emailReplyTo = $email;
@@ -158,9 +161,22 @@ class BrevoComunicacion
     public function enviarEmailBrevo()
     {
 
-        $cuerpo['sender'] = ['name' => $this->nameSender, 'email' => $this->emailSender];
 
-        $cuerpo['replyTo'] = ['name' => $this->nameReplyTo, 'email' => $this->emailReplyTo];
+        if(!empty($this->nameSender) && !empty($this->emailSender))
+        {
+            $cuerpo['sender'] = ['name' => $this->nameSender, 'email' => $this->emailSender];
+        }else
+        {
+            $cuerpo['sender'] = ['name' => $this->nameSender2, 'email' => $this->emailSender2];
+        }
+
+        if(!empty($this->nameReplyTo) && !empty($this->emailReplyTo))
+        {
+            $cuerpo['replyTo'] = ['name' => $this->nameReplyTo, 'email' => $this->emailReplyTo];
+        }else
+        {
+            $cuerpo['replyTo'] = ['name' => $this->nameReplyTo2, 'email' => $this->emailReplyTo2];
+        }
         
         $cuerpo['to'] = [['name' => $this->nameTo, 'email' => $this->emailTo]];
 
