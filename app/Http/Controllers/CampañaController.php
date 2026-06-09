@@ -4,12 +4,12 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Class\BrevoComunicacion;
-use App\Helpers\Columnas;
 use App\Models\Agrupador;
 use App\Models\Bitacora;
 use App\Models\BitacoraAlerta;
 use App\Models\BitacoraTipo;
 use App\Models\Cobro;
+use App\Models\ConfiguracionesBandeja;
 use App\Models\Deuda;
 use App\Models\Email;
 use App\Models\EmailArchivo;
@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 class CampañaController extends Controller
 {
 
-    public $urlLogo;
+    public string $urlLogo;
 
     public function __construct()
     {
@@ -181,12 +181,11 @@ class CampañaController extends Controller
                             ->with('tiempo', $tiempo);
     }
 
-    public function gestionCampañaEnvioEmail($idDeuda)
+    public function gestionCampañaEnvioEmail(int $idDeuda)
     {
-        $user = Auth::user();
         $deuda = Deuda::find($idDeuda);
-        $bandejas = EmailBandeja::where("visible", "=", "0")->get();
-        return view('web.campañas.enviar-email-bitacora')->with('deuda', $deuda)->with('bandejas', $bandejas);
+        $bandejas = EmailBandeja::where("visible", "=", "0")->orderBy("titulo", "ASC")->get();
+        return view('web.campañas.enviar-email-bitacora', compact('deuda', 'bandejas'));
     }
 
     public function procesoGestionCampañaEnvioEmail(Request $request)
@@ -209,11 +208,20 @@ class CampañaController extends Controller
         $mensaje = $request->input('mensaje');
         $bandejaId = $request->input('bandejaId');
 
+        $idSubcategoriaRequerimiento = ConfiguracionesBandeja::getConfiguracionAtributo($bandejaId, "idSubcategoriaRequerimiento");
+
         $bandeja = EmailBandeja::find($bandejaId);
         $deuda = Deuda::find($deudaId);
 
+        $user = Auth::user();
+        
+        $emailSender = $bandeja->usuario;
+        $nameSender = ucwords($user->name) . ' ' . ucwords($user->lastname);
+
         $emailProceso = new BrevoComunicacion();
         $emailProceso->setTemplateHTML(6);
+        $emailProceso->setSender($emailSender, $nameSender);
+        $emailProceso->setReplyTo($emailSender, $nameSender);
         $emailProceso->setContenidoVariable(['{Logo}', '{Nombre}', '{Mensaje}']);
         $emailProceso->setContenidoValores([$this->urlLogo, $nombre, $mensaje]);
         $emailProceso->setTags(['Campaña', 'Email']);
@@ -233,7 +241,7 @@ class CampañaController extends Controller
         $estadoId = 1;
         $respuesta_a = NULL;
         $Msgn = NULL;
-        $idEmail = Email::createRespuesta($usuario, $bandeja_id, $mensajeId, $asunto, $cuerpo, $fecha, $uid, $size, $leido, $empresaId, $cobroId, $estadoId, $respuesta_a, $Msgn);
+        $idEmail = Email::createRespuesta($usuario, $bandeja_id, $mensajeId, $asunto, $cuerpo, $fecha, $uid, $size, $leido, $empresaId, $cobroId, $estadoId, $respuesta_a, $Msgn, $idSubcategoriaRequerimiento);
 
         if(!empty($request->file('archivo1')))
         {
@@ -323,7 +331,6 @@ class CampañaController extends Controller
         $emailProceso->enviarEmailBrevo();
         $mensajeId = $emailProceso->getMensajeId();
 
-
         $tipo = 'to';
         list($usuario, $host) = explode('@', $email);
         //$nombre = $header['from'][$f]->personal;
@@ -390,11 +397,8 @@ class CampañaController extends Controller
 
     }
 
-    public function gestionCampañaTemplate($idDeuda, $idTemplate = 0)
+    public function gestionCampañaTemplate(int $idDeuda, int $idTemplate = 0)
     {
-        $request = Request();
-
-        $user = Auth::user();
         $deuda = Deuda::find($idDeuda);
         $bandejas = EmailBandeja::where("visible", "=", "0")->get();
         $templates = Template::where("publico", "=", "1")->orderBy("nombre", "ASC")->get();
@@ -410,13 +414,7 @@ class CampañaController extends Controller
             $contenido = NULL;
         }
 
-
-        return view('web.campañas.enviar-email-bitacora-template')
-                                            ->with('deuda', $deuda)
-                                            ->with('bandejas', $bandejas)
-                                            ->with('contenido', $contenido)
-                                            ->with('templates', $templates)
-                                            ->with('idTemplate', $idTemplate);
+        return view('web.campañas.enviar-email-bitacora-template', compact('deuda', 'bandejas', 'templates', 'contenido', 'idTemplate'));
 
     }
 
@@ -453,12 +451,15 @@ class CampañaController extends Controller
 
         $mensaje = $contenido;
 
+        $user = Auth::user();
+        
         $emailSender = $bandeja->usuario;
-        $nameSender = ucwords($bandeja->titulo);
+        $nameSender = ucwords($user->name) . ' ' . ucwords($user->lastname);
 
         $emailProceso = new BrevoComunicacion();
         $emailProceso->setTemplateHTML($templateId);
         $emailProceso->setSender($emailSender, $nameSender);
+        $emailProceso->setReplyTo($emailSender, $nameSender);        
         $emailProceso->setContenidoVariable(['{Logo}', '{NOMBRE}']);
         $emailProceso->setContenidoValores([$this->urlLogo, $nombre]);
         $emailProceso->setTags(['Campaña', 'Email', 'Template-'.$templateId]);
@@ -634,7 +635,7 @@ class CampañaController extends Controller
 
     }
 
-    public function gestionarAlerta($idAlerta)
+    public function gestionarAlerta(int $idAlerta)
     {
         $users = User::orderBy("name", "asc")->get();
         $estados = EstadoModulo::leftJoin("estados", "estado_modulos.estado_id", "=", "estados.id")
@@ -682,7 +683,7 @@ class CampañaController extends Controller
             
     }
 
-    public function crearAlerta($idDeuda)
+    public function crearAlerta(int $idDeuda)
     {
         $users = User::orderBy("name", "asc")->get();
         $estados = EstadoModulo::leftJoin("estados", "estado_modulos.estado_id", "=", "estados.id")
