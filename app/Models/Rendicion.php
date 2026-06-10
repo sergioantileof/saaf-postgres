@@ -93,9 +93,9 @@ class Rendicion extends Model
         return $rendicion->id;
     }
 
-    public static function updateEstadoRendicion(int $idRendicion, int $estado)
+    public static function updateEstadoRendicion(int $idRendicion, int $estado, int $userId)
     {
-        $est = Rendicion::where('id', $idRendicion)->update(['estado_id' => $estado, 'updated_at' => now()]);
+        $est = Rendicion::where('id', $idRendicion)->update(['estado_id' => $estado, 'user_id' => $userId, 'updated_at' => now()]);
         return $est;
     }
 

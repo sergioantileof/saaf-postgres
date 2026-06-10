@@ -834,7 +834,7 @@ class ConciliacionController extends Controller
             Debito::updateEstadoDebito($datoDebito);
 
             $rendicion = Rendicion::find($idRendicion);
-            Rendicion::updateEstadoRendicion($idRendicion, $estado_id);
+            Rendicion::updateEstadoRendicion($idRendicion, $estado_id, $user->id);            
             if(empty($rendicion->credito_id))
             {
                 Rendicion::updateCreditoIdRendicion($idRendicion, $credito->id);
