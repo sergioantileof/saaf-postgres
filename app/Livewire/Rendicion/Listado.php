@@ -4,6 +4,7 @@ namespace App\Livewire\Rendicion;
 
 use App\Exports\PendientesRendicionesExportar;
 use App\Exports\PendientesTransaccionesExportar;
+use App\Exports\RendicionesEncabezadosExportar;
 use App\Models\AgendaProceso;
 use App\Models\Deuda;
 use App\Models\Estado;
@@ -53,6 +54,8 @@ class Listado extends Component
     public object $pendientesDeudas;
     public object $pendientesRendiciones;
     public int $encabezadoId;
+
+    public array $estados;    
 
     protected $rules = [
                 'procesoMod' => 'required',
@@ -506,6 +509,50 @@ class Listado extends Component
         return Excel::download(new PendientesRendicionesExportar($pendientesRendiciones), 'Rendiciones_Pendientes_'.date("YmdHis").'.xlsx');
     }
 
+    public function exportarRendicionesEncabezados()
+    {
+        $this->estados = [];
+        $infoEstados = Estado::leftJoin("estado_modulos", "estado_modulos.estado_id", "estados.id")
+                                    ->select("estados.id")
+                                    ->where("estado_modulos.modulo", "rendicion")
+                                    ->get();
+
+        foreach($infoEstados as $infoEstado)
+        {
+            $this->estados[] = $infoEstado->id;
+        }
+
+        $operador = '=';
+
+        if($this->operadorFiltro == 'ig'){
+
+            $operador = '=';
+        
+        }elseif($this->operadorFiltro == 'ma'){
+
+            $operador = '>=';
+
+        }elseif($this->operadorFiltro == 'me'){
+
+            $operador = '<=';
+
+        }
+
+        $encabezados = RendicionEncabezado::with(['estado', 'user'])
+                                            ->when(!empty($this->fechaFiltro), fn ($query) => 
+                                                $query->where("rendicion_encabezados.fecha", $operador, $this->fechaFiltro)
+                                            )
+                                            ->when(!empty($this->estadoFiltro), fn ($query) => 
+                                                $query->where("rendicion_encabezados.estado_id", "=", $this->estadoFiltro)
+                                            )
+                                            ->when(empty($this->estadoFiltro), fn ($query)  => 
+                                                $query->whereIn("rendicion_encabezados.estado_id", $this->estados)
+                                            )
+                                            ->get();
+        $this->reset(['estados']);
+        return Excel::download(new RendicionesEncabezadosExportar($encabezados), 'RendicionesEncabezados_'.date("YmdHis").'.xlsx');
+    }  
+        
     public function render()
     {
         $rendicionesIds = [];

@@ -79,6 +79,13 @@
                     @can('rendicion.agenda.cuadratura.informe.cierre')
                         <button wire:click="formAgendarCuadraturaInformeResumen" class="m-1 btn btn-teal-light btn-wave" title="Agendar proceso Cuadratura Sin Rendiciones" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="formAgendarCuadraturaInformeResumen">Agendar Resumen Cuadratura</button>
                     @endcan
+
+                    @can('rendicion.encabezados.exportar.excel')
+                        <button wire:click="exportarRendicionesEncabezados" class="m-1 btn btn-success-light btn-wave" title="Exportar Encabezados" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="exportarRendicionesEncabezados">
+                            <span wire:loading.remove>Exportar</span>
+                            <span wire:loading>Exportando...</span>                            
+                        </button>
+                    @endcan                    
                 </span>
             @endcan
         </div>
@@ -193,7 +200,8 @@
                                         </td>
                                         <td>
                                             <select class="form-select @if(!empty($estadoFiltro)) border border-secondary @endif" wire:model.live="estadoFiltro">
-                                            <option value="" selected>Elegir...</option>
+                                                <option value="" selected>Elegir...</option>
+                                                <option value="all" selected>Todos</option>
                                                 @foreach($infoEstados as $infoEstado)
                                                 <option value="{{ $infoEstado->id }}">{{ ucwords($infoEstado->titulo) }}</option>
                                                 @endforeach
