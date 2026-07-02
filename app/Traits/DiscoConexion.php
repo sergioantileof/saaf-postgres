@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 
 trait DiscoConexion{
 
-    public function getDisco($procesoId, $nominaId)
+    public function getDisco(int $procesoId, int $nominaId)
     {
         try{
 
@@ -27,7 +27,7 @@ trait DiscoConexion{
 
             $disco = Disco::where("proceso_id", "=", $procesoId)->first();
             
-            $ruta = $disco->ruta;
+            $ruta = ($disco->ruta == '/') ? '' : $disco->ruta;
 
             if( $disco->driver == 'sftp'){
         
@@ -37,7 +37,7 @@ trait DiscoConexion{
                     'username' => $disco->nombre,
                     'password' => Crypt::decryptString($disco->clave),
                     'port' => $disco->puerto,
-                    'root' => '',
+                    'root' => $ruta,
                     'timeout' => $disco->tiempo,
                 ]);
         
@@ -60,6 +60,8 @@ trait DiscoConexion{
             $respuesta['estado'] = 'ok';
             $respuesta['mensaje'] = 'proceso exitoso';
 
+            return $respuesta;
+
         }catch(\Exception $e)
         {
 
@@ -68,13 +70,14 @@ trait DiscoConexion{
             $respuesta['estado'] = 'error';
             $respuesta['mensaje'] = 'Excepción getDisco: ' . $e->getMessage();
             Log::info('Excepción getDisco: ' . $e->getMessage());
+            return false;
 
         }
 
-        return $respuesta;
+
     }
 
-    public function getDiscoById($Id)
+    public function getDiscoById(int $Id)
     {
         try{
 
@@ -89,7 +92,8 @@ trait DiscoConexion{
             
             $ruta = $disco->ruta;
 
-            if( $disco->driver == 'sftp'){
+            if( $disco->driver == 'sftp')
+            {
         
                 $disk = Storage::build([
                     'driver' => $disco->driver,
@@ -101,7 +105,8 @@ trait DiscoConexion{
                     'timeout' => $disco->tiempo,
                 ]);
         
-            }elseif( $disco->driver == 's3'){
+            }elseif( $disco->driver == 's3')
+            {
         
                 $disk = Storage::build([
                     'driver' => $disco->driver,
@@ -120,18 +125,18 @@ trait DiscoConexion{
             $respuesta['estado'] = 'ok';
             $respuesta['mensaje'] = 'proceso exitoso';
 
+            return $respuesta;
+
         }catch(\Exception $e)
         {
 
-            $respuesta['disk'] = NULL;
-            $respuesta['ruta'] = NULL;
-            $respuesta['estado'] = 'error';
-            $respuesta['mensaje'] = 'Excepción getDisco: ' . $e->getMessage();
             Log::info('Excepción getDisco: ' . $e->getMessage());
+            $respuesta['estado'] = 'error';
+            $respuesta['mensaje'] = $e->getMessage();
+            return $respuesta;
 
         }
 
-        return $respuesta;
 
 
     } 
