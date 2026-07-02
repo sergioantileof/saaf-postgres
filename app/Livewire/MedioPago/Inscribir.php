@@ -20,7 +20,6 @@ use App\Rules\ValidaCelularRule;
 use App\Rules\ValidaRutRule;
 use App\Traits\DiscoConexion;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -351,6 +350,7 @@ class Inscribir extends Component
     public function procesarMedioPago()
     {
 
+        $validaReglas = [];
         $this->resetValidation();
 
         if(($this->medioPagoId == 5) || ($this->medioPagoId == 6))
