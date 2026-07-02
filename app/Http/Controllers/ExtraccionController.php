@@ -8,12 +8,12 @@ use App\Models\Cobro;
 use App\Models\Disco;
 use App\Models\Email;
 use App\Models\EmailArchivo;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class ExtraccionController extends Controller
 {
-    public function extraeDatosSFTP($cobro_id)
+    public function extraeDatosSFTP(int $cobro_id)
     {
         $fecha = date("Y-m-d");
         $fecha = "2024-10-25";
@@ -74,7 +74,7 @@ class ExtraccionController extends Controller
 
     }
 
-    public function extraeRequerimientosEmails($IdAgenda, $fecha, $bandejaId, $matriz)
+    public function extraeRequerimientosEmails(int $IdAgenda, string|null $fecha, int|null $bandejaId, string|null $matriz)
     {
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Proceso iniciado');
 
@@ -163,6 +163,7 @@ class ExtraccionController extends Controller
                             ->where("emails.email_bandeja_id", "=", $bandejaId)
                             ->where("emails.origen", "=", "email")
                             ->where("emails.tipo", "=", "email")
+                            ->where("emails.estado_id", "=", 4)
                             ->where("requerimiento_subcategorias.exportable", "=", '1')
                             ->get();
     
@@ -179,45 +180,60 @@ class ExtraccionController extends Controller
 
                     foreach($emails as $email)
                     {
-                        $exportable = $email->exportable;
 
-                        if( $exportable === "1")
-                        {
+                        try{
 
-                            $idEmail = $email->id;
-                            $asunto = $email->asunto;
-                            $solicitudes = $email->solicitudes;
-                            $dirUserIdEmail = $dirUser.'/'.$idEmail.'_'.$solicitudes;
-
-                            $existeDirFechaUser = $disk->exists($dirUserIdEmail);
-
-                            //Genero el PDF con el contenido del emails
-                            PdfController::generarEmailPDF($idEmail, $disk, $disco);
-                            PdfController::generarEmailHTML($idEmail, $disk, $disco);
-
-                            //Si no existe el directorio del usuario en la fecha, se crea
-                            if($existeDirFechaUser === false)
+                            $exportable = $email->exportable;
+                            if( $exportable === "1")
                             {
-                                $disk->makeDirectory($dirUserIdEmail);
-                            }
 
-                            $archivos = EmailArchivo::where("email_id", "=", $idEmail)->get();
+                                $idEmail = $email->id;
+                                $asunto = $email->asunto;
+                                $solicitudes = $email->solicitudes;
+                                $dirUserIdEmail = $dirUser.'/'.$idEmail.'_'.$solicitudes;
+                                
+                                Log::info("Email ID: " . $idEmail);
 
-                                foreach($archivos as $archivo)
+                                $existeDirFechaUser = $disk->exists($dirUserIdEmail);
+
+                                //Genero el PDF con el contenido del emails
+                                PdfController::generarEmailPDF($idEmail, $disk, $disco);
+                                //PdfController::generarEmailHTML($idEmail, $disk, $disco);
+
+                                //Si no existe el directorio del usuario en la fecha, se crea
+                                if($existeDirFechaUser === false)
                                 {
-                                    $idArchivo = $archivo->id;
-                                    $nombre = $archivo->nombre;
-                                    // $size = $archivo->size;
-                                    // $extension = $archivo->extension;
-
-                                    $rutaGuardarArchivo = $dirUserIdEmail.'/'.$nombre;
-                                    
-                                    $disk->put($rutaGuardarArchivo, $disk->get($rutaOrigen.$nombre));
+                                    $disk->makeDirectory($dirUserIdEmail);
                                 }
 
-                            $contarEmails++;
+                                $archivos = EmailArchivo::where("email_id", "=", $idEmail)->get();
+
+                                    foreach($archivos as $archivo)
+                                    {
+                                        $idArchivo = $archivo->id;
+                                        $nombre = $archivo->nombre;
+                                        // $size = $archivo->size;
+                                        // $extension = $archivo->extension;
+
+                                        $rutaGuardarArchivo = $dirUserIdEmail.'/'.$nombre;
+                                        
+                                        $disk->put($rutaGuardarArchivo, $disk->get($rutaOrigen.$nombre));
+                                    }
+
+                                $contarEmails++;
+
+                            }
+
+                        }catch(\Exception $e){
+                    
+                            $mensaje = $e->getMessage().PHP_EOL.$e->getLine().PHP_EOL.$e->getFile().PHP_EOL.$e->getTraceAsString();
+
+                            Log::info("Error Email ID: " . $idEmail);
+                            Log::info("Mensaje: " . $mensaje);
+                            AgendaProceso::updateAgenda($IdAgenda, 17, 'Error: ' . $mensaje);
 
                         }
+
                     }
                 
                 }
