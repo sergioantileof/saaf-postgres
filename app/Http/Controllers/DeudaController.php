@@ -8,7 +8,6 @@ use App\Class\NotificacionesClass;
 use App\Models\Deuda;
 use App\Models\Debito;
 use App\Models\Cliente;
-use App\Models\ClienteParametrosCodigo;
 use App\Models\Cobro;
 use App\Models\Contacto;
 use App\Models\ColumnaNomina;
@@ -30,21 +29,23 @@ use App\Helpers\ExcepcionHelpers;
 use App\Jobs\AgendaEnvioEmailEmpleador;
 use App\Models\Agrupador;
 use App\Models\App;
+use App\Models\ClienteParametrosCodigo;
 use App\Models\Configuracion;
+use App\Models\Disco;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
 use Exception;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Crypt;
 
 class DeudaController extends Controller
 {
 
     use DiscoConexion;
 
-    public function archivoShow($id)
+    public function archivoShow(int $id)
     {
         $cobro = Cobro::where('id', $id)->first();
 
@@ -65,7 +66,7 @@ class DeudaController extends Controller
                         ->with('empresa_id', $empresa_id);
     }
 
-    public function index($id)
+    public function index(int $id)
     {
         $corredor =  NULL;
         $idSub =  request()->input('idSub');
@@ -76,12 +77,12 @@ class DeudaController extends Controller
 
     }
 
-    public function imagenes($id)
+    public function imagenes(int $id)
     {
         return view('web.deudas.imagenes')->with('deudaId', $id);
     }
 
-    public function indexDashboard($id, $corredor)
+    public function indexDashboard(int $id, string $corredor)
     {
         $cobro = Cobro::where('id', $id)->first();
         $columnaEstados = Agrupador::where("modulo", "=", "tabla_deuda_estados")->orderBy("titulo", "asc")->get();
@@ -89,7 +90,7 @@ class DeudaController extends Controller
         return view('web.deudas.index')->with('cobro', $cobro)->with('corredor', $corredor)->with('columnaEstados', $columnaEstados)->with('periodo', $periodo);
     }
 
-    public function show($id)
+    public function show(int $id)
     {
         $matrizCampos = [];
         $matrizTitulos = [];
@@ -145,7 +146,7 @@ class DeudaController extends Controller
                             ->with('idDeuda', $id);
     }
 
-    public function edit($id)
+    public function edit(int $id)
     {
         $matrizCampos = [];
         $matrizTitulos = [];
@@ -203,7 +204,7 @@ class DeudaController extends Controller
 
     }
 
-    public function descargarId($idDeuda, $nombreArchivo)
+    public function descargarId(int $idDeuda, string $nombreArchivo)
     {
         $disk = NULL;
         $deuda = Deuda::find($idDeuda);
@@ -238,41 +239,85 @@ class DeudaController extends Controller
         return $disk->download($cobro->imagenes_ruta.$nombreArchivo);
     }
 
-    public function descargar($ruta)
+    public function descargar(string $metodo, string $ruta)
     {
-        $ruta = str_replace(';', '/', $ruta);
-        $rutaDescarga = public_path($ruta);
-        $existe = file_exists($rutaDescarga);
-        $nombre = basename($rutaDescarga);
-        $lugar = strpos($nombre, ".", -5);
-        $extension = substr($nombre, $lugar);
 
-        // Header content type
-        if($extension == '.pdf')
+        if($metodo == 'descarga')
         {
-            header("Content-type: application/pdf");
-        
-        }elseif($extension == '.jpeg' || $extension == '.jpg')
+
+            $ruta = str_replace(';', '/', $ruta);
+            $rutaDescarga = public_path($ruta);
+            $existe = file_exists($rutaDescarga);
+            $nombre = basename($rutaDescarga);
+            $lugar = strpos($nombre, ".", -5);
+            $extension = substr($nombre, $lugar);
+
+            // Header content type
+            if($extension == '.pdf')
+            {
+                header("Content-type: application/pdf");
+            
+            }elseif($extension == '.jpeg' || $extension == '.jpg')
+            {
+                header("Content-type: image/jpg");
+            
+            }elseif($extension == '.png')
+            {
+                header("Content-type: image/png");
+            
+            }
+
+            header("Content-Length: " . filesize($rutaDescarga));
+            // Send the file to the browser.
+            readfile($rutaDescarga);
+
+        }elseif($metodo == 'visualizacion')
         {
-            header("Content-type: image/jpg");
+
+            $disk = Storage::class;
+            $discoId = 1;
+            $disco = Disco::find($discoId);
         
-        }elseif($extension == '.png')
-        {
-            header("Content-type: image/png");
+            if( $disco->driver == 'sftp')
+            {
         
+                $disk = Storage::build([
+                    'driver' => $disco->driver,
+                    'host' => $disco->url,
+                    'username' => $disco->nombre,
+                    'password' => Crypt::decryptString($disco->clave),
+                    'port' => $disco->puerto,
+                    'root' => '',
+                    'timeout' => $disco->tiempo,
+                ]);
+        
+            }elseif( $disco->driver == 's3')
+            {
+        
+                $disk = Storage::build([
+                    'driver' => $disco->driver,
+                    'key' => $disco->key,
+                    'secret' => Crypt::decryptString($disco->clave),
+                    'region' => $disco->region,
+                    'bucket' => $disco->nombre,
+                    'url' => $disco->url
+                ]);
+        
+            }
+            $ruta = str_replace(';', '/', $ruta);
+            $urlImagen = $disk->temporaryUrl($ruta, now()->addHour());
+
+            return redirect($urlImagen);
+
         }
-
-        header("Content-Length: " . filesize($rutaDescarga));
-        // Send the file to the browser.
-        readfile($rutaDescarga);
     }
 
-    public function exportar($id, Deuda $deuda)
+    public function exportar(int $id, Deuda $deuda)
     {
         return view('web.deudas.exportar');
     }
 
-    public function importar($id, Deuda $deuda)
+    public function importar(int $id, Deuda $deuda)
     {
 
         $cobro = Cobro::where('id', $id)->first();
@@ -284,7 +329,7 @@ class DeudaController extends Controller
 
     }
 
-    public function importarResultado($id)
+    public function importarResultado(int $id)
     {
 
         $cobro = Cobro::where('id', $id)->first();
@@ -299,7 +344,7 @@ class DeudaController extends Controller
 
     }
 
-    public function exportarShow($id)
+    public function exportarShow(int $id)
     {
 
             $tipo = 'salida';
@@ -388,7 +433,7 @@ class DeudaController extends Controller
 
     }
 
-    public function generarArchivoEmpleador($IdAgenda, $cobro_id, $subnomina_id, $periodo, $user_id, $matriz = [])
+    public function generarArchivoEmpleador(int $IdAgenda, int $cobro_id, int $subnomina_id, string $periodo, int $user_id, array $matriz = [])
     {
         
         $emailProceso = new BrevoComunicacion();
@@ -692,7 +737,7 @@ class DeudaController extends Controller
 
     }
 
-    public function asignacionArchivoEmpleador($IdAgenda, $cobro_id, $subnomina_id, $periodo, $user_id, $matriz = [])
+    public function asignacionArchivoEmpleador(int $IdAgenda, int $cobro_id, int $subnomina_id, string $periodo, int $user_id, array $matriz = [])
     {
 
         $diskPublic = Storage::disk('public');
@@ -994,7 +1039,7 @@ class DeudaController extends Controller
         return redirect()->route('subnominas', $CobroId)->with('mensaje', $msj)->with('alerta', $alerta);
     }
 
-    public function emailProcesar($IdAgenda, $masivo, $cobroId, $subnominaId, $periodo, $matriz = [])
+    public function emailProcesar(int $IdAgenda, bool $masivo, int $cobroId, int $subnominaId, string $periodo, array $matriz = [])
     {
 
         $diskServer = Storage::class;
@@ -1165,7 +1210,6 @@ class DeudaController extends Controller
                             ->where('deudas.cobro_id', "=", $cobroId)
                             ->where('deudas.subnomina_id', "=", $subnominaId)
                             ->where('deudas.periodo', "=", $periodo)
-                            //->where('contactos', ">", 0)
                             ->when($masivo, fn($query) => 
                                 $query->whereNull("cliente_parametros.dia_aviso")
                             )
@@ -1395,7 +1439,7 @@ class DeudaController extends Controller
         }
     }
 
-    public function reenvioEmailSubnomina($id)
+    public function reenvioEmailSubnomina(int $id)
     {
 
         $documento = Documento::find($id);
@@ -1533,7 +1577,7 @@ class DeudaController extends Controller
         return 1;
     }
 
-    public function emailLectura($id, $email)
+    public function emailLectura(int $id, string $email)
     {
     
         EnvioEmailSeguimiento::insert([
@@ -1548,7 +1592,7 @@ class DeudaController extends Controller
 
     }
 
-    public function createMandatoBancario($idDeuda)
+    public function createMandatoBancario(int $idDeuda)
     {
         return view('web.deudas.create-mandato-bancario')->with('idDeuda', $idDeuda);
     }

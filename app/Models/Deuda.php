@@ -109,6 +109,7 @@ class Deuda extends Model
         'digitacion',
         'codigo_agrupa',
         'fecha_recepcion',
+        'requerimiento_id',
         'template_id',
         'estado_id',
         'user_id',

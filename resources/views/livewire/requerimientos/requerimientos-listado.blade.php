@@ -916,7 +916,7 @@
 
         <!-- INICIO: MODAL PARA MOSTRAR LOS ARCHIVOS -->
         <div class="modal fade" id="modalVistaArchivos" tabindex="-1" aria-labelledby="modalVistaArchivosLabel" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
+            <div class="modal-dialog modal-xl">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title" id="modalVistaArchivosLabel">Archivos Adjuntos</h5>
@@ -948,6 +948,9 @@
                                                         @if(in_array(strtolower($archivo->extension), $extensiones))
                                                             <a wire:click="verAdjuntoImagen({{$idEmail}}, {{$archivo->id}})" class="px-2 btn btn-danger-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled">Ver</a>
                                                         @endif
+                                                        @if(in_array(strtolower($archivo->extension), $extensiones))
+                                                            <a wire:click="crearDigitacion({{$idEmail}}, {{$archivo->id}})" class="px-2 btn btn-secondary-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled">Digitar</a>
+                                                        @endif                                                        
                                                     </td>
                                                 </tr>
                                             @endforeach

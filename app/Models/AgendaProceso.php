@@ -53,7 +53,7 @@ class AgendaProceso extends Model
         return $this->hasMany(AgendaProcesoDetalle::class, "agenda_id", "id");
     }
 
-    public static function createAgenda($Proceso, $UserId, $EmpresaId, $CobroId, $SubnominaId, $Fecha, $Archivo, $Periodo, $FechaEntrega, $UserAsignaId = NULL, $Parametro1 = NULL, $Parametro2 = NULL, $Parametro3 = NULL, $observacion = NULL, $Matriz = NULL, $Accion = 'ejecutar', $Hora = NULL, $Estado = 1, $Salida = NULL)
+    public static function createAgenda(string $Proceso, int $UserId, int $EmpresaId, int $CobroId, int $SubnominaId, string $Fecha, string $Archivo, string $Periodo, string $FechaEntrega, int|null $UserAsignaId = NULL, string|null $Parametro1 = NULL, string|null $Parametro2 = NULL, string|null $Parametro3 = NULL, string|null $observacion = NULL, array|null $Matriz = NULL, string $Accion = 'ejecutar', string|null $Hora = NULL, int $Estado = 1, string|null $Salida = NULL)
     {
         $Matriz = (!empty($Matriz)) ? json_encode($Matriz) : NULL;
 
@@ -84,7 +84,7 @@ class AgendaProceso extends Model
         return $agenda;
     }
 
-    public static function updateAgenda($Id, $EstadoId, $Msj = NULL, $Titulo = 'no definido', $Categoria = 'no definido')
+    public static function updateAgenda(int $Id, int $EstadoId, string|null $Msj = NULL, string $Titulo = 'no definido', string $Categoria = 'no definido')
     {
         $est = 0;
         $ejec = AgendaProceso::where('id', $Id)->update(['estado_id' => $EstadoId, 'observacion' => $Msj, 'updated_at' =>  now()]);
@@ -104,11 +104,19 @@ class AgendaProceso extends Model
         return $est;
     }
 
-    public static function verificaAgendamiento($Proceso, $CobroId, $Estados)
+    public static function verificaAgendamiento(string $Proceso, int $CobroId, array $Estados)
     {
         $existeAgenda =  AgendaProceso::where("proceso", "=", $Proceso)->where("cobro_id", "=", $CobroId)->whereIn("estado_id", $Estados)->count();
         $respuesta = ($existeAgenda === 0 ) ? true : false; 
         return $respuesta;
     } 
 
+    public static function getEmailUserAgendaId(int $AgendaId)
+    {
+        $resp = [];
+        $agenda =  AgendaProceso::with(['user'])->where("id", "=", $AgendaId)->first();
+        $resp["email"] = $agenda->user->email;
+        $resp["nombre"] = ucwords($agenda->user->name . ' ' . $agenda->user->lastname);
+        return $resp;
+    }     
 }

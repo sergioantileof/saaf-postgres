@@ -80,9 +80,9 @@
                                     <tr>
                                         @foreach($matrizCamposListados as $matrizCampoListado)
                                         @php
-                                            $campo = $matrizCampoListado->campo;
-                                            $titulo = $matrizCampoListado->titulo;
-                                            $tipoDato = $matrizCampoListado->dato;
+                                            $campo = $matrizCampoListado['campo'];
+                                            $titulo = $matrizCampoListado['titulo'];
+                                            $tipoDato = $matrizCampoListado['dato'];
                                         @endphp
                                         <td>{{ucwords($titulo)}}</td>
                                         @endforeach
@@ -96,9 +96,9 @@
                                         <tr scope="row">
                                             @foreach($matrizCamposListados as $matrizCampoListado)
                                             @php
-                                             $campo = $matrizCampoListado->campo;
-                                             $titulo = $matrizCampoListado->titulo;
-                                             $tipoDato = $matrizCampoListado->dato;
+                                             $campo = $matrizCampoListado['campo'];
+                                             $titulo = $matrizCampoListado['titulo'];
+                                             $tipoDato = $matrizCampoListado['dato'];
                                             @endphp
                                             <td>{{ucwords($dato->$campo)}}</td>
                                             @endforeach
@@ -122,6 +122,8 @@
                                                             <li><a href="{{route('digitacion.digitar', [$dato->id, 'baja-dependiente'])}}" class="dropdown-item btn btn-secondary-light m-1" title="Inicia Baja de Dependientes">Baja Dependientes</a></li>
                                                         </ul>
                                                     </div>
+
+                                                    <a href="{{route('digitacion.digitar', [$dato->id, 'baja-dependiente'])}}" class="btn btn-success-light m-1" title="Inicia Baja de Dependientes">Iniciar</a>
                                                 @endcan
                                             </td>
                                         </tr>

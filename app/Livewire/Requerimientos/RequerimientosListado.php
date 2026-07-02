@@ -7,6 +7,7 @@ use App\Exports\RequerimientosExportar;
 use App\Helpers\Fechas;
 use App\Models\AgendaProceso;
 use App\Models\Cobro;
+use App\Models\Deuda;
 use App\Models\Disco;
 use App\Models\Email;
 use App\Models\EmailArchivo;
@@ -15,6 +16,7 @@ use App\Models\EmailMail;
 use App\Models\Estado;
 use App\Models\RequerimientoCategoria;
 use App\Models\RequerimientoSubcategoria;
+use App\Models\Subnomina;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -656,6 +658,7 @@ class RequerimientosListado extends Component
                     Email::updateParametros($update, $idEmail);
 
                 }
+
             }
 
             $this->reset(['selectedIds', 'observacionCerrar', 'estadoIdCerrar']);
@@ -803,6 +806,65 @@ class RequerimientosListado extends Component
         $this->dispatch('actualizaDocumento', url:$this->urlImagen);
 
         $this->dispatch('abrirModal', modal: "modalVistaArchivoImagen");
+    }
+
+    public function crearDigitacion(int $idEmail, int $idArchivo)
+    {
+
+        $this->idEmail = $idEmail;
+        $archivo = EmailArchivo::where("email_archivos.id", "=", $idArchivo)->whereIn("email_archivos.extension", $this->extensiones)->first();
+        $archivoNombre = $archivo->ruta;
+
+        $nomina_id = 1;
+        $periodoActual = date("Y-m-01");
+        $user_id = 1;
+        $empresa_id = 1;
+        $rut = 99999999;
+
+        //Selecciono si existe subnomina para el período
+        $subnominaActual = Subnomina::where("cobro_id", $nomina_id)->where("periodo", $periodoActual)->first();
+        if( !empty($subnominaActual) )
+        {
+            $subnomina_id = $subnominaActual->id;
+        }else{
+            //GENERA LA SUBNOMINA
+            $subnomina = Subnomina::create([
+                'periodo' => $periodoActual,
+                'archivo' => "Digitación periodo " . $periodoActual,
+                'cantidad' => NULL,
+                'total' => NULL,
+                'asegurados' => NULL,
+                'empresas' => NULL,
+                'user_id' => $user_id,
+                'cobro_id' => $nomina_id,
+                'empresa_id' => $empresa_id,
+                'created_at' => NOW(),
+                'updated_at' => NOW()
+            ]);
+            $subnomina_id = $subnomina->id;
+        }//FIN if( !empty($subnominaActual) )
+
+        $insertDeuda['key'] = $rut;
+        $insertDeuda['rut'] = $rut;
+        $insertDeuda['poliza'] = $rut;
+        $insertDeuda['estado'] = "por digitar";
+        $insertDeuda['imagen_1'] = $archivoNombre;
+        $insertDeuda['requerimiento_id'] = $idEmail;
+        $insertDeuda['estado_id'] = 1;
+        $insertDeuda['user_id'] = $user_id;
+        $insertDeuda['subnomina_id'] = $subnomina_id;
+        $insertDeuda['cobro_id'] = $nomina_id;
+        $insertDeuda['empresa_id'] = $empresa_id;
+        $insertDeuda['cliente_id'] = NULL;
+        $insertDeuda['created_at'] = NOW();
+        $insertDeuda['updated_at'] = NOW();
+        $deudaNew = Deuda::createDeuda($insertDeuda);
+        $id = $deudaNew->id;
+
+        $this->dispatch('cerrarModal', modal: "modalVistaArchivos");
+
+        $this->dispatch('alerta', titulo: "Se generó con éxito digitación ID: " . $id);
+
     }
 
     public function updatedCategoriaId($value)
@@ -1066,8 +1128,8 @@ class RequerimientosListado extends Component
                                         "emails.id",
                                         "emails.asunto",
                                         "emails.solicitudes",
-                                        DB::Raw("TO_CHART(emails.fecha, 'DD-MM-YYYY') AS fecha"),
-                                        DB::Raw("TO_CHART(emails.fecha, 'HH24:MI:SS') AS hora"),
+                                        DB::Raw("DATE_FORMAT(emails.fecha, '%d-%m-%Y') AS fecha"),
+                                        DB::Raw("DATE_FORMAT(emails.fecha, '%H:%i:%s') AS hora"),
                                         "requerimiento_subcategorias.titulo as subcategoria",
                                         "requerimiento_categorias.titulo as categoria",
                                         "users.name as name",
@@ -1087,7 +1149,7 @@ class RequerimientosListado extends Component
                                     $query->where("emails.asunto", "like", "%$this->asuntoEmail%")
                                 )
                                 ->when(!empty($this->fechaEmail) && empty($this->fechaEmailFin), fn ($query) => 
-                                    $query->where(DB::Raw("TO_CHART(emails.fecha, 'YYYY-MM-DD')"), "=", $this->fechaEmail)
+                                    $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d')"), "=", $this->fechaEmail)
                                 )
                                 ->when(!empty($this->fechaEmail) && !empty($this->fechaEmailFin), fn ($query) => 
                                     $query->whereBetween("emails.fecha", [$this->fechaEmail . " 00:00:00", $this->fechaEmailFin . " 23:59:59"])
@@ -1204,7 +1266,7 @@ class RequerimientosListado extends Component
                                 $query->where("emails.asunto", "like", "%$this->asuntoEmail%")
                             )
                             ->when(!empty($this->fechaEmail) && empty($this->fechaEmailFin), fn ($query) => 
-                                $query->where(DB::Raw("TO_CHAR(emails.fecha, 'YYYY-MM-01')"), "=", $this->fechaEmail)
+                                $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d')"), "=", $this->fechaEmail)
                             )
                             ->when(!empty($this->fechaEmail) && !empty($this->fechaEmailFin), fn ($query) => 
                                 $query->whereBetween("emails.fecha", [$this->fechaEmail . " 00:00:00", $this->fechaEmailFin . " 23:59:59"])
@@ -1213,7 +1275,7 @@ class RequerimientosListado extends Component
                                 $query->where("emails.estado_id", "=", $this->estadoIdEmail)
                             )
                             ->when(!empty($this->periodo), fn ($query) => 
-                                $query->where(DB::Raw("TO_CHAR(emails.fecha, 'YYYY-MM-01')"), "=", $this->periodo)
+                                $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-01')"), "=", $this->periodo)
                             )
                             ->when(!empty($this->userId), fn ($query) => 
                                 $query->where("emails.user_id", "=", $this->userId)

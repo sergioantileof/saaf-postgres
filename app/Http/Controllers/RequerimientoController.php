@@ -6,7 +6,6 @@ use App\Models\Email;
 use App\Models\EmailArchivo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
-use Illuminate\Support\Facades\Storage;
 
 class RequerimientoController extends Controller
 {
@@ -15,7 +14,7 @@ class RequerimientoController extends Controller
         return view('web.requerimientos.index');
     }
 
-    public function responder($idEmail)
+    public function responder(int $idEmail)
     {
         return view('web.requerimientos.responder')->with('idEmail', $idEmail);
     }
@@ -97,4 +96,9 @@ class RequerimientoController extends Controller
         return redirect()->back();
 
     }
+
+    public function visualizacionRequerimiento(int $idEmail)
+    {
+        return view('web.requerimientos.visualizacion', compact('idEmail'));
+    }    
 }
