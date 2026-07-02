@@ -514,7 +514,7 @@ class PdfController extends Controller
         }catch(Exception $e)
         {
     
-            $mensaje = $e->getMessage();
+            $mensaje = $e->getMessage().PHP_EOL.$e->getLine().PHP_EOL.$e->getFile().PHP_EOL.$e->getTraceAsString();
 
             Log::info("Error Email ID: " . $idEmail);
             Log::info("Mensaje: " . $mensaje);
