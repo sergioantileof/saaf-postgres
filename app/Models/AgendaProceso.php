@@ -53,7 +53,7 @@ class AgendaProceso extends Model
         return $this->hasMany(AgendaProcesoDetalle::class, "agenda_id", "id");
     }
 
-    public static function createAgenda(string $Proceso, int $UserId, int $EmpresaId, int $CobroId, int $SubnominaId, string $Fecha, string $Archivo, string $Periodo, string $FechaEntrega, int|null $UserAsignaId = NULL, string|null $Parametro1 = NULL, string|null $Parametro2 = NULL, string|null $Parametro3 = NULL, string|null $observacion = NULL, array|null $Matriz = NULL, string $Accion = 'ejecutar', string|null $Hora = NULL, int $Estado = 1, string|null $Salida = NULL)
+    public static function createAgenda(string $Proceso, int $UserId, int $EmpresaId, int $CobroId, int|null $SubnominaId, string|null $Fecha, string|null $Archivo, string|null $Periodo, string|null $FechaEntrega, int|null $UserAsignaId = NULL, string|null $Parametro1 = NULL, string|null $Parametro2 = NULL, string|null $Parametro3 = NULL, string|null $observacion = NULL, array|null $Matriz = NULL, string $Accion = 'ejecutar', string|null $Hora = NULL, int $Estado = 1, string|null $Salida = NULL)
     {
         $Matriz = (!empty($Matriz)) ? json_encode($Matriz) : NULL;
 
