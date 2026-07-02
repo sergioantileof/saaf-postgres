@@ -1454,7 +1454,7 @@ class ExportarExcelController extends Controller
         return $contar;
     }
 
-    public function reporteInformeDeuda(int $IdAgenda, string $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
+    public function reporteInformeDeuda(int $IdAgenda, string|null $MatrizWhere, int|null $limitDescarga, int|null $cobro_id, int|null $informeId, int|null $limitIninio = 0)
     {
         ini_set('memory_limit', '5024M');
 
@@ -2119,7 +2119,7 @@ class ExportarExcelController extends Controller
         }
     }
     
-    public function reporteInformeDeudaTxt(int $IdAgenda, string $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
+    public function reporteInformeDeudaTxt(int $IdAgenda, string|null $MatrizWhere, int|null $limitDescarga, int|null $cobro_id, int|null $informeId, int|null $limitIninio = 0)
     {
         ini_set('memory_limit', '5024M');
 
@@ -2882,7 +2882,7 @@ class ExportarExcelController extends Controller
         }
     }
 
-    public function reporteInformeDeudaEspecial(int $IdAgenda, string $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
+    public function reporteInformeDeudaEspecial(int $IdAgenda, string|null $MatrizWhere, int|null $limitDescarga, int|null $cobro_id, int|null $informeId, int|null $limitIninio = 0)
     {
         //ini_set('memory_limit', '3024M');
 
@@ -3530,7 +3530,7 @@ class ExportarExcelController extends Controller
         }
     }
 
-    public function reporteInformeDeudaDefault(int $IdAgenda, string $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $limitIninio = 0)
+    public function reporteInformeDeudaDefault(int $IdAgenda, string|null $MatrizWhere, int|null $limitDescarga, int|null $cobro_id, int|null $limitIninio = 0)
     {
         ini_set('memory_limit', '5024M');
 
@@ -4068,7 +4068,7 @@ class ExportarExcelController extends Controller
         }
     }
 
-    public function exportarReporteSeguro(int $IdAgenda, string $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
+    public function exportarReporteSeguro(int $IdAgenda, string|null $MatrizWhere, int|null $limitDescarga, int|null $cobro_id, int|null $informeId, int|null $limitIninio = 0)
     {
         ini_set('memory_limit', '8024M');
 
@@ -4563,7 +4563,7 @@ class ExportarExcelController extends Controller
         ini_set('memory_limit', '2024M');
     }
     
-    public function exportarReporteSeguroCmf(int $IdAgenda, string $MatrizWhere, ?int $limitDescarga, int $cobroId, int $informeId, int $limitIninio = 0)
+    public function exportarReporteSeguroCmf(int $IdAgenda, string|null $MatrizWhere, int|null $limitDescarga, int|null $cobroId, int|null $informeId, int|null $limitIninio = 0)
     {
 
         /*
