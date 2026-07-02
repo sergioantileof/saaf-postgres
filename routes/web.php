@@ -130,6 +130,7 @@ Route::middleware(['auth:sanctum'])->prefix('requerimientos')->group(function(){
     Route::get('responder/{id}', [App\Http\Controllers\RequerimientoController::class, 'responder'])->name('requerimientos.responder');
     Route::get('detalle', [App\Http\Controllers\RequerimientoController::class, 'detalle'])->name('requerimientos.detalle');
     Route::post('procesarArchivos', [App\Http\Controllers\RequerimientoController::class, 'procesarArchivos'])->name('requerimientos.procesar.archivos');
+    Route::get('visualizacionRequerimiento/{id}', [App\Http\Controllers\RequerimientoController::class, 'visualizacionRequerimiento'])->name('requerimientos.visualizacion.requerimiento');
 });
 
 Route::get('email/anular/suscripcion/{email}', [App\Http\Controllers\EmailEnvioController::class, 'anularSuscripcion'])->name('emails.suscripcion.anular');
@@ -404,7 +405,7 @@ Route::middleware(['auth:sanctum'])->prefix('deudas')->group(function(){
     Route::get('archivoShow/{id}', [App\Http\Controllers\DeudaController::class, 'archivoShow'])->name('deudas.archivo.show');
     Route::post('archivoGenerar', [App\Http\Controllers\DeudaController::class, 'archivoGenerar'])->name('deudas.archivo.generar');
     Route::get('imagenes/{id}', [App\Http\Controllers\DeudaController::class, 'imagenes'])->name('deudas.imagenes');
-    Route::get('descargar/{ruta}', [App\Http\Controllers\DeudaController::class, 'descargar'])->name('deudas.descargar');
+    Route::get('descargar/{metodo}/{ruta}', [App\Http\Controllers\DeudaController::class, 'descargar'])->name('deudas.descargar');
     Route::get('descargarId/{idDeuda}/{nombreArchivo}', [App\Http\Controllers\DeudaController::class, 'descargarId'])->name('deudas.descargar.id');
     //variantes de envíos de comunicación EMAIL
     Route::get('emailLectura/{id}/{email}', [App\Http\Controllers\DeudaController::class, 'emailLectura'])->name('deudas.email.lectura');
@@ -553,7 +554,7 @@ Route::middleware(['auth:sanctum'])->prefix('configuraciones')->group(function (
 // RUTAS DEL MÓDULO PARA ADMINISTRAR DATOS DE CONTACTOS
 Route::middleware(['auth:sanctum'])->prefix('monitor')->group(function () {
     Route::get('/', [App\Http\Controllers\MonitorController::class, 'index'])->name('monitor.index');
-    Route::get('malla', [App\Http\Controllers\MonitorController::class, 'malla'])->name('monitor.malla');
+    Route::get('malla', [App\Http\Controllers\MonitorController::class, 'malla'])->name('monitor.malla');    
 });
 
 // RUTAS DEL MÓDULO PARA ADMINISTRAR DATOS DE RECAUDADORES
