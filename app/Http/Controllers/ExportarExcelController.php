@@ -1454,7 +1454,7 @@ class ExportarExcelController extends Controller
         return $contar;
     }
 
-    public function reporteInformeDeuda(int $IdAgenda, array $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
+    public function reporteInformeDeuda(int $IdAgenda, string $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
     {
         ini_set('memory_limit', '5024M');
 
@@ -2119,7 +2119,7 @@ class ExportarExcelController extends Controller
         }
     }
     
-    public function reporteInformeDeudaTxt(int $IdAgenda, array $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
+    public function reporteInformeDeudaTxt(int $IdAgenda, string $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
     {
         ini_set('memory_limit', '5024M');
 
@@ -2882,7 +2882,7 @@ class ExportarExcelController extends Controller
         }
     }
 
-    public function reporteInformeDeudaEspecial(int $IdAgenda, array $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
+    public function reporteInformeDeudaEspecial(int $IdAgenda, string $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
     {
         //ini_set('memory_limit', '3024M');
 
@@ -3530,7 +3530,7 @@ class ExportarExcelController extends Controller
         }
     }
 
-    public function reporteInformeDeudaDefault(int $IdAgenda, array $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $limitIninio = 0)
+    public function reporteInformeDeudaDefault(int $IdAgenda, string $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $limitIninio = 0)
     {
         ini_set('memory_limit', '5024M');
 
@@ -4068,7 +4068,7 @@ class ExportarExcelController extends Controller
         }
     }
 
-    public function exportarReporteSeguro(int $IdAgenda, array $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
+    public function exportarReporteSeguro(int $IdAgenda, string $MatrizWhere, ?int $limitDescarga, int $cobro_id, int $informeId, int $limitIninio = 0)
     {
         ini_set('memory_limit', '8024M');
 
@@ -4299,7 +4299,7 @@ class ExportarExcelController extends Controller
             $var_fechaRespuesta = [30, 42, 43, 44];
             $var_fechaUltimoDia = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 31, 32, 35, 38, 45, 46, 47, 48];
 
-            $var_numeroDocumento = [];
+            $var_numeroDocumento = [43,44];
             $var_folioDocumento = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 41, 42, 45, 46, 47, 48, 49];
 
             foreach($detalles as $detalle)
@@ -4515,7 +4515,7 @@ class ExportarExcelController extends Controller
                 $contenido .= '' . $separador;//Direccion_Beneficiario
                 $contenido .= '' . $separador;//Mail_Beneficiario
                 $contenido .= $poliza . $separador;//Numero_Poliza
-                $contenido .= $poliza . $separador;//Numero_Propuesta
+                $contenido .= $numeroCredito . $separador;//Numero_Propuesta
                 $contenido .= $fechInicioVigencia . $separador;//Fecha_Inicio _Vigencia
                 $contenido .= $fechTerminoVigencia . $separador;//Fecha_Termino_Vigencia
                 $contenido .= '' . $separador;//Plan_Tecnico
@@ -4563,7 +4563,7 @@ class ExportarExcelController extends Controller
         ini_set('memory_limit', '2024M');
     }
     
-    public function exportarReporteSeguroCmf(int $IdAgenda, array $MatrizWhere, ?int $limitDescarga, int $cobroId, int $informeId, int $limitIninio = 0)
+    public function exportarReporteSeguroCmf(int $IdAgenda, string $MatrizWhere, ?int $limitDescarga, int $cobroId, int $informeId, int $limitIninio = 0)
     {
 
         /*
