@@ -3,9 +3,9 @@
 namespace App\Console\Commands\Llamados;
 
 use App\Http\Controllers\AloDeskController;
-use App\Http\Controllers\ImportadorController;
-use App\Models\AgendaProceso;
+use Exception;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 
 class AloDeskImportarReporteLlamadasCommand extends Command
 {
@@ -29,18 +29,34 @@ class AloDeskImportarReporteLlamadasCommand extends Command
     public function handle()
     {
 
-        $fecha = date('Y-m-d');
-        $type = 'report';
-        $startDate = date('Y-m-d', strtotime('-4 day ' . $fecha));
-        $endDate = date('Y-m-d', strtotime('+2 day ' . $fecha));
-        $filter = 'todas';
-        $callType = 'todas';
-        $page = '0';
-        $pageSize = '2000';
-        $order = 'asc';
-        $sentido = '';//out - in
-        $aloDesk = new AloDeskController();
-        $aloDesk->getReporteLlamadas($type, $startDate, $endDate, $sentido, $filter, $callType, $page, $pageSize, $order);
+        try{
+
+            $fecha = date('Y-m-d');
+            $type = 'report';
+            $startDate = date('Y-m-d', strtotime('-2 day ' . $fecha));
+            $endDate = date('Y-m-d', strtotime('+1 day ' . $fecha));
+            $filter = 'todas';
+            $callType = 'todas';
+            $page = '0';
+            $pageSize = '2000';
+            $order = 'asc';
+            $sentido = '';//out - in
+            $aloDesk = new AloDeskController();
+            $aloDesk->getReporteLlamadas($type, $startDate, $endDate, $sentido, $filter, $callType, $page, $pageSize, $order);
+
+            return self::SUCCESS;
+
+        }catch(Exception $e){
+            
+            Log::error('Error al ejecutar el comando AloDeskImportarReporteLlamadasCommand', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            return self::FAILURE;
+
+        }
 
     }
 }
