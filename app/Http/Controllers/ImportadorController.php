@@ -61,6 +61,7 @@ use App\Models\User;
 use App\Models\UserAcceso;
 use App\Models\UserCodigo;
 use App\Models\UserRendicion;
+use App\Services\Importador\CreaRequerimientoFormulario;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -77,7 +78,7 @@ class ImportadorController extends Controller
 {
     use DiscoConexion;
 
-    public function importarContactosWSM($IdAgenda, $archivo, $cobro_id)
+    public function importarContactosWSM(int $IdAgenda, string $archivo, int $cobro_id)
     {
 
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Proceso iniciado');
@@ -282,7 +283,7 @@ class ImportadorController extends Controller
 
     }
 
-    public function importarContactos($IdAgenda, $archivo, $cobro_id, $matriz)
+    public function importarContactos(int $IdAgenda, string $archivo, int $cobro_id, string $matriz)
     {
 
         $CategoriaAgendaProceso = 'importar contactos';
@@ -398,149 +399,201 @@ class ImportadorController extends Controller
 
     }
 
-    public function importarDocumentoColectivo($IdAgenda, $fecha, $cobro_id)
+    public function importarDocumentoColectivo(int $IdAgenda, string $fecha, int $cobro_id)
     {
 
-        
+        $userAgenda = AgendaProceso::getEmailUserAgendaId($IdAgenda);
+        $userEmail = $userAgenda["email"];
+        $userNombre = $userAgenda["nombre"];
+
         $emailProceso = new BrevoComunicacion();
         $emailProceso->setTemplateHTML(1);
         $emailProceso->setContenidoVariable(['{V1}', '{V2}', '{V3}', '{V4}', '{V5}', '{V6}', '{V7}', '{V8}', '{V9}', '{V10}']);
         $emailProceso->setTags(['PROCESOS']);
         $emailProceso->setAsunto('Lectura documentos colectivo fecha ' . $fecha);
         $emailProceso->setContenidoValores(['Proceso: ', 'Lectura documentos colectivo', 'Fecha: ', $fecha, 'Estado: ', 'Iniciado', 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
-        $emailProceso->setTo('sergioantileo@k-leu.cl', 'Sergio Antileo');
+        $emailProceso->setTo($userEmail, $userNombre);
         $emailProceso->enviarEmailBrevo();
-                
-        AgendaProceso::updateAgenda($IdAgenda, 16, 'Proceso iniciado');
+
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Proceso iniciado', 'proceso', 'formularios');
 
         $ruts = [];
-        $rutaBase = 'entrada/';
-        $rutaFecha = $fecha;
-        $rutaLectura = $rutaBase.$rutaFecha;
+        $rutaFecha = str_replace(['-', '/'], ['', ''], $fecha);
+        $rutaLectura = $rutaFecha;
+        $discoRutaLocal = 'archivos/formularios/';
 
-        //$rutaLocal = public_path('archivos/digitacion/formularios/');
-        $rutaLocal = 'archivos/digitacion/formularios/';
+        $matrizExtensiones = ["xlsx", "xls", "csv", "pdf", "gif", "jpg", "jpeg", "tiff", "png", "txt", "doc", "docx", "zip", "msg", "undefined", "ndefined"];
+
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Seleccionando configuraciones', 'proceso', 'formularios');
 
         //Selecciono la nómina configurada
-        $cobros = Cobro::where('id', '=', $cobro_id)->first();
+        $config = Configuracion::getConfiguraciones($cobro_id, [26]);
+        $idDiscoAlmacenamiento = (isset($config['idDiscoAlmacenamiento']) && !empty($config['idDiscoAlmacenamiento']['valor'])) ? $config['idDiscoAlmacenamiento']['valor'] : NULL;
+        $metodoProcesamiento = (isset($config['metodoProcesamiento']) && !empty($config['metodoProcesamiento']['valor'])) ? $config['metodoProcesamiento']['valor'] : NULL;//digitacion,requerimiento
+        $idDiscoDestino = (isset($config['idDiscoDestino']) && !empty($config['idDiscoDestino']['valor'])) ? $config['idDiscoDestino']['valor'] : NULL;
+        $usuarioCasillaEmail = (isset($config['usuarioCasillaEmail']) && !empty($config['usuarioCasillaEmail']['valor'])) ? $config['usuarioCasillaEmail']['valor'] : NULL;;
+        $idCasillaEmail = (isset($config['idCasillaEmail']) && !empty($config['idCasillaEmail']['valor'])) ? $config['idCasillaEmail']['valor'] : NULL;
 
-        //Apertura del S3 o SFTP
-        if( $cobros->importar == 'sftp' ){
+        AgendaProceso::updateAgenda($IdAgenda, 16, 'Validando configuraciones', 'proceso', 'formularios');
 
-            $disk = Storage::build([
-                'driver' => $cobros->importar,
-                'host' => $cobros->disco_url,
-                'username' => $cobros->disco_nombre,
-                'password' => $cobros->disco_clave,
-                'port' => 9222,
-                'root' => '',//$rutaS3
-                'timeout' => 30,
-            ]);
-
-        }elseif( $cobros->importar == 's3' ){
-
-            $disk = Storage::build([
-                'driver' => $cobros->importar,
-                'key' => $cobros->disco_key,
-                'secret' => $cobros->disco_clave,
-                'region' => $cobros->disco_region,
-                'bucket' => $cobros->disco_nombre,
-                'url' => $cobros->disco_url
-            ]);
-
+        if(empty($idDiscoAlmacenamiento) || !is_numeric($idDiscoAlmacenamiento))
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 17, 'Error: el Id del disco de lectura está vacío para la nómina ' . $cobro_id, 'proceso', 'formularios');
+            $emailProceso->setContenidoValores(['Proceso: ', 'Lectura documentos colectivo', 'Fecha: ', $fecha, 'Estado: ', 'Error: el Id del disco de lectura está vacío para la nómina ' . $cobro_id, 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo($userEmail, $userNombre);
+            $emailProceso->enviarEmailBrevo();
+            return false;
         }
-    
-        $documentos = $disk->files($rutaLectura);
 
-        $estado = 'por digitar';
-        $estado_id = 1;
-        $user_id = 1;
-        $subnomina_id = 1;
-        $cobro_id = $cobro_id;
-        $empresa_id = 1;
-
-        foreach ($documentos as $documento){
+        if(empty($metodoProcesamiento))
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 17, 'Error: el método de procesamiento está vacío para la nómina ' . $cobro_id, 'proceso', 'formularios');            
+            $emailProceso->setContenidoValores(['Proceso: ', 'Lectura documentos colectivo', 'Fecha: ', $fecha, 'Estado: ', 'Error: el método de procesamiento está vacío para la nómina ' . $cobro_id, 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo($userEmail, $userNombre);
+            $emailProceso->enviarEmailBrevo();
+            return false;
+        }
         
-            $insert = [];
-            $archivoRuta = $documento;
-            $archivoNombre = str_replace("", "", basename($documento));
-            $punto = strpos($archivoNombre, '.', -5);
-            $archivoString = str_replace(".", "", substr($archivoNombre, 0, $punto));
-            list($rut, $poliza, $grupo) = explode('_', $archivoString);
-            $rutDividido = Rut::dividirRut($rut);
-            $rutCliente = $rutDividido['rut'];
-            $dvCliente = $rutDividido['dv'];
-            $key = $rutCliente.$dvCliente.$poliza.$grupo.$archivoString;
+        if(empty($idDiscoDestino) || !is_numeric($idDiscoDestino))
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 17, 'Error: el Id del disco de destino está vacío para la nómina ' . $cobro_id, 'proceso', 'formularios');            
+            $emailProceso->setContenidoValores(['Proceso: ', 'Lectura documentos colectivo', 'Fecha: ', $fecha, 'Estado: ', 'Error: el Id del disco de destino está vacío para la nómina ' . $cobro_id, 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo($userEmail, $userNombre);
+            $emailProceso->enviarEmailBrevo();
+            return false;
+        }
+        
+        if(empty($usuarioCasillaEmail) && ($metodoProcesamiento == 'requerimiento') )
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 17, 'Error: el método de procesamiento está vacío para la nómina ' . $cobro_id, 'proceso', 'formularios');            
+            $emailProceso->setContenidoValores(['Proceso: ', 'Lectura documentos colectivo', 'Fecha: ', $fecha, 'Estado: ', 'Error: el Usuario Casilla Email está vacío pero es requerido dado que se procesa por requerimientos para la nómina ' . $cobro_id, 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo($userEmail, $userNombre);
+            $emailProceso->enviarEmailBrevo();
+            return false;
+        }
 
-            Storage::disk('raiz')->put($rutaLocal.$archivoNombre, $disk->get($documento));
+        if((empty($idCasillaEmail) || !is_numeric($idCasillaEmail)) && ($metodoProcesamiento == 'requerimiento') )
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 17, 'Error: el Id de la Casilla de Email está vacía para la nómina ' . $cobro_id, 'proceso', 'formularios');            
+            $emailProceso->setContenidoValores(['Proceso: ', 'Lectura documentos colectivo', 'Fecha: ', $fecha, 'Estado: ', 'Error: el Id Casilla Email está vacío para la nómina ' . $cobro_id, 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo($userEmail, $userNombre);
+            $emailProceso->enviarEmailBrevo();
+            return false;
+        }
 
+        try{
 
-            if(!in_array($archivoString, $ruts)){
+            $disk = Storage::class;
+            $diskDestino = Storage::class;
 
-                array_push($ruts, $archivoString);
-            
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Seleccionando disco de almacenamiento', 'proceso', 'formularios');            
+            $discoId = $idDiscoAlmacenamiento;
+            $respuestaDisco = $this->getDiscoById($discoId);
+            $disk = $respuestaDisco['disk'];
+            $rutaDisco = $respuestaDisco['ruta'];
+            $discoRuta = $rutaDisco;
+
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Seleccionando disco de destino', 'proceso', 'formularios');            
+            $discoDestinoId = $idDiscoDestino;
+            $respuestaDiscoDestino = $this->getDiscoById($discoDestinoId);
+            $diskDestino = $respuestaDiscoDestino['disk'];
+            $rutaDiscoDestino = $respuestaDiscoDestino['ruta'];            
+
+            $documentos = $disk->files($rutaLectura);
+
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Documentos seleccionados ' . count($documentos), 'proceso', 'formularios');
+
+            $estado = 'por digitar';
+            $estadoId = 1;
+            $userId = 1;
+            $subnominaId = 1;
+            $cobroId = $cobro_id;
+            $empresaId = 1;
+            $matrizUsers = [];
+            $defaultUserId = $userId;
+            $defaultEstadoId = 4;
+            $usuarioBandeja = $usuarioCasillaEmail;
+            $bandejaId = $idCasillaEmail;
+
+            //código 1 = requerimientos
+            $procesoUsers = ProcesoUser::where("proceso_id", "=", 1)->where("estado_id", "=", 1)->get();
+
+            if($procesoUsers->count() > 0)
+            {
+                foreach($procesoUsers as $procesoUser)
+                {
+                    array_push($matrizUsers, $procesoUser->user_id);
+                }
+            }else{
+                array_push($matrizUsers, $defaultUserId);
             }
 
-            $verificaKey = Deuda::where("key", "=", $key)->first();
 
-                if( empty($verificaKey) ){
+            $CreaRequerimiento = new CreaRequerimientoFormulario($matrizUsers, $matrizExtensiones, $defaultEstadoId, $empresaId, $cobroId, $disk, $discoRuta, $discoRutaLocal);
 
-                    try{
+            foreach($documentos as $documento)
+            {
+            
+                $archivoRuta = $documento;
+                $archivoNombre = str_replace("", "", basename($documento));
+                $punto = strpos($archivoNombre, '.', -5);
+                $archivoString = str_replace(".", "", substr($archivoNombre, 0, $punto));
+                list($rut, $poliza, $grupo) = explode('_', $archivoString);
+                $rutDividido = Rut::dividirRut($rut);
+                $rutCliente = $rutDividido['rut'];
+                $dvCliente = $rutDividido['dv'];
+                $key = $rutCliente.$dvCliente.$poliza.$grupo.$archivoString;
 
-                        $insert['key'] = $key;
-                        $insert['poliza'] = $poliza;
-                        $insert['grupo'] = $grupo;
-                        $insert['periodo'] = $fecha;
-                        $insert['tipo_documento'] = 'sd';//Sin documento
-                        $insert['fecha_emision'] = $fecha;
-                        $insert['rut_2'] = $rutCliente;
-                        $insert['dv_2'] = $dvCliente;
-                        $insert['tipo_cobro'] = 'sin definir';
-                        $insert['tipo_cobranza'] = 'sin definir';
-                        $insert['imagen_1'] = $rutaLocal.$archivoNombre;
-                        $insert['estado'] = $estado;
-                        $insert['estado_id'] = $estado_id;
-                        $insert['user_id'] = $user_id;
-                        $insert['subnomina_id'] = $subnomina_id;
-                        $insert['cobro_id'] = $cobro_id;
-                        $insert['empresa_id'] = $empresa_id;
-                        $insert['created_at'] = NOW();
-                        $insert['updated_at'] = NOW();
+                $guardar = Storage::disk('raiz')->put($discoRutaLocal.$archivoNombre, $disk->get($documento));
 
-                        $deuda = Deuda::createDeuda($insert);
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Guardado: ' . $guardar, 'almacenamiento', 'formularios');
 
-                        Log::info($insert);
-
-                        unset($insert);
-
-                    }catch(Exception $e){
-                        
-                        AgendaProceso::updateAgenda($IdAgenda, 17, "Excepción Insert: " . $e->getMessage());
-
-                        $emailProceso->setTemplateHTML(1);
-                        $emailProceso->setContenidoVariable(['{V1}', '{V2}', '{V3}', '{V4}', '{V5}', '{V6}', '{V7}', '{V8}', '{V9}', '{V10}']);
-                        $emailProceso->setTags(['PROCESOS']);
-                        $emailProceso->setAsunto('Lectura documentos colectivo fecha ' . $fecha);
-                        $emailProceso->setContenidoValores(['Proceso: ', 'Lectura documentos colectivo', 'Fecha: ', $fecha, 'Estado: ', $e->getMessage(), 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
-                        $emailProceso->setTo('sergioantileo@k-leu.cl', 'Sergio Antileo');
-                        $emailProceso->enviarEmailBrevo();
-
+                if($guardar)
+                {
+                    
+                    if(!in_array($archivoString, $ruts))
+                    {
+                        array_push($ruts, $archivoString);
                     }
-                }
-        }
 
-        AgendaProceso::updateAgenda($IdAgenda, 7, "Proceso finalizado");
-        
-        $emailProceso->setTemplateHTML(1);
-        $emailProceso->setContenidoVariable(['{V1}', '{V2}', '{V3}', '{V4}', '{V5}', '{V6}', '{V7}', '{V8}', '{V9}', '{V10}']);
-        $emailProceso->setTags(['PROCESOS']);
-        $emailProceso->setAsunto('Lectura documentos colectivo fecha ' . $fecha);
-        $emailProceso->setContenidoValores(['Proceso: ', 'Lectura documentos colectivo', 'Fecha: ', $fecha, 'Estado: ', 'Finalizado', 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
-        $emailProceso->setTo('sergioantileo@k-leu.cl', 'Sergio Antileo');
-        $emailProceso->enviarEmailBrevo();
+                    if($metodoProcesamiento == 'requerimiento')
+                    {
+                    
+                        $asunto = 'requerimiento de documento';
+                        $cuerpo = 'se requiere la digitación del documento del cliente con RUT: ' . $rutCliente . ', Póliza: ' . $poliza . ', Grupo: ' . $grupo;
+                        $CreaRequerimiento->crearRequerimiento($IdAgenda, $key, $asunto, $cuerpo, $fecha, $usuarioBandeja, $bandejaId, $userId);
+                    
+                    }elseif($metodoProcesamiento == 'digitacion')
+                    {
+                        $CreaRequerimiento->crearDigitacion($IdAgenda, $key, $poliza, $grupo, $fecha, $rutCliente, $dvCliente, $discoRutaLocal, $estado, $estadoId, $userId, $subnominaId);
+                    }
+                      
+                }
+            }
+
+            AgendaProceso::updateAgenda($IdAgenda, 7, "Proceso finalizado");
+            
+            $emailProceso->setTemplateHTML(1);
+            $emailProceso->setContenidoVariable(['{V1}', '{V2}', '{V3}', '{V4}', '{V5}', '{V6}', '{V7}', '{V8}', '{V9}', '{V10}']);
+            $emailProceso->setTags(['PROCESOS']);
+            $emailProceso->setAsunto('Lectura documentos colectivo fecha ' . $fecha);
+            $emailProceso->setContenidoValores(['Proceso: ', 'Lectura documentos colectivo', 'Fecha: ', $fecha, 'Estado: ', 'Finalizado', 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo($userEmail, $userNombre);
+            $emailProceso->enviarEmailBrevo();
+
+        }catch(\Exception $e)
+        {
+
+            $msj = 'Error: ' . ExcepcionHelpers::getExcepcion($e);
+            AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', 'formularios');
+            $emailProceso->setContenidoValores(['Proceso: ', 'Lectura documentos colectivo', 'Fecha: ', $fecha, 'Estado: ', $msj, 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
+            $emailProceso->setTo($userEmail, $userNombre);
+            $emailProceso->enviarEmailBrevo();
+            
+        }
     }
 
-    public function importarRendicionDepositoHDC($IdAgenda, $email_user, $fecha_entrega, $cobro_id, $periodo, $categoria, $proceso, $archivo, $user_asigna_id, $user_id)
+    public function importarRendicionDepositoHDC(int $IdAgenda, string $email_user, string $fecha_entrega, int $cobro_id, string $periodo, string $categoria, string $proceso, string $archivo, int $user_asigna_id, int $user_id)
     {
 
         $asunto = 'Importación Rendición HDC ' . ucwords($categoria). ' ' .ucwords($proceso);
@@ -988,7 +1041,7 @@ class ImportadorController extends Controller
             return true;
     }
 
-    public function importarActualizacionNominas($cobro_id, $nomina_nueva_id)
+    public function importarActualizacionNominas(int $cobro_id, int $nomina_nueva_id)
     {
 
         $asunto = 'Importación Actualización Nóminas Mandatos';
@@ -1371,7 +1424,7 @@ class ImportadorController extends Controller
         return view('web.importaciones.index')->with('empresa_id', $user->empresa_id);
     }
 
-    public function importar($id)
+    public function importar(int $id)
     {
         $cartolas = Cartola::all();
         $importador = Importador::where('id', $id)->first();
@@ -1412,7 +1465,7 @@ class ImportadorController extends Controller
         return view('web.importaciones.importar-rendiciones')->with('nominas', $nominas);
     }
 
-    public function importarDebitoMultiHojas($IdAgenda, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega = NULL, $accion, $matrizConfig = [])
+    public function importarDebitoMultiHojas(int $IdAgenda, string $email_user, string $archivo, int $cobro_id, string $periodo, string|null $fecha_entrega = NULL, string $accion, array $matrizConfig = [])
     {
 
 
@@ -1731,7 +1784,7 @@ class ImportadorController extends Controller
 
     }
 
-    public function importarDebito($IdAgenda, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega = NULL, $accion, $matrizConfig = [])
+    public function importarDebito(int $IdAgenda, string $email_user, string $archivo, int $cobro_id, string $periodo, string|null $fecha_entrega = NULL, string $accion, array $matrizConfig = [])
     {
         ini_set('memory_limit', '3024M');
 
@@ -2214,7 +2267,7 @@ class ImportadorController extends Controller
         return true;
     }
 
-    public function importarRendicionDinamica($IdAgenda, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega, $accion, $rendicionRecaudadorId)
+    public function importarRendicionDinamica(int $IdAgenda, string $email_user, string $archivo, int $cobro_id, string $periodo, string $fecha_entrega, string $accion, int $rendicionRecaudadorId)
     {
         //ini_set('memory_limit', '3024M');
 
@@ -2905,7 +2958,7 @@ class ImportadorController extends Controller
         
     }
 
-    public function importarCartolaAutomaticaJobs($IdAgenda, $fecha_cartola)
+    public function importarCartolaAutomaticaJobs(int $IdAgenda, string $fecha_cartola)
     {
         $fechaBanco = Fechas::getDiaBancario();
         $estado = NULL;
@@ -3232,7 +3285,7 @@ class ImportadorController extends Controller
         
     }
 
-    public function importarCartolaAutomaticaArchivoUnicoJobs($IdAgenda, $fecha_cartola, $archivo)
+    public function importarCartolaAutomaticaArchivoUnicoJobs(int $IdAgenda, string $fecha_cartola, string $archivo)
     {
         $fechaBanco = Fechas::getDiaBancario();
         $estado = NULL;
@@ -3561,7 +3614,7 @@ class ImportadorController extends Controller
         return redirect()->route('importador');
     }
 
-    public function respuestaEmail($id)
+    public function respuestaEmail(int $id)
     {
 
         $importador = Importador::where('id', $id)->first();
@@ -3599,7 +3652,7 @@ class ImportadorController extends Controller
 
     }
 
-    public function respuestaEmailProcesoImportar($agenda_id, $email_user, $archivo, $cobro_id, $subnomina_id, $periodo, $empresa_id)
+    public function respuestaEmailProcesoImportar(int $agenda_id, string $email_user, string $archivo, int $cobro_id, int $subnomina_id, string|null $periodo, int|null $empresa_id)
     {
 
         AgendaProceso::updateAgenda($agenda_id, 16);
@@ -3907,7 +3960,7 @@ class ImportadorController extends Controller
 
     }
 
-    public function importarUserCodigosFiltros($agenda_id, $email_user, $archivo, $cobro_id, $user_id)
+    public function importarUserCodigosFiltros(int $agenda_id, string $email_user, string $archivo, int $cobro_id, int $user_id)
     {
         $asunto = 'Inportar y asignar códigos para filtros de usuario';
 
@@ -4069,7 +4122,7 @@ class ImportadorController extends Controller
         return true;
     }
 
-    public function importarPolizas($agenda_id, $email_user, $archivo, $cobro_id, $user_id)
+    public function importarPolizas(int $agenda_id, string $email_user, string $archivo, int $cobro_id, int|null $user_id)
     {
         $asunto = 'Inportar y Actualizar Tabla Pólizas';
 
@@ -4458,7 +4511,7 @@ class ImportadorController extends Controller
     }
 
     /* INICIOS */
-    public function importarRendicionRecaudador($IdAgenda, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega = NULL)
+    public function importarRendicionRecaudador(int $IdAgenda, string $email_user, string $archivo, int $cobro_id, string $periodo, string|null $fecha_entrega = NULL)
     {
         ini_set('memory_limit', '1024M');
 
@@ -4730,7 +4783,7 @@ class ImportadorController extends Controller
         return true;
     }
 
-    public function importarRespuestaRecaudacion($IdAgenda, $archivo, $cobro_id, $matriz)
+    public function importarRespuestaRecaudacion(int $IdAgenda, string $archivo, int $cobro_id, string $matriz)
     {
 
         $CategoriaAgendaProceso = 'importar respuesta recaudación';
@@ -4837,7 +4890,7 @@ class ImportadorController extends Controller
     }
 
     /* UNIFICADORES */
-    public function importarUnificadores($IdAgenda, $email_user, $archivo, $cobro_id, $periodo, $fecha_entrega = NULL, $accion)
+    public function importarUnificadores(int $IdAgenda, string $email_user, string $archivo, int $cobro_id, string $periodo, string|null $fecha_entrega = NULL, string|null $accion)
     {
         ini_set('memory_limit', '3024M');
 
@@ -5111,7 +5164,7 @@ class ImportadorController extends Controller
     
     /* UNIVERSOS DE MANDATOS */
 
-    public function importarUniversoMandato($IdAgenda, $email_user, $archivo, $categoria, $codigoBanco)
+    public function importarUniversoMandato(int $IdAgenda, string $email_user, string $archivo, string $categoria, string $codigoBanco)
     {
         ini_set('memory_limit', '3024M');
 

@@ -43,7 +43,7 @@ class ImportarFormularioDigitaccionCommand extends Command
             {
                 $email_user = $proceso->user->email;
                 $agenda_id = $proceso->id;
-                $archivo = $proceso->archivo   ;
+                $archivo = $proceso->archivo;
                 $cobro_id = $proceso->cobro_id;
                 $periodo = $proceso->periodo;
                 $fecha_entrega = $proceso->fecha_entrega;
@@ -58,7 +58,7 @@ class ImportarFormularioDigitaccionCommand extends Command
 
         }catch(Exception $e){
 
-            Log::info($e->getMessage());
+            Log::info($e->getMessage() . PHP_EOL . $e->getFile() . PHP_EOL . $e->getLine() . PHP_EOL . $e->getTraceAsString());
 
         }
 
