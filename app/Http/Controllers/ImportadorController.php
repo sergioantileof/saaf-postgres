@@ -488,7 +488,7 @@ class ImportadorController extends Controller
 
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Seleccionando disco de almacenamiento', 'proceso', 'formularios');            
             $discoId = $idDiscoAlmacenamiento;
-            $respuestaDisco = $this->getDiscoById($discoId);
+            $respuestaDisco = $this->getDiscoByIdAndRuta($discoId);
             $disk = $respuestaDisco['disk'];
             $rutaDisco = $respuestaDisco['ruta'];
             $discoRuta = $rutaDisco;
@@ -515,8 +515,10 @@ class ImportadorController extends Controller
             $usuarioBandeja = $usuarioCasillaEmail;
             $bandejaId = $idCasillaEmail;
 
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Seleccionando usuarios asociados a bandeja de email ID: ' . $bandejaId, 'proceso', 'formularios');
+
             //código 1 = requerimientos
-            $procesoUsers = ProcesoUser::where("proceso_id", "=", 1)->where("estado_id", "=", 1)->get();
+            $procesoUsers = ProcesoUser::where("proceso_id", "=", 1)->where("estado_id", "=", 1)->where("email_bandeja_id", "=", $bandejaId)->get();
 
             if($procesoUsers->count() > 0)
             {
@@ -528,8 +530,7 @@ class ImportadorController extends Controller
                 array_push($matrizUsers, $defaultUserId);
             }
 
-
-            $CreaRequerimiento = new CreaRequerimientoFormulario($matrizUsers, $matrizExtensiones, $defaultEstadoId, $empresaId, $cobroId, $disk, $discoRuta, $discoRutaLocal);
+            $matrizRuts = [];
 
             foreach($documentos as $documento)
             {
@@ -538,37 +539,70 @@ class ImportadorController extends Controller
                 $archivoNombre = str_replace("", "", basename($documento));
                 $punto = strpos($archivoNombre, '.', -5);
                 $archivoString = str_replace(".", "", substr($archivoNombre, 0, $punto));
-                list($rut, $poliza, $grupo) = explode('_', $archivoString);
+                $matrizSeparacion = explode('_', $archivoString);
+                $rut = $matrizSeparacion[0];
+                $poliza = (isset($matrizSeparacion[1])) ? $matrizSeparacion[1] : NULL;
+                $grupo = (isset($matrizSeparacion[2])) ? $matrizSeparacion[2] : NULL;
                 $rutDividido = Rut::dividirRut($rut);
                 $rutCliente = $rutDividido['rut'];
                 $dvCliente = $rutDividido['dv'];
                 $key = $rutCliente.$dvCliente.$poliza.$grupo.$archivoString;
+                $discoRutaLocalFile = $discoRutaLocal.$archivoNombre;
 
-                $guardar = Storage::disk('raiz')->put($discoRutaLocal.$archivoNombre, $disk->get($documento));
+                $guardar = Storage::disk('raiz')->put($discoRutaLocalFile, $disk->get($documento));
 
-                AgendaProceso::updateAgenda($IdAgenda, 16, 'Guardado: ' . $guardar, 'almacenamiento', 'formularios');
-
-                if($guardar)
-                {
-                    
-                    if(!in_array($archivoString, $ruts))
-                    {
-                        array_push($ruts, $archivoString);
-                    }
-
-                    if($metodoProcesamiento == 'requerimiento')
-                    {
-                    
-                        $asunto = 'requerimiento de documento';
-                        $cuerpo = 'se requiere la digitación del documento del cliente con RUT: ' . $rutCliente . ', Póliza: ' . $poliza . ', Grupo: ' . $grupo;
-                        $CreaRequerimiento->crearRequerimiento($IdAgenda, $key, $asunto, $cuerpo, $fecha, $usuarioBandeja, $bandejaId, $userId);
-                    
-                    }elseif($metodoProcesamiento == 'digitacion')
-                    {
-                        $CreaRequerimiento->crearDigitacion($IdAgenda, $key, $poliza, $grupo, $fecha, $rutCliente, $dvCliente, $discoRutaLocal, $estado, $estadoId, $userId, $subnominaId);
-                    }
-                      
+                if($guardar){
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Archivo descargado: ' . $archivoString . ' asociado a LLave: ' . $rutCliente, 'descargas', 'formularios');
+                    $matrizRuts[$rutCliente][] = $discoRutaLocalFile;
+                }else{
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Archivo no descargado: ' . $archivoString . ' asociado a LLave: ' . $rutCliente, 'descargas', 'formularios');
                 }
+
+            }
+
+            $CreaRequerimiento = new CreaRequerimientoFormulario($matrizUsers, $matrizExtensiones, $defaultEstadoId, $empresaId, $cobroId, $disk, $discoRuta, $discoRutaLocal, $diskDestino, $rutaDiscoDestino);
+
+            foreach($matrizRuts as $llave => $documentos)
+            {
+
+                $archivoRuta = $documentos[0];
+                $archivoNombre = str_replace("", "", basename($archivoRuta));
+                $punto = strpos($archivoNombre, '.', -5);
+                $archivoString = str_replace(".", "", substr($archivoNombre, 0, $punto));
+                //list($rut, $poliza, $grupo) = explode('_', $archivoString);
+                
+                $matrizSeparacion = explode('_', $archivoString);
+                $rut = $matrizSeparacion[0];
+                $poliza = (isset($matrizSeparacion[1])) ? $matrizSeparacion[1] : NULL;
+                $grupo = (isset($matrizSeparacion[2])) ? $matrizSeparacion[2] : NULL;
+
+                $rutDividido = Rut::dividirRut($rut);
+                $rutCliente = $rutDividido['rut'];
+                $dvCliente = $rutDividido['dv'];
+                $key = $rutCliente.$dvCliente.$poliza.$grupo.$archivoString;
+                $discoRutaLocalFile = $discoRutaLocal.$archivoNombre;
+
+                //$guardar = Storage::disk('raiz')->put($discoRutaLocalFile, $disk->get($documento));
+
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Llave procesada: ' . $llave, 'almacenamiento', 'formularios');
+
+                if(!in_array($archivoString, $ruts))
+                {
+                    array_push($ruts, $archivoString);
+                }
+
+                if($metodoProcesamiento == 'requerimiento')
+                {
+                
+                    $asunto = 'requerimiento de documento para ' . $llave;
+                    $cuerpo = 'se requiere la digitación del documento para llave: ' . $llave . ', Póliza: ' . $poliza . ', Grupo: ' . $grupo;
+                    $CreaRequerimiento->crearRequerimiento($IdAgenda, $key, $asunto, $cuerpo, $discoRutaLocalFile, $documentos, $fecha, $usuarioBandeja, $bandejaId, $userId);
+                
+                }elseif($metodoProcesamiento == 'digitacion')
+                {
+                    $CreaRequerimiento->crearDigitacion($IdAgenda, $key, $poliza, $grupo, $fecha, $rutCliente, $dvCliente, $discoRutaLocal, $estado, $estadoId, $userId, $subnominaId);
+                }
+                      
             }
 
             AgendaProceso::updateAgenda($IdAgenda, 7, "Proceso finalizado");
@@ -585,6 +619,7 @@ class ImportadorController extends Controller
         {
 
             $msj = 'Error: ' . ExcepcionHelpers::getExcepcion($e);
+
             AgendaProceso::updateAgenda($IdAgenda, 17, $msj, 'error', 'formularios');
             $emailProceso->setContenidoValores(['Proceso: ', 'Lectura documentos colectivo', 'Fecha: ', $fecha, 'Estado: ', $msj, 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
             $emailProceso->setTo($userEmail, $userNombre);
