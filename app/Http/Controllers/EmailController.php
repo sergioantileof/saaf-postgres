@@ -267,7 +267,7 @@ class EmailController extends Controller
                 //$messages->leaveUnread();
 
                 //código 1 = requerimientos
-                $procesoUsers = ProcesoUser::where("proceso_id", "=", 1)->where("estado_id", "=", 1)->get();
+                $procesoUsers = ProcesoUser::where("proceso_id", "=", 1)->where("estado_id", "=", 1)->where("email_bandeja_id", "=", $bandeja_id)->get();
 
                 if($procesoUsers->count() > 0)
                 {
