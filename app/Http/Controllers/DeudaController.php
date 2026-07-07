@@ -433,7 +433,7 @@ class DeudaController extends Controller
 
     }
 
-    public function generarArchivoEmpleador(int $IdAgenda, int $cobro_id, int $subnomina_id, string $periodo, int $user_id, array $matriz = [])
+    public function generarArchivoEmpleador(int $IdAgenda, int $cobro_id, int $subnomina_id, string $periodo, int $user_id, $matriz = [])
     {
         
         $emailProceso = new BrevoComunicacion();
@@ -737,7 +737,7 @@ class DeudaController extends Controller
 
     }
 
-    public function asignacionArchivoEmpleador(int $IdAgenda, int $cobro_id, int $subnomina_id, string $periodo, int $user_id, array $matriz = [])
+    public function asignacionArchivoEmpleador(int $IdAgenda, int $cobro_id, int $subnomina_id, string $periodo, int $user_id, $matriz = [])
     {
 
         $diskPublic = Storage::disk('public');
@@ -1039,7 +1039,7 @@ class DeudaController extends Controller
         return redirect()->route('subnominas', $CobroId)->with('mensaje', $msj)->with('alerta', $alerta);
     }
 
-    public function emailProcesar(int $IdAgenda, bool $masivo, int $cobroId, int $subnominaId, string $periodo, array $matriz = [])
+    public function emailProcesar(int $IdAgenda, bool $masivo, int $cobroId, int $subnominaId, string $periodo, $matriz = [])
     {
 
         $diskServer = Storage::class;

@@ -1500,7 +1500,7 @@ class ImportadorController extends Controller
         return view('web.importaciones.importar-rendiciones')->with('nominas', $nominas);
     }
 
-    public function importarDebitoMultiHojas(int $IdAgenda, string $email_user, string $archivo, int $cobro_id, string $periodo, string|null $fecha_entrega = NULL, string $accion, array $matrizConfig = [])
+    public function importarDebitoMultiHojas(int $IdAgenda, string $email_user, string $archivo, int $cobro_id, string $periodo, string|null $fecha_entrega = NULL, string $accion, $matrizConfig = [])
     {
 
 
@@ -1819,7 +1819,7 @@ class ImportadorController extends Controller
 
     }
 
-    public function importarDebito(int $IdAgenda, string $email_user, string $archivo, int $cobro_id, string $periodo, string|null $fecha_entrega = NULL, string $accion, array $matrizConfig = [])
+    public function importarDebito(int $IdAgenda, string $email_user, string $archivo, int $cobro_id, string $periodo, string|null $fecha_entrega = NULL, string $accion, $matrizConfig = [])
     {
         ini_set('memory_limit', '3024M');
 
