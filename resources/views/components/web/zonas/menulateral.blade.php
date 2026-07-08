@@ -697,6 +697,8 @@
                         <li class="slide">
                             <a href="{{ route('mediopago.inscribir') }}" class="side-menu__item">Inscribir</a>
                         </li>
+                        @endcan
+                        @can('mediopago.lateral.inscribir.escaner')
                         <li class="slide">
                             <a href="{{ route('mediopago.inscribir.escaner') }}" class="side-menu__item">Inscribir Escáner</a>
                         </li>                        
@@ -704,6 +706,11 @@
                         @can('mediopago.lateral.listado')
                         <li class="slide">
                             <a href="{{ route('mediopago.listado') }}" class="side-menu__item">Listado</a>
+                        </li>
+                        @endcan
+                        @can('mediopago.lateral.pago.unico')
+                        <li class="slide">
+                            <a href="{{ route('mediopago.pago.unico') }}" class="side-menu__item">Pago Único</a>
                         </li>
                         @endcan
                     </ul>

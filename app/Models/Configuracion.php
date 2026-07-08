@@ -63,6 +63,15 @@ class Configuracion extends Model
             $valor = $configuracion->valor;
             $tipoDato = $configuracion->tipo_dato;
             $matrizConfiguraciones = TipoDato::getDatoTipado($valor, $tipoDato);
+        
+        }elseif(empty($nominaId) && !empty($procesoId) && !empty($atributo))
+        {
+            $configuracion = Configuracion::whereIn("proceso_id", $procesoId)->where("atributo", "=", $atributo)
+                                            ->orderBy("grupo", "asc")->orderBy("subgrupo", "asc")->orderBy("proceso_id", "asc")->orderBy("id", "asc")
+                                            ->first();
+            $valor = $configuracion->valor;
+            $tipoDato = $configuracion->tipo_dato;
+            $matrizConfiguraciones = TipoDato::getDatoTipado($valor, $tipoDato);
         }
 
         return $matrizConfiguraciones;

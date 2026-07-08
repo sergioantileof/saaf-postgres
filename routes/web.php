@@ -575,11 +575,17 @@ Route::middleware(['auth:sanctum'])->prefix('mediopago')->group(function () {
     Route::get('inscribir', [App\Http\Controllers\MedioPagoController::class, 'inscribir'])->name('mediopago.inscribir');
     Route::get('inscribirEscaner', [App\Http\Controllers\MedioPagoController::class, 'inscribirEscaner'])->name('mediopago.inscribir.escaner');
     Route::get('listado', [App\Http\Controllers\MedioPagoController::class, 'listado'])->name('mediopago.listado');
-    Route::get('detalleInscripcion/{clienteId}/{medioPagoClienteId}', [App\Http\Controllers\MedioPagoController::class, 'detalleInscripcion'])->name('mediopago.detalle.inscripcion');
+    Route::get('detalleInscripcion/{clienteId}/{medioPagoClienteId}', [App\Http\Controllers\MedioPagoController::class, 'detalleInscripcion'])->name('mediopago.detalle.inscripcion');    
+    Route::get('pagoUnicoForm', [App\Http\Controllers\MedioPagoController::class, 'pagoUnicoForm'])->name('mediopago.pago.unico');
+    Route::get('detallePagoUnico/{deudaId}', [App\Http\Controllers\MedioPagoController::class, 'detallePagoUnico'])->name('mediopago.detalle.pago.unico');    
 });
 
-// RUTAS DEL MÓDULO PARA ADMINISTRAR MEDIOS DE PAGOS
+// RUTAS DEL MÓDULO PARA ADMINISTRAR MEDIOS DE PAGOS SIN ESTAR LOGUEADO (SIN AUTH)
 Route::prefix('mediopago')->group(function () {
+    Route::get('respuestas', [App\Http\Controllers\MedioPagoController::class, 'respuestas'])->name('mediopago.respuestas');
+    Route::get('iniciaFlujoPago/{idDeuda}', [App\Http\Controllers\MedioPagoController::class, 'iniciaFlujoPago'])->name('mediopago.inicia.flujo.pago');
+    Route::get('respuestaPagoUnico/{deudaId}', [App\Http\Controllers\MedioPagoController::class, 'respuestaPagoUnico'])->name('mediopago.respuesta.pago.unico');
+    Route::get('comprobantePagoUnico/{deudaId}', [App\Http\Controllers\MedioPagoController::class, 'comprobantePagoUnico'])->name('mediopago.comprobante.pago.unico');
     Route::get('tokenizacion/{medioPagoClienteId}', [App\Http\Controllers\MedioPagoController::class, 'tokenizacion'])->name('mediopago.tokenizacion');
     Route::get('respuesta/{medioPagoClienteId}/{clienteId}/{suscripcionId}', [App\Http\Controllers\MedioPagoController::class, 'respuesta'])->name('mediopago.respuesta');
     Route::get('comprobante/{medioPagoClienteId}/{clienteId}/{suscripcionId}', [App\Http\Controllers\MedioPagoController::class, 'comprobante'])->name('mediopago.comprobante');
