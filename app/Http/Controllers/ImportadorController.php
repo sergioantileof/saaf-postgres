@@ -1463,7 +1463,10 @@ class ImportadorController extends Controller
     {
         $cartolas = Cartola::all();
         $importador = Importador::where('id', $id)->first();
-        return view('web.importaciones.importar')->with('importador', $importador)->with('cartolas', $cartolas);
+        $fechaExportar = Fechas::getDiaBancario();
+        $fechaImportar = date("Y-m-d");
+
+        return view('web.importaciones.importar', compact('importador', 'cartolas', 'fechaExportar', 'fechaImportar'));
     }
 
     public function formImportarDebito()
@@ -2993,9 +2996,10 @@ class ImportadorController extends Controller
         
     }
 
-    public function importarCartolaAutomaticaJobs(int $IdAgenda, string $fecha_cartola)
+    public function importarCartolaAutomaticaJobs(int $IdAgenda, string $fecha_cartola, string $fecha_cartola_exportar)
     {
-        $fechaBanco = Fechas::getDiaBancario();
+        //$fechaBanco = Fechas::getDiaBancario();
+        $fechaBanco = $fecha_cartola_exportar;
         $estado = NULL;
         $inicio = date("Y-m-d H:i:s", time());
         $fecha_cartola_query = str_replace("-", "", $fecha_cartola);
@@ -3278,24 +3282,9 @@ class ImportadorController extends Controller
 
                     }
                 }
-                /*
-                $creditos = Credito::leftJoin("cartolas", "cartolas.id", "=", "creditos.cartola_id")
-                                    ->leftJoin("bancos", "bancos.id", "=", "cartolas.banco_id")
-                                    ->select(
-                                        DB::Raw("creditos.fecha_cartola"), 
-                                        DB::Raw("creditos.cta_cte"),
-                                        DB::Raw("creditos.cartola_id"),
-                                        DB::Raw("bancos.abreviado"),
-                                        DB::Raw("COUNT(creditos.id) as cantidad"),
-                                    )
-                                    ->where("fecha", "=", $fechaBanco)
-                                    ->groupBy(["creditos.fecha_cartola", "creditos.cta_cte", "creditos.cartola_id", "bancos.abreviado"])
-                                    ->orderBy("creditos.cartola_id", "ASC")
-                                    ->get();
-                */
 
                 $exportar = new ExportarExcelController();
-                $exportar->generarCartolaDelDia();
+                $exportar->generarCartolaDelDia($fechaBanco, $IdAgenda);
 
                 AgendaProceso::updateAgenda($IdAgenda, 7, 'Proceso finalizado con éxito');
 
@@ -3606,6 +3595,7 @@ class ImportadorController extends Controller
         //Obtengo los datos del formulario enviado vía POST
         $requests = $request->all();
         $fecha_cartola = $requests['fecha_cartola'];
+        $fecha_cartola_exportar = $requests['fecha_cartola_exportar'];
         $empresa_id = $requests['empresa_id'];
         $cobro_id = (isset($requests['cobro_id'])) ? $requests['cobro_id'] : 1;
         $user = Auth::user();
@@ -3622,7 +3612,7 @@ class ImportadorController extends Controller
             $Fecha = date("Y-m-d");
             $Archivo = NULL;
             $Periodo = $fecha_cartola;
-            $FechaEntrega = $fecha_cartola;
+            $FechaEntrega = $fecha_cartola_exportar;
             $UserAsignaId = NULL;
             $Parametro1 = $metodoDeImportacion;
             $Parametro2 = NULL;

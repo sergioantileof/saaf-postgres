@@ -56,7 +56,7 @@ class CargaCartolaSantanderCommand extends Command
                     $importar->importarCartolaAutomaticaArchivoUnicoJobs($agenda_id, $fecha_entrega, $archivo);
                 }elseif($parametro1 === "multiples")
                 {
-                    $importar->importarCartolaAutomaticaJobs($agenda_id, $fecha_entrega);
+                    $importar->importarCartolaAutomaticaJobs($agenda_id, $periodo, $fecha_entrega);
                 }
             }
         }

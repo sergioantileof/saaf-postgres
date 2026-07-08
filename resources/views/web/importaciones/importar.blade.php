@@ -35,17 +35,19 @@
                     <div class="pt-3 pb-3 px-4">
                         <form method="POST" action="{{ route('importador.importar.proceso') }}" enctype="multipart/form-data">
                             @csrf
-                            
                             <input type="hidden" name="empresa_id" value="{{ $importador->empresa_id }}" />
-                            <input type="hidden" name="url" value="{{ URL::current() }}" size="70" />
-
-                            <div class="col-12 my-3">
-                                <label for="first-name" class="form-label">Fecha Cartola</label>
-                                <input type="date" class="form-control" name="fecha_cartola" required>
+                            <input type="hidden" name="url" value="{{ URL::current() }}" />
+                            <div class="col-6 my-3">
+                                <label for="first-name" class="form-label">Fecha Cartolas Importar</label>
+                                <input type="date" class="form-control" name="fecha_cartola" value="{{$fechaImportar}}" required>
+                            </div>
+                            <div class="col-6 my-3">
+                                <label for="first-name" class="form-label">Fecha Cartolas Exportar</label>
+                                <input type="date" class="form-control" name="fecha_cartola_exportar" value="{{$fechaExportar}}" required>
                             </div>
                             <div class="flex items-center justify-center mt-3 mb-5">
-                                <a href="{{ route('importador') }}" class="btn btn-secondary">Listado</a>
-                                <button type="submit" class="btn btn-secondary">Agendar Proceso</button>
+                                <a href="{{ route('importador') }}" class="btn btn-secondary-light m-2">Listado</a>
+                                <button type="submit" class="btn btn-success-light m-2">Agendar Proceso</button>
                             </div>
                         </form>
                     </div>
