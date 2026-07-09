@@ -4068,53 +4068,41 @@ class ExportarExcelController extends Controller
         }
     }
 
-    public function exportarReporteSeguro(int $IdAgenda, string|null $MatrizWhere, int|null $limitDescarga, int|null $cobro_id, int|null $informeId, int|null $limitIninio = 0)
+    public function exportarReporteSeguro(int $IdAgenda, string|null $MatrizWhere)
     {
         ini_set('memory_limit', '8024M');
 
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso.');
 
-        $limitCantidad = (empty($limitDescarga)) ? 25000 : $limitDescarga;
-
         $disk = Storage::class;
-        $cobro = Cobro::find($cobro_id);
+
+        $idDiscoAlmacenamiento = ConfiguracionesGlobal::getConfiguracionAtributo('idDiscoAlmacenamientoReportes');
+
+        if(empty($idDiscoAlmacenamiento) || !is_numeric($idDiscoAlmacenamiento))
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Error: el Id del disco de almacenamiento está vacío, debes configurarlo.');
+            return false;
+        }
+        
+        $respuestaDisco = $this->getDiscoById($idDiscoAlmacenamiento);
+        $disk = $respuestaDisco['disk'];
+        $rutaDisco = $respuestaDisco['ruta'];
+
+        if(empty($rutaDisco))
+        {
+            AgendaProceso::updateAgenda($IdAgenda, 16, 'Error: La ruta del disco de almacenamiento está vacío, debes configurarlo.');
+            return false;
+        }
+
         $separador = ";";
-        $rutaDisco = "reportes/";
         $storage = storage_path("app/public/");
-        $archivo = "Reporte_Segurro_".$IdAgenda."_".date("YmdHis").".txt";
+        $archivo = "Reporte_Seguro_".$IdAgenda."_".date("YmdHis").".txt";
         $MatrizWhere = json_decode($MatrizWhere);
 
         $nominas = (isset($MatrizWhere->nominas)) ? $MatrizWhere->nominas : [];
         $polizas = (isset($MatrizWhere->polizas)) ? $MatrizWhere->polizas : [];
         $periodos = (isset($MatrizWhere->periodos)) ? $MatrizWhere->periodos : [];
         $anio = (isset($MatrizWhere->anio)) ? $MatrizWhere->anio : NULL;
-
-        if( $cobro->importar == 'sftp' )
-        {
-
-            $disk = Storage::build([
-                'driver' => $cobro->importar,
-                'host' => $cobro->disco_url,
-                'username' => $cobro->disco_nombre,
-                'password' => $cobro->disco_clave,
-                'port' => 22,
-                'root' => '',//$rutaS3
-                'timeout' => 30,
-            ]);
-
-        }elseif( $cobro->importar == 's3' )
-        {
-
-            $disk = Storage::build([
-                'driver' => $cobro->importar,
-                'key' => $cobro->disco_key,
-                'secret' => $cobro->disco_clave,
-                'region' => $cobro->disco_region,
-                'bucket' => $cobro->disco_nombre,
-                'url' => $cobro->disco_url
-            ]);
-
-        }
 
         $select = [
             "deudas.id", 
@@ -4177,7 +4165,7 @@ class ExportarExcelController extends Controller
                                         $query->whereIn("deudas.periodo", $periodos)
                                     )
                                     ->when(!empty($anio), fn($query) =>
-                                        $query->where(DB::Raw("TO_CHAR(deudas.periodo, 'YYYY')"), "=", $anio)
+                                        $query->where(DB::Raw("DATE_FORMAT(deudas.periodo, '%Y')"), "=", $anio)
                                     )
                                     ->orderBy('deudas.poliza', 'asc')
                                     ->orderBy('deudas.rut_2', 'asc')
@@ -4279,7 +4267,7 @@ class ExportarExcelController extends Controller
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia escritura del archivo');
 
             $matrizSexo = ["F" => "F", "f" => "F", "femenino" => "F", "M" => "M", "m" => "M", "masculino" => "M", NULL => NULL, "" => NULL];
-            
+                        
             //Importe de Prima
             $var_163 = [5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 44, 45, 47, 1, 2, 3, 4, 8, 33, 34, 35, 36, 37, 38, 39, 40, 41, 44, 45, 47];
             $var_157 = [30, 42, 43];
@@ -4543,14 +4531,20 @@ class ExportarExcelController extends Controller
 
             }
 
-            $disk->put($rutaDisco.$archivo, Storage::disk('public')->get($archivo));
+            $save = $disk->put($rutaDisco.$archivo, Storage::disk('public')->get($archivo));
+                    
             unlink($storage.$archivo);
             
-            $msj  = 'Proceso finalizado con éxito.';
-            $msj .= "<br /><br />";
-            $msj .= "Se generó el archivo: " . $archivo;
-
-            AgendaProceso::updateAgenda($IdAgenda, 7, $msj);
+            if($save === 1)
+            {
+                $msj  = 'Proceso finalizado con éxito.';
+                $msj .= "<br /><br />";
+                $msj .= "Se generó el archivo: " . $rutaDisco . $archivo;
+                AgendaProceso::updateAgenda($IdAgenda, 7, $msj);                
+            }else{
+                $msj  = 'Proceso finalizado pero no se pudo crear el archivo en el el destino de almacenamiento.';
+                AgendaProceso::updateAgenda($IdAgenda, 17, $msj);              
+            }
 
         }catch(Exception $e)
         {
