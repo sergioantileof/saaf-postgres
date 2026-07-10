@@ -1912,23 +1912,26 @@ class GraficosController extends Controller
         $periodo = request()->input("periodo");
         $periodo = (empty($periodo)) ? NULL : str_replace("=", "", $periodo);
 
+        $nomina = Cobro::find($cobroId);        
         $existePeriodo = Subnomina::where("subnominas.cobro_id", "=", $cobroId)->where("subnominas.periodo", "=", $periodo)->count();
-        
-        $periodo = ($existePeriodo == 0) ? date('Y-m-d', strtotime( $periodo."-1 month")) : $periodo;
-        $nomina = Cobro::find($cobroId);
-        $periodoAnterior = date('Y-m-d', strtotime( $periodo."-1 month"));
-       
         $periodos = Subnomina::select("subnominas.periodo")->where("subnominas.cobro_id", "=", $cobroId)
                                 ->distinct("subnominas.periodo")
                                 ->orderBy("periodo", "desc")
                                 ->get();
 
+        if(empty($periodo) && $periodos->count() == 0)
+        {
+            $periodo = date('Y-m-01');                
+        }elseif(empty($periodo) && $periodos->count() > 0){
+            $periodo = $periodos[0]->periodo;
+        }
+
+        $periodoAnterior = date('Y-m-d', strtotime( $periodo."-1 month"));
         $subnominaUltima = Subnomina::where("subnominas.cobro_id", "=", $cobroId)
                                         ->where("subnominas.periodo", "=", $periodo)
                                         ->orderBy("periodo", "desc")->first();
 
         $empresa_id = (empty($subnominaUltima->empresa_id)) ? NULL : $subnominaUltima->empresa_id;
-
 
         $subnominaAnterior = Subnomina::where("subnominas.periodo", "=", $periodoAnterior)
                                         ->where("subnominas.cobro_id", "=", $cobroId)
