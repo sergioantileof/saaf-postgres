@@ -138,13 +138,13 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
         $this->ufPeriodoActual = date("Y-m",  strtotime($periodoSubnomina . "0 months"));
         $this->ufPeriodoSiguiente = date("Y-m",  strtotime($periodoSubnomina . "+1 months"));
         $this->ufPeriodoUltimoDia = date('t', strtotime($periodoSubnomina));
-
+        $ultimoDiaPeriodoSiguiente = date('t', strtotime($this->ufPeriodoSiguiente."-01"));
 
         //Declaro matrices para tratamiento de validaciones
         $matrizValidacion = array();
         $fechaini = $this->ufPeriodoAnterior . "-01";
-        $fechafin = $this->ufPeriodoSiguiente . "-30";
-
+        $fechafin = $this->ufPeriodoSiguiente . "-" . $ultimoDiaPeriodoSiguiente;
+        
         //Obtiene las columnas definidas con valores Fijos
         $this->columnaFijos = ColumnaNomina::getColumnaNominaActivoValorFijo($cobro_id, "entrada");
         $this->columnaAutos = ColumnaNomina::getColumnaNominaActivoAutoIncrementar($cobro_id, "entrada");
