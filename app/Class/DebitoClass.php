@@ -5,15 +5,15 @@ namespace App\Class;
 use App\Models\AgendaProceso;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
+use App\Models\Cliente;
 use App\Models\Debito;
 use App\Models\Deuda;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class DebitoClass 
 {
 
-    static public function generarDebitos($IdAgenda, $cobroId, $empresaId, $subnominaId, $userId, $categoria, $tipoDocumento, $plazoVencimiento, $recauda, $categoriaAgenda, $configuraciones)
+    static public function generarDebitos(int $IdAgenda, int $cobroId, int $empresaId, int $subnominaId, int $userId, string $categoria, string $tipoDocumento, string $plazoVencimiento, int $recauda, string $categoriaAgenda, array $configuraciones)
     {
 
         $activarNominaRecaudacion = (isset($configuraciones["activarNominaRecaudacion"])) ? $configuraciones["activarNominaRecaudacion"]["valor"] : NULL;
@@ -73,10 +73,11 @@ class DebitoClass
             }
 
             $totalDebitos = $debitos->count();
+            $matriz = [];
 
             if($totalDebitos > 0){
 
-                AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso de generración de débitos.', 'débitos', $categoriaAgenda);
+                AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso de generación de débitos.', 'débitos', $categoriaAgenda);
                 foreach($debitos as $debito)
                 {
                     
@@ -106,6 +107,8 @@ class DebitoClass
                     }elseif($debitoUnicoPorNomina === true)
                     {
 
+                        $cliente = Cliente::select("id")->where("rut", "=", $debitoUnicoCampoRut)->first();
+
                         $folio_documento = str_replace(["-","/"], ["",""], $debito->periodo) . $debitoUnicoCampoRut; 
 
                         $matriz = [
@@ -123,42 +126,51 @@ class DebitoClass
                             'subnomina_id' => $subnominaId,
                             'cobro_id' => $cobroId,
                             'empresa_id' => $empresaId,
-                            'cliente_id' => $debito->cliente_id
+                            'cliente_id' => $cliente->id
                         ];
 
                     }
 
-                    $deb = Debito::createDebito($matriz);//devuelve el id
-
-                    if( $deb > 0)
+                    if(!empty($matriz))
                     {
-                                        
-                        //INICIO Generar registro de bitácora
-                        $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "carga-debito")->where("cobro_id", "=", $cobroId)->first();
-                        $datoBitacora = [
-                            'bitacora_tipo_id' => $bitacoraTipo->id,
-                            'categoria' => $bitacoraTipo->descripcion,
-                            'fecha' => now(),
-                            'glosa' => "Período: $debito->periodo Monto: $".number_format($debito->total, 0, ',', '.')." Folio Documento: $folio_documento",
-                            'parametro1' => $debito->periodo,
-                            'parametro2' => $debito->total,
-                            'parametro3' => $folio_documento,
-                            'parametro4' => $tipoDocumento,
-                            'rut' => $debito->rut,
-                            'texto' => "Período: $debito->periodo Monto: $$debito->total Folio Documento: $folio_documento",
-                            'clasificacion' => 'proceso',
-                            'modulo' => 'deuda',
-                            'modulo_id' => $deb,
-                            'modulo_type' => 'App\Models\Debito',
-                        ];
-                        Bitacora::createBitacora($datoBitacora);
-                        //FIN Generar registro de bitácora
+                        
+                        $deb = Debito::createDebito($matriz);
 
-                    }
+                        if( $deb > 0)
+                        {
+                                            
+                            //INICIO Generar registro de bitácora
+                            $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "carga-debito")->where("cobro_id", "=", $cobroId)->first();
+                            $datoBitacora = [
+                                'bitacora_tipo_id' => $bitacoraTipo->id,
+                                'categoria' => $bitacoraTipo->descripcion,
+                                'fecha' => now(),
+                                'glosa' => "Período: $debito->periodo Monto: $".number_format($debito->total, 0, ',', '.')." Folio Documento: $folio_documento",
+                                'parametro1' => $debito->periodo,
+                                'parametro2' => $debito->total,
+                                'parametro3' => $folio_documento,
+                                'parametro4' => $tipoDocumento,
+                                'rut' => $debito->rut,
+                                'texto' => "Período: $debito->periodo Monto: $$debito->total Folio Documento: $folio_documento",
+                                'clasificacion' => 'proceso',
+                                'modulo' => 'deuda',
+                                'modulo_id' => $deb,
+                                'modulo_type' => 'App\Models\Debito',
+                            ];
+                            Bitacora::createBitacora($datoBitacora);
+                            //FIN Generar registro de bitácora
 
-                    if($deb > 0)
-                    {
-                        $contar++;
+                        }
+
+                        if($deb > 0)
+                        {
+                            $contar++;
+                        }
+
+                    }else{
+                    
+                        AgendaProceso::updateAgenda($IdAgenda, 17, 'Error: no se pudo realizar la creación del débito', 'débitos', $categoriaAgenda);                
+
                     }
 
                 }
