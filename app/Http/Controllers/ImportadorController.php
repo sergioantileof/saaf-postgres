@@ -1503,7 +1503,7 @@ class ImportadorController extends Controller
         return view('web.importaciones.importar-rendiciones')->with('nominas', $nominas);
     }
 
-    public function importarDebitoMultiHojas(int $IdAgenda, string $email_user, string $archivo, int $cobro_id, string $periodo, string|null $fecha_entrega = NULL, string $accion, $matrizConfig = [])
+    public function importarDebitoMultiHojas(int $IdAgenda, string $email_user, string|null $archivo, int $cobro_id, string $periodo, string|null $fecha_entrega = NULL, string $accion, $matrizConfig = [])
     {
 
 
@@ -1822,7 +1822,7 @@ class ImportadorController extends Controller
 
     }
 
-    public function importarDebito(int $IdAgenda, string $email_user, string $archivo, int $cobro_id, string $periodo, string|null $fecha_entrega = NULL, string $accion, $matrizConfig = [])
+    public function importarDebito(int $IdAgenda, string $email_user, string|null $archivo, int $cobro_id, string $periodo, string|null $fecha_entrega = NULL, string $accion, $matrizConfig = [])
     {
         ini_set('memory_limit', '3024M');
 
@@ -2305,7 +2305,7 @@ class ImportadorController extends Controller
         return true;
     }
 
-    public function importarRendicionDinamica(int $IdAgenda, string $email_user, string $archivo, int $cobro_id, string $periodo, string $fecha_entrega, string $accion, int $rendicionRecaudadorId)
+    public function importarRendicionDinamica(int $IdAgenda, string $email_user, string|null $archivo, int $cobro_id, string $periodo, string $fecha_entrega, string $accion, int $rendicionRecaudadorId)
     {
         //ini_set('memory_limit', '3024M');
 
@@ -3309,7 +3309,7 @@ class ImportadorController extends Controller
         
     }
 
-    public function importarCartolaAutomaticaArchivoUnicoJobs(int $IdAgenda, string $fecha_cartola, string $archivo)
+    public function importarCartolaAutomaticaArchivoUnicoJobs(int $IdAgenda, string $fecha_cartola, string|null $archivo)
     {
         $fechaBanco = Fechas::getDiaBancario();
         $estado = NULL;
