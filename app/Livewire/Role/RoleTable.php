@@ -2,57 +2,34 @@
 
 namespace App\Livewire\Role;
 
-use Livewire\Component;
 use Spatie\Permission\Models\Role;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Illuminate\Database\Eloquent\Builder;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filters\TextFilter;
+use Livewire\Attributes\Url;
+use Livewire\Component;
 
-class RoleTable extends DataTableComponent
+class RoleTable extends Component 
 {
+    public int $registrosPaginas = 10;
+
+    #[Url(as: 'n', except: '')]
+    public ?string $nombre = '';
 
     protected $listeners = [
-        'actualizaTable' => 'mount'
+        'actualizaUserTable' => 'mount'
     ];
 
     public function mount()
     {
-
     }
 
-    public function configure(): void
+    public function render()
     {
-        // Define el mensaje que muestra si la tabla no tiene resultados
-        $this->setEmptyMessage('No existen registros para mostrar');
-        $this->setTableWrapperAttributes([
-            'class' => 'border border-gray-100 px-1 py-1',
-          ]);
-        $this->setPrimaryKey('id');
-        $this->setSingleSortingDisabled();
-        $this->setDefaultSort('id', 'desc');
-        $this->setPageName('page');
-        $this->setPaginationStatus(true);
-        $this->setPerPageAccepted([20, 40, 60, 100]);
-        $this->setPerPage(20);
-        //Deshabilitar la selección de columnas
-        $this->setColumnSelectStatus(false);
+        $roles = Role::when(!empty($this->nombre), fn ($query) => 
+                    $query->where("name", "LIKE", "%{$this->nombre}%")
+                )
+                ->orderBy("id", "ASC")
+                ->get();
+
+        return view('livewire.role.role-table', compact('roles'));
     }
 
-    public function columns(): array
-    {
-        return [
-            Column::make("Id", "id"),
-            Column::make("Nombre", "name")->format(fn($value) => ucwords($value)),
-            Column::make("Segmento", "guard_name")->format(fn($value) => ucwords($value)),
-            Column::make("Acciones", "id")->format(function ($value) {
-                return view('web.roles.btn-roles')->with('value', $value);
-            }),
-        ];
-    }
-
-    function builder(): Builder
-    {
-        return Role::query();
-    }
 }

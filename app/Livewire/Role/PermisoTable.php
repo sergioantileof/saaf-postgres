@@ -3,27 +3,32 @@
 namespace App\Livewire\Role;
 
 use Spatie\Permission\Models\Permission;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Illuminate\Database\Eloquent\Builder;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Spatie\Permission\Models\Role;
+use Livewire\Attributes\Url;
+use Livewire\WithPagination;
+use Livewire\Component;
 
-class PermisoTable extends DataTableComponent
+class PermisoTable extends Component
 {
+    use WithPagination;
 
-    public $rol_id;
-    public $roles;
+    public int $registrosPaginas = 30;
+    public int|null $rol_id;
+    public object $roles;
+    public array $selectedIds = [];
+
+    #[Url(as: 'n', except: '')]
+    public ?string $nombre = '';
+
+    #[Url(as: 'd', except: '')]
+    public ?string $descripcion = '';
+
+    #[Url(as: 'm', except: '')]
+    public ?string $modulo = '';    
 
     protected $listeners = [
         'actualizaTable' => 'mount'
     ];
-
-    public function bulkActions(): array
-    {
-        return [
-            'asignarRol' => 'Asignar Rol',
-        ];
-    }
 
     public function mount()
     {
@@ -33,7 +38,20 @@ class PermisoTable extends DataTableComponent
     public function asignarRol()
     {
         $contar = 0;
-        $permisos_ids = $this->getSelected();
+        $permisos_ids = $this->selectedIds;
+
+        if(empty($this->rol_id))
+        {
+            $this->dispatch('alerta', titulo:'Debes seleccionar un Rol', icono:'error');
+            return false;
+        }
+
+        if(count($permisos_ids) === 0)
+        {
+            $this->dispatch('alerta', titulo:'Debes seleccionar a lo menos 1 permiso para asociar al Rol', icono:'error');
+            return false;
+        }
+
         $role = Role::find($this->rol_id);
 
         foreach($permisos_ids as $permiso_id)
@@ -49,65 +67,29 @@ class PermisoTable extends DataTableComponent
 
         if($contar > 0)
         {
-            $this->dispatch('alerta', titulo:'La asignación de '.$contar.' registro(s) se realizó con éxito');
+            $this->dispatch('alerta', titulo:'La asignación de '.$contar.' registro(s) se realizó con éxito', icono:'success');
         }else{
-            $this->dispatch('alerta', titulo:'No se realizó ninguna asignación');
+            $this->dispatch('alerta', titulo:'No se realizó ninguna asignación', icono:'error');
         }
-        $this->clearSelected();
+        $this->reset(['selectedIds']);
+
     }
 
-    public function configure(): void
+    public function render()
     {
-        // Define el mensaje que muestra si la tabla no tiene resultados
-        $this->setEmptyMessage('No existen registros para mostrar');
-        $this->setTableWrapperAttributes([
-            'class' => 'border border-gray-100 px-1 py-1',
-          ]);
-        $this->setPrimaryKey('id');
-        $this->setSingleSortingDisabled();
-        $this->setDefaultSort('id', 'desc');
-        $this->setPageName('page');
-        $this->setPaginationStatus(true);
-        $this->setPerPageAccepted([20, 40, 60, 100]);
-        $this->setPerPage(20);
-        //Deshabilitar la selección de columnas
-        $this->setColumnSelectStatus(false);
-        $this->setConfigurableAreas([
-            
-            'toolbar-right-start' => [
-                                    'livewire.role.role-lista', [
-                                        'roles' => $this->roles
-                                    ]
-                                ],
-            //'before-tools' => 'web.conciliaciones.btn-conciliacion',
-            //'toolbar-left-start' => 'web.conciliaciones.btn-conciliacion',
-            //'toolbar-left-end' =>  'web.conciliaciones.btn-conciliacion',
-            //'toolbar-right-start' =>  'web.conciliaciones.btn-conciliacion',
-            //'toolbar-right-end' =>  'web.conciliaciones.btn-conciliacion',
-            //'before-toolbar' =>  'web.conciliaciones.btn-conciliacion',
-            //'after-toolbar' =>  'web.conciliaciones.btn-conciliacion',
-            //'before-pagination' => 'web.conciliaciones.btn-conciliacion',
-            //'after-pagination' => 'web.conciliaciones.btn-conciliacion',
-            ]);
-            
+        $permisos = Permission::when(!empty($this->nombre), fn ($query) => 
+                    $query->where("name", "LIKE", "%{$this->nombres}%")
+                )
+                ->when(!empty($this->descripcion), fn ($query) => 
+                    $query->where("descripcion", "LIKE", "%{$this->descripcion}%")
+                )
+                ->when(!empty($this->modulo), fn ($query) => 
+                    $query->where("modulo", "LIKE", "%{$this->modulo}%")
+                )
+                ->orderBy("id", "ASC")
+                ->paginate($this->registrosPaginas);
+
+        return view('livewire.role.permisos-table', compact('permisos'));
     }
 
-    public function columns(): array
-    {
-        return [
-            Column::make("Id", "id"),
-            Column::make("Nombre", "name")->searchable(),
-            Column::make("Módulo", "modulo")->searchable()->format(fn($value) => ucwords($value)),
-            Column::make("Descripción", "descripcion")->searchable()->format(fn($value) => ($value)),
-            Column::make("Segmento", "guard_name")->format(fn($value) => ucwords($value)),
-            //Column::make("Acciones", "id")->format(function ($value) {
-            //    return view('web.roles.btn-roles')->with('value', $value);
-            //}),
-        ];
-    }
-
-    function builder(): Builder
-    {
-        return Permission::query();
-    }
 }
