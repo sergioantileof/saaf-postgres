@@ -52,8 +52,8 @@
                     @endforeach
                 </tbody>
             </table>
-            @if( $users->hasPages())
-                <div class="row pt-3">{{ $users->links() }}</div>
+            @if($users->hasPages())
+                <div class="row pt-3">{{$users->links()}}</div>
             @endif
         </div>
     </div>

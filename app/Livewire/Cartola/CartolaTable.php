@@ -2,80 +2,49 @@
 
 namespace App\Livewire\Cartola;
 
+use App\Models\Banco;
 use App\Models\Cartola;
-use App\Models\CartolaUser;
-use App\Models\User;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Illuminate\Database\Eloquent\Builder;
-use Rappasoft\LaravelLivewireTables\Views\Filters\TextFilter;
+use Livewire\Attributes\Url;
+use Livewire\WithPagination;
+use Livewire\Component;
 
-class CartolaTable extends DataTableComponent
+class CartolaTable extends Component
 {
 
-    public $empresa_id;
+    use WithPagination;
 
-        protected $listeners = [
-            'actualizaCartolaTable' => 'mount'
-        ];
+    public int $empresa_id;
+    public int $registrosPaginas = 20;
+    public object $bancos;
+    
+    #[Url(as: 'b', except: '')]
+    public ?string $banco = '';
 
-        public function mount()
-        {
-    
-        }
+    #[Url(as: 'c', except: '')]
+    public ?string $cuenta = '';  
 
-        public function configure(): void
-        {
-            // Define el mensaje que muestra si la tabla no tiene resultados
-            $this->setEmptyMessage('No existen registros para mostrar');
-            $this->setTableWrapperAttributes([
-                'class' => 'border border-gray-100 px-1 py-1',
-              ]);
-            $this->setPrimaryKey('id');
-            $this->setSingleSortingDisabled();
-            $this->setDefaultSort('id', 'asc');
-            $this->setPageName('page');
-            $this->setPaginationStatus(true);
-            $this->setPerPageAccepted([50, 100, 150, 200]);
-            //$this->setbulkActions(['exportarSelected' => 'Exportar']);
-            $this->setPerPage(50);
-        }
-    
-        public function filters(): array
-        {
-            return [
-                TextFilter::make('Cta. Cte.')
-                    ->config([
-                        'placeholder' => 'Buscar Cta. Cte.',
-                        'maxlength' => '25',
-                    ])->filter(function(Builder $builder, string $value) {
-                        $builder->where('cartolas.cta_cte', 'like', '%'.$value.'%');
-                    }),
-            ];
-        }
-    
-        public function columns(): array
-        {
-            return [
-                Column::make("Id", "id")->sortable(),
-                Column::make("Banco", "banco.abreviado")->sortable()->searchable()->format(fn($value) => ucwords($value)),
-                Column::make("Cta Cte", "cta_cte")->sortable()->searchable()->format(fn($value) => ucwords($value)),
-                Column::make("Abono/Cargo", "cargo_abono")->sortable()->format(fn($value) => ucwords($value)),
-                Column::make("Frecuencia", "frecuencia")->sortable()->format(fn($value) => ucwords($value)),
-                Column::make("Moneda", "moneda")->sortable()->searchable()->format(fn($value) => strtoupper($value)),
-                Column::make("Ejecución", "ejecucion")->sortable()->searchable()->collapseOnTablet()->format(fn($value) => ucwords($value)),
-                Column::make("Formato", "formato")->sortable()->searchable()->collapseOnTablet()->format(fn($value) => ucwords($value)),
-                Column::make("Estado", "estado.titulo")->sortable()->searchable()->collapseOnTablet()->format(fn($value) => ucwords($value)),
-                Column::make("Acciones", "id")->format(function ($value) {
-                    return view('web.cartolas.btn-cartola')->with('value', $value);
-                }),
-            ];
-        }
-    
-        function builder(): Builder
-        {
-        
-            return Cartola::query()->where("cartolas.empresa_id", $this->empresa_id);
-        
-        }
+    protected $listeners = [
+        'actualizaUserTable' => 'mount'
+    ];
+
+    public function mount()
+    {
+        $this->bancos = Banco::orderBy("abreviado", "asc")->get();
+    }
+
+    public function render()
+    {
+        $cartolas = Cartola::where('empresa_id', $this->empresa_id)
+                ->when(!empty($this->banco), fn ($query) => 
+                    $query->where("banco_id", "=", $this->banco)
+                )
+                ->when(!empty($this->cuenta), fn ($query) => 
+                    $query->where("cta_cte", "LIKE", "%{$this->cuenta}%")
+                )
+                ->orderBy("id", "ASC")
+                ->paginate($this->registrosPaginas);
+
+        return view('livewire.cartola.cartola-table', compact('cartolas'));
+    }
+
 }
