@@ -2,157 +2,166 @@
 
 namespace App\Livewire\Deuda;
 
+use App\Exports\DeudaAuditoriaExportar;
+use App\Exports\DeudaReporteExportar;
+use App\Helpers\ExcelHelpers;
 use App\Models\ColumnaNomina;
 use App\Models\Deuda;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Illuminate\Database\Eloquent\Builder;
-use Rappasoft\LaravelLivewireTables\Views\Filters\TextFilter;
+use App\Models\Subnomina;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Url;
+use Livewire\WithPagination;
+use Livewire\Component;
+use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
 
-class DeudaTable extends DataTableComponent
+class DeudaTable extends Component
 {
-    public $cobro_id;
-    public $corredor;
-    public $nomina;
-    public $idSub;
-    
+
+    use WithPagination;
+
+    public int $cobro_id;
+    public string $corredor;
+    public int $nomina;
+    public ?int $idSub;
+
+    public object $subnominas;
+
     protected $listeners = [
         'actualizaDeudaTable' => 'mount'
     ];
 
+    public int $registrosPaginas = 40;
+
+    #[Url(as: 'rz', except: '')]
+    public ?string $razon_social = '';
+    #[Url(as: 'n', except: '')]
+    public ?string $nombres = '';     
+    #[Url(as: 'r1', except: '')]
+    public ?string $rut = ''; 
+    #[Url(as: 'r2', except: '')]
+    public ?string $rut_2 = '';     
+    #[Url(as: 'p', except: '')]
+    public ?string $poliza = '';
+    #[Url(as: 'pe', except: '')]
+    public ?string $periodo = '';    
+    
     public function mount()
     {
+        $this->subnominas = Subnomina::where("cobro_id", "=", $this->cobro_id)->orderBy("periodo", "DESC")->get();
     }
 
-    public function configure(): void
+    public function exportarSelected()
     {
+        if( empty($this->razon_social) && empty($this->nombres) && empty($this->rut) && empty($this->rut_2) && empty($this->poliza) && empty($this->periodo) )
+        {
 
-        // Define el mensaje que muestra si la tabla no tiene resultados
-        $this->setEmptyMessage('No existen registros para mostrar');
+            $this->mount();
+            $this->render();
+            $this->dispatch("error", titulo:'Debes realizar algún filtro', icono:'error');
 
-        $this->setTableWrapperAttributes([
-            'class' => 'border border-gray-100 px-1 py-1',
-          ]);
+        }else{
 
-        $this->setPrimaryKey('id');
+            $columnaNominas = ColumnaNomina::getColunaNominaGrilla($this->cobro_id);
 
-        $this->setSingleSortingDisabled();
+            $matrizTitulos = [];
+            $matrizColumnas = [];
 
-        $this->setDefaultSort('id', 'desc');
+            foreach($columnaNominas as $columnaNomina)
+            {
+                $matrizTitulos[] = $columnaNomina->titulo;
+                $matrizColumnas[] = $columnaNomina->nombre;
+            }
 
-        $this->setPageName('page');
+            $deudas = Deuda::where("cobro_id", "=", $this->cobro_id)
+                    ->when(!empty($this->corredor), fn($query) =>
+                        $query->where("deudas.intermediario", "=", $this->corredor)
+                    )
+                    ->when(!empty($this->idSub), fn($query) =>
+                        $query->where("deudas.subnomina_id", "=", $this->idSub)
+                    )
+                    ->when(!empty($this->poliza), fn ($query) => 
+                        $query->where("poliza", "=", $this->poliza)
+                    )
+                    ->when(!empty($this->rut), fn ($query) => 
+                        $query->where("rut", "=", $this->rut)
+                    )
+                    ->when(!empty($this->razon_social), fn ($query) => 
+                        $query->where("razon_social", "LIKE", "%{$this->razon_social}%")
+                    )
+                    ->when(!empty($this->rut_2), fn ($query) => 
+                        $query->where("rut_2", "=", $this->rut_2)
+                    )
+                    ->when(!empty($this->nombres), fn ($query) => 
+                        $query->where("nombres", "LIKE", "%{$this->nombres}%")
+                    )
+                    ->when(!empty($this->periodo), fn ($query) => 
+                        $query->where("periodo", "=", $this->periodo)
+                    )
+                    ->get();
 
-        $this->setPaginationStatus(true);
+            return Excel::download(new DeudaReporteExportar($deudas, $matrizTitulos, $matrizColumnas), 'Detalle_'.date('YmdHis').'.xlsx');
+    
+        }
+    }    
 
-        $this->setPerPageAccepted([20, 40, 60, 100]);
-
-        $this->setPerPage(20);
-
-        //Deshabilitar la selección de columnas
-        $this->setColumnSelectStatus(false);
-
-    }
-
-    public function bulkActions(): array
+    public function filtrar()
     {
-        return [
-            //'exportar' => 'Export',
-        ];
+        $this->mount();
+        $this->render();
     }
 
-    public function filters(): array
+    public function borrarFiltro()
     {
-        return [
-            TextFilter::make('Póliza')
-                ->config([
-                    'placeholder' => 'Buscar póliza',
-                    'maxlength' => '25',
-                ])->filter(function(Builder $builder, string $value) {
-                    $builder->where('deudas.poliza', 'like', '%'.$value.'%');
-                }),
-            TextFilter::make('Contratante')
-            ->config([
-                'placeholder' => 'Buscar contratante',
-                'maxlength' => '25',
-            ])->filter(function(Builder $builder, string $value) {
-                $builder->where('deudas.contratante', 'like', '%'.$value.'%');
-            }),  
+        $this->reset(['razon_social', 'nombres', 'rut', 'rut_2', 'poliza', 'periodo']);
+        $this->mount();
+        $this->render();
+    }    
 
-            TextFilter::make('Rut')
-            ->config([
-                'placeholder' => 'Buscar Rut',
-                'maxlength' => '25',
-            ])->filter(function(Builder $builder, string $value) {
-                $builder->where('deudas.rut', '=', $value);
-            }),  
-            TextFilter::make('Rut 2')
-            ->config([
-                'placeholder' => 'Buscar Rut 2',
-                'maxlength' => '25',
-            ])->filter(function(Builder $builder, string $value) {
-                $builder->where('deudas.rut_2', '=', $value);
-            }),  
-            TextFilter::make('Nombre')
-            ->config([
-                'placeholder' => 'Buscar Nombre',
-                'maxlength' => '25',
-            ])->filter(function(Builder $builder, string $value) {
-                $builder->where('deudas.nombres', 'like', '%'.$value.'%');
-            }),
-            TextFilter::make('Apellido Paterno')
-            ->config([
-                'placeholder' => 'Buscar Apell. Pat',
-                'maxlength' => '25',
-            ])->filter(function(Builder $builder, string $value) {
-                $builder->where('deudas.apellidos_1', 'like', '%'.$value.'%');
-            }), 
-            TextFilter::make('Apellido Materno')
-            ->config([
-                'placeholder' => 'Buscar Apell. Mat',
-                'maxlength' => '25',
-            ])->filter(function(Builder $builder, string $value) {
-                $builder->where('deudas.apellidos_2', 'like', '%'.$value.'%');
-            }),    
-        ];
-    }
-
-    public function columns(): array
+    public function render()
     {
 
         $columnaNominas = ColumnaNomina::getColunaNominaGrilla($this->cobro_id);
 
-        $matriz = array();
+        $matrizTitulos = [];
+        $matrizColumnas = [];
 
-        $matriz[] = Column::make("Id", "id")->sortable();
-
-        foreach ($columnaNominas as $columnaNomina) {
-            if($columnaNomina->nombre == 'total')
-            {
-                $matriz[] = Column::make($columnaNomina->titulo, $columnaNomina->nombre)->searchable()->excludeFromColumnSelect()->format(fn($value) => number_format($value, 0, ',', '.'));
-            }else
-            {
-                $matriz[] = Column::make($columnaNomina->titulo, $columnaNomina->nombre)->sortable()->searchable()->excludeFromColumnSelect();
-            }
+        foreach($columnaNominas as $columnaNomina)
+        {
+            $matrizTitulos[] = $columnaNomina->titulo;
+            $matrizColumnas[] = $columnaNomina->nombre;
         }
 
-        //$matriz[] = Column::make("Estado", "estado.titulo")->sortable()->searchable()->excludeFromColumnSelect()->format(fn($value) => ucwords($value));
+        $deudas = Deuda::where("cobro_id", "=", $this->cobro_id)
+                ->when(!empty($this->corredor), fn($query) =>
+                    $query->where("deudas.intermediario", "=", $this->corredor)
+                )
+                ->when(!empty($this->idSub), fn($query) =>
+                    $query->where("deudas.subnomina_id", "=", $this->idSub)
+                )
+                ->when(!empty($this->poliza), fn ($query) => 
+                    $query->where("poliza", "=", $this->poliza)
+                )
+                ->when(!empty($this->rut), fn ($query) => 
+                    $query->where("rut", "=", $this->rut)
+                )
+                ->when(!empty($this->razon_social), fn ($query) => 
+                    $query->where("razon_social", "LIKE", "%{$this->razon_social}%")
+                )
+                ->when(!empty($this->rut_2), fn ($query) => 
+                    $query->where("rut_2", "=", $this->rut_2)
+                )
+                ->when(!empty($this->nombres), fn ($query) => 
+                    $query->where("nombres", "LIKE", "%{$this->nombres}%")
+                )
+                ->when(!empty($this->periodo), fn ($query) => 
+                    $query->where("periodo", "=", $this->periodo)
+                )
+                ->orderBy("id", "DESC")
+                ->paginate($this->registrosPaginas);
 
-        $matriz[] = Column::make("Acciones", "id")->format(function ($value) {
-                    return view('web.deudas.btn-deuda')->with('value', $value);
-                });
+        return view('livewire.deuda.deuda-table', compact('deudas', 'matrizTitulos', 'matrizColumnas'));
+    }    
 
-        return $matriz;
-
-    }
-
-    function builder(): Builder
-    {
-        return Deuda::query()->where('cobro_id', '=', $this->cobro_id)
-                            ->when(!empty($this->corredor), fn($query) =>
-                                $query->where("deudas.intermediario", "=", $this->corredor)
-                            )
-                            ->when(!empty($this->idSub), fn($query) =>
-                                $query->where("deudas.subnomina_id", "=", $this->idSub)
-                            );
-    }
 }

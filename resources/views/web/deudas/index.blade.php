@@ -18,35 +18,6 @@
                         <div class="col-2">
                             @livewire('deuda.deuda-create', ['cobro_id' => $cobro->id, 'empresa_id' => $cobro->empresa_id])
                         </div>
-                        <div class="col-10">
-                            <form action="{{ route('exportar.deudas') }}" method="POST">
-                                @csrf
-                                <input type="hidden" name="corredor" value="{{ $corredor }}">
-                                <input type="hidden" name="cobro_id" value="{{ $cobro->id }}">
-                                <div class="row">
-                                    <div class="col-3">
-                                        <select class="form-select select-basico-multiple" name="estados[]" multiple>
-                                            @foreach($columnaEstados as $columnaEstado)
-                                                <option value="{{$columnaEstado->key}}">{{ucwords($columnaEstado->titulo)}}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                    <div class="col-1">
-                                        <select class="form-select" name="operador">
-                                            <option value="=" selected>Igual</option>
-                                            <option value=">=">Mayor o Igual</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-2">
-                                        <input class="form-control" type="date" name="periodo" value="{{(empty($periodo)) ? NULL : $periodo->periodo}}">
-                                    </div>
-
-                                    <div class="col-3">
-                                        <button type="submit" class="btn btn-primary">Exportar</button>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
                     </div>
 
                     <x-jet.msj-sesion />

@@ -1,4 +1,63 @@
 <div>
+    <div class="row mb-3 border rounded-lg">
+        <div class="col-xl-1 my-2">
+            <label for="rut" class="form-label">Rut</label>
+            <input type="text" class="form-control" wire:model="rut" placeholder="Rut">
+        </div>
+        <div class="col-xl-2 my-2">
+            <label for="glosa" class="form-label">Glosa</label>
+            <input type="text" class="form-control" wire:model="glosa" placeholder="Glosa">
+        </div>
+        <div class="col-xl-2 my-2">
+            <button type="button" class="btn btn-primary-light m-2 mt-4" wire:click="filtrar" wire:target="filtrar" wire:loading.class="opacity-50" wire:loading.attr="disabled">
+                <span wire:loading.remove wire:target="filtrar">Filtrar</span>
+                <span wire:loading wire:target="filtrar">Filtrando</span>            
+            </button>
+            <button type="button" class="btn btn-secondary-light m-2 mt-4" wire:click="borrarFiltro" wire:target="borrarFiltro" wire:loading.class="opacity-50" wire:loading.attr="disabled">
+                <span wire:loading.remove wire:target="borrarFiltro">Borrar Filtro</span>
+                <span wire:loading wire:target="borrarFiltro">Borrando</span>
+            </button>
+        </div>        
+   </div>
+
+    <div class="row my-3">
+        <div class="table-responsive">
+            <table class="table text-nowrap table-bordered" style="width:100%">
+                <thead>
+                    <tr>
+                        <th>Id</th>
+                        <th>Glosa</th>
+                        <th>Acción</th>
+                        <th>Rut</th>
+                        <th>Póliza</th>
+                        <th>Contrato</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($glosasHistoricos as $glosaHistorico)
+                        <tr scope="row">
+                            <td>{{$glosaHistorico->id}}</td>
+                            <td>{{ucwords($glosaHistorico->glosa)}}</td>
+                            <td>{{ucwords($glosaHistorico->accion)}}</td>
+                            <td>{{ucwords($glosaHistorico->rut)}}</td>
+                            <td>{{ucwords($glosaHistorico->poliza)}}</td>
+                            <td>{{ucwords($glosaHistorico->contrato)}}</td>
+                            <td>
+                                @can('recaudacion.glosa.editar')
+                                    <button class="btn btn-secondary-light m-1" wire:click="editGlosa({{$glosaHistorico->id}})">Editar</button>
+                                @endcan
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            @if($glosasHistoricos->hasPages())
+                <div class="row pt-3">{{$glosasHistoricos->links()}}</div>
+            @endif
+        </div>
+    </div>
+
     <div wire:ignore.self class="modal fade" id="editarModal" tabindex="-1" aria-labelledby="editarModalLabel" aria-hidden="true">
         <!-- Scrollable modal -->
         <div class="modal-dialog modal-xl">
@@ -88,37 +147,29 @@
             </div>
         </div>
     </div>
-@push('js')
-    <script>
-    Livewire.on('abrirModal', function(){
-            $('#editarModal').modal('show');
-    });
-
-    Livewire.on('cerrarModal', function(){
-            $('#editarModal').modal('hide');
-    });
-    
-    Livewire.on('alerta', function(msg){
-    
-        Swal.fire('Mensaje', msg.titulo, 'info')
-        
-    });
-     
-    Livewire.on('aclararAbrirModal', function(mjg){
-        
-        if( mjg > 0 )
-        {
-            $('#aclararModal').modal('show');
-        }else
-        {
-            Swal.fire(
-                'Validación',
-                'Debes seleccionar al menos 1 registro',
-                'warning'
-            )
-        }
-    
-    });
-    </script>
-@endpush 
+    @push('js')
+        <script>
+            Livewire.on('alerta', function(msj){
+                Swal.fire('Mensaje', msj.titulo, msj.icono)
+            });
+            Livewire.on('modal', function(msj){
+                $('#'+msj.id).modal(msj.estado);
+            });        
+            Livewire.on('aclararAbrirModal', function(mjg){
+                
+                if( mjg > 0 )
+                {
+                    $('#aclararModal').modal('show');
+                }else
+                {
+                    Swal.fire(
+                        'Validación',
+                        'Debes seleccionar al menos 1 registro',
+                        'warning'
+                    )
+                }
+            
+            });
+        </script>
+    @endpush 
 </div>

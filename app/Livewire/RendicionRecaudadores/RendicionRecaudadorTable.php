@@ -5,34 +5,36 @@ namespace App\Livewire\RendicionRecaudadores;
 use App\Models\Disco;
 use App\Models\Recaudador;
 use App\Models\RendicionRecaudador;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Auth;
-use Rappasoft\LaravelLivewireTables\Views\Filters\TextFilter;
+use Livewire\Attributes\Url;
+use Livewire\Component;
 
-class RendicionRecaudadorTable extends DataTableComponent
+class RendicionRecaudadorTable extends Component
 {
-   
-    public $empresa_id;
-    public $recaudadores;
-    public $discos;
-    
-    public $id;
-    public $recaudador_id;
-    public $disco_id;
-    public $titulo;
-    public $archivo;
-    public $validacion;
-    public $formato;
-    public $delimitador;
-    public $fila_inicio;
-    public $observacion;
-    public $estado_id;
-    public $user_id;
-    public $key_agenda_proceso;
 
-    public $disabled;
+    public int $empresa_id;
+    public object $recaudadores;
+    public object $discos;
+    
+    public int $id;
+    public int $recaudador_id;
+    public int $disco_id;
+    public string $titulo;
+    public string $archivo;
+    public string $validacion;
+    public string $formato;
+    public string $delimitador;
+    public int $fila_inicio;
+    public string $observacion;
+    public int $estado_id;
+    public int $user_id;
+    public string $key_agenda_proceso;
+
+    public bool $disabled;
+
+    #[Url(as: 'g', except: '')]
+    public ?string $glosa = '';
+    #[Url(as: 'r', except: '')]
+    public ?string $rut = '';
 
     protected $listeners = [
         'actualizaCobroTable' => 'mount'
@@ -57,46 +59,7 @@ class RendicionRecaudadorTable extends DataTableComponent
 
     }
 
-    public function configure(): void
-    {
-
-        // Define el mensaje que muestra si la tabla no tiene resultados
-        $this->setEmptyMessage('No existen registros para mostrar');
-
-        $this->setTableWrapperAttributes([
-            'class' => 'border border-gray-100 px-1 py-1',
-          ]);
-
-        $this->setPrimaryKey('id');
-
-        $this->setSingleSortingDisabled();
-
-        $this->setDefaultSort('id', 'desc');
-
-        $this->setPageName('page');
-
-        $this->setPaginationStatus(true);
-
-        $this->setPerPageAccepted([20, 40, 60, 100]);
-
-        $this->setPerPage(20);
-
-        //Deshabilitar la selección de columnas
-        $this->setColumnSelectStatus(false);
-
-        $this->setConfigurableAreas([
-            'after-pagination' => [
-                'livewire.rendicion-recaudadores.rendicion-recaudador-footer', [
-                    'recaudadores' => $this->recaudadores,
-                    'discos' => $this->discos,
-                    'disabled' => $this->disabled
-                ]
-            ]
-        ]);
-
-    }
-
-    public function formEditar($id)
+    public function formEditar(int $id)
     {
         $this->disabled = "";
         $Select = RendicionRecaudador::find($id);
@@ -118,7 +81,7 @@ class RendicionRecaudadorTable extends DataTableComponent
         $this->dispatch('abrirModal');
     }
 
-    public function formVisualizar($id)
+    public function formVisualizar(int $id)
     {
         $this->disabled = "disabled";
         $Select = RendicionRecaudador::find($id);
@@ -167,52 +130,10 @@ class RendicionRecaudadorTable extends DataTableComponent
         $this->dispatch('alert', ['titulo' => 'La rendición para el recaudador se modifcó correctamente', 'icono' => 'success']);        
     }
 
-    public function bulkActions(): array
+    public function render()
     {
-        return [
-            //'exportar' => 'Export',
-        ];
+        $rendicionesRecaudadores = RendicionRecaudador::orderBy("id", "DESC")->get();
+        return view('livewire.rendicion-recaudadores.rendicion-recaudador-table', compact('rendicionesRecaudadores'));
     }
 
-    public function filters(): array
-    {
-        return [
-            TextFilter::make('Título')
-                ->config([
-                    'placeholder' => 'Buscar',
-                    'maxlength' => '25',
-                ])->filter(function(Builder $builder, string $value) {
-                    $builder->where('rendicion_recaudadores.titulo', 'like', '%'.$value.'%');
-                }),
-        ];
-    }
-
-    public function columns(): array
-    {
-        return [
-            Column::make("Id", "id")->sortable()->format(fn($value) => ucfirst($value)  ),
-            Column::make("Recaudador", "recaudador.razon_social")->sortable()->searchable()->format(fn($value) => ucwords($value)),
-            Column::make("Formato", "formato"),
-            Column::make("Delimitador", "delimitador"),
-            Column::make("Fila Inicio", "fila_inicio"),
-            Column::make("Unión", "union"),
-            Column::make("Rendición", "genera_rendicion"),
-            Column::make("Título", "titulo")->sortable()->collapseOnTablet(),
-            Column::make("Estado", "estado.titulo")->sortable()->collapseOnTablet()->format(fn($value) => ucwords($value)),
-            Column::make("Acciones", "id")->format(function ($value, $row) {
-                return view('web.rendicion-recaudadores.btn-rendicion-recaudador', compact('value', 'row'));
-            }),
-        ];
-    }
-
-    function builder(): Builder
-    {
-        $user = Auth::user();
-        $ids = [];
-        foreach($user->nominas as $nomina)
-        {
-            array_push($ids, $nomina->cobro_id);
-        }
-        return RendicionRecaudador::query();
-    }
 }

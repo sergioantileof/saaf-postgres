@@ -84,10 +84,11 @@ class DeudaController extends Controller
 
     public function indexDashboard(int $id, string $corredor)
     {
+        $idSub =  request()->input('idSub');
         $cobro = Cobro::where('id', $id)->first();
         $columnaEstados = Agrupador::where("modulo", "=", "tabla_deuda_estados")->orderBy("titulo", "asc")->get();
         $periodo = Deuda::select("deudas.periodo")->distinct("deudas.periodo")->where("deudas.cobro_id", "=", $id)->first();
-        return view('web.deudas.index')->with('cobro', $cobro)->with('corredor', $corredor)->with('columnaEstados', $columnaEstados)->with('periodo', $periodo);
+        return view('web.deudas.index', compact('idSub'))->with('cobro', $cobro)->with('corredor', $corredor)->with('columnaEstados', $columnaEstados)->with('periodo', $periodo);
     }
 
     public function show(int $id)

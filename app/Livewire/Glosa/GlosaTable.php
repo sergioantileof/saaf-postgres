@@ -5,23 +5,45 @@ namespace App\Livewire\Glosa;
 use App\Models\Cobro;
 use App\Models\GlosaHistorico;
 use App\Models\User;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Illuminate\Database\Eloquent\Builder;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Rappasoft\LaravelLivewireTables\Views\Filters\TextFilter;
+use Livewire\Attributes\Url;
+use Livewire\WithPagination;
+use Livewire\Component;
 
-class GlosaTable extends DataTableComponent
+class GlosaTable extends Component
 {
-    public $user_id, $empresa_id;
 
-    public $editId, $editGlosaHistorica, $editAccion, $editRut, $editPoliza, $editContrato, $editAgrupa, $editCobroIds, $editCobroAgrupa, $editDeriva, $editDerivaUserId;
-    public $nominas, $users;
+    use WithPagination;
+
+    public int $user_id;
+    public int $empresa_id;
+
+    public int $editId;
+    public string $editGlosaHistorica;
+    public string $editAccion;
+    public int $editRut;
+    public string $editPoliza;
+    public string $editContrato;
+    public string $editAgrupa;
+    public int $editCobroIds;
+    public string $editCobroAgrupa;
+    public string $editDeriva;
+    public string $editDerivaUserId;
+
+    public object $nominas;
+    public object $users;
+
+    public int $registrosPaginas = 40;
+
+    #[Url(as: 'g', except: '')]
+    public ?string $glosa = '';
+    #[Url(as: 'r', except: '')]
+    public ?string $rut = '';
 
     protected $listeners = [
         'actualizaCajaTable' => 'mount'
     ];
 
-    public function editGlosa($id)
+    public function editGlosa(int $id)
     {
 
         $glosaEdit = GlosaHistorico::find($id);
@@ -37,7 +59,7 @@ class GlosaTable extends DataTableComponent
         $this->editDeriva = $glosaEdit->deriva;
         $this->editDerivaUserId = $glosaEdit->deriva_user_id;
 
-        $this->dispatch('abrirModal');
+        $this->dispatch('modal', id:'editarModal', estado:'show');
     }
 
     public function updateGlosaHistorico()
@@ -58,8 +80,7 @@ class GlosaTable extends DataTableComponent
                 'updated_at' => now()
         ]);
         
-        $this->reset(['editId', 'editGlosaHistorica', 'editAccion', 'editRut', 'editPoliza', 'editContrato', 'editAgrupa', 
-        'editCobroIds', 'editCobroAgrupa', 'editDeriva', 'editDerivaUserId']);
+        $this->reset(['editId', 'editGlosaHistorica', 'editAccion', 'editRut', 'editPoliza', 'editContrato', 'editAgrupa', 'editCobroIds', 'editCobroAgrupa', 'editDeriva', 'editDerivaUserId']);
         $this->dispatch('cerrarModal');
         $this->dispatch('alerta', titulo:'Se ha modificado correctamente.');
     }
@@ -70,70 +91,33 @@ class GlosaTable extends DataTableComponent
         $this->users = User::all();
     }
 
-    public function configure(): void
+    public function filtrar()
     {
-        // Define el mensaje que muestra si la tabla no tiene resultados
-        $this->setEmptyMessage('No existen registros para mostrar');
-        $this->setTableWrapperAttributes([
-            'class' => 'border border-gray-100 px-1 py-1',
-          ]);
-        $this->setPrimaryKey('id');
-        $this->setSingleSortingDisabled();
-        $this->setDefaultSort('id', 'desc');
-        $this->setPageName('page');
-        $this->setPaginationStatus(true);
-        $this->setPerPageAccepted([20, 40, 60, 100]);
-        $this->setPerPage(20);
-        $this->setColumnSelectStatus(false);
-        $this->setConfigurableAreas([
-            'after-pagination' => [
-                'livewire.glosa.modal-edit-glosa', [
-                    'nominas' => $this->nominas,
-                    'users' => $this->users
-                ]
-            ]
-          ]);
-
+        $this->mount();
+        $this->render();
     }
 
-    public function filters(): array
+    public function borrarFiltro()
     {
-        return [
-            TextFilter::make('Glosa')
-                ->config([
-                    'placeholder' => 'Buscar Glosa',
-                    'maxlength' => '25',
-                ])->filter(function(Builder $builder, string $value) {
-                    $builder->where('glosa_historicos.glosa', 'like', '%'.$value.'%');
-                }),
-            TextFilter::make('Rut')
-                ->config([
-                    'placeholder' => 'Buscar Rut',
-                    'maxlength' => '25',
-                ])->filter(function(Builder $builder, string $value) {
-                    $builder->where('glosa_historicos.rut', 'like', '%'.$value.'%');
-                }),
-        ];
-    }
+        $this->reset(['evento_envio', 'evento_lectura', 'periodo', 'rut', 'email']);
+        $this->mount();
+        $this->render();
+    }    
 
-    public function columns(): array
+    public function render()
     {
-        return [
-            Column::make("Id", "id")->sortable(),
-            Column::make("Glosa", "glosa")->searchable()->excludeFromColumnSelect()->format(fn($value) => strtoupper($value)),
-            Column::make("Acción", "accion")->searchable()->excludeFromColumnSelect()->format(fn($value) => ucwords($value)),
-            Column::make("Rut", "rut")->searchable()->collapseOnTablet(),
-            Column::make("Póliza", "poliza")->searchable()->collapseOnTablet(),
-            Column::make("Contrato", "contrato")->searchable()->collapseOnTablet(),
-            Column::make("Acciones", "id")->format(function ($value) {
-                return view('web.glosas.btn-glosa')->with('value', $value);
-            }),
-        ];
-    }
 
-    function builder(): Builder
-    {
-        return GlosaHistorico::query()->where("glosa_historicos.empresa_id", "=", $this->empresa_id);
+        $glosasHistoricos = GlosaHistorico::where("empresa_id", $this->empresa_id)
+                ->when(!empty($this->glosa), fn ($query) => 
+                    $query->where("glosa", "LIKE", "%{$this->glosa}%")
+                )
+                ->when(!empty($this->rut), fn ($query) => 
+                    $query->where("rut", "=", $this->rut)
+                )
+                ->orderBy("id", "DESC")
+                ->paginate($this->registrosPaginas);
+
+        return view('livewire.glosa.glosa-table', compact('glosasHistoricos'));
     }
 
 }
