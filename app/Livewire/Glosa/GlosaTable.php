@@ -99,7 +99,7 @@ class GlosaTable extends Component
 
     public function borrarFiltro()
     {
-        $this->reset(['evento_envio', 'evento_lectura', 'periodo', 'rut', 'email']);
+        $this->reset(['glosa', 'rut']);
         $this->mount();
         $this->render();
     }    
