@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\URL;
 use App\Traits\CreateTokenApi;
 use App\Traits\DiscoConexion;
 
@@ -266,8 +267,9 @@ class SubnominaController extends Controller
         return redirect()->route('subnominas', $cobro_id);
     }
 
-    public function descarga($id)
+    public function descarga(int $id)
     {
+
         $documento = Documento::find($id);
         $existeArchivo = false;
         $rutaArchivo = $documento->ruta.$documento->titulo;
@@ -278,8 +280,9 @@ class SubnominaController extends Controller
         $periodoArch = $documento->parametro3;
         $rut = $documento->rut;
         $storage = $documento->storage;
-        $cobroId = $documento->cobro_id;       
-        
+        $cobroId = $documento->cobro_id;
+        $urlPrevia = URL::previous();
+
         if( $storage == 'disco' )
         {
 
@@ -297,14 +300,23 @@ class SubnominaController extends Controller
             //Si no existe el disco de sale del proceso finalizandolo con error
             if($diskServer == null)
             {
-                return redirect()->route('subnominas.archivos')->with('mensaje', 'No está configurado el disco de almacenamiento de archivos')->with('alerta', 'danger');
+                return redirect($urlPrevia)->with('mensaje', 'No está configurado el disco de almacenamiento de archivos')->with('alerta', 'danger');
             }
             
             $existeArchivo = $diskServer->exists($rutaArchivo);
 
             if(!$existeArchivo)
             {
-                return redirect()->route('subnominas.archivos')->with('mensaje', 'No existe el archivo: ' . $rutaArchivo)->with('alerta', 'danger');
+                return redirect($urlPrevia)->with('mensaje', 'No existe el archivo: ' . $rutaArchivo)->with('alerta', 'danger');
+            }
+
+        }else{
+
+            $existe = file_exists($rutaArchivo);
+           
+            if(!$existe)
+            {
+                return redirect($urlPrevia)->with('mensaje', 'No existe el archivo: ' . $documento->titulo . ', contacta al equipo de soporte.')->with('alerta', 'danger');
             }
 
         }
