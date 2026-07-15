@@ -38,32 +38,36 @@ class MonitorTable extends Component
         $this->nominas = Cobro::all();
         $this->procesos = AgendaProceso::select("agenda_procesos.proceso")->groupBy("agenda_procesos.proceso")->get();
         $this->fecha = (empty($this->fecha)) ? date('Y-m-d') : $this->fecha;
-
     }
 
     public function updatedProceso(string $value)
     {
         $this->proceso = $value;
+        $this->mount();
     }
 
     public function updatedNomina(string $value)
     {
         $this->nomina = $value;
+        $this->mount();
     }
 
     public function updatedFecha(string $value)
     {
         $this->fecha = $value;
+        $this->mount();
     }    
 
-    public function updatedEstadoId(string $value)
+    public function updatedEstadoId(?string $value)
     {
-        $this->estado_id = $value;
+        $this->estado_id = (!empty($value)) ? $value : NULL;
+        $this->mount();
     }   
 
     public function actualizar()
     {   
         $this->render();
+        $this->mount();
     }
 
     public function borrarFiltros()
@@ -73,10 +77,8 @@ class MonitorTable extends Component
 
     public function verDetalle(int $ide)
     {
-
         $this->detalles = AgendaProcesoDetalle::where('agenda_id', '=', $ide)->orderBy('id', 'desc')->get();
         $this->dispatch('abrir-modal');
-
     }
 
     public function cambioEstadoProceso(int $ide, int $estado, string $observacion)
