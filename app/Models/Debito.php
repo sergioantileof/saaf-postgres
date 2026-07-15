@@ -35,6 +35,16 @@ class Debito extends Model
         'cliente_id',
     ];
 
+    public function nomina()
+    {
+        return $this->hasOne(Cobro::class, "id", "cobro_id");
+    }
+    
+    public function subnomina()
+    {
+        return $this->hasOne(Subnomina::class, "id", "subnomina_id");
+    }
+
     public function estadoTable()
     {
         return $this->hasOne(Estado::class, "id", "estado_id");
