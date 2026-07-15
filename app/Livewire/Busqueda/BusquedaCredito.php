@@ -6,32 +6,38 @@ use App\Models\Credito;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Illuminate\Support\Facades\DB;
 
 class BusquedaCredito extends Component
 {
     use WithPagination;
 
-    #[Url(as: 'r', except: '')]
-    public $rut = '';
+    #[Url(as: 'r', except: NULL)]
+    public ?int $rut = NULL;
     #[Url(as: 'f', except: '')]
-    public $fecha = '';
-    #[Url(as: 'n', except: '')]
-    public $nombres = '';
-    #[Url(as: 'm', except: '')]
-    public $monto = '';
+    public ?string $fecha = '';
+    #[Url(as: 'g', except: '')]
+    public ?string $glosa = '';
+    #[Url(as: 'm', except: NULL)]
+    public ?int $monto = NULL;
 
-    public $registrosPaginas = 30;
+    public int $registrosPaginas = 30;
 
     public function filtrar()
     {
-        if(empty($this->rut) && empty($this->poliza) && empty($this->monto) && empty($this->nombres))
+        if(empty($this->rut) && empty($this->poliza) && empty($this->monto) && empty($this->glosa))
         {
             $this->dispatch('alerta', titulo: 'Debes ingresar un rut, fecha, monto o la glosa.');
         }else{
             $this->resetPage();
             $this->render();
         }
+    }
 
+    public function borrarFiltro()
+    {
+        $this->reset(['rut', 'fecha', 'glosa', 'monto']);
+        $this->render();
     }
 
     public function render()
@@ -42,17 +48,17 @@ class BusquedaCredito extends Component
                     ->when(!empty($this->fecha), fn ($query) => 
                         $query->where("creditos.fecha", "=", $this->fecha)
                     )
-                    ->when(!empty($this->nombres), fn ($query) => 
-                        $query->where("creditos.descripcion_movimiento", "like", "%".$this->nombres."%")
+                    ->when(!empty($this->glosa), fn ($query) => 
+                        $query->where(DB::Raw("LOWER(creditos.descripcion_movimiento)"), "LIKE", "%".strtolower($this->glosa)."%")
                     )
                     ->when(!empty($this->monto), fn ($query) => 
                         $query->where("creditos.monto", "=", $this->monto)
                     )
-                    ->when(empty($this->rut) && empty($this->poliza) && empty($this->monto) && empty($this->nombres), fn ($query) => 
-                        $query->where("creditos.estado_id", "=", 99)
+                    ->when(empty($this->rut) && empty($this->poliza) && empty($this->monto) && empty($this->glosa), fn ($query) => 
+                        $query->where("creditos.estado_id", "=", 0)
                     )
                     ->paginate($this->registrosPaginas);
 
-        return view('livewire.busqueda.busqueda-credito')->with('creditos', $creditos);
+        return view('livewire.busqueda.busqueda-credito', compact('creditos'));
     }
 }

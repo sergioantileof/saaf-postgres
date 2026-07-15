@@ -1,23 +1,34 @@
 <div>
-    <div class="row">
+    <div class="row mb-3 border rounded-lg">
         <form wire:submit="filtrar">
             <div class="row">
                 <div class="col-sm-12 col-md-6 col-xl-2 my-1">
-                    <input type="text" class="form-control" placeholder="Rut" aria-label="Rut" wire:model="rut">
+                    <label for="rut" class="form-label">Rut</label>
+                    <input type="text" class="form-control" placeholder="Rut" wire:model="rut">
                 </div>
                 <div class="col-sm-12 col-md-6 col-xl-2 my-1">
-                    <input type="date" class="form-control" placeholder="Fecha" aria-label="State" wire:model="fecha">
+                    <label for="fecha" class="form-label">Fecha</label>
+                    <input type="date" class="form-control" placeholder="Fecha" wire:model="fecha">
                 </div>
                 <div class="col-sm-12 col-md-6 col-xl-2 my-1">
-                    <input type="text" class="form-control" placeholder="Monto" aria-label="State" wire:model="monto">
+                    <label for="monto" class="form-label">Monto</label>
+                    <input type="text" class="form-control" placeholder="Monto" wire:model="monto">
                 </div>
-                <div class="col-sm-12 col-md-6 col-xl-4 my-1">
-                    <input type="text" class="form-control" placeholder="Glosa" aria-label="Nombre" wire:model="nombres">
+                <div class="col-sm-12 col-md-6 col-xl-3 my-1">
+                    <label for="glosa" class="form-label">Glosa</label>
+                    <input type="text" class="form-control" placeholder="Glosa" wire:model="glosa">
                 </div>
                 <div class="col-sm-12 col-md-6 col-xl-2 my-1">
-                    <input type="submit" class="btn btn-primary" value=" Buscar " >
+                    <button type="submit" class="btn btn-primary-light m-2 mt-4" wire:target="filtrar" wire:loading.class="opacity-50" wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="filtrar">Buscar</span>
+                        <span wire:loading wire:target="filtrar">Buscando</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary-light m-2 mt-4" wire:click="borrarFiltro" wire:target="borrarFiltro" wire:loading.class="opacity-50" wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="borrarFiltro">Borrar Filtro</span>
+                        <span wire:loading wire:target="borrarFiltro">Borrando</span>                  
+                    </button>
                 </div>
-            </div> 
+            </div>
         </form>
     </div> 
     <div class="row my-3">
