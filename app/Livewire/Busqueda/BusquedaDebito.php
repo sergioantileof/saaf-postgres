@@ -11,14 +11,16 @@ class BusquedaDebito extends Component
 {
     use WithPagination;
 
-    #[Url(as: 'r', except: '')]
-    public $rut = '';
+    #[Url(as: 'r', except: NULL)]
+    public ?int $rut = NULL;
     #[Url(as: 'p', except: '')]
-    public $poliza = '';
+    public ?string $poliza = '';
     #[Url(as: 'n', except: '')]
-    public $nombres = '';
+    public ?string $nombres = '';
+    #[Url(as: 'f', except: NULL)]
+    public ?int $folio_documento = NULL;
 
-    public $registrosPaginas = 30;
+    public int $registrosPaginas = 30;
 
     public function filtrar()
     {
@@ -29,25 +31,34 @@ class BusquedaDebito extends Component
             $this->resetPage();
             $this->render();
         }
+    }
 
+    public function borrarFiltro()
+    {
+        $this->reset(['rut', 'poliza', 'nombres', 'folio_documento']);
+        $this->render();
     }
 
     public function render()
     {
-        $debitos = Debito::when(!empty($this->rut), fn ($query) => 
+        $debitos = Debito::with(['estadoTable', 'nomina', 'subnomina'])
+                ->when(!empty($this->rut), fn ($query) => 
                     $query->where("debitos.rut", "=", $this->rut)
                 )
                 ->when(!empty($this->poliza), fn ($query) => 
                     $query->where("debitos.contrato", "=", $this->poliza)
                 )
                 ->when(!empty($this->nombres), fn ($query) => 
-                    $query->where("debitos.razon_social", "like", "%".$this->nombres."%")
+                    $query->where("debitos.razon_social", "LIKE", "%".$this->nombres."%")
                 )
-                ->when(empty($this->rut) && empty($this->poliza) && empty($this->nombres), fn ($query) => 
-                    $query->where("debitos.estado_id", "=", 99)
+                ->when(!empty($this->folio_documento), fn ($query) => 
+                    $query->where("debitos.folio_documento", "=", $this->folio_documento)
+                )
+                ->when(empty($this->rut) && empty($this->poliza) && empty($this->nombres) && empty($this->folio_documento), fn ($query) => 
+                    $query->where("debitos.estado_id", "=", 0)
                 )
                 ->paginate($this->registrosPaginas);
                 
-        return view('livewire.busqueda.busqueda-debito')->with('debitos', $debitos);
+        return view('livewire.busqueda.busqueda-debito', compact('debitos'));
     }
 }

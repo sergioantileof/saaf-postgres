@@ -1,18 +1,32 @@
 <div>
-    <div class="row">
+    <div class="row mb-3 border rounded-lg">
         <form wire:submit="filtrar">
             <div class="row">
-                <div class="col-sm-12 col-md-6 col-xl-3 my-1">
-                    <input type="text" class="form-control" placeholder="Rut" aria-label="Rut" wire:model="rut">
-                </div>
-                <div class="col-sm-12 col-md-6 col-xl-3 my-1">
-                    <input type="text" class="form-control" placeholder="Póliza / Contrato" aria-label="State" wire:model="poliza">
-                </div>
-                <div class="col-sm-12 col-md-6 col-xl-4 my-1">
-                    <input type="text" class="form-control" placeholder="Nombre" aria-label="Nombre" wire:model="nombres">
+                <div class="col-sm-12 col-md-6 col-xl-2 my-1">
+                    <label for="rut" class="form-label">Rut</label>
+                    <input type="text" class="form-control" placeholder="Rut" wire:model="rut">
                 </div>
                 <div class="col-sm-12 col-md-6 col-xl-2 my-1">
-                    <input type="submit" class="btn btn-primary" value=" Buscar " >
+                    <label for="poliza" class="form-label">Póliza / Contrato</label>
+                    <input type="text" class="form-control" placeholder="Póliza / Contrato" wire:model="poliza">
+                </div>
+                <div class="col-sm-12 col-md-6 col-xl-2 my-1">
+                    <label for="nombres" class="form-label">Nombre / Razón Social</label>
+                    <input type="text" class="form-control" placeholder="Nombre / Razón Social" wire:model="nombres">
+                </div>
+                <div class="col-sm-12 col-md-6 col-xl-2 my-1">
+                    <label for="folio_documento" class="form-label">Folio Documento</label>
+                    <input type="text" class="form-control" placeholder="Folio Documento" wire:model="folio_documento">
+                </div>
+                <div class="col-sm-12 col-md-6 col-xl-2 my-1">
+                    <button type="submit" class="btn btn-primary-light m-2 mt-4" wire:target="filtrar" wire:loading.class="opacity-50" wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="filtrar">Buscar</span>
+                        <span wire:loading wire:target="filtrar">Buscando</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary-light m-2 mt-4" wire:click="borrarFiltro" wire:target="borrarFiltro" wire:loading.class="opacity-50" wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="borrarFiltro">Borrar Filtro</span>
+                        <span wire:loading wire:target="borrarFiltro">Borrando</span>
+                    </button>
                 </div>
             </div> 
         </form>
@@ -23,31 +37,37 @@
                 <tr>
                     <th>Rut</th>
                     <th>Nombres</th>
-                    <th>Póliza/Contrato</th>
+                    <th>Póliza/Contrato<br>Folio Documento</th>
                     <th>Total</th>
                     <th>Pagado</th>
                     <th>Tipo</th>
-                    <th>SLA</th>
-                    <th>Estado SLA</th>
-                    <th>Período</th>
-                    <th>Vencimiento</th>
+                    <th>Período<br>Vencimiento</th>
                     <th>Estado</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($debitos as $debito)
                     <tr scope="row">
-                        <td>{{ $debito->rut }}</td>
-                        <td>{{ $debito->razon_social }}</td>
-                        <td>{{ $debito->contrato }}</td>
-                        <td>{{ number_format($debito->total, 0, ',', '.') }}</td>
-                        <td>{{ number_format($debito->abono, 0, ',', '.') }}</td>
-                        <td>{{ ucwords($debito->tipo_documento) }}</td>
-                        <td>{{ $debito->sla }}</td>
-                        <td>{{ ucwords($debito->sla_estado) }}</td>
-                        <td>{{ $debito->periodo }}</td>
-                        <td>{{ $debito->vencimiento }}</td>
-                        <td>{{ ucwords($debito->estado->titulo) }}</td>
+                        <td>{{$debito->rut}}</td>
+                        <td>{{ucwords($debito->razon_social)}}</td>
+                        <td>
+                            {{$debito->contrato}}
+                            <br>
+                            {{$debito->folio_documento}}
+                        </td>
+                        <td>{{number_format($debito->total, 0, ',', '.')}}</td>
+                        <td>{{number_format($debito->abono, 0, ',', '.')}}</td>
+                        <td>
+                            {{ucwords($debito->nomina->titulo)}}
+                            <br>
+                            {{ucwords($debito->subnomina->archivo)}}
+                        </td>
+                        <td>
+                            {{$debito->periodo}}
+                            <br>
+                            {{$debito->vencimiento}}
+                        </td>
+                        <td>{{ucwords($debito->estadoTable->titulo)}}</td>
                     </tr>
                 @endforeach
             </tbody>
