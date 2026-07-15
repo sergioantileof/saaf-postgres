@@ -8,6 +8,7 @@ use App\Models\BitacoraTipo;
 use App\Models\Cliente;
 use App\Models\Debito;
 use App\Models\Deuda;
+use App\Helpers\Rut;
 use Illuminate\Support\Facades\DB;
 
 class DebitoClass 
@@ -83,7 +84,28 @@ class DebitoClass
                     
                     if($debitoUnicoPorNomina === false)
                     {
-                            
+                        $clienteId = $debito->cliente_id;
+
+                        if(empty($clienteId))
+                        {
+                            $nombres = $debito->razon_social;
+                            $apellidoPaterno = NULL; 
+                            $apellidoMaterno = NULL;
+                            $rut = $debito->rut;
+                            $dv = Rut::obtieneDv($rut);
+                            $codigo = $debito->rut;
+                            $tipoPersona = ($rut >= 50000000) ? "juridico" : "natural"; 
+                            $estadoId = 1;
+                            $nuevosContactos = '0';
+                            $contactoCel = '1';
+                            $contactoSms = '1';
+                            $contactoWsp = '1';
+                            $contactoEmail = '1';
+
+                            $clienteId = Cliente::createClienteFull($nombres, $apellidoPaterno, $apellidoMaterno, $rut, $dv, $codigo, $tipoPersona, $estadoId, $empresaId, $cobroId, $nuevosContactos, $contactoCel, $contactoSms, $contactoWsp, $contactoEmail);    
+
+                        }
+
                         $folio_documento = ($debito->folio_documento == 0) ? (substr(str_replace(["-","/"], ["",""], $debito->periodo), 0, 6).$debito->poliza): $debito->folio_documento;
 
                         $matriz = [
@@ -101,7 +123,7 @@ class DebitoClass
                             'subnomina_id' => $subnominaId,
                             'cobro_id' => $cobroId,
                             'empresa_id' => $empresaId,
-                            'cliente_id' => $debito->cliente_id
+                            'cliente_id' => $clienteId
                         ];
 
                     }elseif($debitoUnicoPorNomina === true)
