@@ -145,9 +145,12 @@
                             @empty(!$agenda->matriz)
                                 <tr scope="row" class="bg-light border-top">
                                     <td colspan="12" class="text-wrap">
-                                        @foreach(json_decode($agenda->matriz) as $matriz)
-                                        {!! str_replace(["[","]", "\"", ","], ["","",""," "], json_encode($matriz)) !!}   
-                                        <br>           
+                                        @foreach(json_decode($agenda->matriz) as $key => $matriz)
+                                            {{ucwords(preg_replace('/(?<!^)([A-Z])/', ' $1', $key))}}
+                                            <strong>
+                                                : &nbsp;&nbsp;{!! stripslashes(str_replace(["[","]", "\"", ","], ["","",""," "], json_encode($matriz))) !!}
+                                            </strong>
+                                            <br> 
                                         @endforeach
                                     </td>
                                 </tr>
