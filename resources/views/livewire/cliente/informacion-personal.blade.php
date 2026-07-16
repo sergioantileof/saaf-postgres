@@ -7,9 +7,9 @@
             <div class="mb-0 me-5">
                 <span class="avatar avatar-xxl avatar-rounded">
                     @empty($profile_photo_path)
-                        <img src="{{asset('assets/images/faces/9.jpg')}}" alt="" id="profile-img">
+                        <img src="{{asset('assets/images/user_default.jpg')}}" alt="" id="profile-img">
                     @else
-                        <img src="{{asset('assets/images/faces/'.$profile_photo_path)}}" alt="{{ucwords($name)}} {{ucwords($lastname)}}" id="profile-img">
+                        <img src="{{asset('assets/images/users/'.$profile_photo_path)}}" alt="{{ucwords($name)}} {{ucwords($lastname)}}" id="profile-img">
                     @endempty
                     <a href="javascript:void(0);" class="badge rounded-pill bg-primary avatar-badge">
                         <input type="file" name="photo" class="position-absolute w-100 h-100 op-0" id="profile-change">
