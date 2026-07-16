@@ -3,6 +3,8 @@
 namespace App\Livewire\Busqueda;
 
 use App\Models\Credito;
+use App\Models\ComprobanteEncabezado;
+use App\Models\ComprobanteDetalle;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -19,9 +21,12 @@ class BusquedaCredito extends Component
     #[Url(as: 'g', except: '')]
     public ?string $glosa = '';
     #[Url(as: 'm', except: NULL)]
-    public ?int $monto = NULL;
+    public ?string $monto = NULL;
 
     public int $registrosPaginas = 30;
+
+    public object $comprobanteEncabezado;
+    public object $comprobanteDetalles;
 
     public function filtrar()
     {
@@ -40,9 +45,20 @@ class BusquedaCredito extends Component
         $this->render();
     }
 
+    public function verDetalleComprobante(int $idComprobanteEncabezado)
+    {
+
+        $this->comprobanteEncabezado = ComprobanteEncabezado::with(['user'])->where("id", "=", $idComprobanteEncabezado)->first();
+        $this->comprobanteDetalles = ComprobanteDetalle::with(['credito', 'debito'])->where("encabezado_id", "=", $idComprobanteEncabezado)->get();
+
+        $this->dispatch('modal', id:'formModalDetalle', estado:'show');
+
+    }
+
     public function render()
     {
-        $creditos = Credito::when(!empty($this->rut), fn ($query) => 
+        $creditos = Credito::with(['comprobanteDetalle'])
+                    ->when(!empty($this->rut), fn ($query) => 
                         $query->where("creditos.rut", "=", $this->rut)
                     )
                     ->when(!empty($this->fecha), fn ($query) => 
@@ -52,7 +68,7 @@ class BusquedaCredito extends Component
                         $query->where(DB::Raw("LOWER(creditos.descripcion_movimiento)"), "LIKE", "%".strtolower($this->glosa)."%")
                     )
                     ->when(!empty($this->monto), fn ($query) => 
-                        $query->where("creditos.monto", "=", $this->monto)
+                        $query->where("creditos.monto", "=", str_replace([".",","], ["",""], $this->monto))
                     )
                     ->when(empty($this->rut) && empty($this->poliza) && empty($this->monto) && empty($this->glosa), fn ($query) => 
                         $query->where("creditos.estado_id", "=", 0)
