@@ -483,7 +483,7 @@
                                 <div class="row text-left text-bold text-success m-1 border">
                                     <h6>Créditos<h6>
                                     <div class="row mx-1">
-                                        <div id="contenedor" class="table-responsive contenedor" @if(count($creditosElegidos)>10) style="height: 550px;" @endif>
+                                        <div id="contenedor" class="table-responsive contenedor" @if( (!empty($creditosElegidos)) && ($creditosElegidos->count() > 10)) style="height: 550px;" @endif>
                                             <table id="file-export" class="table table-bordered text-nowrap" style="width:100%">
                                                 <thead>
                                                     <tr>
@@ -501,11 +501,11 @@
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    @php
-                                                        $arrayDocumentos = [];
-                                                    @endphp
-                                                    @foreach($creditosElegidos as $i => $creditosElegido)
-                                                        {{-- @if( !in_array($creditosElegido->folio_documento, $arrayDocumentos)) --}}
+                                                    @empty(!$creditosElegidos)
+                                                        @php
+                                                            $arrayDocumentos = [];
+                                                        @endphp
+                                                        @foreach($creditosElegidos as $i => $creditosElegido)
                                                             <tr>
                                                                 <td>
                                                                     @if($proceso == 'individual')
@@ -532,11 +532,11 @@
                                                                 <td>{{$creditosElegido->periodo}}</td>
                                                                 @endif
                                                             </tr>
-                                                        {{-- @endif --}}
-                                                        @php
-                                                            array_push($arrayDocumentos, $creditosElegido->folio_documento);
-                                                        @endphp
-                                                    @endforeach
+                                                            @php
+                                                                array_push($arrayDocumentos, $creditosElegido->folio_documento);
+                                                            @endphp
+                                                        @endforeach
+                                                    @endempty
                                                 </tbody>
                                             </table>
                                         </div>
@@ -568,7 +568,10 @@
                                                             <input type="text" class="form-control" placeholder="Busca por Monto" wire:model="montoDebitoFiltro">
                                                         </th>
                                                         <th>
-                                                            <button type="button" class="btn btn-success-light" wire:click="buscarDebitos">Buscar</button>
+                                                            <button type="button" class="btn btn-primary-light m-2 mt-4" wire:click="buscarDebitos" wire:target="buscarDebitos" wire:loading.class="opacity-50" wire:loading.attr="disabled">
+                                                                <span wire:loading.remove wire:target="buscarDebitos">Buscar</span>
+                                                                <span wire:loading wire:target="buscarDebitos">Buscando</span>            
+                                                            </button>                                                            
                                                         </th>
                                                     </tr>
                                                 </thead>
@@ -589,8 +592,13 @@
                                                 </thead>
                                                 <tbody>
                                                     @foreach($debitos as $debito)
+                                                    @php
+                                                        $debitoId = $debito->id;
+                                                    @endphp
                                                     <tr>
                                                         <th>
+                                                            {{$debito->id}}
+                                                            <br>
                                                             {{$debito->rut}}
                                                             <br>
                                                             {{ucwords($debito->razon_social)}}
@@ -598,9 +606,10 @@
                                                         <th>{{$debito->contrato}}<br>{{$debito->folio_documento}}</th>
                                                         <td>{{$debito->periodo}}</td>
                                                         <td>{{number_format($debito->total, 0, ',', '.')}}</td>
-                                                        <td><input type="text" class="form-control" wire:model.blur="montoPagar.{{$debito->id}}"></td>
+                                                        {{-- <td><input type="number" class="form-control" wire:model.blur="montoPagar.{{$debitoId}}"></td> --}}
+                                                        <td><input type="number" class="form-control" wire:model="montoPagar.{{$debitoId}}" onblur="fn_calcular(this.value, this.id)" id="{{$debitoId}}" value=""></td>
                                                         <td>
-                                                            <select class="form-select" wire:model="conceptoIngreso.{{$debito->id}}">
+                                                            <select class="form-select" wire:model="conceptoIngreso.{{$debitoId}}">
                                                                 <option value="">Elegir...</option>
                                                                 @foreach($conceptos as $id => $concepto)
                                                                 <option value="{{$id}}">{{$concepto["codigo"]}} - {{ucwords($concepto["titulo"])}}</option>
@@ -687,7 +696,7 @@
                                             <div class="d-flex justify-content-between text-center border py-2 my-2">
                                                 <div class="col">
                                                     <h6 class="text-primary">
-                                                        Derivarás: {{count($creditosElegidos)}} registros
+                                                        Derivarás: {{(!empty($creditosElegidos)) ? $creditosElegidos->count() : NULL}} registros
                                                     </h6>
                                                 </div>
                                             </div>
@@ -931,6 +940,31 @@
             });
 
         });
+
+        function fn_calcular(valor, id)
+        {
+
+            const inputsNumericos = document.querySelectorAll('input[type="number"]');
+            const sumaCreditos = @this.sumaCreditos;
+            
+            let nuevaSumaDebitos = 0;
+            let nuevaDiferenciaCreditosDebitos = 0;
+
+            inputsNumericos.forEach(input => {
+
+                if(input.value != '' && parseInt(input.id) > 0)
+                {
+                    nuevaSumaDebitos = parseInt(input.value) + parseInt(nuevaSumaDebitos);
+                }
+
+            }); 
+
+            nuevaDiferenciaCreditosDebitos = parseInt(sumaCreditos) - parseInt(nuevaSumaDebitos);
+            
+            @this.set('sumaDebitos', nuevaSumaDebitos);
+            @this.set('diferenciaCreditosDebitos', nuevaDiferenciaCreditosDebitos);
+            
+        }
 
         function alerta(msj)
         {

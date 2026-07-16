@@ -16,8 +16,10 @@ use App\Models\Debito;
 use App\Models\Estado;
 use App\Models\GlosaHistorico;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use Livewire\Component;
@@ -26,85 +28,85 @@ class ConciliacionTable extends Component
 {
     use WithPagination;
 
-    public $urlLogo;
-    public $urlPlataforma;
+    public string $urlLogo;
+    public string $urlPlataforma;
 
     //Variables del form de búsqueda
-    public $buscarAvanzado;
-    public $formBusqueda = [];
+    public string $buscarAvanzado;
+    public array $formBusqueda = [];
 
-    public $filtrarUsuario = true;
-    public $glosaF;
-    public $fecha_inicioF;
-    public $fecha_finF;
-    public $bancoF;
-    public $cuentaF;
-    public $rutF;
-    public $estadoF;
-    public $sucursalF;
-    public $sucursal1F; 
+    public bool $filtrarUsuario = true;
+    public string $glosaF;
+    public string $fecha_inicioF;
+    public string $fecha_finF;
+    public string $bancoF;
+    public string $cuentaF;
+    public string $rutF;
+    public string $estadoF;
+    public string $sucursalF;
+    public string $sucursal1F; 
 
     //Indica el proceso que se ejecutará para generar el Modal
-    public $proceso;
+    public ?string $proceso = NULL;
 
     //Variables para buscar 
     #[Url(as: 'dr', except: '')]
-    public $rutDebitoFiltro = '';
+    public string $rutDebitoFiltro = '';
     #[Url(as: 'drz', except: '')]
-    public $razonSocialDebitoFiltro = '';
+    public string $razonSocialDebitoFiltro = '';
     #[Url(as: 'dm', except: '')]
-    public $montoDebitoFiltro = '';
-    #[Url(as: 'dni', except: '')]
-    public $nominaIdDebitoFiltro = '';
+    public string $montoDebitoFiltro = '';
+    #[Url(as: 'dni', except: NULL)]
+    public ?int $nominaIdDebitoFiltro = NULL;
 
     //Variables para las búsquedas de la tabla
     #[Url(as: 'r', except: '')]
-    public $rut = '';
+    public string $rut = '';
     #[Url(as: 'c', except: '')]
-    public $cta_cte = '';
-    #[Url(as: 'e', except: '')]
-    public $estado = '4';
+    public string $cta_cte = '';
+    #[Url(as: 'e', except: NULL)]
+    public int $estado = 4;
     #[Url(as: 'f', except: '')]
-    public $fecha = '';
+    public string $fecha = '';
     #[Url(as: 'm', except: '')]
-    public $monto = '';
+    public string $monto = '';
     #[Url(as: 'g', except: '')]
-    public $glosa = '';
+    public string $glosa = '';
 
     #[Url(as: 'b', except: '')]
-    public $banco = '';
+    public string $banco = '';
     #[Url(as: 'ba', except: '')]
-    public $bancoAbreviado = '';
+    public string $bancoAbreviado = '';
     
     #[Url(as: 'ff', except: '')]
-    public $fecha_fin = '';
+    public string $fecha_fin = '';
     #[Url(as: 's1', except: '')]
-    public $sucursal1 = '';
+    public string $sucursal1 = '';
     #[Url(as: 's', except: '')]
-    public $sucursal = '';
+    public string $sucursal = '';
     #[Url(as: 'ca', except: '')]
-    public $cargo_abono = '';
+    public string $cargo_abono = '';
     #[Url(as: 'd', except: '')]
-    public $documento = '';
+    public string $documento = '';
 
-    public $registrosPaginas = 25;
-    public $caja;
-    public $user;
-    public $nominas;
-    public $empresa_id;
-    public $texto;
+    public int $registrosPaginas = 25;
+    public ?Caja $caja;
+    public User $user;
+    public Collection|Cobro $nominas;
+    public int $empresa_id;
+    public string $texto;
 
-    public $selectedIds = [];
-    public $selectedIds2 = [];
-    public $selectedIds3 = [];
-    public $creditosElegidos = [];
+    public array $selectedIds = [];
+    public array $selectedIds2 = [];
+    public array $selectedIds3 = [];
+    public Collection|Credito $creditosElegidos;
     public object $debitos;
     public array $debitoElegidos1 = [];
 
     public array $conceptoIngreso = [];
     public array $conceptoIngresoCredito = [];
 
-    public $formarCuadratura;
+    public bool $formarCuadratura;
     public int $sumaDebitos = 0;
     public int $sumaCreditos = 0;
     public int $diferenciaCreditosDebitos = 0;
@@ -113,13 +115,13 @@ class ConciliacionTable extends Component
     public int $totalProcesados;
 
     //DERIVACIÓN
-    public $derivarUsers = '';
-    public $derivarUserId = '';
-    public $derivarPoliza = '';
-    public $derivarContrato = '';
-    public $derivarObservacion = '';
-    public $derivararchivo = '';
-    public $derivarEstadoId = 5;
+    public ?object $derivarUsers;
+    public ?int $derivarUserId;
+    public ?string $derivarPoliza;
+    public ?string $derivarContrato;
+    public ?string $derivarObservacion;
+    public ?string $derivararchivo;
+    public int $derivarEstadoId = 5;
 
 
     //GESTIONAR
@@ -136,7 +138,7 @@ class ConciliacionTable extends Component
     public $gestionaObservacion = '';
     public $gestionaDerivaEstadoId = 4;
 
-    public $distribucionDebito = [];
+    public array $distribucionDebito = [];
     public array $montoPagar = [];
     public int|null $rutPagador = NULL;  
     
@@ -145,6 +147,8 @@ class ConciliacionTable extends Component
     public array $conceptosGrupos = [];
 
     public int|null $totalCreditos = 0;
+
+    public array $debitosSelectsIds = [];
 
     protected $rulesGestionar = [
             'gestionaAccion' => 'required',
@@ -204,7 +208,8 @@ class ConciliacionTable extends Component
     
     public function buscarDebitos()
     {
-        $this->reset(['montoPagar']);
+        $this->reset(['sumaDebitos', 'diferenciaCreditosDebitos']);
+        $this->reset(['montoPagar', 'conceptoIngreso', 'selectedIds2']);
 
         if( !empty($this->nominaIdDebitoFiltro) || !empty($this->rutDebitoFiltro) || !empty($this->razonSocialDebitoFiltro) || !empty($this->montoDebitoFiltro) )
         {
@@ -239,7 +244,6 @@ class ConciliacionTable extends Component
 
     public function aclararIndividualOtros()
     {
-        //dd($this->selectedIds);
 
         if( count($this->selectedIds) == 0 )
         {
@@ -276,7 +280,7 @@ class ConciliacionTable extends Component
         $this->dispatch('cerrarModalFiltros');
     }
 
-    public function procesoAclarar($proceso)
+    public function procesoAclarar(string $proceso)
     {
 
         $this->reset(['nominaIdDebitoFiltro', 'rutDebitoFiltro', 'razonSocialDebitoFiltro', 'montoDebitoFiltro']);
@@ -315,7 +319,7 @@ class ConciliacionTable extends Component
 
             if( $proceso == 'derivar' )
             {
-                $this->derivarUsers = '';
+                $this->derivarUsers = NULL;
                 $this->derivarUserId = '';
                 $this->derivarPoliza = '';
                 $this->derivarContrato = '';
@@ -375,7 +379,6 @@ class ConciliacionTable extends Component
                         }
                     }
 
-
                     $this->sumaDebitos = 0;
                     $this->sumaCreditos = 0;
                     $this->distribucionDebito = [];
@@ -387,10 +390,13 @@ class ConciliacionTable extends Component
                     foreach($this->debitos as $debito)
                     {
                         $debCategoria = $debito->categoria;
-                        $debId = $debito->id;
+                        $debId = $debito->id * 1;
                         $this->montoPagar[$debId] = 0;
                         $this->conceptoIngreso[$debId] = $this->conceptosGrupos[$debCategoria];
+                        $this->debitosSelectsIds[] = $debId;
                     }
+
+                    //dd($this->debitos, $this->montoPagar);
                     //$sumaDebitos = Deuda::select(DB::Raw("SUM(deudas.total) as total_debito"))->whereIn("deudas.id", $this->selectedIds2)->first();
                     //$this->sumaDebitos = ($sumaDebitos->total_debito) ? $sumaDebitos->total_debito : 0;
                     $sumaCreditos = Credito::select(DB::Raw("SUM(creditos.monto) as total_credito"))->whereIn("creditos.id", $this->selectedIds)->first();
@@ -454,15 +460,15 @@ class ConciliacionTable extends Component
                     array_push($this->selectedIds2 , $creditosElegido->id);
                 }
 
-                $this->totalEncontrados = count($this->creditosElegidos);
+                $this->totalEncontrados = $this->creditosElegidos->count();
 
-                if( count($this->creditosElegidos) == 0 )
+                if( $this->creditosElegidos->count() == 0 )
                 {
                     $this->dispatch('alerta', titulo: 'No existen registros para conciliar masivamente, prueba con otros filtros.');
 
-                }elseif(count($this->creditosElegidos) > 0)
+                }elseif($this->creditosElegidos->count() > 0)
                 {
-                    $this->dispatch('aclararAbrirModal', count($this->creditosElegidos));
+                    $this->dispatch('aclararAbrirModal', $this->creditosElegidos->count());
                 }
             }
 
@@ -475,21 +481,24 @@ class ConciliacionTable extends Component
         
     }
 
-    public function updatedMontoPagar($valor, $key)
-    {
-        $this->sumaDebitos = 0;
-        foreach($this->montoPagar as $idDebito => $montoPagar)
-        {
-            $this->sumaDebitos += (int)$montoPagar;
-        }
-        $this->diferenciaCreditosDebitos = $this->sumaCreditos - $this->sumaDebitos;
+    // public function updatedMontoPagar($valor, $key)
+    // {
+    //     $this->reset(['sumaDebitos']);
 
-        //dd($this->montoPagar, $this->sumaCreditos, $this->sumaDebitos, $this->diferenciaCreditosDebitos);
+    //     foreach($this->montoPagar as $idDebito => $montoPagar)
+    //     {
+    //         if( ($idDebito > 0) && in_array($idDebito, $this->debitosSelectsIds))
+    //         {
+    //             $this->sumaDebitos += (int)$montoPagar;
+             
+    //         }
+    //     }
 
+    //     $this->diferenciaCreditosDebitos = $this->sumaCreditos - $this->sumaDebitos;
 
-    }
+    // }
 
-    public function updated($property)
+    public function updated(string $property)
     {
 
         if( count($this->debitoElegidos1) > 0 )
@@ -591,7 +600,6 @@ class ConciliacionTable extends Component
                 $datoBitacora = [
                     'bitacora_tipo_id' => $bitacoraTipo->id,
                     'categoria' => $bitacoraTipo->descripcion,
-                    'categoria' => 'derivación de recaudación',
                     'fecha' => now(),
                     'glosa' => 'Derivado a: '. $user_nuevo .' | Estado: ' .$matrizEstados[$estado_actual] . ' a ' .  $matrizEstados[$datoCredito['estado_id']] . ' para el ID: ' . $datoCredito['credito_id'],
                     'parametro1' => $parametro1,
@@ -733,6 +741,7 @@ class ConciliacionTable extends Component
             $diferencia = $this->diferenciaCreditosDebitos;
             $rutPagador = $this->rutPagador;
             $conceSelect = [];
+            $debitosId = [];
             $debitosIds = [];
 
             foreach($this->montoPagar as $idDebito => $montoPagar)
@@ -843,11 +852,11 @@ class ConciliacionTable extends Component
 
         }
 
-        return 1;
-
+        $this->render();
+        $this->mount();
     }
 
-    public function borrarUrl($var)
+    public function borrarUrl(string $var)
     {
         
         if($var == 'rut')
