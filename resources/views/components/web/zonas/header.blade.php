@@ -97,7 +97,7 @@
                             @if((!empty($user->profile_photo_path)) && file_exists(public_path($user->profile_photo_path)))
                                 <img src="{{asset($user->profile_photo_path)}}" alt="img" width="32" height="32" class="rounded-circle">
                             @else
-                                <img src="{{ asset('assets/images/faces/9.jpg') }}" alt="img" width="32" height="32" class="rounded-circle">
+                                <img src="{{ asset('assets/images/user_default.jpg') }}" alt="img" width="32" height="32" class="rounded-circle">
                             @endif
                         </div>
                         <div class="d-sm-block d-none">

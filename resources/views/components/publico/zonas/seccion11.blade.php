@@ -128,7 +128,7 @@
                                     </span>
                                     <div class="d-flex mb-2 align-items-center">
                                         <span class="avatar avatar-lg avatar-rounded me-2">
-                                            <img src="{{asset('assets/images/faces/9.jpg')}}" alt="">
+                                            <img src="{{asset('assets/images/user_default.jpg')}}" alt="">
                                         </span>
                                         <div>
                                             <p class="mb-0 fw-semibold fs-16 text-primary">Jasmine Kova</p>

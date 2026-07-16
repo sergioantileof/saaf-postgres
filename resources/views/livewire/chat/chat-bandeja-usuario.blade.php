@@ -103,7 +103,7 @@
                     @if(!empty($userOnline))
                         <div class="me-2 lh-1">
                             <span class="avatar avatar-lg online me-2 avatar-rounded chatstatusperson">
-                                <img class="chatimageperson" src="{{asset('assets/images/faces/2.jpg')}}" alt="img">
+                                <img class="chatimageperson" src="{{asset('assets/images/user_default.jpg')}}" alt="img">
                             </span>
                         </div>
                         <div class="flex-fill">
@@ -162,7 +162,7 @@
                                         <div class="chat-list-inner">
                                             <div class="chat-user-profile">
                                                 <span class="avatar avatar-md online avatar-rounded chatstatusperson">
-                                                    <img class="chatimageperson" src="{{asset('assets/images/faces/2.jpg')}}" alt="img">
+                                                    <img class="chatimageperson" src="{{asset('assets/images/user_default.jpg')}}" alt="img">
                                                 </span>
                                             </div>
                                             <div class="ms-3">
@@ -194,7 +194,7 @@
                                             </div>
                                             <div class="chat-user-profile">
                                                 <span class="avatar avatar-md online avatar-rounded">
-                                                    <img src="{{asset('assets/images/faces/2.jpg')}}" alt="img">
+                                                    <img src="{{asset('assets/images/user_default.jpg')}}" alt="img">
                                                 </span>
                                             </div>
                                         </div>
