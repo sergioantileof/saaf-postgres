@@ -40,11 +40,16 @@
                                             </span>
                                             <span class="px-2">
                                                 @can('recaudacion.caja')
-                                                @if( isset($caja) )
-                                                    <button wire:click="cerrarCaja(false)" class="btn btn-danger-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled">Cerrar Caja</button>
-                                                @else
-                                                    <a href="javascript:alerta('No tienes caja abierta')" class="btn btn-danger-light btn-wave">Cerrar Caja</a>
-                                                @endif
+                                                    @if( isset($caja) && ($total_diferencia === 0) )
+                                                        <button wire:click="cerrarCaja(false)" class="btn btn-danger-light btn-wave" wire:loading.class="opacity-50" wire:loading.attr="disabled">
+                                                            <span wire:loading.remove wire:target="cerrarCaja">Cerrar Caja</span>
+                                                            <span wire:loading wire:target="cerrarCaja">Ejecutando</span>            
+                                                        </button>
+                                                    @elseif( isset($caja) && ($total_diferencia <> 0) )
+                                                        <a href="javascript:alerta('La caja no está cuadrada')" class="btn btn-danger-light btn-wave">Cerrar Caja</a>                                                        
+                                                    @else
+                                                        <a href="javascript:alerta('No tienes caja abierta')" class="btn btn-danger-light btn-wave">Cerrar Caja</a>
+                                                    @endif
                                                 @endcan
                                             </span>
                                         </div>
@@ -56,106 +61,106 @@
 
                     <div class="card-body">
                         @if(!empty($rut) Or !empty($cta_cte) Or !empty($fecha) Or !empty($monto) Or !empty($estado) Or !empty($glosa) Or !empty($fecha_fin)  Or !empty($sucursal)  Or !empty($sucursal1))
-                        <div class="row mb-2">
-                            @if(!empty($rut))
+                            <div class="row mb-2">
+                                @if(!empty($rut))
+                                    <div class="col-2">
+                                        <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
+                                            <div class="row p-1">
+                                                <div class="col-8">Rut: {{ $rut }}</div>
+                                                <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('rut')">x</a></div>
+                                            </div>
+                                        </span>
+                                    </div>
+                                @endif
+                                @if(!empty($cta_cte))
+                                    <div class="col-2">
+                                        <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
+                                            <div class="row p-1">
+                                                <div class="col-8">Cuenta: {{ $cta_cte }}</div>
+                                                <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('cta_cte')">x</a></div>
+                                            </div>
+                                        </span>
+                                    </div>
+                                @endif
+                                @if(!empty($fecha))
+                                    <div class="col-2">
+                                        <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
+                                            <div class="row p-1">
+                                                <div class="col-8">Fecha: {{ $fecha }}</div>
+                                                <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('fecha')">x</a></div>
+                                            </div>
+                                        </span>
+                                    </div>
+                                @endif
+                                @if(!empty($fecha_fin))
                                 <div class="col-2">
                                     <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
                                         <div class="row p-1">
-                                            <div class="col-8">Rut: {{ $rut }}</div>
-                                            <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('rut')">x</a></div>
+                                            <div class="col-8">Hasta: {{ $fecha_fin }}</div>
+                                            <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('fecha_fin')">x</a></div>
                                         </div>
                                     </span>
                                 </div>
-                            @endif
-                            @if(!empty($cta_cte))
+                                @endif
+                                @if(!empty($monto))
                                 <div class="col-2">
                                     <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
                                         <div class="row p-1">
-                                            <div class="col-8">Cuenta: {{ $cta_cte }}</div>
-                                            <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('cta_cte')">x</a></div>
+                                            <div class="col-8">Monto: {{ $monto }}</div>
+                                            <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('monto')">x</a></div>
                                         </div>
                                     </span>
                                 </div>
-                            @endif
-                            @if(!empty($fecha))
+                                @endif
+                                @if(!empty($glosa))
                                 <div class="col-2">
                                     <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
                                         <div class="row p-1">
-                                            <div class="col-8">Fecha: {{ $fecha }}</div>
-                                            <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('fecha')">x</a></div>
+                                            <div class="col-8">Glosa: {{ $glosa }}</div>
+                                            <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('glosa')">x</a></div>
                                         </div>
                                     </span>
                                 </div>
-                            @endif
-                            @if(!empty($fecha_fin))
-                            <div class="col-2">
-                                <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
-                                    <div class="row p-1">
-                                        <div class="col-8">Hasta: {{ $fecha_fin }}</div>
-                                        <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('fecha_fin')">x</a></div>
-                                    </div>
-                                </span>
+                                @endif
+                                @if(!empty($sucursal))
+                                <div class="col-2">
+                                    <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
+                                        <div class="row p-1">
+                                            <div class="col-8">Sucursal: {{ $sucursal }}</div>
+                                            <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('sucursal')">x</a></div>
+                                        </div>
+                                    </span>
+                                </div>
+                                @endif
+                                @if(!empty($sucursal1))
+                                <div class="col-2">
+                                    <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
+                                        <div class="row p-1">
+                                            <div class="col-8">Sucursal 1: {{ $sucursal1 }}</div>
+                                            <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('sucursal1')">x</a></div>
+                                        </div>
+                                    </span>
+                                </div>
+                                @endif
+                                @if(!empty($estado))
+                                <div class="col-2">
+                                    <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
+                                        <div class="row p-1">
+                                            <div class="col-8">Estado: {{ $estado }}</div>
+                                            <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('estado')">x</a></div>
+                                        </div>
+                                    </span>
+                                </div>
+                                @endif
                             </div>
-                            @endif
-                            @if(!empty($monto))
-                            <div class="col-2">
-                                <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
-                                    <div class="row p-1">
-                                        <div class="col-8">Monto: {{ $monto }}</div>
-                                        <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('monto')">x</a></div>
-                                    </div>
-                                </span>
-                            </div>
-                            @endif
-                            @if(!empty($glosa))
-                            <div class="col-2">
-                                <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
-                                    <div class="row p-1">
-                                        <div class="col-8">Glosa: {{ $glosa }}</div>
-                                        <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('glosa')">x</a></div>
-                                    </div>
-                                </span>
-                            </div>
-                            @endif
-                            @if(!empty($sucursal))
-                            <div class="col-2">
-                                <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
-                                    <div class="row p-1">
-                                        <div class="col-8">Sucursal: {{ $sucursal }}</div>
-                                        <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('sucursal')">x</a></div>
-                                    </div>
-                                </span>
-                            </div>
-                            @endif
-                            @if(!empty($sucursal1))
-                            <div class="col-2">
-                                <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
-                                    <div class="row p-1">
-                                        <div class="col-8">Sucursal 1: {{ $sucursal1 }}</div>
-                                        <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('sucursal1')">x</a></div>
-                                    </div>
-                                </span>
-                            </div>
-                            @endif
-                            @if(!empty($estado))
-                            <div class="col-2">
-                                <span class="badge bg-primary-transparent text-dark font-weight-bold col m-1 text-left">
-                                    <div class="row p-1">
-                                        <div class="col-8">Estado: {{ $estado }}</div>
-                                        <div class="col-2"><a href="javascript:void(0)" wire:click="borrarUrl('estado')">x</a></div>
-                                    </div>
-                                </span>
-                            </div>
-                            @endif
-                        </div>
                         @endif
                        <div class="table-responsive">
                             <table class="table text-nowrap table-bordered" style="width:100%">
                                 <thead>
                                     <tr>
                                         <th colspan="3" class="text-end">
-                                            @if($total_diferencia > 0)
-                                                <input type="checkbox" name="forzarCierre" wire:model.live="forzarCierre"> Formar cierre
+                                            @if($total_diferencia < 0)
+                                                <input type="checkbox" class="form-checkbox" name="forzarCierre" wire:model.live="forzarCierre"> Forzar cierre
                                             @endif
                                         </th>
                                         <th colspan="2" class="text-end">
@@ -375,6 +380,11 @@
         Livewire.on('eventoRespuesta', function(msg){
             Swal.fire('Mensaje', msg.titulo, 'info')
         })
+
+        function alerta(titulo)
+        {
+            Swal.fire('Mensaje', titulo, 'info');
+        }
     </script>
     @endpush
 </div>
