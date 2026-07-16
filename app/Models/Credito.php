@@ -59,6 +59,10 @@ class Credito extends Model
         });
     }
 
+    public function comprobanteDetalle(){
+        return $this->hasOne(ComprobanteDetalle::class, "credito_id", "id");
+    }
+
     public function estado(){
         return $this->hasOne(Estado::class, "id", "estado_id");
     }
