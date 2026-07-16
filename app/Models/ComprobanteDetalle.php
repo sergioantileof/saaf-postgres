@@ -116,7 +116,7 @@ class ComprobanteDetalle extends Model
     {
 
         $encabezados = ComprobanteEncabezado::select("id")->where("user_id", $user_id)->where("caja_id", $caja_id)->where("activo", 1)->get();
-        $detalles = ComprobanteDetalle::select("id")->whereIn("id", $encabezados);
+        $detalles = ComprobanteDetalle::select("id")->whereIn("id", $encabezados)->get();
 
         $estado_id = 13;
 
