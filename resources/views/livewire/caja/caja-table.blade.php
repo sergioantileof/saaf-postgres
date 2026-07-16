@@ -16,12 +16,14 @@
                 <thead>
                     <tr>
                         <th>Id</th>
-                        <th>Nombres</th>
-                        <th>Apellidos</th>
-                        <th>Email</th>
-                        <th>Empresa</th>
-                        <th>Tipo Persona</th>
-                        <th>Cargo</th>
+                        <th>Fecha Apertura</th>
+                        <th>Fecha Cierre</th>
+                        <th>Total</th>
+                        <th>Debitos</th>
+                        <th>Créditos</th>
+                        <th>Diferencia</th>
+                        <th>Cantidad</th>
+                        <th>Estado</th>
                         <th>Acciones</th>
                     </tr>
                 </thead>
