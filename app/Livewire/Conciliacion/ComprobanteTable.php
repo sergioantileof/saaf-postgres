@@ -8,6 +8,7 @@ use App\Models\ComprobanteDetalle;
 use App\Models\ComprobanteEncabezado;
 use App\Models\Credito;
 use App\Models\Estado;
+use App\Models\User;
 use Exception;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -20,38 +21,38 @@ class ComprobanteTable extends Component
 
     use WithPagination;
 
-    public $caja;
-    public $user;
-    public $caja_id;
-    public $forzarCierre = false;
+    public ?Caja $caja;
+    public ?User $user;
+    public int $caja_id;
+    public bool $forzarCierre = false;
 
     //Variables para las búsquedas de la tabla
     #[Url(as: 'r', except: '')]
-    public $rut = '';
+    public string $rut = '';
     #[Url(as: 'c', except: '')]
-    public $cta_cte = '';
-    #[Url(as: 'e', except: '')]
-    public $estado = '11';
+    public string $cta_cte = '';
+    #[Url(as: 'e', except: NULL)]
+    public int $estado = 11;
     #[Url(as: 'f', except: '')]
-    public $fecha = '';
+    public string $fecha = '';
     #[Url(as: 'm', except: '')]
-    public $monto = '';
+    public string $monto = '';
     #[Url(as: 'g', except: '')]
-    public $glosa = '';
+    public string $glosa = '';
     #[Url(as: 'b', except: '')]
-    public $banco = '';
+    public string $banco = '';
     #[Url(as: 'ff', except: '')]
-    public $fecha_fin = '';
+    public string $fecha_fin = '';
     #[Url(as: 's1', except: '')]
-    public $sucursal1 = '';
+    public string $sucursal1 = '';
     #[Url(as: 's', except: '')]
-    public $sucursal = '';
+    public string $sucursal = '';
 
-    public $registrosPaginas = 30;
-    public $selectedIds = [];
-    public $total_debito = 0;
-    public $total_credito = 0;
-    public $total_diferencia = 0;
+    public int $registrosPaginas = 30;
+    public array $selectedIds = [];
+    public ?int $total_debito = 0;
+    public ?int $total_credito = 0;
+    public ?int $total_diferencia = 0;
 
     public $comprobanteEncabezado = ComprobanteEncabezado::class;
     public $comprobanteDetalles = ComprobanteDetalle::class;
@@ -87,7 +88,7 @@ class ComprobanteTable extends Component
         $this->render();
     }
 
-    public function verDeralleComprobante($id)
+    public function verDeralleComprobante(int $id)
     {
 
         $this->comprobanteEncabezado = ComprobanteEncabezado::where("id", "=", $id)->first();
@@ -96,7 +97,8 @@ class ComprobanteTable extends Component
         $this->dispatch('abrirModalDetalle');
 
     }
-    public function borrarUrl($var)
+
+    public function borrarUrl(string $var)
     {
         if($var == 'rut')
         {
@@ -128,12 +130,12 @@ class ComprobanteTable extends Component
         }
     }
     
-    public function activar($id, $activo)
+    public function activar(int $id, int $activo)
     {
         $est = ComprobanteEncabezado::updateActivo($id, $activo);
     }
 
-    public function cerrarCaja($estado)
+    public function cerrarCaja(bool $estado)
     {
 
         if( $estado )
@@ -151,7 +153,7 @@ class ComprobanteTable extends Component
 
             } catch(Exception $e) {
                 
-                $this->dispatch('eventoRespuesta', titulo: 'ERROR: hubo un inconveniente.\n\n'.$e->getMessage());
+                $this->dispatch('eventoRespuesta', titulo: 'ERROR: ' . $e->getMessage() . ' Archivo: ' . $e->getFile() . ' Línea: ' . $e->getLine());
 
             }
 
@@ -164,7 +166,7 @@ class ComprobanteTable extends Component
         return $estado;
     }
 
-    public function reversarComprobante($estado, $id_encabezado)
+    public function reversarComprobante(bool $estado, int $id_encabezado)
     {
 
         if( $estado )
@@ -239,10 +241,6 @@ class ComprobanteTable extends Component
         $this->total_credito = $totalComprobantes->total_credito;
         $this->total_diferencia = ($this->total_debito - $this->total_credito);
 
-        return view('livewire.conciliacion.comprobante-table')
-                            ->with('comprobantes', $comprobantes)                    
-                            ->with('infoEstados', $infoEstados)
-                            ->with('sucursales', $sucursales)
-                            ->with('matrizSucursales', $matrizSucursales);
+        return view('livewire.conciliacion.comprobante-table', compact('comprobantes', 'infoEstados', 'sucursales', 'matrizSucursales'));
     }
 }
