@@ -16,7 +16,7 @@ class CajaTable extends Component
     public int $registrosPaginas = 20;
 
     protected $listeners = [
-        'actualizaUserTable' => 'mount'
+        'actualizaCajaTable' => 'mount'
     ];
 
     public function mount()
