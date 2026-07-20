@@ -48,6 +48,14 @@
                         <li class="slide__category my-2"><span class="category-name">Administradores</span></li>
 
                         <li class="slide">
+                            @can('dashboard.genericos.recaudacion')
+                                <a href="{{route('dashboard.recaudaciones')}}" class="side-menu__item">Recaudación</a>
+                            @endcan
+                        </li>                        
+
+                        <li class="slide__category my-2"><span class="category-name">Generales</span></li>
+
+                        <li class="slide">
                             @can('dashboard.genericos.sponsor')
                                 <a href="{{route('dashboard.general.sponsor')}}" class="side-menu__item">Sponsors</a>
                             @endcan
@@ -717,9 +725,7 @@
                 </li>
             @endcan
 
-            <!-- Start::slide__category -->
             <li class="slide__category"><span class="category-name">administrador</span></li>
-            <!-- End::slide__category -->
 
             @can('monitor.lateral')
                 <li class="slide has-sub">

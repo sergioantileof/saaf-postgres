@@ -110,7 +110,7 @@ class GraficosController extends Controller
 
     }
 
-    public function mandato($cobro_id)
+    public function mandato(int $cobro_id)
     {
         $request = request();
         $p = $request->input('p');
@@ -250,7 +250,7 @@ class GraficosController extends Controller
 
     }
 
-    public function campaña($cobro_id)
+    public function campaña(int $cobro_id)
     {
         $request = request();
         $p = $request->input('p');
@@ -673,7 +673,7 @@ class GraficosController extends Controller
 
     }
 
-    public function graficoEnvioSeguimiento($cobro_id, $periodo)
+    public function graficoEnvioSeguimiento(int $cobro_id, string $periodo)
     {
         $user = Auth::user();
         $existePeriodo = Subnomina::where("subnominas.cobro_id", "=", $cobro_id)
@@ -804,7 +804,7 @@ class GraficosController extends Controller
 
     }
 
-    public function graficoColectivoBajas($cobro_id, $fecha, $corredor)
+    public function graficoColectivoBajas(int $cobro_id, string $fecha, string $corredor)
     {
         $periodos = Subnomina::select(DB::Raw("to_char(subnominas.periodo, 'YYYY-MM-01') as periodo"))
                                 ->groupBy(DB::Raw("to_char(subnominas.periodo, 'YYYY-MM-01')"))
@@ -934,7 +934,7 @@ class GraficosController extends Controller
                             ->with('subnominaAnterior', $subnominaAnterior);
     }
 
-    public function graficoColectivoPreexistencias($cobro_id, $fecha, $corredor)
+    public function graficoColectivoPreexistencias(int $cobro_id, string $fecha, string $corredor)
     {
         $periodos = Subnomina::select(DB::Raw("to_char(subnominas.periodo, 'YYYY-MM-01') as periodo"))
                                 ->groupBy(DB::Raw("to_char(subnominas.periodo, 'YYYY-MM-01')"))
@@ -1024,7 +1024,7 @@ class GraficosController extends Controller
                             ->with('subnominaAnterior', $subnominaAnterior);
     }
 
-    public function graficoColectivo($cobro_id, $fecha, $corredor)
+    public function graficoColectivo(int $cobro_id, string $fecha, string $corredor)
     {
         $periodos = Subnomina::select(DB::Raw("to_char(subnominas.periodo, 'YYYY-MM-01') as periodo"))
                                 ->groupBy(DB::Raw("to_char(subnominas.periodo, 'YYYY-MM-01')"))
@@ -1175,7 +1175,7 @@ class GraficosController extends Controller
                             ->with('subnominaAnterior', $subnominaAnterior);
     }
 
-    public function graficoRecaudacion($cobro_id)
+    public function graficoRecaudacion(int $cobro_id)
     {
 
         $periodoUltimo = Credito::select(DB::Raw("to_char(creditos.fecha, 'YYYY-MM-01') as periodo"))
@@ -1511,7 +1511,7 @@ class GraficosController extends Controller
                         ->with('kpiConciliacion', $kpiConciliacion);
     }
 
-    public function graficoConciliacion($cobro_id)
+    public function graficoConciliacion(int $cobro_id)
     {
         $periodo = request()->input("periodo");
         $periodos = Subnomina::where("cobro_id", "=", $cobro_id)->get();
@@ -1534,7 +1534,7 @@ class GraficosController extends Controller
 
     }
 
-    public function requerimientos($idBandeja)
+    public function requerimientos(int $idBandeja)
     {
         $StringFiltroMes = "to_char(emails.fecha, 'YYYY-MM-01')";
         $StringSelectFecha = "to_char(emails.fecha, 'YYYY-MM-DD')";
@@ -1663,7 +1663,7 @@ class GraficosController extends Controller
                 ->with('periodos', $periodos);
     }
     
-    public function sponsor($cobro_id)
+    public function sponsor(int $cobro_id)
     {
 
         $graficos = Grafico::where('columnable_id', '=', $cobro_id)
@@ -1738,7 +1738,7 @@ class GraficosController extends Controller
                             ->with('subnominaAnterior', $subnominaAnterior);
     }
 
-    public function suscripcion($cobro_id)
+    public function suscripcion(int $cobro_id)
     {
         $periodo = request()->input("periodo");
         $periodos = Subnomina::where("cobro_id", "=", $cobro_id)->get();
@@ -1759,7 +1759,7 @@ class GraficosController extends Controller
         return view('web.dashboard.suscripcion', compact('cobro_id', 'periodos', 'fecha', 'periodoActual', 'periodoAnterior', 'nomina'));
     } 
 
-    public function auditorias($auditoriaId)
+    public function auditorias(int $auditoriaId)
     {
 
         $auditoria = Auditoria::find($auditoriaId);
@@ -2272,5 +2272,11 @@ class GraficosController extends Controller
                         ->with('creditosPorBancoMesActual', $creditosPorBancoMesActual)
                         ->with('recaudaDiario', $recaudaDiario)
                         ->with('kpiConciliacion', $kpiConciliacion);
-    }    
+    }
+
+    public function recaudaciones()
+    {
+        return view('web.dashboard.recaudaciones');
+    }
+    
 }
