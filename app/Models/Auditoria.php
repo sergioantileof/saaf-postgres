@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class Auditoria extends Model
 {
@@ -18,6 +20,21 @@ class Auditoria extends Model
         'created_at',
         'updated_at'
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+
+            static::addGlobalScope('empresa', function (Builder $builder) {
+                $builder->where('empresa_id', '=', Auth::user()->id);
+            });
+
+            static::creating(function (Model $model) {
+                $model->empresa_id = Auth::user()->empresa_id;
+            });
+            
+        }
+    }
 
     public function estado(){
         return $this->hasOne(Estado::class, "id", "estado_id");

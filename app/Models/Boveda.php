@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class Boveda extends Model
 {
@@ -22,6 +24,21 @@ class Boveda extends Model
         'limit',
 	    'user_id',
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+
+            static::addGlobalScope('empresa', function (Builder $builder) {
+                $builder->where('empresa_id', '=', Auth::user()->id);
+            });
+
+            static::creating(function (Model $model) {
+                $model->empresa_id = Auth::user()->empresa_id;
+            });
+            
+        }
+    }
 
     public function user()
     {
