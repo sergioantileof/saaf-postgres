@@ -817,7 +817,7 @@ class RequerimientosListado extends Component
 
         $nomina_id = 1;
         $periodoActual = date("Y-m-01");
-        $user_id = 1;
+        $user_id = $this->userId;
         $empresa_id = Auth::user()->empresa_id;
         $rut = 99999999;
 

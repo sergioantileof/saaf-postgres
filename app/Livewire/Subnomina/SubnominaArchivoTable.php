@@ -3,6 +3,7 @@
 namespace App\Livewire\Subnomina;
 
 use App\Models\Documento;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use Livewire\Component;
@@ -13,7 +14,7 @@ class SubnominaArchivoTable extends Component
     use WithPagination;
 
     public int $empresa_id;
-    public int $user_id = 1;
+    public int $user_id;
 
     public int $registrosPaginas = 40;
 
@@ -27,6 +28,11 @@ class SubnominaArchivoTable extends Component
     protected $listeners = [
         'actualizaContactoTable' => 'mount'
     ];
+
+    public function mount()
+    {
+        $this->user_id = Auth::user()->id;
+    }
 
     public function filtrar()
     {

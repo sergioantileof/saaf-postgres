@@ -46,10 +46,15 @@ class Cobro extends Model
         'empresa_id',
         'estado_id',
         'created_at',
-        'updated_at' 
+        'updated_at',
+        'user_id',
     ];
 
     //uno a uno
+    public function user(){
+        return $this->hasOne(User::class, "id", "user_id");
+    }
+
     public function empresa(){
         return $this->hasOne(Empresa::class, "id", "empresa_id");
     }
@@ -103,5 +108,9 @@ class Cobro extends Model
                 }
             }
         });
+
+        static::creating(function (Model $model) {
+            $model->user_id = Auth::user()->id;
+        });        
     }
 }

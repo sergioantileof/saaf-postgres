@@ -3,9 +3,11 @@
 namespace App\Jobs;
 
 use App\Events\Requerimiento\NuevoRequerimientoEvent;
+use App\Models\Cobro;
 use App\Models\Email;
 use App\Models\EmailArchivo;
 use App\Models\EmailMail;
+use App\Models\ProcesoUser;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
@@ -23,9 +25,9 @@ class RecibirMensajeWhatsappJob implements ShouldQueue
     public int $cobroId;
     public int $empresaId;
     public array $extensiones;
+    public int $default_user_id;
 
-
-    public function __construct($respuesta, $Meta_Token, $bandejaId, $cobroId, $empresaId, $extensiones)
+    public function __construct(array $respuesta, string|null $Meta_Token, int $bandejaId, int $cobroId, int $empresaId, array $extensiones)
     {
 
         $this->respuesta = $respuesta;
@@ -40,7 +42,24 @@ class RecibirMensajeWhatsappJob implements ShouldQueue
     public function handle(): void
     {
 
-    
+        $nomina = Cobro::find($this->cobroId);
+        $this->default_user_id = $nomina->user_id;
+        $empresa_id = $nomina->empresa_id;
+
+        $matrizUsers = [];
+        $procesoUsers = ProcesoUser::where("proceso_id", "=", 1)->where("email_bandeja_id", "=", $this->bandejaId)->where("estado_id", "=", 1)->get();
+        $totalUsers = $procesoUsers->count();
+
+        if($totalUsers > 0)
+        {
+            foreach($procesoUsers as $procesoUser)
+            {
+                array_push($matrizUsers, $procesoUser->user_id);
+            }
+        }else{
+            array_push($matrizUsers, $this->default_user_id);
+        }
+
         $mime_type = NULL;
         // $messaging_product = $respuesta['entry'][0]['changes'][0]['value']['messaging_product'];
         // $display_phone_number = $respuesta['entry'][0]['changes'][0]['value']['metadata']['display_phone_number'];
@@ -72,7 +91,7 @@ class RecibirMensajeWhatsappJob implements ShouldQueue
         $leido = 0;
         $empresaId = $this->empresaId;
         $cobroId = $this->cobroId;
-        $userId = 1;
+        $userId = ($totalUsers > 0) ? $matrizUsers[random_int(0, ($totalUsers-1))] : $this->default_user_id;
         $Msgn = NULL;
         $estadoId = 4;
         $solicitudes = 1;
@@ -108,30 +127,32 @@ class RecibirMensajeWhatsappJob implements ShouldQueue
             
             $descarga = Http::withToken($this->Meta_Token)->get($url);
 
-                if( $descarga->successful() )
-                {
-                    $contents = $descarga->body();
-                    $filenameextension = $this->extensiones[$mime_type];
-                    $filenameName = Str::uuid() . '.' . $filenameextension;
-                    $filename = 'temporal/' . $filenameName; // Ajustar extensión según mime type
-                    Storage::disk('public')->put($filename, $contents);                     
-                }
+            $descarga = Http::withToken($this->Meta_Token)->get($url);
 
-            $uid = 0;
-            $mensajeId = $id;
-            $ruta = $filename;
-            $nombre = $filenameName;
-            $extension = $filenameextension;
-            $type = $mime_type;
-            $size = 0;
-            $emailId = $idEmail;
-            $empresaId = 1;
-            $cobroId = 1;
-            $origen = 'whatsapp';
-            $enviar = '0';
-            $enviado = '0';
+            if( $descarga->successful() )
+            {
+                $contents = $descarga->body();
+                $filenameextension = $this->extensiones[$mime_type];
+                $filenameName = Str::uuid() . '.' . $filenameextension;
+                $filename = 'temporal/' . $filenameName; // Ajustar extensión según mime type
+                Storage::disk('public')->put($filename, $contents);                     
 
-            EmailArchivo::createEmailArchivo($uid, $mensajeId, $ruta, $nombre, $extension, $type, $size, $emailId, $empresaId, $cobroId, $origen, $enviar, $enviado);
+                $uid = 0;
+                $mensajeId = $id;
+                $ruta = $filename;
+                $nombre = $filenameName;
+                $extension = $filenameextension;
+                $type = $mime_type;
+                $size = 0;
+                $emailId = $idEmail;
+                $empresaId = $empresa_id;
+                $cobroId = $this->cobroId;
+                $origen = 'whatsapp';
+                $enviar = '0';
+                $enviado = '0';
+
+                EmailArchivo::createEmailArchivo($uid, $mensajeId, $ruta, $nombre, $extension, $type, $size, $emailId, $empresaId, $cobroId, $origen, $enviar, $enviado);
+            }
 
         }
 
@@ -163,8 +184,8 @@ class RecibirMensajeWhatsappJob implements ShouldQueue
             $type = $mime_type;
             $size = 0;
             $emailId = $idEmail;
-            $empresaId = 1;
-            $cobroId = 1;
+            $empresaId = $empresa_id;
+            $cobroId = $this->cobroId;
             $origen = 'whatsapp';
             $enviar = '0';
             $enviado = '0';

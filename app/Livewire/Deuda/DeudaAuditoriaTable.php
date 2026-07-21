@@ -4,6 +4,7 @@ namespace App\Livewire\Deuda;
 
 use App\Exports\DeudaAuditoriaExportar;
 use App\Models\DeudaAuditoria;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
@@ -16,7 +17,7 @@ class DeudaAuditoriaTable extends Component
     use WithPagination;
 
     public int $subnomina_id;
-    public int $user_id = 1;
+    public int $user_id;
 
     public object $categorias;
     public object $clasificaciones;
@@ -36,6 +37,7 @@ class DeudaAuditoriaTable extends Component
     
     public function mount()
     {
+        $this->user_id = Auth::user()->id;
         $this->categorias = DeudaAuditoria::select(DB::Raw("DISTINCT categoria"))->where("subnomina_id", $this->subnomina_id)->get();
         $this->clasificaciones = DeudaAuditoria::select(DB::Raw("DISTINCT clasificacion"))->where("subnomina_id", $this->subnomina_id)->get();
     }

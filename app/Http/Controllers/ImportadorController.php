@@ -1828,6 +1828,12 @@ class ImportadorController extends Controller
     {
         ini_set('memory_limit', '3024M');
 
+        $userAgenda = AgendaProceso::getEmailUserAgendaId($IdAgenda);
+        // $userEmail = $userAgenda["email"];
+        // $userNombre = $userAgenda["nombre"];
+        $userId = $userAgenda["id"];
+        // $userEmpresaId = $userAgenda["empresa_id"];
+
         $matrizConfig = (array)$matrizConfig;
 
         $idDiscoAlmacenamiento = $matrizConfig["idDiscoAlmacenamiento"];
@@ -1840,7 +1846,7 @@ class ImportadorController extends Controller
         $periodoForm = $periodo;
         $fechaArchivo = date("Y-m-d");
         $estado_id = 1;//estado transitorio
-        $user_id = 1;//Administrador
+        $user_id = $userId;//Administrador
         $categoriaAgenda = 'importar débito';
 
         $emailProceso = new BrevoComunicacion();
@@ -2311,6 +2317,12 @@ class ImportadorController extends Controller
     {
         //ini_set('memory_limit', '3024M');
 
+        $userAgenda = AgendaProceso::getEmailUserAgendaId($IdAgenda);
+        // $userEmail = $userAgenda["email"];
+        // $userNombre = $userAgenda["nombre"];
+        $userId = $userAgenda["id"];
+        // $userEmpresaId = $userAgenda["empresa_id"];
+
         $emailProceso = new BrevoComunicacion();
         $emailProceso->setTemplateHTML(1);
         $emailProceso->setContenidoVariable(['{V1}', '{V2}', '{V3}', '{V4}', '{V5}', '{V6}', '{V7}', '{V8}', '{V9}', '{V10}']);
@@ -2372,7 +2384,7 @@ class ImportadorController extends Controller
             $tiempo =  $rendicionRecaudador->disco->disco_tiempo;
 
             $estado_id = 1;//estado transitorio
-            $user_id = 1;//Administrador
+            $user_id = $userId;//Administrador
             $proceso = "recaudador: $rendicionRecaudadorTitulo";
             $categoria = "rendición: $rendicionRecaudadorId";
             $estadoIdRendEncab = 1;

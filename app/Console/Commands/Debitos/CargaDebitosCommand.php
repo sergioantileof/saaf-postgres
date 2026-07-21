@@ -40,7 +40,7 @@ class CargaDebitosCommand extends Command
         $tipo_documento = $cobros->tipo_documento;
         $recauda = $cobros->recauda;
         $categoria = $cobros->categoria;
-        $user_id = 1;
+        $user_id = $cobros->user_id;
         $cobro_id = $cobros->id;
         $empresa_id = $cobros->empresa_id;
         $contar=0;
