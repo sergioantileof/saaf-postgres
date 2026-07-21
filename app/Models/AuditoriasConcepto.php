@@ -31,7 +31,7 @@ class AuditoriasConcepto extends Model
         if(Auth::check()) {
 
             static::addGlobalScope('empresa', function (Builder $builder) {
-                $builder->where('empresa_id', '=', Auth::user()->id);
+                $builder->where('empresa_id', '=', Auth::user()->empresa_id);
             });
 
             static::creating(function (Model $model) {
