@@ -71,7 +71,7 @@ class AgendaUnificador extends Component
         $user = Auth::user();
         $Proceso = $proceso;
         $UserId = $user->id;
-        $EmpresaId = 1;
+        $EmpresaId = $user->empresa_id;
         $CobroId = $this->cobroId;
         $SubnominaId = NULL;
         $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;

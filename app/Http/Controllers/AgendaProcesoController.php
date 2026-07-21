@@ -120,7 +120,7 @@ class AgendaProcesoController extends Controller
             $user = Auth::user();
             $Proceso = "generar-reporte-informe-deudas";
             $UserId = $user->id;
-            $EmpresaId = 1;
+            $EmpresaId = $user->empresa_id;
             $CobroId = $informe->cobro_id;
             $SubnominaId = $subnominaId;
             $Fecha = date("Y-m-d");
@@ -250,7 +250,7 @@ class AgendaProcesoController extends Controller
             $user = Auth::user();
             $Proceso = "generar-reporte-informe-default";
             $UserId = $user->id;
-            $EmpresaId = 1;
+            $EmpresaId = $user->empresa_id;
             $CobroId = $cobroId;
             $SubnominaId = $subnominaId;
             $Fecha = date("Y-m-d");
@@ -315,7 +315,7 @@ class AgendaProcesoController extends Controller
         $user = Auth::user();
         $Proceso = "generar-reporte-informe-deudas";
         $UserId = $user->id;
-        $EmpresaId = 1;
+        $EmpresaId = $user->empresa_id;
         $CobroId = $informe->cobro_id;
         $SubnominaId = NULL;
         $Fecha = date("Y-m-d");
@@ -372,7 +372,7 @@ class AgendaProcesoController extends Controller
         $user = Auth::user();
         $Proceso = $proceso;
         $UserId = $user->id;
-        $EmpresaId = 1;
+        $EmpresaId = $user->empresa_id;
         $CobroId = 1;
         $SubnominaId = NULL;
         $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;
@@ -451,7 +451,7 @@ class AgendaProcesoController extends Controller
         $user = Auth::user();
         $Proceso = $proceso;
         $UserId = $user->id;
-        $EmpresaId = 1;
+        $EmpresaId = $user->empresa_id;
         $CobroId = 1;
         $SubnominaId = NULL;
         $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;
@@ -542,7 +542,7 @@ class AgendaProcesoController extends Controller
         $Estados = [1, 16];
         $Proceso = "envio-emails-empleadores";
         $UserId = $user->id;
-        $EmpresaId = 1;
+        $EmpresaId = $user->empresa_id;
         $CobroId = $cobro_id;
         $SubnominaId = $subnomina_id;
         $Fecha = date("Y-m-d");
@@ -602,7 +602,7 @@ class AgendaProcesoController extends Controller
         $user = Auth::user();
         $Proceso = $proceso;
         $UserId = $user->id;
-        $EmpresaId = 1;
+        $EmpresaId = $user->empresa_id;
         $CobroId = 1;
         $SubnominaId = NULL;
         $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;

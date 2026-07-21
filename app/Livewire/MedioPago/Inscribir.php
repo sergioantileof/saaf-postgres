@@ -382,7 +382,7 @@ class Inscribir extends Component
 
         $tipoPersona = "natural";
         $estadoId = $this->estadoId;
-        $empresaId = 1;
+        $empresaId = $this->user->empresa_id;
         $nuevosContactos = '0';
         $contactoCel = '1';
         $contactoSms = '1';

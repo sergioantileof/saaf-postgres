@@ -1200,7 +1200,7 @@ class GraficosController extends Controller
         }
 
         $estado_credito_finalizado = [7];
-        $empresa_id = 1;
+        $empresa_id = Auth::user()->empresa_id;
         
 
         $cta_cte = (!empty($filtroCtacte)) ? $filtroCtacte : NULL;
@@ -2047,7 +2047,7 @@ class GraficosController extends Controller
         }
 
         $estado_credito_finalizado = [7];
-        $empresa_id = 1;
+        $empresa_id = Auth::user()->empresa_id;
         
 
         $cta_cte = (!empty($filtroCtacte)) ? $filtroCtacte : NULL;

@@ -120,7 +120,7 @@ class ComunicacionTable extends Component
         $user = Auth::user();
         $Proceso = $proceso;
         $UserId = $user->id;
-        $EmpresaId = 1;
+        $EmpresaId = $user->empresa_id;
         $CobroId = $this->nominaId;
         $SubnominaId = $this->subnominaId;
         $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;

@@ -129,6 +129,8 @@ class AgendaProceso extends Model
         $agenda =  AgendaProceso::with(['user'])->where("id", "=", $AgendaId)->first();
         $resp["email"] = $agenda->user->email;
         $resp["nombre"] = ucwords($agenda->user->name . ' ' . $agenda->user->lastname);
+        $resp["id"] = $agenda->user->id;
+        $resp["empresa_id"] = $agenda->user->empresa_id;
         return $resp;
     }     
 }

@@ -128,7 +128,7 @@ class SubnominaListadoActivas extends Component
         $user = Auth::user();
         $Proceso = $proceso;
         $UserId = $user->id;
-        $EmpresaId = 1;
+        $EmpresaId = $user->empresa_id;
         $CobroId = $this->cobro_id;
         $SubnominaId = $this->id;
         $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;
@@ -231,7 +231,7 @@ class SubnominaListadoActivas extends Component
             $user = Auth::user();
             $Proceso = $proceso;
             $UserId = $user->id;
-            $EmpresaId = 1;
+            $EmpresaId = $user->empresa_id;
             $CobroId = $this->cobro_id;
             $SubnominaId = $this->id;
             $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;

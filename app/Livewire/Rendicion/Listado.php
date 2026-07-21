@@ -281,7 +281,7 @@ class Listado extends Component
         $user = Auth::user();
         $Proceso = $proceso;
         $UserId = $user->id;
-        $EmpresaId = 1;
+        $EmpresaId = $user->empresa_id;
         $CobroId = 1;
         $SubnominaId = NULL;
         $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;
@@ -337,7 +337,7 @@ class Listado extends Component
         $user = Auth::user();
         $Proceso = $proceso;
         $UserId = $user->id;
-        $EmpresaId = 1;
+        $EmpresaId = $user->empresa_id;
         $CobroId = 1;
         $SubnominaId = NULL;
         $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;
@@ -389,7 +389,7 @@ class Listado extends Component
         $user = Auth::user();
         $Proceso = $proceso;
         $UserId = $user->id;
-        $EmpresaId = 1;
+        $EmpresaId = $user->empresa_id;
         $CobroId = 1;
         $SubnominaId = NULL;
         $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;

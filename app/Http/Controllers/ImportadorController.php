@@ -405,6 +405,8 @@ class ImportadorController extends Controller
         $userAgenda = AgendaProceso::getEmailUserAgendaId($IdAgenda);
         $userEmail = $userAgenda["email"];
         $userNombre = $userAgenda["nombre"];
+        $userId = $userAgenda["id"];
+        $userEmpresaId = $userAgenda["empresa_id"];
 
         $emailProceso = new BrevoComunicacion();
         $emailProceso->setTemplateHTML(1);
@@ -505,10 +507,10 @@ class ImportadorController extends Controller
 
             $estado = 'por digitar';
             $estadoId = 1;
-            $userId = 1;
+            $userId = $userId;
             $subnominaId = 1;
             $cobroId = $cobro_id;
-            $empresaId = 1;
+            $empresaId = $userEmpresaId;
             $matrizUsers = [];
             $defaultUserId = $userId;
             $defaultEstadoId = 4;
@@ -4540,6 +4542,12 @@ class ImportadorController extends Controller
     {
         ini_set('memory_limit', '1024M');
 
+        $userAgenda = AgendaProceso::getEmailUserAgendaId($IdAgenda);
+        $userEmail = $userAgenda["email"];
+        $userNombre = $userAgenda["nombre"];
+        $userId = $userAgenda["id"];
+        $userEmpresaId = $userAgenda["empresa_id"];
+
         $emailProceso = new BrevoComunicacion();
         $emailProceso->setTemplateHTML(1);
         $emailProceso->setContenidoVariable(['{V1}', '{V2}', '{V3}', '{V4}', '{V5}', '{V6}', '{V7}', '{V8}', '{V9}', '{V10}']);
@@ -4600,9 +4608,9 @@ class ImportadorController extends Controller
             $categoria = 'rendiciones';//$rendicionRecaudador->categoria;
 
             $estado_id = 1;//estado transitorio
-            $user_id = 1;//Administrador
+            $user_id = $userId;//Administrador
             $cobro_id = $rendicionRecaudador->id;
-            $empresa_id = 1;//$cobros->empresa_id;
+            $empresa_id = $userEmpresaId;//$cobros->empresa_id;
             $plazo_vencimiento = 0;//$cobros->plazo_vencimiento;
             $tipo_documento = 'archivo';//$cobros->tipo_documento;
             $recauda = 'si';//$cobros->recauda;

@@ -14,6 +14,7 @@ use App\Models\Grafico;
 use App\Models\GraficoColumna;
 use App\Rules\ValidaOrigenActualizaIndice;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ConfiguracionController extends Controller
 {
@@ -292,14 +293,14 @@ class ConfiguracionController extends Controller
 
     }
 
-    public function columnaNomina($tipo, $cobro_id)
+    public function columnaNomina(string $tipo, int $cobro_id)
     {
 
         if($tipo == 'rendicion')
         {
             $rendicionRecaudador = RendicionRecaudador::where('id', $cobro_id)->first();
             $cobro = [];
-            $empresa_id = 1;
+            $empresa_id = Auth::user()->empresa_id;
         }else{
             $cobro = Cobro::where('id', $cobro_id)->first();
             $empresa_id = $cobro->empresa_id;

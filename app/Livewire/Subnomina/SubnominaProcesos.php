@@ -58,7 +58,7 @@ class SubnominaProcesos extends Component
         $user = Auth::user();
         $Proceso = $proceso;
         $UserId = $user->id;
-        $EmpresaId = 1;
+        $EmpresaId = $user->empresa_id;
         $CobroId = $this->idNomina;
         $SubnominaId = $this->idSubnomina;
         $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;

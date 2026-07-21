@@ -177,7 +177,7 @@ class AgendaReporteSeguroCmf extends Component
             $user = Auth::user();
             $Proceso = $proceso;
             $UserId = $user->id;
-            $EmpresaId = 1;
+            $EmpresaId = $user->empresa_id;
             $CobroId = $this->nominaIds[0];
             $SubnominaId = NULL;
             $Fecha = (empty($fechaEjecucion)) ? date("Y-m-d") : $fechaEjecucion;

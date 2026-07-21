@@ -186,7 +186,7 @@ class MallaTable extends Component
 
         $cantidadGuardado = 0;
         $cantidadNoGuardado = 0;
-        $empresaId = 1;
+        $empresaId = Auth::user()->empresa_id;
 
         $diasHabiles = [1,2,3,4,5];
 
