@@ -67,6 +67,7 @@ class RecaudacionGlobal extends Component
     public function getQuery(): array
     {
 
+        $arrayGrafico = [];
         $arrayGrafico1 = [];
         $where = [];
         $whereIn = false;
@@ -120,23 +121,24 @@ class RecaudacionGlobal extends Component
                 $arrayGrafico1['cantidad'][] = $Query->cantidad;
                 $arrayGrafico1['total'][] = $Query->total;
             }
-        }
 
-        $arrayGrafico = [
-            "series" => [
-                [
-                    "name" => "Cantidad",
-                    "data" => $arrayGrafico1['cantidad'],
-                    "type" => "line",
+            $arrayGrafico = [
+                "series" => [
+                    [
+                        "name" => "Cantidad",
+                        "data" => $arrayGrafico1['cantidad'],
+                        "type" => "line",
+                    ],
+                    [
+                        "name" => "Monto (MM)",
+                        "data" => $arrayGrafico1['total'],
+                        "type" => "bar",
+                    ]
                 ],
-                [
-                    "name" => "Monto (MM)",
-                    "data" => $arrayGrafico1['total'],
-                    "type" => "bar",
-                ]
-            ],
-            "categorias" => $arrayGrafico1['campo']
-        ];
+                "categorias" => $arrayGrafico1['campo']
+            ];
+
+        }
 
         return $arrayGrafico;
     }
@@ -144,6 +146,7 @@ class RecaudacionGlobal extends Component
     public function getQueryDevengoPeriodo(): array
     {
 
+        $arrayGrafico = [];
         $arrayGrafico1 = [];
         $where = [];
         $whereIn = false;
@@ -212,19 +215,20 @@ class RecaudacionGlobal extends Component
                 }
                 $arrayGrafico1[$Query->nomina->titulo][] = $valor;
             }
+
+            $series = [];
+
+            foreach($arrayGrafico1 as $nomina => $datos)
+            {
+                $series[] = ["name" => ucwords($nomina), "data" => $datos];    
+            }
+
+            $arrayGrafico = [
+                "series" => $series,
+                "categorias" => $periodos
+            ];
+
         }
-
-        $series = [];
-
-        foreach($arrayGrafico1 as $nomina => $datos)
-        {
-            $series[] = ["name" => ucwords($nomina), "data" => $datos];    
-        }
-
-        $arrayGrafico = [
-            "series" => $series,
-            "categorias" => $periodos
-        ];
 
         return $arrayGrafico;
     }
@@ -232,6 +236,7 @@ class RecaudacionGlobal extends Component
     public function getQueryEfectividad(): array
     {
 
+        $arrayGrafico = [];
         $arrayGrafico1 = [];
         $where = [];
         $whereIn = false;
@@ -312,18 +317,19 @@ class RecaudacionGlobal extends Component
                 $arrayGrafico1['efectividad'][] = round((($Query->cantidad_recauda / $Query->cantidad) * 100), 2);
                 $arrayGrafico1['total'][] = $Query->total;
             }
-        }
 
-        $arrayGrafico = [
-            "series" => [
-                [
-                    "name" => "Porcentaje",
-                    "data" => $arrayGrafico1['efectividad'],
-                    "type" => "bar",
-                ]
-            ],
-            "categorias" => $arrayGrafico1['campo']
-        ];
+            $arrayGrafico = [
+                "series" => [
+                    [
+                        "name" => "Porcentaje",
+                        "data" => $arrayGrafico1['efectividad'],
+                        "type" => "bar",
+                    ]
+                ],
+                "categorias" => $arrayGrafico1['campo']
+            ];
+        
+        }
 
         return $arrayGrafico;
     }
