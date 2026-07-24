@@ -1882,7 +1882,7 @@ class GraficosController extends Controller
 
                 foreach($subnominasAnterior as $subnominaAnterior)
                 {
-                        $idsSubnominas[] = $subnomina->id;
+                        $idsSubnominas[] = $subnominaAnterior->id;
                         $cantidadAnterior += $subnominaAnterior->cantidad;
                         $totalAnterior += $subnominaAnterior->total;
                         $aseguradosAnterior += $subnominaAnterior->asegurados;
