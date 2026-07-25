@@ -21,7 +21,7 @@
                 @enderror        
             </div>        
             <div class="col-md-6 mb-3">
-                <label class="form-label">Monto Aporte {{ $configuraciones['aporteMinimo'] }}</label>
+                <label class="form-label">Monto Aporte Mínimo: {{(isset($configuraciones['aporteMinimo'])) ? $configuraciones['aporteMinimo'] : NULL}}</label>
                 <input type="number" class="form-control" placeholder="Monto" aria-label="Monto" wire:model="monto">
                 @error('monto')
                     <span class="text-danger">{{$message}}</span>
