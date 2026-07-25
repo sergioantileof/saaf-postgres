@@ -320,7 +320,7 @@ class ConciliacionTable extends Component
             if( $proceso == 'derivar' )
             {
                 $this->derivarUsers = NULL;
-                $this->derivarUserId = '';
+                $this->derivarUserId = NULL;
                 $this->derivarPoliza = '';
                 $this->derivarContrato = '';
                 $this->derivarObservacion = '';
