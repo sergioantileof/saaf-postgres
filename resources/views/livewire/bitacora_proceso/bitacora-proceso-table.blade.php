@@ -2,12 +2,26 @@
     <div class="row mb-3 border rounded-lg">
         <div class="col-xl-2 my-2">
             <label for="categoria" class="form-label">Categoría</label>
-            <input type="text" class="form-control" wire:model.live="categoria" placeholder="Categoría">
+            <input type="text" class="form-control" wire:model="categoria" placeholder="Categoría">
         </div>
         <div class="col-xl-2 my-2">
             <label for="glosa" class="form-label">Glosa</label>
-            <input type="text" class="form-control" wire:model.live="glosa" placeholder="Glosa">
+            <input type="text" class="form-control" wire:model="glosa" placeholder="Glosa">
         </div>
+        <div class="col-3">
+            <div class="row">
+                <div class="col-12 mt-4">
+                    <button type="button" class="btn btn-primary-light my-2 me-2" wire:click="aplicarFiltros" wire:target="aplicarFiltros" wire:loading.class="opacity-50" wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="aplicarFiltros">Buscar</span>
+                        <span wire:loading wire:target="aplicarFiltros">Buscando...</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary-light my-2 me-2" wire:click="borrarFiltros" wire:target="borrarFiltros" wire:loading.class="opacity-50" wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="borrarFiltros">Borrar Filtros</span>
+                        <span wire:loading wire:target="borrarFiltros">Borrando...</span>
+                    </button>
+                </div>
+            </div>
+        </div>        
     </div>
 
     <div class="row my-3">
