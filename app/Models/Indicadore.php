@@ -9,6 +9,8 @@ class Indicadore extends Model
 {
     use HasFactory;
 
+    protected $table = 'indicadores';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -24,7 +26,7 @@ class Indicadore extends Model
             ];
     } 
 
-    public static function createIndicador($codigo, $fecha, $valor)
+    public static function createIndicador(string $codigo, string $fecha, float $valor)
     {
         $estado = false;
         $existeEmail = Indicadore::where("codigo", "=", $codigo)->where("fecha", "=", $fecha)->first();

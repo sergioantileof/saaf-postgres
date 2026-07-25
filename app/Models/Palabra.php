@@ -9,6 +9,8 @@ class Palabra extends Model
 {
     use HasFactory;
 
+    protected $table = 'palabras';
+
     public $timestamps = false;
 
     protected $fillable = [

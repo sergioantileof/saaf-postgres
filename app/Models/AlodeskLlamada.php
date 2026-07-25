@@ -9,6 +9,8 @@ class AlodeskLlamada extends Model
 {
     use HasFactory;
     
+    protected $table = 'alodesk_llamadas';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -45,7 +47,7 @@ class AlodeskLlamada extends Model
         'auditada_fecha'
     ];
 
-    public static function createAloDeskLlamada($matrizDatos)
+    public static function createAloDeskLlamada(array $matrizDatos)
     {
         $llamada = NULL;
         $idLlamada = $matrizDatos['uniqueid'];

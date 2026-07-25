@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -9,6 +10,8 @@ use Illuminate\Support\Facades\Auth;
 class BitacoraProceso extends Model
 {
     use HasFactory;
+
+    protected $table = 'bitacora_procesos';
 
     protected $fillable = [
         'categoria',
@@ -26,6 +29,32 @@ class BitacoraProceso extends Model
         'created_at',
         'updated_at'
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('bitacora_procesos.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+
+    public function user(){
+        return $this->hasMany(User::class, 'id', 'user_id');
+    }
+
+    public function nomina(){
+        return $this->hasMany(Cobro::class, 'id', 'cobro_id');
+    }
+
+    public function empresa(){
+        return $this->hasMany(Empresa::class, 'id', 'empresa_id');
+    }
 
     public static function createBitacoraProceso(array $matrizBitacora)
     {

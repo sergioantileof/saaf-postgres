@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class ColumnaInformeFiltro extends Model
 {
     use HasFactory;
+
+    protected $table = 'columna_informe_filtros';
 
     public $fillable = [
         'columna_informe_id',
@@ -24,8 +28,23 @@ class ColumnaInformeFiltro extends Model
         'estado_id',
         'created_at',
         'updated_at',
+        'empresa_id',
     ];
 
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('columna_informe_filtros.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+        
     public function informe(){
         return $this->hasOne(ColumnaInforme::class, "columna_informe_id", "id");
     }
@@ -38,6 +57,10 @@ class ColumnaInformeFiltro extends Model
         return $this->hasOne(Columna::class, "id", "columna_id");
     }
 
+    public function empresa() {
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }
+        
     protected function getRequerido(): Attribute
     {
         return Attribute::make(
@@ -45,7 +68,7 @@ class ColumnaInformeFiltro extends Model
         );
     }
 
-    public static function getColumnaFiltrosRendiciones($rendicionRecaudadorId)
+    public static function getColumnaFiltrosRendiciones(int $rendicionRecaudadorId)
     {
         $sql = ColumnaInformeFiltro::leftJoin('columnas', 'columnas.id', 'columna_informe_filtros.columna_id')
                                 ->select(

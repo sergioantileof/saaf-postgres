@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -9,6 +10,8 @@ use Illuminate\Support\Facades\Auth;
 class DatosCierre extends Model
 {
     use HasFactory;
+
+    protected $table = 'datos_cierres';
 
     protected $fillable = [
         'titulo',
@@ -23,9 +26,29 @@ class DatosCierre extends Model
         'user_id',
         'estado_id',
         'created_at',
-        'updated_at'
+        'updated_at',
+        'empresa_id',
     ];
 
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('datos_cierres.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+
+    //Relación uno a uno
+    public function empresa(){
+        return $this->hasMany(Empresa::class, 'id', 'empresa_id');
+    }
+        
     public function estado(){
         return $this->hasOne(Estado::class, "id", "estado_id");
     }
@@ -34,7 +57,7 @@ class DatosCierre extends Model
         return $this->hasOne(User::class, "id", "user_id");
     }
 
-    public static function createDatosCierres($titulo, $categoria, $periodo, $estado, $motivo, $cantidad, $total, $columnableId, $columnableType, $userId, $estadoId)
+    public static function createDatosCierres(string $titulo, string $categoria, string $periodo, string $estado, string $motivo, int $cantidad, int $total, int $columnableId, string $columnableType, int $userId, int $estadoId)
     {
         $titulo = (!empty($titulo)) ? $titulo : NULL;
         $categoria = (!empty($categoria)) ? $categoria : NULL;

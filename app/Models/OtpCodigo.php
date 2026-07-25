@@ -2,11 +2,19 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class OtpCodigo extends Model
 {
+
+    use HasFactory;
+
+    protected $table = 'otp_codigos';
+
     protected $fillable = [
         'codigo',
         'canal',
@@ -15,9 +23,24 @@ class OtpCodigo extends Model
         'fecha_expiracion',
         'estado_id',
         'created_at',
-        'updated_at'
+        'updated_at',
+        'empresa_id',
     ];
 
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('otp_codigos.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+        
     protected function casts(): array
     {
         return [
@@ -55,7 +78,7 @@ class OtpCodigo extends Model
         return $this->hasOne(Estado::class, "id", "estado_id");
     }
 
-    public static function createOtpCodigo($codigo, $canal, $valor, $fechaInicio, $fechaExpiracion)
+    public static function createOtpCodigo(int $codigo, string $canal, string $valor, string $fechaInicio, string $fechaExpiracion)
     {
         $insert['codigo'] = $codigo;
         $insert['canal'] = $canal;
@@ -70,7 +93,7 @@ class OtpCodigo extends Model
     }
 
 
-    public static function validaOtpCodigo($codigo, $email, $estadoId)
+    public static function validaOtpCodigo(int $codigo, string $email, int $estadoId)
     {
         
         $update['estado_id'] = $estadoId;//1 = activo ; 2 = inactivo ; 28 = validado 

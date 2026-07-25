@@ -10,7 +10,7 @@ class Banco extends Model
     use HasFactory;
 
     //protected $connection = '';
-    //protected $table = '';
+    protected $table = 'bancos';
 
     protected $fillable = [
         'codigo',

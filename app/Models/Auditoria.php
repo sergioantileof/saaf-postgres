@@ -11,6 +11,8 @@ class Auditoria extends Model
 {
     use HasFactory;
 
+    protected $table = 'auditorias';
+
     protected $fillable = [
         'titulo',
         'tipo',
@@ -18,21 +20,21 @@ class Auditoria extends Model
         'cobro_id',
         'user_id',
         'created_at',
-        'updated_at'
+        'updated_at',
+        'empresa_id',
     ];
 
     protected static function booted(): void
     {
         if(Auth::check()) {
-
-            static::addGlobalScope('empresa', function (Builder $builder) {
-                $builder->where('empresa_id', '=', Auth::user()->empresa_id);
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('auditorias.empresa_id', '=', $empresaId);
             });
 
-            static::creating(function (Model $model) {
-                $model->empresa_id = Auth::user()->empresa_id;
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
             });
-            
         }
     }
 
@@ -47,4 +49,8 @@ class Auditoria extends Model
     public function user(){
         return $this->hasOne(User::class, "id", "user_id");
     }
+
+    public function empresa(){
+        return $this->hasMany(Empresa::class, 'id', 'empresa_id');
+    }    
 }

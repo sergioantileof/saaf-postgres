@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class TareasProgramada extends Model
 {
 
+    protected $table = 'tareas_programadas';
+
     protected $fillable = [
 	    'comando',
 	    'cron',

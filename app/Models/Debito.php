@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class Debito extends Model
 {
     use HasFactory;
+
+    protected $table = 'debitos';
 
     protected $fillable = [
         'periodo',
@@ -34,6 +38,20 @@ class Debito extends Model
         'updated_at',
         'cliente_id',
     ];
+
+    protected static function booted()
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $columnas = array_column($builder->getQuery()->wheres, 'column');
+                if(!in_array("debitos.empresa_id", $columnas))
+                {
+                    $builder->where('debitos.empresa_id', '=', $empresaId);
+                }
+            });
+        }        
+    }
 
     public function nomina()
     {

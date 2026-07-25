@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class ApisAcceso extends Model
 {
+
+    protected $table = 'apis_accesos';
+
     public $timestamps = false;
 
     protected $fillable = [

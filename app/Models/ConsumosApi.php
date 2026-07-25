@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class ConsumosApi extends Model
 {
+    
+    protected $table = 'consumos_apis';
+
     public $autoincrement = false;
 
     public $incrementing = false;

@@ -9,6 +9,8 @@ class Empresa extends Model
 {
     use HasFactory;
 
+    protected $table = 'empresas';
+
     protected $fillable = [
         'razon_social',
         'rut',

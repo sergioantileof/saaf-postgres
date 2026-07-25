@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 class Credito extends Model
 {
     use HasFactory;
+
+    protected $table = 'creditos';
 
     protected $fillable = [
         'key',
@@ -57,6 +60,17 @@ class Credito extends Model
                 }
             }
         });
+
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $columnas = array_column($builder->getQuery()->wheres, 'column');
+                if(!in_array("creditos.empresa_id", $columnas))
+                {
+                    $builder->where('creditos.empresa_id', '=', $empresaId);
+                }
+            });
+        }        
     }
 
     public function comprobanteDetalle(){
@@ -73,6 +87,10 @@ class Credito extends Model
 
     public function cartola(){
         return $this->hasOne(Cartola::class, "id", "cartola_id");
+    }
+
+    public function empresa() {
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
     }
 
     public static function updateEstadoSla($credito_id, $estado_id, $fecha = NULL, $sla_plazo = 0)

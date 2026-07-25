@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class OcrResultado extends Model
 {
+
+    protected $table = 'ocr_resultados';
+
     protected $fillable = [
         'tipo',
         'imagen',

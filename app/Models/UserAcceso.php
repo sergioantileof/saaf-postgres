@@ -9,6 +9,8 @@ class UserAcceso extends Model
 {
     use HasFactory;
 
+    protected $table = 'user_accesos';
+
     protected $fillable = [
         'tipo', //'póliza', 'rut', 'rut_2', 'holding', 'intermediario', 'rut_supervisor', 'rut_colaborador'
         'user_id',
@@ -27,7 +29,7 @@ class UserAcceso extends Model
         return $this->hasOne(Cobro::class, "id", "cobro_id");
     }
 
-    public static function userAccesoCreate($tipo, $user_id, $nominaId, $estadoId)
+    public static function userAccesoCreate(string $tipo, int $user_id, int $nominaId, int $estadoId)
     {
 
         $userAcceso = UserAcceso::create([
@@ -42,7 +44,7 @@ class UserAcceso extends Model
         return $userAcceso->id;
     }
 
-    public static function userAccesoUpdate($idAcceso, $tipo, $estadoId)
+    public static function userAccesoUpdate(int $idAcceso, string $tipo, int $estadoId)
     {
 
         $update['tipo'] = $tipo;

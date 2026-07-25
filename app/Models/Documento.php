@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class Documento extends Model
 {
     use HasFactory;
+
+    protected $table = 'documentos';
 
     protected $fillable = [
         'storage',
@@ -29,9 +33,23 @@ class Documento extends Model
         'empresa_id',
         'deuda_id',
         'created_at',
-        'updated_at'
+        'updated_at',
     ];
 
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('documentos.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+        
     public function user(){
         return $this->hasOne(User::class, "id", "user_id");
     }
@@ -44,10 +62,14 @@ class Documento extends Model
         return $this->hasOne(Empresa::class, "id", "empresa_id");
     }
 
-    public static function createDocumento($datos)
+    public static function createDocumento(array $datos)
     {
 
-        $documento = Documento::where("titulo", "=", $datos['titulo'])->where("rut", "=", $datos['rut'])->where("modulo", "=", $datos['modulo'])->first();
+        $documento = Documento::where("titulo", "=", $datos['titulo'])
+                                ->where("rut", "=", $datos['rut'])
+                                ->where("modulo", "=", $datos['modulo'])
+                                ->where("empresa_id", "=", $datos['empresa_id'])
+                                ->first();
 
             if(empty($documento))
             {

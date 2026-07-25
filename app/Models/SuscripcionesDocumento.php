@@ -2,10 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class SuscripcionesDocumento extends Model
 {
+
+    protected $table = 'suscripciones_documentos';
+
     protected $fillable = [
         'titulo',
         'ruta',
@@ -15,7 +20,22 @@ class SuscripcionesDocumento extends Model
         'estado_id',
         'created_at',
         'updated_at',
+        'empresa_id',
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('suscripciones_documentos.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
 
     public function suscripcion(){
         return $this->hasOne(Suscripcion::class, "id", "suscripcion_id");
@@ -24,4 +44,9 @@ class SuscripcionesDocumento extends Model
     public function estado(){
         return $this->hasOne(Estado::class, "id", "estado_id");
     }
+
+    public function empresa(){
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }
+
 }

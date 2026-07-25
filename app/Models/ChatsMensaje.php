@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class ChatsMensaje extends Model
 {
+
+    protected $table = 'chats_mensajes';
+
     protected $fillable = [
         'texto',
         'leido',

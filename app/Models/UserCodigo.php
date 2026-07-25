@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class UserCodigo extends Model
 {
     use HasFactory;
+
+    protected $table = 'user_codigos';
 
     protected $fillable = [
         'rut',
@@ -20,6 +24,20 @@ class UserCodigo extends Model
         'created_at',
         'updated_at'
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('user_codigos.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
 
     public function empresa(){
         return $this->hasOne(Empresa::class, "id", "empresa_id");
@@ -46,11 +64,11 @@ class UserCodigo extends Model
         return $this->belongsTo(User::class, "id", "user_id");
     }
 
-    public static function userCodigoCreate($rut, $codigo, $userAccesoId, $user_id, $empresa_id, $nominaId, $estadoId)
+    public static function userCodigoCreate(?int $rut, string $codigo, int $userAccesoId, int $user_id, int $empresa_id, int $nominaId, int $estadoId)
     {
 
         $uc = UserCodigo::create([
-            'rut' => NULL,
+            'rut' => $rut,
             'codigo' => $codigo,
             'user_acceso_id' => $userAccesoId,
             'user_id' => $user_id,
@@ -64,7 +82,7 @@ class UserCodigo extends Model
         return $uc->id; 
     }
 
-    public static function userCodigoUpdate($idCodigo, $estadoId)
+    public static function userCodigoUpdate(int $idCodigo, int $estadoId)
     {
 
         $update['estado_id'] = $estadoId;

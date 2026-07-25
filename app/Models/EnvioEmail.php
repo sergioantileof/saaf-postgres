@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class EnvioEmail extends Model
 {
     use HasFactory;
+
+    protected $table = 'envio_emails';
 
     protected $fillable = [
         'categoria',
@@ -43,6 +47,20 @@ class EnvioEmail extends Model
         'updated_at'
     ];
 
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('envio_emails.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+        
     public function nomina(){
         return $this->hasOne(Cobro::class, "id", "cobro_id");
     }
@@ -65,5 +83,9 @@ class EnvioEmail extends Model
     
     public function clienteRutWsp(){
         return $this->hasOne(Cliente::class, "rut", "rut")->where("contacto_wsp", "=", "1");
+    } 
+    
+    public function deuda(){
+        return $this->hasOne(Deuda::class, "id", "deuda_id");
     }    
 }

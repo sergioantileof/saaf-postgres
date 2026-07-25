@@ -2,29 +2,47 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class Pago extends Model
 {
     use HasFactory;
 
+    protected $table = 'pagos';
+
     protected $fillable = [
-        'persona', //VARCHAR(25) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci' COMMENT 'jurídico ; natural',
-        'medio_pago', //BIGINT(3) UNSIGNED NOT NULL COMMENT '1 = webpay ; 2 = transferencia; 3 = one click',
-        'total', //DOUBLE(20, 0) NOT NULL,
-        'rut', //BIGINT(20) UNSIGNED NOT NULL,
-        'contrato', //VARCHAR(30) NOT NULL COLLATE 'utf8mb4_unicode_ci' COMMENT 'póliza, contrato, número socio',
-        'documento', //BIGINT(20) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci' COMMENT 'factura, boleta, nota de cobro, comprobante, etc',
-        'periodo', //DATE NULL DEFAULT NULL,
-        'token', //VARCHAR(250) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci' COMMENT 'token de algún medio de pago',
-        'tarjeta', //VARCHAR(20) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci' COMMENT 'últimos 4 dígitos',
-        'tipo_tarjeta', //VARCHAR(20) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci' COMMENT 'visa, master, etc',
-        'user_id', //BIGINT(20) UNSIGNED NOT NULL,
-        'empresa_id', //BIGINT(20) UNSIGNED NOT NULL,
-        'cobro_id', //BIGINT(20) UNSIGNED NOT NULL,
-        'estado_id', //BIGINT(20) UNSIGNED NOT NULL DEFAULT '1',
-        'created_at', //TIMESTAMP NULL DEFAULT NULL,
-        'updated_at', //TIMESTAMP NULL DEFAULT NULL,
+        'persona',
+        'medio_pago',
+        'total',
+        'rut',
+        'contrato',
+        'documento',
+        'periodo',
+        'token',
+        'tarjeta',
+        'tipo_tarjeta',
+        'user_id',
+        'empresa_id',
+        'cobro_id',
+        'estado_id',
+        'created_at',
+        'updated_at',
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('pagos.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }    
 }

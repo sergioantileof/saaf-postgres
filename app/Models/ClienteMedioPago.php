@@ -6,10 +6,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 
 class ClienteMedioPago extends Model
 {
     use HasFactory;
+
+    protected $table = 'cliente_medio_pagos';
 
     protected $fillable = [
         'cliente_id',
@@ -28,7 +32,22 @@ class ClienteMedioPago extends Model
         'estado_id',
         'created_at',
         'updated_at',
+        'empresa_id',
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('cliente_medio_pagos.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    } 
 
     //Relaciomes 1 a 1
     public function user(){
@@ -59,7 +78,7 @@ class ClienteMedioPago extends Model
     }
 
     /* MÉTODOS PARA GENERAR QUERYS*/
-    public static function getNuevoFolioMedioPago($folioInicio)
+    public static function getNuevoFolioMedioPago(int $folioInicio)
     {
         $nuevoFolio = NULL;
         $medioPago = ClienteMedioPago::select(DB::Raw("MAX(folio) as ultimoFolio"))->first();

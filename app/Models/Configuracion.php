@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Class\TipoDato;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class Configuracion extends Model
 {
@@ -24,7 +26,36 @@ class Configuracion extends Model
         'proceso_id',
         'cobro_id',
         'nomina_id',
+        'empresa_id',
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('configuraciones.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+
+    public function nomina()
+    {
+        return $this->hasOne(Cobro::class, "id", "cobro_id");
+    }
+
+    public function proceso()
+    {
+        return $this->hasOne(Proceso::class, "id", "proceso_id");
+    }
+    
+    public function empresa(){
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }
 
     public static function getConfiguraciones(int|null $nominaId, array|null $procesoId)
     {

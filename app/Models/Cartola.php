@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -9,6 +10,8 @@ use Illuminate\Support\Facades\Auth;
 class Cartola extends Model
 {
     use HasFactory;
+
+    protected $table = 'cartolas';
 
     protected $fillable = [
         'banco_id',
@@ -44,9 +47,17 @@ class Cartola extends Model
         return $this->hasOne(Estado::class, 'id', 'estado_id');
     }
 
+    public function user() {
+        return $this->hasOne(User::class, "id", "user_id");
+    }   
+
     public function empresa(){
         return $this->hasOne(Empresa::class, 'id', 'empresa_id');
     }    
+
+    public function nomina(){
+        return $this->hasOne(Cobro::class, "id", "cobro_id");
+    }
 
     protected static function booted()
     {
@@ -65,5 +76,17 @@ class Cartola extends Model
                 }
             }
         });
+        
+        if(Auth::check()) {
+            $empresaId = $user->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('cartolas.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+
     }
 }

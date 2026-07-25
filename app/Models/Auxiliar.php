@@ -27,20 +27,20 @@ class Auxiliar extends Model
         'estado_id',
         'created_at',
         'updated_at',
+        'empresa_id',
     ];
 
     protected static function booted(): void
     {
         if(Auth::check()) {
-
-            static::addGlobalScope('empresa', function (Builder $builder) {
-                $builder->where('empresa_id', '=', Auth::user()->empresa_id);
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('auxiliares.empresa_id', '=', $empresaId);
             });
 
-            static::creating(function (Model $model) {
-                $model->empresa_id = Auth::user()->empresa_id;
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
             });
-            
         }
     }
 
@@ -48,5 +48,9 @@ class Auxiliar extends Model
     {
         return $this->hasOne(Estado::class, "id", "estado_id");
     }
+    
+    public function empresa(){
+        return $this->hasMany(Empresa::class, 'id', 'empresa_id');
+    }    
 
 }

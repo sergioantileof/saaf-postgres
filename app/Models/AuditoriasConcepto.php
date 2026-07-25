@@ -12,6 +12,8 @@ class AuditoriasConcepto extends Model
 {
     use HasFactory;
 
+    protected $table = 'auditorias_conceptos';
+
     protected $fillable = [
         'titulo',
         'tipo_valor',
@@ -23,21 +25,21 @@ class AuditoriasConcepto extends Model
         'cobro_id',
         'user_id',
         'created_at',
-        'updated_at'
+        'updated_at',
+        'empresa_id',
     ];
 
     protected static function booted(): void
     {
         if(Auth::check()) {
-
-            static::addGlobalScope('empresa', function (Builder $builder) {
-                $builder->where('empresa_id', '=', Auth::user()->empresa_id);
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('auditorias_conceptos.empresa_id', '=', $empresaId);
             });
 
-            static::creating(function (Model $model) {
-                $model->empresa_id = Auth::user()->empresa_id;
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
             });
-            
         }
     }
 
@@ -57,6 +59,10 @@ class AuditoriasConcepto extends Model
         return $this->hasOne(User::class, "id", "user_id");
     }
 
+    public function empresa(){
+        return $this->hasMany(Empresa::class, 'id', 'empresa_id');
+    }
+        
     protected function nameObligatorio(): Attribute
     {
         return Attribute::make(

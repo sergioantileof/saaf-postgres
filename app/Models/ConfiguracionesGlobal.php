@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Class\TipoDato;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class ConfiguracionesGlobal extends Model
 {
@@ -20,7 +22,26 @@ class ConfiguracionesGlobal extends Model
         'atributo',
         'valor',
         'valor_posible',
+        'empresa_id',
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('configuraciones_globales.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+
+    public function empresa(){
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }
 
     public function createConfiguracionGlobal($grupo, $subgrupo, $tipo_dato, $titulo, $atributo, $valor, $valor_posible)
     {

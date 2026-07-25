@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class ApisRut extends Model
 {
+
+    protected $table = 'apis_ruts';
+
     public $timestamps = false;
 
     protected $fillable = [

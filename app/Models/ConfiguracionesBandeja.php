@@ -3,10 +3,14 @@
 namespace App\Models;
 
 use App\Class\TipoDato;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class ConfiguracionesBandeja extends Model
 {
+
+    protected $table = 'configuraciones_bandejas';
 
     public $timestamps = false;
 
@@ -19,9 +23,38 @@ class ConfiguracionesBandeja extends Model
         'valor',
         'valor_posible',
         'bandeja_id',
-        'nomina_id'
+        'nomina_id',
+        'empresa_id',
     ];
  
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('configuraciones_bandejas.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+
+    public function bandeja()
+    {
+        return $this->hasOne(EmailBandeja::class, "id", "bandeja_id");
+    }
+
+    public function nomina()
+    {
+        return $this->hasOne(Cobro::class, "id", "nomina_id");
+    }
+    
+    public function empresa(){
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }
+
     public function createConfiguracionBandeja($grupo, $subgrupo, $tipo_dato, $titulo, $atributo, $valor, $valor_posible, $bandejaId, $nominaId)
     {
 

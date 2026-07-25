@@ -9,6 +9,8 @@ class EstadoModulo extends Model
 {
     use HasFactory;
 
+    protected $table = 'estado_modulos';
+
     protected $fillable = [
         'estado_id',
         'modulo',

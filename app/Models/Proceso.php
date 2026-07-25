@@ -9,6 +9,8 @@ class Proceso extends Model
 {
     use HasFactory;
 
+    protected $table = 'procesos';
+
     protected $fillable = [
         'modulo',
         'titulo',

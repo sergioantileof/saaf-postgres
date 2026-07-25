@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -10,24 +11,52 @@ class GlosaHistorico extends Model
 {
     use HasFactory;
 
+    protected $table = 'glosa_historicos';
+
     protected $fillable = [
         'glosa',
-        'accion', //ENUM('procesa','deriva') NOT NULL COLLATE 'utf8mb4_unicode_ci',
-        'rut', //BIGINT(20) NULL DEFAULT NULL,
-        'dv', //VARCHAR(1) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
-        'poliza', //VARCHAR(30) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
-        'contrato', //VARCHAR(30) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
-        'agrupa', //TINYINT(1) NOT NULL DEFAULT '0',
-        'cobro_ids', //VARCHAR(25) NOT NULL COMMENT 'ids la tabla Cobro para definir en qué nómina(s) se realiza el cruce, forma json [1,2,3]' COLLATE 'utf8mb4_unicode_ci',
-        'cobro_agrupa', //VARCHAR(100) NULL DEFAULT NULL COMMENT '[1 => [campo_1, campo_2], 2 => [campo_1]' COLLATE 'utf8mb4_unicode_ci',
-        'deriva', //TINYINT(1) NOT NULL DEFAULT '0',
-        'deriva_user_id', //BIGINT(20) UNSIGNED NULL DEFAULT NULL,
-        'cartola_id', //BIGINT(20) UNSIGNED NOT NULL,
-        'user_id', //BIGINT(20) UNSIGNED NOT NULL,
-        'empresa_id', //BIGINT(20) UNSIGNED NOT NULL,
-        'created_at', //TIMESTAMP NULL DEFAULT NULL,
-        'updated_at', //TIMESTAMP NULL DEFAULT NULL,
+        'accion',
+        'rut',
+        'dv',
+        'poliza',
+        'contrato',
+        'agrupa',
+        'cobro_ids',
+        'cobro_agrupa',
+        'deriva',
+        'deriva_user_id',
+        'cartola_id',
+        'user_id',
+        'empresa_id',
+        'created_at',
+        'updated_at',
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('glosa_historicos.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+        
+    public function cartola(){
+        return $this->hasOne(Cartola::class, "id", "cartola_id");
+    }
+
+    public function empresa(){
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }
+
+    public function user(){
+        return $this->hasOne(User::class, "id", "user_id");
+    }
 
     public static function createGlosaHistorico(array $matriz)
     {
@@ -70,7 +99,6 @@ class GlosaHistorico extends Model
         return $glosa1->id;
 
     }
-
 
     public static function updateGlosaHistorico(array $matriz)
     {

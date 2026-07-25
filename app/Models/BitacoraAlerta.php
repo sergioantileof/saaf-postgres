@@ -11,6 +11,8 @@ class BitacoraAlerta extends Model
 {
     use HasFactory;
 
+    protected $table = 'bitacora_alertas';
+
     protected $fillable = [
         'accion',
         'fecha',
@@ -25,20 +27,21 @@ class BitacoraAlerta extends Model
         'estado_id',
         'created_at',
         'updated_at',
+        'empresa_id',
+        
     ];
 
     protected static function booted(): void
     {
         if(Auth::check()) {
-
-            static::addGlobalScope('empresa', function (Builder $builder) {
-                $builder->where('empresa_id', '=', Auth::user()->empresa_id);
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('bitacora_alertas.empresa_id', '=', $empresaId);
             });
 
-            static::creating(function (Model $model) {
-                $model->empresa_id = Auth::user()->empresa_id;
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
             });
-            
         }
     }
 
@@ -54,6 +57,10 @@ class BitacoraAlerta extends Model
         return $this->hasOne(Deuda::class, "id", "deuda_id");
     }
 
+    public function empresa(){
+        return $this->hasMany(Empresa::class, 'id', 'empresa_id');
+    }
+        
     public static function createBitacoraAlerta(array $matriz)
     {
         $bitacoraAlerta = BitacoraAlerta::create($matriz);

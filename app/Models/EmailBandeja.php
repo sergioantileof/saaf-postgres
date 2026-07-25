@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -9,6 +10,8 @@ use Illuminate\Support\Facades\Auth;
 class EmailBandeja extends Model
 {
     use HasFactory;
+
+    protected $table = 'email_bandejas';
 
     protected $fillable = [
         'titulo',
@@ -33,16 +36,14 @@ class EmailBandeja extends Model
         'label_parametro_8',
         'cobro_id',
         'estado_id',
-        'empresa_id'
+        'empresa_id',
     ];
-
-    public function estado(){
-        return $this->hasOne(Estado::class, "id", "estado_id");
-    }
 
     protected static function booted()
     {
         $user = Auth::user();
+        $empresaId = $user->empresa_id;
+
         static::addGlobalScope('filtroUsers', function($query) use ($user){
             if(!empty($user))
             {
@@ -57,5 +58,28 @@ class EmailBandeja extends Model
                 }
             }
         });
+
+        if(Auth::check()) {
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('email_bandejas.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
     }
+
+    public function estado(){
+        return $this->hasOne(Estado::class, "id", "estado_id");
+    }
+
+    public function nomina(){
+        return $this->hasOne(Cobro::class, "id", "cobro_id");
+    }
+
+    public function empresa() {
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }    
+
 }

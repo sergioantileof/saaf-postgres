@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -9,6 +10,8 @@ use Illuminate\Support\Facades\Auth;
 class Cobro extends Model
 {
     use HasFactory;
+
+    protected $table = 'cobros';
 
     protected $fillable = [
         'uuid',
@@ -109,8 +112,17 @@ class Cobro extends Model
             }
         });
 
-        static::creating(function (Model $model) {
-            $model->user_id = Auth::user()->id;
-        });        
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            $userId = Auth::user()->id;
+
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('cobros.empresa_id', '=', $empresaId);
+            });
+            static::creating(function (Model $model) use($empresaId, $userId) {
+                $model->empresa_id = $empresaId;
+                $model->user_id = $userId;
+            });
+        }
     }
 }

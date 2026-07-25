@@ -9,6 +9,8 @@ class UserCobro extends Model
 {
     use HasFactory;
 
+    protected $table = 'user_cobros';
+
     protected $fillable = [
         'user_id',
         'cobro_id',

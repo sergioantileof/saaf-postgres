@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -9,6 +10,8 @@ use Illuminate\Support\Facades\Auth;
 class Bitacora extends Model
 {
     use HasFactory;
+
+    protected $table = 'bitacoras';
 
     protected $fillable = [
         'bitacora_tipo_id',
@@ -39,6 +42,20 @@ class Bitacora extends Model
         'fecha' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('bitacoras.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+
     public function user(){
         return $this->hasOne(User::class, "id", "user_id");
     }
@@ -51,6 +68,10 @@ class Bitacora extends Model
         return $this->hasOne(BitacoraTipo::class, "id", "bitacora_tipo_id");
     }
 
+    public function empresa(){
+        return $this->hasMany(Empresa::class, 'id', 'empresa_id');
+    }
+        
     public function deuda()
     {
         return $this->belongsTo(Deuda::class, "id", "deuda_id");

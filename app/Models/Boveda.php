@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Auth;
 class Boveda extends Model
 {
 
+    protected $table = 'bovedas';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -23,26 +25,29 @@ class Boveda extends Model
         'expira_fecha',
         'limit',
 	    'user_id',
+        'empresa_id',
     ];
 
     protected static function booted(): void
     {
         if(Auth::check()) {
-
-            static::addGlobalScope('empresa', function (Builder $builder) {
-                $builder->where('empresa_id', '=', Auth::user()->empresa_id);
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('bovedas.empresa_id', '=', $empresaId);
             });
 
-            static::creating(function (Model $model) {
-                $model->empresa_id = Auth::user()->empresa_id;
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
             });
-            
         }
     }
 
-    public function user()
-    {
+    public function user() {
         return $this->hasOne(User::class, "id", "user_id");
+    }
+
+    public function empresa(){
+        return $this->hasMany(Empresa::class, 'id', 'empresa_id');
     }
 
     public static function createBoveda($titulo, $subtitulo, $tipo, $url_externa, $cliente_key, $secret_key, $expira_en, $expira_fecha, $limit, $user_id)

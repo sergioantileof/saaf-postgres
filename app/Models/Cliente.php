@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class Cliente extends Model
 {
     use HasFactory;
+
+    protected $table = 'clientes';
 
     protected $fillable = [
         'nombres',
@@ -34,6 +38,20 @@ class Cliente extends Model
         'updated_at',
     ];
 
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('clientes.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+        
     protected function contactoCelular(): Attribute
     {
         return Attribute::make(
@@ -70,35 +88,29 @@ class Cliente extends Model
     }
     */
     
-    public function empresa()
-    {
+    public function empresa() {
         return $this->hasOne(Empresa::class, "id", "empresa_id");
     }
 
-    public function estado()
-    {
+    public function estado() {
         return $this->hasOne(Estado::class, "id", "estado_id");
     }
 
-    public function nomina()
-    {
+    public function nomina() {
         return $this->hasOne(Cobro::class, "id", "cobro_id");
     }
 
     //Relación uno a muchos
-    public function contactos()
-    {
+    public function contactos() {
         return $this->hasMany(Contacto::class, "cliente_id", "id");
     }
 
     //Relación uno a muchos
-    public function contactosEmails()
-    {
+    public function contactosEmails() {
         return $this->hasMany(Contacto::class, "cliente_id", "id")->where("tipo", "=", "email");
     }
 
-    public function contactosCelulares()
-    {
+    public function contactosCelulares() {
         return $this->hasMany(Contacto::class, "cliente_id", "id")->where("tipo", "=", "celular");
     }
 

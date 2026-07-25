@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -10,23 +11,47 @@ class Caja extends Model
 {
     use HasFactory;
 
+    protected $table = 'cajas';
+
     protected $fillable = [
-        'fecha_apertura', //DATE NOT NULL,
-        'fecha_cierre', //DATE NULL DEFAULT NULL,
-        'total_caja', //BIGINT(20) NULL DEFAULT NULL,
-        'total_debito', //BIGINT(20) NULL DEFAULT NULL,
-        'total_credito', //BIGINT(20) NULL DEFAULT NULL,
-        'total_diferencia', //BIGINT(20) NULL DEFAULT NULL,
-        'cantidad_comprobante', //BIGINT(20) NULL DEFAULT NULL,
-        'user_id', //BIGINT(20) UNSIGNED NOT NULL,
-        'empresa_id', //BIGINT(20) UNSIGNED NOT NULL,
-        'estado_id', //BIGINT(20) UNSIGNED NOT NULL,
-        'created_at', //TIMESTAMP NULL DEFAULT NULL,
-        'updated_at', //TIMESTAMP NULL DEFAULT NULL,
+        'fecha_apertura',
+        'fecha_cierre',
+        'total_caja',
+        'total_debito',
+        'total_credito',
+        'total_diferencia',
+        'cantidad_comprobante',
+        'user_id',
+        'empresa_id',
+        'estado_id',
+        'created_at',
+        'updated_at',
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('cajas.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+    
+    public function user() {
+        return $this->hasOne(User::class, "id", "user_id");
+    }
 
     public function estado(){
         return $this->hasOne(Estado::class, "id", "estado_id");
+    }
+
+    public function empresa(){
+        return $this->hasMany(Empresa::class, 'id', 'empresa_id');
     }
 
     public static function cierreCaja($caja_id, $total_debito, $total_credito, $cantidad, $forzarCierre, $user_id)

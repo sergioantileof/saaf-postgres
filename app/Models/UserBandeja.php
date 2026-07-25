@@ -9,6 +9,8 @@ class UserBandeja extends Model
 {
     use HasFactory;
 
+    protected $table = 'user_bandejas';
+
     protected $fillable = [
         'user_id',
         'bandeja_id',

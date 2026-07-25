@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class ComunicacionesCiclo extends Model
 {
@@ -31,8 +33,23 @@ class ComunicacionesCiclo extends Model
         'variables_origen',
         'variables_matriz',
         'archivos_adjuntos',
+        'empresa_id',
     ];
 
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('comunicaciones_ciclos.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+        
     // uno a muchos intervo
     public function comunicacion()
     {
@@ -47,5 +64,9 @@ class ComunicacionesCiclo extends Model
     public function template()
     {
         return $this->hasOne(Template::class, "id", "template_id");
+    }
+    
+    public function empresa(){
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
     }    
 }

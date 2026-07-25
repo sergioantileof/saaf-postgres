@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class EmailArchivo extends Model
 {
+
+    protected $table = 'email_archivos';
+
     protected $fillable = [
         'uid',
         'mensaje_id',
@@ -23,9 +28,39 @@ class EmailArchivo extends Model
         'empresa_id',
         'cobro_id',
         'created_at',
-        'updated_at'
+        'updated_at',
     ];
 
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('email_archivos.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+
+    public function email(){
+        return $this->hasOne(Email::class, "id", "email_id");
+    }
+
+    public function estado(){
+        return $this->hasOne(Estado::class, "id", "estado_id");
+    }
+    
+    public function nomina(){
+        return $this->hasOne(Cobro::class, "id", "cobro_id");
+    }
+
+    public function empresa() {
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }    
+    
     public static function createEmailArchivo($uid, $mensajeId, $ruta, $nombre, $extension, $type, $size, $emailId, $empresaId, $cobroId, $origen = 'email', $enviar = '0', $enviado = '0')
     {
         $nuevoId = 0;

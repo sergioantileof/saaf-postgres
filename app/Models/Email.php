@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Helpers\Fechas;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\Auth;
 class Email extends Model
 {
     use HasFactory;
+
+    protected $table = 'emails';
 
     protected $fillable = [
         'origen',
@@ -82,6 +85,21 @@ class Email extends Model
                 }
             }
         });
+
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $columnas = array_column($builder->getQuery()->wheres, 'column');
+                if(!in_array("emails.empresa_id", $columnas))
+                {
+                    $builder->where('emails.empresa_id', '=', $empresaId);
+                }
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }        
     }
 
     public function user(){
@@ -91,6 +109,10 @@ class Email extends Model
     public function estado(){
         return $this->hasOne(Estado::class, "id", "estado_id");
     }
+
+    public function empresa(){
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }    
 
     public function bandeja(){
         return $this->hasOne(EmailBandeja::class, "id", "email_bandeja_id");

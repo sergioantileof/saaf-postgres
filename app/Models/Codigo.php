@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class Codigo extends Model
 {
+
+    protected $table = 'codigos';
 
     public $autoincrement = false;
 
@@ -28,7 +31,8 @@ class Codigo extends Model
         'codigo',
         'titulo',
         'grupo',
-        'final'
+        'final',
+        'empresa_id',
     ];
 
     protected static function booted()
@@ -36,14 +40,29 @@ class Codigo extends Model
         static::addGlobalScope('default_order', function (Builder $builder) {
             $builder->orderBy('grupo', 'asc')->orderBy('codigo', 'asc');
         });
+
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('codigos.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
     }
-        
+
     protected function final(): Attribute
     {
         return Attribute::make(
             get: fn(string $value) => ($value == true) ? 'Si' : 'No',
             set: fn(string $value) => ($value == 'Si') ? true : false
         );
+    }
+
+    public function empresa(){
+        return $this->hasMany(Empresa::class, 'id', 'empresa_id');
     }
 
 }

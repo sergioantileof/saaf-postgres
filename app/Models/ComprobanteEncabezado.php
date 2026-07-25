@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -10,6 +11,8 @@ use Illuminate\Support\Facades\Auth;
 class ComprobanteEncabezado extends Model
 {
     use HasFactory;
+
+    protected $table = 'comprobante_encabezados';
 
     protected $fillable = [
             'fecha',
@@ -27,8 +30,22 @@ class ComprobanteEncabezado extends Model
             'empresa_id',
             'estado_id',
             'created_at',
-            'updated_at'
+            'updated_at',
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('comprobante_encabezados.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
 
     public function user(){
         return $this->hasOne(User::class, "id", "user_id");
@@ -36,6 +53,10 @@ class ComprobanteEncabezado extends Model
 
     public function estado(){
         return $this->hasOne(Estado::class, "id", "estado_id");
+    }
+
+    public function empresa(){
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
     }
     
     public static function createComprobanteEncabezado(array $matriz)
@@ -99,7 +120,7 @@ class ComprobanteEncabezado extends Model
 
     }
 
-    public static function updateComprobanteEncabezado($id, $total_debito, $total_credito)
+    public static function updateComprobanteEncabezado(int $id, int $total_debito, int $total_credito)
     {
 
         $est = ComprobanteEncabezado::where('id', $id)
@@ -114,7 +135,7 @@ class ComprobanteEncabezado extends Model
         return $est;
     }
 
-    public static function updateActivo($id, $activo)
+    public static function updateActivo(int $id, int $activo)
     {
         $activoEst = ($activo == 1) ? 0 : 1;
 
@@ -143,6 +164,5 @@ class ComprobanteEncabezado extends Model
 
         return $encabezados->count();
     }
-
 
 }

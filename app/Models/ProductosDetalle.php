@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class ProductosDetalle extends Model
 {
+
+    protected $table = 'productos_detalles';
+
     protected $fillable = [
         'producto_id',
         'titulo',

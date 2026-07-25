@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -9,6 +10,8 @@ use Illuminate\Support\Facades\Auth;
 class ComprobanteDetalle extends Model
 {
     use HasFactory;
+
+    protected $table = 'comprobante_detalles';
 
     protected $fillable = [
         'debito_id',
@@ -29,6 +32,20 @@ class ComprobanteDetalle extends Model
         'updated_at',
         'concepto_id',
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('comprobante_detalles.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
 
     public function debito(){
         return $this->hasOne(Debito::class, "id", "debito_id");

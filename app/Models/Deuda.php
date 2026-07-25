@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -9,6 +10,8 @@ use Illuminate\Support\Facades\Auth;
 class Deuda extends Model
 {
     use HasFactory;
+
+    protected $table = 'deudas';
 
     protected $fillable = 
     [
@@ -125,7 +128,7 @@ class Deuda extends Model
     protected static function booted()
     {
         $user = Auth::user();
-        
+        $empresaId = $user->empresa_id;
         static::addGlobalScope('filtroUsuario', function($query) use ($user){
             if(!empty($user))
             {
@@ -164,6 +167,9 @@ class Deuda extends Model
             }
         });
 
+        static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+            $builder->where('deudas.empresa_id', '=', $empresaId);
+        });
     }
 
     public function estado()

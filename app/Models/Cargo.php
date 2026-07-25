@@ -11,25 +11,30 @@ class Cargo extends Model
 {
     use HasFactory;
 
+    protected $table = 'cargos';
+
     protected $fillable = [
 	    'titulo',
         'created_at',
 	    'updated_at',
-        'empresa_id'
+        'empresa_id',
     ];
 
     protected static function booted(): void
     {
         if(Auth::check()) {
-
-            static::addGlobalScope('empresa', function (Builder $builder) {
-                $builder->where('empresa_id', '=', Auth::user()->empresa_id);
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('cargos.empresa_id', '=', $empresaId);
             });
 
-            static::creating(function (Model $model) {
-                $model->empresa_id = Auth::user()->empresa_id;
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
             });
-            
         }
+    }
+
+    public function empresa(){
+        return $this->hasOne(Empresa::class, 'id', 'empresa_id');
     }    
 }

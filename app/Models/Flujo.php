@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class Flujo extends Model
 {
+
+    protected $table = 'flujos';
+
     protected $fillable = [
         'titulo',
         'ciclo',

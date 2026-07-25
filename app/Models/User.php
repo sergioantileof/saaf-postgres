@@ -11,6 +11,8 @@ use Laravel\Jetstream\HasProfilePhoto;
 use Spatie\Permission\Traits\HasRoles;
 use App\Models\Empresa;
 use App\Models\Auditoria;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\HasApiTokens;
@@ -85,6 +87,27 @@ class User extends Authenticatable
     }
     */
 
+    protected $table = 'users';
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+    
+            $empresaId = Auth::user()->empresa_id;
+            $tipoPersonaId = Auth::user()->tipo_persona_id;
+
+            if($tipoPersonaId === 1) {
+               static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                    $builder->where('users.empresa_id', '=', $empresaId);
+                });
+            }
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+        
     protected function fullName(): Attribute
     {
         return Attribute::make(
@@ -169,7 +192,7 @@ class User extends Authenticatable
         return $this->belongsTo(Empresa::class, "empresa_id");
     }
 
-    static public function actualizar($id, $name, $lastname, $celular, $rut, $dv)
+    static public function actualizar(int $id, string $name, ?string $lastname, ?string $celular, ?int $rut, ?string $dv)
     {
         $est = User::where('id', $id)
                     ->update([		
@@ -184,7 +207,7 @@ class User extends Authenticatable
         return $est;
     }
 
-    static public function actualizarDobleFactor($id, $doble_factor, $metodo_doble_factor)
+    static public function actualizarDobleFactor(int $id, bool $doble_factor, string $metodo_doble_factor)
     {
         $est = User::where('id', $id)
                     ->update([		
@@ -196,7 +219,7 @@ class User extends Authenticatable
         return $est;
     }    
 
-    static public function actualizarPassword($id, $nueva)
+    static public function actualizarPassword(int $id, string $nueva)
     {
         $est = User::where('id', $id)
                     ->update([		
@@ -207,7 +230,7 @@ class User extends Authenticatable
         return $est;
     }
 
-    static public function actualizarForzarPassword($id, $nueva, $formar = '0')
+    static public function actualizarForzarPassword(int $id, string $nueva, ?string $formar = '0')
     {
         $est = User::where('id', $id)
                     ->update([		
@@ -219,7 +242,7 @@ class User extends Authenticatable
         return $est;
     }    
 
-    static public function actualizarImagen($id, $ruta)
+    static public function actualizarImagen(int $id, ?string $ruta)
     {
         $est = User::where('id', $id)
                     ->update([		

@@ -9,6 +9,8 @@ class UserMenu extends Model
 {
     use HasFactory;
 
+    protected $table = 'user_menus';
+
     protected $fillable = [
         'user_id',
         'menu_id',

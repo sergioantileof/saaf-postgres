@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class SuscripcionesMediosPago extends Model
 {
+
+    protected $table = 'suscripciones_medios_pagos';
 
     protected $fillable = [
         'periodicidad',
@@ -22,6 +26,20 @@ class SuscripcionesMediosPago extends Model
         'created_at',
         'updated_at',
     ];
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('suscripciones_medios_pagos.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }    
 
     public function productoPlan(){
         return $this->hasOne(ProductosPlan::class, "id", "producto_plan_id");

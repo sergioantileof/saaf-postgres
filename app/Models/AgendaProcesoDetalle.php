@@ -9,6 +9,7 @@ class AgendaProcesoDetalle extends Model
 {
     use HasFactory;
 
+    protected $table = 'agenda_proceso_detalles';
 
     protected $fillable = [
         'agenda_id',

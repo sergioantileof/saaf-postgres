@@ -4,9 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 
 class ComprobanteConceptosGrupo extends Model
 {
+
+    protected $table = 'comprobante_conceptos_grupos';
 
     public $autoincrement = false;
 
@@ -27,17 +30,29 @@ class ComprobanteConceptosGrupo extends Model
     [
         'concepto_id',
         'titulo',
-        'estado_id'
+        'estado_id',
+        'empresa_id',
     ];
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('default_order', function (Builder $builder) {
+            $builder->orderBy('comprobante_conceptos_grupos.titulo', 'asc');
+        });
+
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('comprobante_conceptos_grupos.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
 
     public function estado(){
         return $this->hasOne(Estado::class, "id", "estado_id");
     }
-
-    protected static function booted()
-    {
-        static::addGlobalScope('default_order', function (Builder $builder) {
-            $builder->orderBy('concepto_id', 'asc')->orderBy('titulo', 'asc');
-        });
-    }    
 }

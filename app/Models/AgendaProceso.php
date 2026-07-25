@@ -11,6 +11,8 @@ class AgendaProceso extends Model
 {
     use HasFactory;
 
+    protected $table = 'agenda_procesos';
+
     protected $fillable = [
         'proceso',
         'accion',
@@ -32,16 +34,17 @@ class AgendaProceso extends Model
         'estado_id',
         'user_id',
         'created_at',
-        'updated_at'
+        'updated_at',
+        'empresa_id',
     ];
 
     protected static function booted(): void
     {
-        if(Auth::check())
-        {
-            static::addGlobalScope('empresa', function (Builder $builder) {
-                $builder->where('empresa_id', '=', Auth::user()->empresa_id);
-            });            
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('agenda_procesos.empresa_id', '=', $empresaId);
+            });
         }
     }
 
@@ -61,6 +64,10 @@ class AgendaProceso extends Model
         return $this->hasOne(Subnomina::class, "id", "subnomina_id");
     }
 
+    public function empresa(){
+        return $this->hasMany(Empresa::class, 'id', 'empresa_id');
+    }
+        
     public function agenda_detalles(){
         return $this->hasMany(AgendaProcesoDetalle::class, "agenda_id", "id");
     }

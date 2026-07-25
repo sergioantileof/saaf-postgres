@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class ColumnaNomina extends Model
 {
     use HasFactory;
+
+    protected $table = 'columna_nominas';
 
     protected $fillable = 
     [
@@ -47,11 +51,26 @@ class ColumnaNomina extends Model
         'filtro_exportar',
         'estado_id',
         'created_at',
-        'updated_at'
+        'updated_at',
+        'empresa_id',
     ];
     
     public $timestamps = false;
 
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('columna_nominas.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+        
     public function nomina(){
         return $this->hasOne(Cobro::class, "id", "cobro_id");
     }
@@ -60,7 +79,15 @@ class ColumnaNomina extends Model
         return $this->hasOne(Columna::class, "id", "columna_id");
     }    
 
-    public static function getColunmasNominaTodoCobroId($cobro_id, $tipo = "entrada")
+    public function estado(){
+        return $this->hasOne(Estado::class, "id", "estado_id");
+    }
+        
+    public function empresa() {
+        return $this->hasOne(Empresa::class, "id", "empresa_id");
+    }
+
+    public static function getColunmasNominaTodoCobroId(int $cobro_id, string $tipo = "entrada")
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -99,7 +126,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunmaNominaTodoCobroId($cobro_id, $tipo = "entrada")
+    public static function getColunmaNominaTodoCobroId(int $cobro_id, string $tipo = "entrada")
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -136,7 +163,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunmaNominaTipoCliente($tipo, $cobroId, $columnableId, $columnableType)
+    public static function getColunmaNominaTipoCliente(string $tipo, int $cobroId, int $columnableId, string $columnableType)
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -177,7 +204,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunaNominaBusqueda($cobro_id)
+    public static function getColunaNominaBusqueda(int $cobro_id)
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -215,7 +242,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunaNominaGrilla($cobro_id)
+    public static function getColunaNominaGrilla(int $cobro_id)
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -253,7 +280,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunmaNominaTipo($tipo, $cobro_id, $hoja = NULL, $modulos = ['deudas'], $categoria = ['empresa'])
+    public static function getColunmaNominaTipo(string $tipo, int $cobro_id, ?string $hoja = NULL, array $modulos = ['deudas'], array $categoria = ['empresa'])
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -301,7 +328,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunmaMaxIndice($tipo, $cobro_id, $hoja = NULL)
+    public static function getColunmaMaxIndice(string $tipo, int $cobro_id, ?string $hoja = NULL)
     {
         $sql = ColumnaNomina::select(DB::Raw('MAX(columna_nominas.indice) as maximo_indice'))
                                 ->where('columna_nominas.cobro_id', $cobro_id)
@@ -315,7 +342,7 @@ class ColumnaNomina extends Model
         return $sql->maximo_indice;
     }
 
-    public static function getColunmaNominaTipoModulo($modulo, $tipo, $cobro_id, $rend_rec_id, $hoja = NULL, $origen = ['base'])
+    public static function getColunmaNominaTipoModulo(string $modulo, string $tipo, int $cobro_id, int $rend_rec_id, ?string $hoja = NULL, array $origen = ['base'])
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -364,7 +391,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunmaMaxIndiceModulo($modulo, $tipo, $cobro_id, $rend_rec_id, $hoja = NULL, $origen = ['base'])
+    public static function getColunmaMaxIndiceModulo(string $modulo, string $tipo, int $cobro_id, int $rend_rec_id, ?string $hoja = NULL, ?array $origen = ['base'])
     {
         $sql = ColumnaNomina::select(DB::Raw('MAX(columna_nominas.indice) as maximo_indice'))
                                 ->where('columna_nominas.cobro_id', $cobro_id)
@@ -380,7 +407,7 @@ class ColumnaNomina extends Model
         return $sql->maximo_indice;
     }
 
-    public static function getColunmaNominaTipoAll($modulo= ['deudas'], array $ids = [])
+    public static function getColunmaNominaTipoAll(array $modulo = ['deudas'], array $ids = [])
     {
 
         $sql = Columna::select(
@@ -402,7 +429,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunaNomina($cobro_id)
+    public static function getColunaNomina(int $cobro_id)
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -438,7 +465,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunaNominaTipo($cobro_id, $tipo)
+    public static function getColunaNominaTipo(int $cobro_id, string $tipo)
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -478,7 +505,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunaNominaActivoProceso($cobro_id, $tipo, $origen = ['base', 'actualizar'], $proceso)
+    public static function getColunaNominaActivoProceso(int $cobro_id, string $tipo, array $origen = ['base', 'actualizar'], string $proceso)
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -522,7 +549,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunaNominaActivoEditable($cobro_id, $tipo, $origen = ['base', 'actualizar'])
+    public static function getColunaNominaActivoEditable(int $cobro_id, string $tipo, array $origen = ['base', 'actualizar'])
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -569,7 +596,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunaNominaActivo($cobro_id, $tipo, $origen = ['base', 'actualizar'], $modulo = 'deudas')
+    public static function getColunaNominaActivo(int $cobro_id, string $tipo, array $origen = ['base', 'actualizar'], string $modulo = 'deudas')
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -620,7 +647,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunaReporteActivo($cobro_id, $informeId, $tipo, $informeTipo = NULL, $HojasExcel = NULL, $origen = ['base', 'actualizar'])
+    public static function getColunaReporteActivo(int $cobro_id, int $informeId, string $tipo, ?string $informeTipo = NULL, ?string $HojasExcel = NULL, array $origen = ['base', 'actualizar'])
     {
         $columnableType = 'App\\Models\\ColumnaInforme';
 
@@ -672,7 +699,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunaNominaAll($cobro_id, $tipo)
+    public static function getColunaNominaAll(int $cobro_id, string $tipo)
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -710,7 +737,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColumnaNominaActivoValorFijo($cobro_id, $tipo, $modulo = 'deudas')
+    public static function getColumnaNominaActivoValorFijo(int $cobro_id, string $tipo, string $modulo = 'deudas')
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -754,7 +781,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColumnaNominaActivoAutoIncrementar($cobro_id, $tipo, $modulo = 'deudas')
+    public static function getColumnaNominaActivoAutoIncrementar(int $cobro_id, string $tipo, string $modulo = 'deudas')
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -798,7 +825,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColumnaNominaActivoActualizarIndice($cobro_id, $tipo, $modulo = 'deudas', $origen = ['actualizar-indice'])
+    public static function getColumnaNominaActivoActualizarIndice(int $cobro_id, string $tipo, string $modulo = 'deudas', array $origen = ['actualizar-indice'])
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -843,7 +870,7 @@ class ColumnaNomina extends Model
         return $sql;
     }    
 
-    public static function getColunaNominaPoliza($cobro_id, $tipo)
+    public static function getColunaNominaPoliza(int $cobro_id, string $tipo)
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -883,7 +910,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunaMatrizEstado($cobro_id, $tipo)
+    public static function getColunaMatrizEstado(int $cobro_id, string $tipo)
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -921,7 +948,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColunaCuadraturasRendiciones($rendicionRecaudadorId)
+    public static function getColunaCuadraturasRendiciones(int $rendicionRecaudadorId)
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -938,7 +965,7 @@ class ColumnaNomina extends Model
         return $sql;
     }  
     
-    public static function getColumnasNominasRendicionRecaudador($rendicionRecaudadorId, $cobroId, $tipo, $origen = ['base', 'actualizar'], $modulo = 'deudas')
+    public static function getColumnasNominasRendicionRecaudador(int $rendicionRecaudadorId, int $cobroId, string $tipo, array $origen = ['base', 'actualizar'], string $modulo = 'deudas')
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(
@@ -963,7 +990,7 @@ class ColumnaNomina extends Model
         return $sql;
     }
 
-    public static function getColumnasNominasRendicionRecaudadorAll($rendicionRecaudadorId, $cobroId, $tipo, $origen = ['base', 'actualizar'], $modulo = 'deudas')
+    public static function getColumnasNominasRendicionRecaudadorAll(int $rendicionRecaudadorId, int $cobroId, string $tipo, array $origen = ['base', 'actualizar'], string $modulo = 'deudas')
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                                 ->select(

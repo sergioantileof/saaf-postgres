@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class Subnomina extends Model
 {
     use HasFactory;
+
+    protected $table = 'subnominas';
 
     protected $fillable = [
         'periodo',
@@ -22,7 +26,21 @@ class Subnomina extends Model
         'created_at',
         'updated_at'
     ];
-    
+
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $empresaId = Auth::user()->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('subnominas.empresa_id', '=', $empresaId);
+            });
+
+            static::creating(function (Model $model) use($empresaId) {
+                $model->empresa_id = $empresaId;
+            });
+        }
+    }
+
     public function user(){
         return $this->hasOne(User::class, "id", "user_id");
     }

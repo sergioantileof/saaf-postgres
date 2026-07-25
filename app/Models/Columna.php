@@ -9,6 +9,8 @@ class Columna extends Model
 {
     use HasFactory;
 
+    protected $table = 'columnas';
+
     protected $fillable = [
         'id',
         'modulo',
