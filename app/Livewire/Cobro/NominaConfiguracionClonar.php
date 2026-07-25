@@ -10,35 +10,36 @@ use App\Models\ColumnaInformeHoja;
 use App\Models\ColumnaNomina;
 use App\Models\Grafico;
 use App\Models\GraficoColumna;
+use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class NominaConfiguracionClonar extends Component
 {
-    public $user;
-    public $nominas;
-    public $nominaId;
-    public $columnasTipos;
-    public $columnasInformes;
-    public $columnasGraficos;
+    public User $user;
+    public Cobro|Collection $nominas;
+    public int $nominaId;
+    public ColumnaNomina|Collection $columnasTipos;
+    public ColumnaInforme|Collection $columnasInformes;
+    public Grafico|Collection $columnasGraficos;
 
-    public $columnas;
-    public $userEmpresaId;
-    public $nomina_id;
+    public int $userEmpresaId;
+    public int $nomina_id;
 
     public function mount()
     {
         $this->user = Auth::user();
         $this->userEmpresaId = $this->user->empresa_id;
         $this->nominas = Cobro::where("estado_id", "=", 1)->whereNotIn("id", [$this->nominaId])->orderBy("titulo", "asc")->get();
-        $this->columnasTipos = ColumnaNomina::select("tipo", DB::Raw("COUNT(*) as cantidad"))->where("cobro_id", "=", $this->nominaId)->whereNotIn("tipo", ["reporte"])->distinct("reporte")->groupBy("tipo")->get();
+        $this->columnasTipos = ColumnaNomina::select("tipo", DB::Raw("COUNT(*) as cantidad"))->where("cobro_id", "=", $this->nominaId)->whereNotIn("tipo", ["reporte"])->distinct("tipo")->groupBy("tipo")->get();
         $this->columnasInformes = ColumnaInforme::where("cobro_id", "=", $this->nominaId)->get();
         $this->columnasGraficos = Grafico::where("columnable_id", "=", $this->nominaId)->get();
 
     }
 
-    public function generarCopiado($valor, $tabla)
+    public function generarCopiado(string $valor, string $tabla)
     {
 
         $guardados = 0;
@@ -49,7 +50,7 @@ class NominaConfiguracionClonar extends Component
 
         }else
         {
-
+         
             if($tabla == 'nominas')
             {
             
