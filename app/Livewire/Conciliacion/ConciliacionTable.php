@@ -51,43 +51,43 @@ class ConciliacionTable extends Component
 
     //Variables para buscar 
     #[Url(as: 'dr', except: '')]
-    public string $rutDebitoFiltro = '';
+    public ?string $rutDebitoFiltro = '';
     #[Url(as: 'drz', except: '')]
-    public string $razonSocialDebitoFiltro = '';
+    public ?string $razonSocialDebitoFiltro = '';
     #[Url(as: 'dm', except: '')]
-    public string $montoDebitoFiltro = '';
+    public ?string $montoDebitoFiltro = '';
     #[Url(as: 'dni', except: NULL)]
     public ?int $nominaIdDebitoFiltro = NULL;
 
     //Variables para las búsquedas de la tabla
     #[Url(as: 'r', except: '')]
-    public string $rut = '';
+    public ?string $rut = '';
     #[Url(as: 'c', except: '')]
-    public string $cta_cte = '';
+    public ?string $cta_cte = '';
     #[Url(as: 'e', except: NULL)]
     public int $estado = 4;
     #[Url(as: 'f', except: '')]
-    public string $fecha = '';
+    public ?string $fecha = '';
     #[Url(as: 'm', except: '')]
-    public string $monto = '';
+    public ?string $monto = '';
     #[Url(as: 'g', except: '')]
-    public string $glosa = '';
+    public ?string $glosa = '';
 
     #[Url(as: 'b', except: '')]
-    public string $banco = '';
+    public ?string $banco = '';
     #[Url(as: 'ba', except: '')]
-    public string $bancoAbreviado = '';
+    public ?string $bancoAbreviado = '';
     
     #[Url(as: 'ff', except: '')]
-    public string $fecha_fin = '';
+    public ?string $fecha_fin = '';
     #[Url(as: 's1', except: '')]
-    public string $sucursal1 = '';
+    public ?string $sucursal1 = '';
     #[Url(as: 's', except: '')]
-    public string $sucursal = '';
+    public ?string $sucursal = '';
     #[Url(as: 'ca', except: '')]
-    public string $cargo_abono = '';
+    public ?string $cargo_abono = '';
     #[Url(as: 'd', except: '')]
-    public string $documento = '';
+    public ?string $documento = '';
 
     public int $registrosPaginas = 25;
     public ?Caja $caja;
