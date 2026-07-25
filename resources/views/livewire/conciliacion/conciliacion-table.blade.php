@@ -591,33 +591,35 @@
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    @foreach($debitos as $debito)
-                                                    @php
-                                                        $debitoId = $debito->id;
-                                                    @endphp
-                                                    <tr>
-                                                        <th>
-                                                            {{$debito->id}}
-                                                            <br>
-                                                            {{$debito->rut}}
-                                                            <br>
-                                                            {{ucwords($debito->razon_social)}}
-                                                        </th>
-                                                        <th>{{$debito->contrato}}<br>{{$debito->folio_documento}}</th>
-                                                        <td>{{$debito->periodo}}</td>
-                                                        <td>{{number_format($debito->total, 0, ',', '.')}}</td>
-                                                        {{-- <td><input type="number" class="form-control" wire:model.blur="montoPagar.{{$debitoId}}"></td> --}}
-                                                        <td><input type="number" class="form-control" wire:model="montoPagar.{{$debitoId}}" onblur="fn_calcular(this.value, this.id)" id="{{$debitoId}}" value=""></td>
-                                                        <td>
-                                                            <select class="form-select" wire:model="conceptoIngreso.{{$debitoId}}">
-                                                                <option value="">Elegir...</option>
-                                                                @foreach($conceptos as $id => $concepto)
-                                                                <option value="{{$id}}">{{$concepto["codigo"]}} - {{ucwords($concepto["titulo"])}}</option>
-                                                                @endforeach
-                                                            </select>
-                                                        </td>
-                                                    </tr>
-                                                    @endforeach
+                                                    @empty(!$debitos)
+                                                        @foreach($debitos as $debito)
+                                                            @php
+                                                                $debitoId = $debito->id;
+                                                            @endphp
+                                                            <tr>
+                                                                <th>
+                                                                    {{$debito->id}}
+                                                                    <br>
+                                                                    {{$debito->rut}}
+                                                                    <br>
+                                                                    {{ucwords($debito->razon_social)}}
+                                                                </th>
+                                                                <th>{{$debito->contrato}}<br>{{$debito->folio_documento}}</th>
+                                                                <td>{{$debito->periodo}}</td>
+                                                                <td>{{number_format($debito->total, 0, ',', '.')}}</td>
+                                                                {{-- <td><input type="number" class="form-control" wire:model.blur="montoPagar.{{$debitoId}}"></td> --}}
+                                                                <td><input type="number" class="form-control" wire:model="montoPagar.{{$debitoId}}" onblur="fn_calcular(this.value, this.id)" id="{{$debitoId}}" value=""></td>
+                                                                <td>
+                                                                    <select class="form-select" wire:model="conceptoIngreso.{{$debitoId}}">
+                                                                        <option value="">Elegir...</option>
+                                                                        @foreach($conceptos as $id => $concepto)
+                                                                        <option value="{{$id}}">{{$concepto["codigo"]}} - {{ucwords($concepto["titulo"])}}</option>
+                                                                        @endforeach
+                                                                    </select>
+                                                                </td>
+                                                            </tr>
+                                                        @endforeach
+                                                    @endempty
                                                 </tbody>
                                             </table>
                                         </div>
