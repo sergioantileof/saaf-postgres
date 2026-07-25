@@ -3,32 +3,37 @@
 namespace App\Livewire\Recaudadores;
 
 use App\Models\Recaudador;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Url;
+use Livewire\WithPagination;
 
 class RecaudadoresListado extends Component
 {
 
+    use WithPagination;
+
     #[Url(as: 'r', except: '')]
-    public $rutFiltro = '';
+    public ?string $rutFiltro = '';
     #[Url(as: 'rs', except: '')]
-    public $razonSocialFiltro = '';
+    public ?string $razonSocialFiltro = '';
 
-    public $recaudadores;
-    public $user;
+    public int $registrosPaginas = 30;
 
-    public $id;
-    public $rut;
-    public $dv;
-    public $razon_social;
-    public $tamano;
-    public $region;
-    public $ciudad;
-    public $comuna;
-    public $calle;
-    public $numero;
-    public $estado_id;
+    public User $user;
+
+    public ?int $id;
+    public ?int $rut;
+    public ?string $dv;
+    public ?string $razon_social;
+    public ?string $tamano;
+    public ?string $region;
+    public ?string $ciudad;
+    public ?string $comuna;
+    public ?string $calle;
+    public ?string $numero;
+    public ?int $estado_id;
 
     protected $rules = [
         'rut' => ['required', 'unique:recaudadores,rut'],
@@ -50,15 +55,8 @@ class RecaudadoresListado extends Component
     {
         $this->estado_id = 1;
         $this->user = Auth::user();
-        $this->recaudadores = Recaudador::when(!empty($this->rutFiltro), fn ($query) => 
-                        $query->where("recaudadores.rut", "=", $this->rutFiltro)
-                    )
-                    ->when(!empty($this->razonSocialFiltro), fn ($query) => 
-                        $query->where("recaudadores.razon_social", "LIKE", '%'.$this->razonSocialFiltro.'%')
-                    )
-                    ->get();  
-
     }
+
     public function updated()
     {
         $this->mount();        
@@ -125,6 +123,15 @@ class RecaudadoresListado extends Component
 
     public function render()
     {
-        return view('livewire.recaudadores.recaudadores-listado');
+
+        $recaudadores = Recaudador::when(!empty($this->rutFiltro), fn ($query) => 
+                    $query->where("recaudadores.rut", "=", $this->rutFiltro)
+                )
+                ->when(!empty($this->razonSocialFiltro), fn ($query) => 
+                    $query->where("recaudadores.razon_social", "LIKE", '%'.$this->razonSocialFiltro.'%')
+                )
+                ->paginate($this->registrosPaginas);
+
+        return view('livewire.recaudadores.recaudadores-listado', compact('recaudadores'));
     }
 }

@@ -50,6 +50,9 @@
                         </tbody>
                     @endempty
                 </table>
+                @if($recaudadores->hasPages())
+                    <div class="row pt-3">{{$recaudadores->links()}}</div>
+                @endif
             </div>
         </div>
     </div>
