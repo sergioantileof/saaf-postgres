@@ -42,8 +42,6 @@ class EmailBandeja extends Model
     protected static function booted()
     {
         $user = Auth::user();
-        $empresaId = $user->empresa_id;
-
         static::addGlobalScope('filtroUsers', function($query) use ($user){
             if(!empty($user))
             {
@@ -60,6 +58,7 @@ class EmailBandeja extends Model
         });
 
         if(Auth::check()) {
+            $empresaId = $user->empresa_id;
             static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
                 $builder->where('email_bandejas.empresa_id', '=', $empresaId);
             });
