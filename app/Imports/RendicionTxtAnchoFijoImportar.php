@@ -53,6 +53,8 @@ class RendicionTxtAnchoFijoImportar
     public $rendicionRecaudadorDatos;
     public $filtros;
 
+    public int $empresaId;
+
     public function __construct($delimitador, $rutaDescarga, $cobroId, $rendicionEncabezadoId, $estadoId, $userId, $IdAgenda, $periodo, $fecha_entrega, $plazo_sla, $categoriaNomina, $fila_inicio, $categoriaAgenda, $accion, $generaBitacora, $rendicionRecaudadorId)
     {
         $this->rendicionRecaudadorId = $rendicionRecaudadorId;
@@ -83,6 +85,9 @@ class RendicionTxtAnchoFijoImportar
         $matrizValidacion = array();
 
         $this->rendicionRecaudadorDatos = RendicionRecaudador::find($this->rendicionRecaudadorId);
+
+        $this->empresaId = $this->rendicionRecaudadorDatos->empresa_id;
+
         $this->filtros = ColumnaInformeFiltro::getColumnaFiltrosRendiciones($this->rendicionRecaudadorId);
 
         //Obtiene las columnas definidas con valores Fijos
@@ -428,7 +433,7 @@ class RendicionTxtAnchoFijoImportar
 
                                 if(($this->generaBitacora == 1) && (!empty($ren)))
                                 {
-                                    $this->generaBitacora($rut, $rut_2, $ren->id);
+                                    $this->generaBitacora($rut, $rut_2, $ren->id, $this->empresaId);
                                 }
                             
                             $this->rowsGuardados++;
@@ -481,6 +486,7 @@ class RendicionTxtAnchoFijoImportar
                     'modulo_id' => $rendicionId,
                     'modulo_type' => 'App\Models\Rendicion',
                     'cobro_id' => $this->cobroId,
+                    'empresa_id' => $this->empresaId,
                 ];
                 Bitacora::createBitacora($datoBitacora);
             }

@@ -57,7 +57,7 @@ class DatosCierre extends Model
         return $this->hasOne(User::class, "id", "user_id");
     }
 
-    public static function createDatosCierres(string $titulo, string $categoria, string $periodo, string $estado, string $motivo, int $cantidad, int $total, int $columnableId, string $columnableType, int $userId, int $estadoId)
+    public static function createDatosCierres(string $titulo, string $categoria, string $periodo, string $estado, ?string $motivo, int $cantidad, int $total, int $columnableId, string $columnableType, int $userId, int $estadoId)
     {
         $titulo = (!empty($titulo)) ? $titulo : NULL;
         $categoria = (!empty($categoria)) ? $categoria : NULL;

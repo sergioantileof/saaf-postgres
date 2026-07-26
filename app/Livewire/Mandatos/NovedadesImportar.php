@@ -145,6 +145,7 @@ class NovedadesImportar extends Component
 
                     $detalle = Deuda::where("identificador", "=", $identificador)->where("rut", "=", $rut)->orderBy("id", "desc")->first();
                     $detalleId = (isset($detalle->id)) ? $detalle->id : NULL;
+                    $empresaId = (isset($detalle->empresa_id)) ? $detalle->empresa_id : NULL;
 
                     $matriz = [
                         "proceso" => $this->tipoArchivo,
@@ -159,6 +160,7 @@ class NovedadesImportar extends Component
                     ];
 
                     $universo = UniversoMandato::where("identificador", "=", $identificadorBuscar)->orderBy("id", "desc")->first();
+                    $empresaId = (isset($universo->empresa_id)) ? $universo->empresa_id : NULL;
 
                     if(!empty($detalle))
                     {
@@ -191,7 +193,8 @@ class NovedadesImportar extends Component
                             'modulo' => 'deuda',
                             'modulo_id' => $detalleId,
                             'modulo_type' => 'App\Models\Deuda',
-                            'cobro_id' => $this->cobroId
+                            'cobro_id' => $this->cobroId,
+                            'empresa_id' => $empresaId,
                         ];
                         Bitacora::createBitacora($datoBitacora);
                         //FIN Generar registro de bitácora

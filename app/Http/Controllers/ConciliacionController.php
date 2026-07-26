@@ -297,7 +297,7 @@ class ConciliacionController extends Controller
                                 'modulo_id' => $encabezado_id,
                                 'modulo_type' => 'App\Models\ComprobanteEncabezado',
                                 'cobro_id' => $cobro_id,
-                                'empresa_id' => '1'
+                                'empresa_id' => $empresa_id,
                             ];
                             Bitacora::createBitacora($datoBitacora);
                             //FIN Generar registro de bitácora
@@ -362,7 +362,8 @@ class ConciliacionController extends Controller
                 'parametro4' => NULL,
                 'texto' => 'Proceso de conciliación automática: Banco ' . $cartola_banco . ' Cuenta '. $cartola_cta_cte,
                 'modulo' =>'conciliación',
-                'cobro_id' => $cobro_id
+                'cobro_id' => $cobro_id,
+                'empresa_id' => $empresa_id,
             ];
             BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
 
@@ -620,7 +621,8 @@ class ConciliacionController extends Controller
                                 'clasificacion' => 'proceso',
                                 'modulo' =>'conciliacion',
                                 'modulo_id' => $encabezado_id,
-                                'modulo_type' => 'App\Models\ComprobanteEncabezado'
+                                'modulo_type' => 'App\Models\ComprobanteEncabezado',
+                                'empresa_id' => $empresa_id,
                             ];
                             Bitacora::createBitacora($datoBitacora);
                             //FIN Generar registro de bitácora
@@ -685,7 +687,8 @@ class ConciliacionController extends Controller
                 'parametro4' => NULL,
                 'texto' => 'Proceso de conciliación automática: Banco ' . $cartola_banco . ' Cuenta '. $cartola_cta_cte,
                 'modulo' =>'conciliación',
-                'cobro_id' => $cobro_id
+                'cobro_id' => $cobro_id,
+                'empresa_id' => $empresa_id,
             ];
             BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
 
@@ -769,6 +772,7 @@ class ConciliacionController extends Controller
         $credito = Credito::find($creditosId);
         $debito = Debito::find($debitosId);
         
+        $empresa_id = $credito->empresa_id;
         $rut = $credito->rut;
         $dv = $credito->dv;
         $nombre_pagador = $credito->descripcion_movimiento;
@@ -864,6 +868,7 @@ class ConciliacionController extends Controller
                 'modulo' =>'conciliacion',
                 'modulo_id' => $idEncabezado,
                 'modulo_type' => 'App\Models\ComprobanteEncabezado',
+                'empresa_id' => $empresa_id,
             ];
             Bitacora::createBitacora($datoBitacora);
             //FIN Generar registro de bitácora
@@ -893,6 +898,7 @@ class ConciliacionController extends Controller
         $cartola_id = $creditos[0]->cartola_id;
         $cartola = Cartola::find($cartola_id);
         $cobro_id = $cartola->cobro_id;
+        $empresa_id = $cartola->empresa_id;
 
         $datosEnc = [
             'rut_pagador' => $rut,
@@ -905,7 +911,7 @@ class ConciliacionController extends Controller
 
         try{
 
-            DB::transaction(function() use($datosEnc, $creditos, $debitos, $debitosId, $conceptos, $conceptoIngreso, $conceptoIngresoCredito, $caja_id, $cobro_id, $user)
+            DB::transaction(function() use($datosEnc, $creditos, $debitos, $debitosId, $conceptos, $conceptoIngreso, $conceptoIngresoCredito, $caja_id, $cobro_id, $user, $empresa_id)
             {
 
                 $idEncabezado = ComprobanteEncabezado::createComprobanteEncabezado($datosEnc);
@@ -984,6 +990,7 @@ class ConciliacionController extends Controller
                         'modulo' =>'conciliacion',
                         'modulo_id' => $idEncabezado,
                         'modulo_type' => 'App\Models\ComprobanteEncabezado',
+                        'empresa_id' => $empresa_id,
                     ];
                     Bitacora::createBitacora($datoBitacora);
                     //FIN Generar registro de bitácora
@@ -1030,6 +1037,7 @@ class ConciliacionController extends Controller
                 $glosa = $credito->descripcion_movimiento;
                 $cartola = Cartola::find($cartola_id);
                 $cobro_id = $cartola->cobro_id;
+                $empresa_id = $cartola->empresa_id;
                 $existeGlosa = GlosaHistorico::where("glosa", "=", $glosa)->get();
 
                 if( $existeGlosa->count() == 0 )
@@ -1079,6 +1087,7 @@ class ConciliacionController extends Controller
                         'modulo' =>'conciliacion',
                         'modulo_id' => $credito->id,
                         'modulo_type' => 'App\Models\Credito',
+                        'empresa_id' => $empresa_id,
                     ];
                     Bitacora::createBitacora($datoBitacora);
                     //FIN Generar registro de bitácora
@@ -1227,6 +1236,7 @@ class ConciliacionController extends Controller
                         'modulo' =>'conciliacion',
                         'modulo_id' => $idEncabezado,
                         'modulo_type' => 'App\Models\ComprobanteEncabezado',
+                        'empresa_id' => $empresa_id,
                     ];
                     Bitacora::createBitacora($datoBitacora);
                     //FIN Generar registro de bitácora
@@ -1273,6 +1283,8 @@ class ConciliacionController extends Controller
         try {
 
             $encabezado = ComprobanteEncabezado::find($id_encabezado);
+            $empresa_id = $encabezado->empresa_id;
+
             $detalles = ComprobanteDetalle::where("encabezado_id", "=", $id_encabezado)->get();
 
             ComprobanteEncabezado::where('id', $id_encabezado)->update(['estado_id' => $estado_id, 'updated_at' => now()]);
@@ -1315,7 +1327,8 @@ class ConciliacionController extends Controller
                     'clasificacion' => 'proceso',
                     'modulo' =>'conciliacion',
                     'modulo_id' => $encabezado->id,
-                    'modulo_type' => 'App\Models\ComprobanteEncabezado'
+                    'modulo_type' => 'App\Models\ComprobanteEncabezado',
+                    'empresa_id' => $empresa_id,
                 ];
                                 
             Bitacora::createBitacora($datoBitacora);

@@ -385,7 +385,7 @@ class CampañaController extends Controller
             'modulo_id' => $deudaId,
             'modulo_type' => 'App\Models\Deuda',
             'cobro_id' => $cobroId,
-            'empresa_id' => $empresaId
+            'empresa_id' => $empresaId,
         ];
         Bitacora::createBitacora($datoBitacora);
         //FIN Generar registro de bitácora
@@ -623,7 +623,7 @@ class CampañaController extends Controller
             'modulo_id' => $deudaId,
             'modulo_type' => 'App\Models\Deuda',
             'cobro_id' => $cobroId,
-            'empresa_id' => $empresaId
+            'empresa_id' => $empresaId,
         ];
         Bitacora::createBitacora($datoBitacora);
         //FIN Generar registro de bitácora

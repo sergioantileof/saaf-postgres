@@ -100,7 +100,7 @@ class CreaRequerimientoFormulario
                         'modulo_id' => $idEmail,
                         'modulo_type' => 'App\Models\Emails',
                         'cobro_id' => $cobroId,
-                        'empresa_id' => '1'
+                        'empresa_id' => $this->empresaId,
                     ];
                     Bitacora::createBitacora($datoBitacora);
                     //FIN Generar registro de bitácora

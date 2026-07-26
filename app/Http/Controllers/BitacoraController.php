@@ -81,7 +81,7 @@ class BitacoraController extends Controller
         $fecha_fin = date("Y-m-d H:i:s");
 
         $DeudasSelecionadas = Deuda::leftJoin("subnominas", "subnominas.id", "=", "deudas.subnomina_id")
-                        ->select("deudas.id", "deudas.rut", "deudas.poliza", "deudas.created_at", "deudas.estado")
+                        ->select("deudas.id", "deudas.rut", "deudas.poliza", "deudas.created_at", "deudas.estado", "deudas.empresa_id")
                         ->whereIn("deudas.id", $deudasIds)
                         ->get();
 
@@ -93,6 +93,7 @@ class BitacoraController extends Controller
             $poliza = $DeudaSelecionada->poliza;
             $created_at = $DeudaSelecionada->created_at;
             $estadoActual = $DeudaSelecionada->estado;
+            $empresa_id = $DeudaSelecionada->empresa_id;
 
             if(!empty($estado))
             {
@@ -174,6 +175,7 @@ class BitacoraController extends Controller
                 'modulo_id' => $deudaId,
                 'modulo_type' => 'App\Models\Deuda',
                 'cobro_id' => $cobro_id,
+                'empresa_id' => $empresa_id
             ];
             Bitacora::createBitacora($datoBitacora);
             //FIN Generar registro de bitácora
@@ -213,7 +215,7 @@ class BitacoraController extends Controller
         $fecha_fin = date("Y-m-d H:i:s");
 
         $DeudasSelecionadas = Deuda::leftJoin("subnominas", "subnominas.id", "=", "deudas.subnomina_id")
-                            ->select("deudas.id", "deudas.rut", "deudas.poliza", "deudas.created_at", "deudas.estado")
+                            ->select("deudas.id", "deudas.rut", "deudas.poliza", "deudas.created_at", "deudas.estado", "deudas.empresa_id")
                             ->where("deudas.rut", "=", $rut)
                             ->whereIn("deudas.estado", ["pendiente", "no iniciado"])
                             ->where("subnominas.estado_id", "=", 1)
@@ -227,6 +229,7 @@ class BitacoraController extends Controller
             $poliza = $DeudaSelecionada->poliza;
             $created_at = $DeudaSelecionada->created_at;
             $estadoActual = $DeudaSelecionada->estado;
+            $empresa_id = $DeudaSelecionada->empresa_id;
 
             if(!empty($estado))
             {
@@ -283,6 +286,7 @@ class BitacoraController extends Controller
                 'modulo_id' => $deudaId,
                 'modulo_type' => 'App\Models\Deuda',
                 'cobro_id' => $cobro_id,
+                'empresa_id' => $empresa_id,
             ];
             Bitacora::createBitacora($datoBitacora);
             //FIN Generar registro de bitácora

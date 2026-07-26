@@ -717,6 +717,7 @@ class Detalle extends Component
         $rendicion = Rendicion::find($idRendicion);
 
         $user_id = $this->user->id;
+        $empresa_id = $this->user->empresa_id;
         $cobro_id = 1;
         $cta_cte_cartola = $ctaCteCartola;
         $observacion = $rendicion->observacion;
@@ -798,6 +799,7 @@ class Detalle extends Component
             'modulo_id' => $idRend,
             'modulo_type' => 'App\Models\Rendicion',
             'cobro_id' => $cobro_id,
+            'empresa_id' => $empresa_id,
         ];
         Bitacora::createBitacora($datoBitacora);
         //FIN Generar registro de bitácora

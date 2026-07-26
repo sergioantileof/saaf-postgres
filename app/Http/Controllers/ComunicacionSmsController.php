@@ -189,6 +189,7 @@ class ComunicacionSmsController extends Controller
                                 'modulo' => 'deuda',
                                 'modulo_id' => $id_envio,
                                 'modulo_type' => 'App\Models\EnvioEmail',
+                                'empresa_id' => $empresa_id,
                             ];
                             Bitacora::createBitacora($datoBitacora);
                             //FIN Generar registro de bitácora

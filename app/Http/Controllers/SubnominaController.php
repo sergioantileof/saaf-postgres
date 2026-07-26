@@ -281,6 +281,7 @@ class SubnominaController extends Controller
         $rut = $documento->rut;
         $storage = $documento->storage;
         $cobroId = $documento->cobro_id;
+        $empresa_id = $documento->empresa_id;
         $urlPrevia = URL::previous();
 
         if( $storage == 'disco' )
@@ -338,6 +339,7 @@ class SubnominaController extends Controller
             'modulo' => 'deuda',
             'modulo_id' => $id,
             'modulo_type' => 'App\Models\Documento',
+            'empresa_id' => $empresa_id,
         ];
         Bitacora::createBitacora($datoBitacora);
         //FIN Generar registro de bitácora

@@ -81,7 +81,7 @@ class Bitacora extends Model
     {
 
         $user_id = ( !isset(Auth::user()->id) ) ? 1 : Auth::user()->id;
-        $empresa_id = ( !isset(Auth::user()->empresa_id) ) ? 1 : Auth::user()->empresa_id;
+        $empresa_id = ( !isset($matrizBitacora['empresa_id']) ) ? Auth::user()->empresa_id : $matrizBitacora['empresa_id'];
         $cobro_id = ( !isset($matrizBitacora['cobro_id']) ) ? 1 : $matrizBitacora['cobro_id'];
         $seguimiento_accion = ( !isset($matrizBitacora['seguimiento_accion']) ) ? NULL : $matrizBitacora['seguimiento_accion'];
         $seguimiento_fecha = ( !isset($matrizBitacora['seguimiento_fecha']) ) ? NULL : $matrizBitacora['seguimiento_fecha'];

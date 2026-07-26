@@ -465,6 +465,7 @@ class DigitacionController extends Controller
         $periodo = $deudaBit->pediodo;
         $rut = $deudaBit->rut;
         $rut_2 = $deudaBit->rut_2;
+        $empresa_id = $deudaBit->empresa_id;
 
         $deuda = Deuda::select($select)->find($idDeuda);
         
@@ -511,7 +512,9 @@ class DigitacionController extends Controller
             'modulo' => 'deuda',
             'modulo_id' => $idDeuda,
             'modulo_type' => 'App\Models\Deuda',
+            'empresa_id' => $empresa_id,
         ];
+
         Bitacora::createBitacora($datoBitacora);
         //FIN Generar registro de bitácora
 

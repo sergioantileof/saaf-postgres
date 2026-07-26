@@ -40,7 +40,8 @@ class EmailEnvioController extends Controller
             $cliente = Cliente::find($contacto->cliente_id);
             $clienteId = $cliente->id;
             $clienteRut = $cliente->rut;
-
+            $empresa_id = $cliente->empresa_id;
+            
             Contacto::where("contactos.id", $id)
                 ->update([
                     'estado_id' => 2,
@@ -64,6 +65,7 @@ class EmailEnvioController extends Controller
                 'modulo' => 'contacto',
                 'modulo_id' => $id,
                 'modulo_type' => 'App\Models\Contacto',
+                'empresa_id' => $empresa_id,
             ];
             Bitacora::createBitacora($datoBitacora);
             //FIN Generar registro de bitácora

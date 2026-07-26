@@ -682,6 +682,7 @@ class ImportadorController extends Controller
             $guardados = 0;
             $fechaArchivo = date("Y-m-d");
             $cobros = Cobro::where('id', $cobro_id)->first();
+            $empresa_id = $cobros->empresa_id;
             $nomina_titulo = $cobros->titulo;
             $estado_id = 4;//estado transitorio
             $user_id = (empty($user_asigna_id)) ? $user_id : $user_asigna_id;//Administrador
@@ -946,6 +947,7 @@ class ImportadorController extends Controller
                         $insert['fecha_carga'] = $fechaArchivo;
                         $insert['rendicion_encabezado_id'] = $rendicionEncabezadoId;
                         $insert['estado_id'] = $estado_id;
+                        $insert['empresa_id'] = $empresa_id;
                         $insert['user_id'] = $user_id;
                         $insert['created_at'] = NOW();
                         $insert['updated_at'] = NOW();
@@ -995,6 +997,7 @@ class ImportadorController extends Controller
                                             'modulo_id' => $idRend,
                                             'modulo_type' => 'App\Models\Rendicion',
                                             'cobro_id' => $cobro_id,
+                                            'empresa_id' => $empresa_id,
                                         ];
                                         Bitacora::createBitacora($datoBitacora);
                                         //FIN Generar registro de bitácora
@@ -1025,7 +1028,8 @@ class ImportadorController extends Controller
                     'parametro4' => NULL,
                     'texto' => 'Carga Rendición Archivo: ' . $archivo . ' Fecha: '. $fecha_entrega . ' Total Registros: '. $totalArchivo,
                     'modulo' =>'créditos',
-                    'cobro_id' => $cobro_id
+                    'cobro_id' => $cobro_id,
+                    'empresa_id' => $empresa_id,
                 ];
                 BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
                 
@@ -1286,7 +1290,8 @@ class ImportadorController extends Controller
                                         'clasificacion' => 'proceso',
                                         'modulo' =>'deudas',
                                         'modulo_id' => $IdDetalle,
-                                        'modulo_type' => 'App\Models\Deuda'
+                                        'modulo_type' => 'App\Models\Deuda',
+                                        'empresa_id' => $empresa_id,
                                     ];
                                     Bitacora::createBitacora($datoBitacora);
                                     //FIN Generar registro de bitácor
@@ -1389,6 +1394,7 @@ class ImportadorController extends Controller
                                                         'modulo_id' => $deu->id,
                                                         'modulo_type' => 'App\Models\Deuda',
                                                         'cobro_id' => $nomina_nueva_id,
+                                                        'empresa_id' => $empresa_id,
                                                     ];
 
                                                     Bitacora::createBitacora($datoBitacora);
@@ -1529,6 +1535,19 @@ class ImportadorController extends Controller
         $Mensaje = "Proceso iniciado";
         $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Archivo: ', $archivo, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
         NotificacionesClass::enviarNotificacionProceso($CobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $AgendaId, $EstadoId, $Mensaje, $Titulo, $CategoriaAgenda);
+
+        $configuraciones = Configuracion::getConfiguraciones($cobro_id, [4]);
+        // $activarNominaRecaudacion = (isset($configuraciones["activarNominaRecaudacion"])) ? $configuraciones["activarNominaRecaudacion"]["valor"] : NULL;
+        // $debitoCampoSumaTotal = (isset($configuraciones["debitoCampoSumaTotal"])) ? $configuraciones["debitoCampoSumaTotal"]["valor"] : NULL;
+        // $debitoCampoRut = (isset($configuraciones["debitoCampoRut"])) ? $configuraciones["debitoCampoRut"]["valor"] : NULL;
+        // $debitoCampoCodigo = (isset($configuraciones["debitoCampoCodigo"])) ? $configuraciones["debitoCampoCodigo"]["valor"] : NULL;
+        // $debitoCampoFolio = (isset($configuraciones["debitoCampoFolio"])) ? $configuraciones["debitoCampoFolio"]["valor"] : NULL;
+        // $debitoCampoRazonSocial = (isset($configuraciones["debitoCampoRazonSocial"])) ? $configuraciones["debitoCampoRazonSocial"]["valor"] : NULL;
+        // $debitoCampoRazonSocial = (isset($configuraciones["debitoCampoRazonSocial"])) ? $configuraciones["debitoCampoRazonSocial"]["valor"] : NULL;
+
+        // $debitoUnicoPorNomina = (isset($configuraciones["debitoUnicoPorNomina"])) ? $configuraciones["debitoUnicoPorNomina"]["valor"] : NULL;
+        // $debitoUnicoCampoRut = (isset($configuraciones["debitoUnicoCampoRut"])) ? $configuraciones["debitoUnicoCampoRut"]["valor"] : NULL;
+        // $debitoUnicoCampoRazonSocial = (isset($configuraciones["debitoUnicoCampoRazonSocial"])) ? $configuraciones["debitoUnicoCampoRazonSocial"]["valor"] : NULL;  
 
 
         // Obtención de Querys
@@ -1687,7 +1706,7 @@ class ImportadorController extends Controller
         PolizaClass::generarActualizacionCampos($IdAgenda, 'entrada', $cobro_id, $subnomina_id, $CategoriaAgenda);
 
         //Siempre se evalúa la generación de débitos
-        DebitoClass::generarDebitos($IdAgenda, $CobroId, $empresa_id, $subnomina_id, $user_id, $categoria, $tipo_documento, $plazo_vencimiento, $recauda, $CategoriaAgenda);
+        DebitoClass::generarDebitos($IdAgenda, $CobroId, $empresa_id, $subnomina_id, $user_id, $categoria, $tipo_documento, $plazo_vencimiento, $recauda, $CategoriaAgenda, $configuraciones);
 
 
         //23 = actualización de cartera de clientes
@@ -1795,7 +1814,8 @@ class ImportadorController extends Controller
             'parametro4' => NULL,
             'texto' => 'Carga Débito: Ruta ' . $rutaFormateada . ' Período '. $periodo . ' Subnómina ID '. $subnomina_id,
             'modulo' =>'deudas',
-            'cobro_id' => $cobro_id
+            'cobro_id' => $cobro_id,
+            'empresa_id' => $empresa_id,
         ];
         BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
         // Fin Generación de bitácora
@@ -2261,7 +2281,8 @@ class ImportadorController extends Controller
                 'parametro4' => NULL,
                 'texto' => 'Carga Débito: Archivo ' . $nombre . ' Período '. $periodoForm . ' Subnómina ID '. $subnomina_id,
                 'modulo' =>'deudas',
-                'cobro_id' => $cobro_id
+                'cobro_id' => $cobro_id,
+                'empresa_id' => $empresa_id,
             ];
 
             BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
@@ -2357,7 +2378,8 @@ class ImportadorController extends Controller
             $periodoForm = $periodo;
             $fechaArchivo = date("Y-m-d");
             //Selecciono datos de los modelos Cobrp y ColumnaNomina
-            $cobros = Cobro::where('id', $cobro_id)->first();
+            $nomina = Cobro::where('id', $cobro_id)->first();
+            $empresa_id = $nomina->empresa_id;
             $rendicionRecaudador = RendicionRecaudador::find($rendicionRecaudadorId);
 
             $categoriaNomina = "rendición dinámica";
@@ -2632,7 +2654,8 @@ class ImportadorController extends Controller
                 'parametro4' => NULL,
                 'texto' => 'Carga Rendición Dinámica' . $nombre . ' Período '. $periodoForm . ' Subnómina ID '. $subnomina_id,
                 'modulo' =>'deudas',
-                'cobro_id' => $cobro_id
+                'cobro_id' => $cobro_id,
+                'empresa_id' => $empresa_id,
             ];
 
             BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
@@ -2927,7 +2950,8 @@ class ImportadorController extends Controller
                                                 'clasificacion' => 'proceso',
                                                 'modulo' =>'créditos',
                                                 'modulo_id' => $credito_id,
-                                                'modulo_type' => 'App\Models\Credito'
+                                                'modulo_type' => 'App\Models\Credito',
+                                                'empresa_id' => $empresa_id,
                                             ];
                                             Bitacora::createBitacora($datoBitacora);
                                             //FIN Generar registro de bitácora
@@ -2950,7 +2974,8 @@ class ImportadorController extends Controller
                                 'parametro4' => NULL,
                                 'texto' => 'Carga Cartola: Banco ' . $cartola_banco . ' Cuenta '. $cartola_cta_cte,
                                 'modulo' =>'cartola',
-                                'cobro_id' => $cobro_id
+                                'cobro_id' => $cobro_id,
+                                'empresa_id' => $empresa_id,
                             ];
                             BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
 
@@ -3252,7 +3277,8 @@ class ImportadorController extends Controller
                                                 'clasificacion' => 'proceso',
                                                 'modulo' =>'créditos',
                                                 'modulo_id' => $credito_id,
-                                                'modulo_type' => 'App\Models\Credito'
+                                                'modulo_type' => 'App\Models\Credito',
+                                                'empresa_id' => $empresa_id,
                                             ];
                                             Bitacora::createBitacora($datoBitacora);
                                             //FIN Generar registro de bitácora
@@ -3272,7 +3298,8 @@ class ImportadorController extends Controller
                                 'parametro4' => NULL,
                                 'texto' => 'Carga Cartola: Banco ' . $cartola_banco . ' Cuenta '. $cartola_cta_cte,
                                 'modulo' =>'cartola',
-                                'cobro_id' => $cobro_id
+                                'cobro_id' => $cobro_id,
+                                'empresa_id' => $empresa_id,
                             ];
                             BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
 
@@ -3538,7 +3565,8 @@ class ImportadorController extends Controller
                                             'clasificacion' => 'proceso',
                                             'modulo' =>'créditos',
                                             'modulo_id' => $credito_id,
-                                            'modulo_type' => 'App\Models\Credito'
+                                            'modulo_type' => 'App\Models\Credito',
+                                            'empresa_id' => $empresa_id,
                                         ];
                                         Bitacora::createBitacora($datoBitacora);
                                         //FIN Generar registro de bitácora
@@ -3558,7 +3586,8 @@ class ImportadorController extends Controller
                                 'parametro4' => NULL,
                                 'texto' => 'Carga Cartola: Banco ' . $cartola_banco . ' Cuenta '. $cartola_cta_cte,
                                 'modulo' =>'cartola',
-                                'cobro_id' => $cobro_id
+                                'cobro_id' => $cobro_id,
+                                'empresa_id' => $empresa_id,
                             ];
                             BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
 
@@ -4803,7 +4832,8 @@ class ImportadorController extends Controller
                 'parametro4' => NULL,
                 'texto' => 'Carga Rendición Recaudador: Archivo ' . $nombre . ' Período '. $periodoForm . ' Rendición Recaudador ID '. $rendicionRecaudadorId,
                 'modulo' =>'rendiciones',
-                'cobro_id' => $cobro_id
+                'cobro_id' => $cobro_id,
+                'empresa_id' => $empresa_id,
             ];
             BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
 
@@ -5209,7 +5239,7 @@ class ImportadorController extends Controller
     
     /* UNIVERSOS DE MANDATOS */
 
-    public function importarUniversoMandato(int $IdAgenda, string $email_user, string $archivo, string $categoria, string $codigoBanco)
+    public function importarUniversoMandato(int $IdAgenda, string $email_user, string $archivo, string $categoria, string $codigoBanco, int $empresaId)
     {
         ini_set('memory_limit', '3024M');
 
@@ -5333,7 +5363,8 @@ class ImportadorController extends Controller
                 'parametro4' => NULL,
                 'texto' => 'Carga Universo Mandatos: ' . ucwords($categoria),
                 'modulo' =>'deudas',
-                'cobro_id' => $cobroId
+                'cobro_id' => $cobroId,
+                'empresa_id' => $empresaId,
             ];
 
             BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);

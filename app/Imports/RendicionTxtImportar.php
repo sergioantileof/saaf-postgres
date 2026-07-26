@@ -11,8 +11,8 @@ use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
 use App\Models\Cliente;
 use App\Models\ColumnaNomina;
-use App\Models\Deuda;
 use App\Models\Rendicion;
+use App\Models\RendicionRecaudador;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Log;
 
@@ -50,6 +50,8 @@ class RendicionTxtImportar
     public $accion;
     public $rendicionRecaudadorId;
 
+    public int $empresaId;
+    
     public function __construct($delimitador, $rutaDescarga, $cobroId, $rendicionEncabezadoId, $estadoId, $userId, $IdAgenda, $periodo, $fecha_entrega, $plazo_sla, $categoriaNomina, $fila_inicio, $categoriaAgenda, $accion, $generaBitacora, $rendicionRecaudadorId)
     {
         $this->rendicionRecaudadorId = $rendicionRecaudadorId;
@@ -78,6 +80,10 @@ class RendicionTxtImportar
         $this->stringArchivo .= 'Fila;Indice;Titulo;Valor;Nulo;Tipo Dato;Matriz;Observacion' . PHP_EOL;
         //Declaro matrices para tratamiento de validaciones
         $matrizValidacion = array();
+
+        $rendicionRecaudadorDatos = RendicionRecaudador::find($this->rendicionRecaudadorId);
+
+        $this->empresaId = $rendicionRecaudadorDatos->empresa_id;
 
         //Obtiene las columnas definidas con valores Fijos
         $this->columnaFijos = ColumnaNomina::getColumnaNominaActivoValorFijo($this->rendicionRecaudadorId, "rendicion", "rendiciones");
@@ -450,6 +456,7 @@ class RendicionTxtImportar
                     'modulo_id' => $rendicionId,
                     'modulo_type' => 'App\Models\Rendicion',
                     'cobro_id' => $this->cobroId,
+                    'empresa_id' => $this->empresaId,
                 ];
                 Bitacora::createBitacora($datoBitacora);
             }

@@ -4,20 +4,16 @@ namespace App\Imports;
 
 use Exception;
 use App\Helpers\ExcepcionHelpers;
-use App\Helpers\Rut;
 use App\Helpers\Fechas;
 use App\Models\AgendaProceso;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
-use App\Models\Cliente;
 use App\Models\Cobro;
-use App\Models\Contacto;
 use App\Models\ColumnaNomina;
 use App\Models\Deuda;
 use Maatwebsite\Excel\Concerns\Importable;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
-use Illuminate\Support\Facades\Log;
 
 class RespuestaRecaudacionImportar implements ToCollection
 {
@@ -247,6 +243,7 @@ class RespuestaRecaudacionImportar implements ToCollection
                                     'modulo' => 'deuda',
                                     'modulo_id' => $IdDeuda,
                                     'modulo_type' => 'App\Models\Deuda',
+                                    'empresa_id' => $this->nomina->empresa_id,
                                 ];
                                 Bitacora::createBitacora($datoBitacora);
                                 //FIN Generar registro de bitácora

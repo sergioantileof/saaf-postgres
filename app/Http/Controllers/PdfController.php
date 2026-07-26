@@ -299,6 +299,7 @@ class PdfController extends Controller
                     'modulo' => 'deuda',
                     'modulo_id' => 1,
                     'modulo_type' => 'App\Models\Deuda',
+                    'empresa_id' => $user->empresa_id,
                 ];
                 Bitacora::createBitacora($datoBitacora);
                 //FIN Generar registro de bitácora

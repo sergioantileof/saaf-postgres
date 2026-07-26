@@ -487,8 +487,10 @@ class ComunicacionController extends Controller
         }
     }
 
-    public function getValoresCampos($variablesOrigen, $SelectCampos, $rut, $periodoFiltro, $emailEnviado): array
+    public function getValoresCampos(string $variablesOrigen, array $SelectCampos, int $rut, string $periodoFiltro, object $emailEnviado): array
     {
+
+        $ValoresCampos = [];
 
         if($variablesOrigen === "envio-original")
         {
@@ -556,7 +558,6 @@ class ComunicacionController extends Controller
         $archivos_adjuntos = $comunicacionCiclo->archivos_adjuntos;
         $archivos_dinamicos = $comunicacionCiclo->archivos_dinamicos;
 
-
         $diskPublic = Storage::disk("public");
         $rutaPublic = "debitosTemporal/";
 
@@ -582,7 +583,6 @@ class ComunicacionController extends Controller
         }
 
         $existeDirectorio = $diskServer->exists($rutaDiscoServer);
-       
 
         $template = Template::where("id", "=", $template_id)->first();
         if(empty($template))
@@ -775,7 +775,6 @@ class ComunicacionController extends Controller
                     
                     $archivosAdjuntos = [];
 
-                    echo $email . " => " . $rut . PHP_EOL;
                 }
 
             }

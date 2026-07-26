@@ -153,6 +153,7 @@ class SinEnvios extends Component
                                 'modulo' => 'deuda',
                                 'modulo_id' => $envio->id,
                                 'modulo_type' => 'App\Models\EnvioEmail',
+                                'empresa_id' => $empresa_id,
                             ];
                             Bitacora::createBitacora($datoBitacora);
                             //FIN Generar registro de bitácora

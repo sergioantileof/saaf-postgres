@@ -60,6 +60,7 @@ class CuadraturaRendicion
                 $fechaRendicion = $rendicionEncabezado->fecha;
                 $rendicionRecaudadorId = $rendicionEncabezado->rendicion_recaudador_id;
                 $rendicionArchivo = $rendicionEncabezado->archivo;
+                $empresa_id = $rendicionEncabezado->empresa_id;
 
                 AgendaProceso::updateAgenda($this->agendaId, 16, 'Inicia iteración de rendición ' . $rendicionEncabezadoId, 'encabezado', $this->categoriaAgenda);
 
@@ -216,6 +217,7 @@ class CuadraturaRendicion
                                     'periodo' => $fechaRendicion,
                                     'created_at' => NOW(),
                                     'updated_at' => NOW(),
+                                    'empresa_id' => $empresa_id
                                 ]);	    
 
                                 if(!empty($renCuad))
@@ -288,6 +290,7 @@ class CuadraturaRendicion
                     "auxiliares.valor_3 as requiere_rendicion",
                     "auxiliares.valor_1 as titulo",
                     "deudas.identificador as documento",
+                    "deudas.empresa_id as empresa_id",
                     DB::Raw("COUNT(*) as cantidad"),
                     DB::Raw("CASE 
                                 WHEN auxiliares.valor_2 = 'debito' THEN SUM(deudas.total*-1)
@@ -326,6 +329,7 @@ class CuadraturaRendicion
             foreach($cuadraturas as $cuadratura)
             {
                 $periodo = $cuadratura->periodo;
+                $empresa_id = $cuadratura->empresa_id;
                 $tipo = $cuadratura->tipo;
                 $documento = $cuadratura->documento;
                 $titulo = $cuadratura->titulo;
@@ -356,7 +360,8 @@ class CuadraturaRendicion
                     'historico_pesos' => $historico_pesos,
                     'estado_id' => $estado_id,
                     'created_at' => $created_at,
-                    'updated_at' => $updated_at
+                    'updated_at' => $updated_at,
+                    'empresa_id' => $empresa_id
                 ]);
             }
 

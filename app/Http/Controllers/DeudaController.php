@@ -673,6 +673,7 @@ class DeudaController extends Controller
                             'modulo' => 'deuda',
                             'modulo_id' => 1,
                             'modulo_type' => 'App\Models\Deuda',
+                            'empresa_id' => $empresa_id,
                         ];
                         Bitacora::createBitacora($datoBitacora);
                         //FIN Generar registro de bitácora
@@ -699,7 +700,8 @@ class DeudaController extends Controller
                 'parametro4' => NULL,
                 'texto' => 'Generación Archivo Empleador: Período ' . $periodoArch . ' Registros '. $registros,
                 'modulo' =>'deudas',
-                'cobro_id' => $cobro_id
+                'cobro_id' => $cobro_id,
+                'empresa_id' => $empresa_id,
             ];
 
             BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
@@ -916,6 +918,7 @@ class DeudaController extends Controller
                                         'modulo' => 'documentos',
                                         'modulo_id' => $docto->id,
                                         'modulo_type' => 'App\Models\Documento',
+                                        'empresa_id' => $empresa_id,
                                     ];
                                     Bitacora::createBitacora($datoBitacora);
                                     //FIN Generar registro de bitácora
@@ -944,7 +947,8 @@ class DeudaController extends Controller
                     'parametro4' => $rutaFormateadaServer,
                     'texto' => $Glosa,
                     'modulo' =>'deudas',
-                    'cobro_id' => $cobro_id
+                    'cobro_id' => $cobro_id,
+                    'empresa_id' => $empresa_id,
                 ];
                 BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
                 
@@ -1377,6 +1381,7 @@ class DeudaController extends Controller
                                             'modulo' => 'deuda',
                                             'modulo_id' => $cobroId,
                                             'modulo_type' => 'App\Models\Deuda',
+                                            'empresa_id' => $empresa_id,
                                         ];
                                         Bitacora::createBitacora($datoBitacora);
                                         //FIN Generar registro de bitácora
@@ -1409,7 +1414,8 @@ class DeudaController extends Controller
                     'parametro4' => NULL,
                     'texto' => 'Generación Archivo Empleador: Período ' . $periodoArch . ' Registros '. $registros,
                     'modulo' =>'deudas',
-                    'cobro_id' => $cobroId
+                    'cobro_id' => $cobroId,
+                    'empresa_id' => $empresa_id,
                 ];
 
                 BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
@@ -1569,6 +1575,7 @@ class DeudaController extends Controller
                             'modulo' => 'deuda',
                             'modulo_id' => $cobro_id,
                             'modulo_type' => 'App\Models\Deuda',
+                            'empresa_id' => $empresa_id,
                         ];
                         Bitacora::createBitacora($datoBitacora);
                         //FIN Generar registro de bitácora

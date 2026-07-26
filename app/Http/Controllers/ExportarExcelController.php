@@ -1263,6 +1263,7 @@ class ExportarExcelController extends Controller
                 $cta_cte =  $cartola->cta_cte;
                 $cartola_id =  $cartola->id;
                 $cobro_id =  $cartola->cobro_id;
+                $empresa_id =  $cartola->empresa_id;
                 $archivo = "Cartola_".$cta_cte."_".$fechaDir.".xlsx";
                 $directorio = $rutaDisco.$fechaDir."/";
 
@@ -1296,7 +1297,8 @@ class ExportarExcelController extends Controller
                         'parametro4' => $directorio,
                         'texto' => 'Cuenta: ' . $cta_cte . ' Fecha: '. $fecha . ' Registros: '. $creditos->count(),
                         'modulo' =>'cartolas',
-                        'cobro_id' => $cobro_id
+                        'cobro_id' => $cobro_id,
+                        'empresa_id' => $empresa_id,
                     ];
         
                     BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
@@ -1386,7 +1388,8 @@ class ExportarExcelController extends Controller
                 $cargo_abono = "A";
                 $cta_cte =  $cartola->cta_cte;
                 $cartola_id =  $cartola->id;
-                $cobro_id =  $cartola->cobro_id;
+                $cobro_id = $cartola->cobro_id;
+                $empresa_id = $cartola->empresa_id;
                 $archivo = "Cartola_".$cta_cte."_".$fechaDir.".xlsx";
                 $directorio = "cartolas-fecha/".$fechaDir."/";
 
@@ -1422,7 +1425,8 @@ class ExportarExcelController extends Controller
                         'parametro4' => $directorio,
                         'texto' => 'Cuenta: ' . $cta_cte . ' Fecha: '. $fecha . ' Registros: '. $creditos->count(),
                         'modulo' =>'cartolas',
-                        'cobro_id' => $cobro_id
+                        'cobro_id' => $cobro_id,
+                        'empresa_id' => $empresa_id,
                     ];
         
                     BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);

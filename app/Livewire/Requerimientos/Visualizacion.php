@@ -359,7 +359,7 @@ class Visualizacion extends Component
                     'modulo_id' => $idReq,
                     'modulo_type' => 'App\Models\Emails',
                     'cobro_id' => $cobroId,
-                    'empresa_id' => '1'
+                    'empresa_id' => $empresaId,
                 ];
                 Bitacora::createBitacora($datoBitacora);
                 //FIN Generar registro de bitácora

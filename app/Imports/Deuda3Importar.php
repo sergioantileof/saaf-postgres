@@ -148,7 +148,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
         //Obtiene las columnas definidas con valores Fijos
         $this->columnaFijos = ColumnaNomina::getColumnaNominaActivoValorFijo($cobro_id, "entrada");
         $this->columnaAutos = ColumnaNomina::getColumnaNominaActivoAutoIncrementar($cobro_id, "entrada");
-        $this->columnaActualizarIndices =  ColumnaNomina::getColumnaNominaActivoActualizarIndice($cobro_id, "entrada", "deudas", "actualizar-indice");
+        $this->columnaActualizarIndices =  ColumnaNomina::getColumnaNominaActivoActualizarIndice($cobro_id, "entrada", "deudas", ["actualizar-indice"]);
 
         $columnas = ColumnaNomina::getColunaNominaActivo($cobro_id, "entrada");
         $ufsSelects = Indicadore::where("codigo", "=", "uf")->where("fecha", ">=", $fechaini)->where("fecha", "<=", $fechafin)->get();
@@ -1090,6 +1090,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
             'modulo_id'        => $deudaId,
             'modulo_type'      => 'App\Models\Deuda',
             'cobro_id'         => $this->cobroId,
+            'empresa_id'       => $this->empresaId,
         ];
 
         Bitacora::createBitacora($datoBitacora);

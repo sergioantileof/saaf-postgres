@@ -167,6 +167,7 @@ class ComunicacionEmailController extends Controller
                                 'modulo' => 'deuda',
                                 'modulo_id' => $id_envio,
                                 'modulo_type' => 'App\Models\EnvioEmail',
+                                'empresa_id' => $empresa_id,
                             ];
                             Bitacora::createBitacora($datoBitacora);
                             //FIN Generar registro de bitácora
@@ -188,7 +189,8 @@ class ComunicacionEmailController extends Controller
                 'parametro4' => NULL,
                 'texto' => 'Envío de Campaña Dinámica: Período ' . $periodoArch . ' Registros '. $registros,
                 'modulo' =>'deudas',
-                'cobro_id' => $cobro_id
+                'cobro_id' => $cobro_id,
+                'empresa_id' => $empresa_id,
             ];
 
             BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);
@@ -329,6 +331,7 @@ class ComunicacionEmailController extends Controller
                                 'modulo' => 'deuda',
                                 'modulo_id' => $cobro_id,
                                 'modulo_type' => 'App\Models\Deuda',
+                                'empresa_id' => $empresa_id,
                             ];
                             Bitacora::createBitacora($datoBitacora);
                             //FIN Generar registro de bitácora
@@ -352,7 +355,8 @@ class ComunicacionEmailController extends Controller
             'parametro4' => NULL,
             'texto' => 'Generación Archivo Empleador: Período ' . $periodoArch . ' Registros '. $registros,
             'modulo' =>'deudas',
-            'cobro_id' => $cobro_id
+            'cobro_id' => $cobro_id,
+            'empresa_id' => $empresa_id,
         ];
 
         BitacoraProceso::createBitacoraProceso($datoBitacoraProceso);

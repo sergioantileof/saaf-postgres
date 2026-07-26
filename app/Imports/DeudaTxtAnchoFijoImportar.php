@@ -513,6 +513,7 @@ class DeudaTxtAnchoFijoImportar
                     'modulo_id' => $deudaId,
                     'modulo_type' => 'App\Models\Deuda',
                     'cobro_id' => $this->cobroId,
+                    'empresa_id' => $this->empresaId,
                 ];
                 Bitacora::createBitacora($datoBitacora);
             }

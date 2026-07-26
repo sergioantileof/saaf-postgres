@@ -10,10 +10,8 @@ use App\Models\AgendaProceso;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
 use App\Models\Cliente;
-use App\Models\ColumnaNomina;
 use App\Models\Rendicion;
-use App\Models\RendicionRecaudador;
-use App\Models\ColumnaInformeFiltro;
+use App\Models\UnificadoresArchivo;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Log;
 
@@ -53,6 +51,8 @@ class ExcelImportar
     public $rendicionRecaudadorDatos;
     public $filtros;
 
+    public int $empresaId;
+
     public function __construct($delimitador, $rutaDescarga, $unificadorArchivoId, $IdAgenda, $categoriaAgenda, $accion, $generaBitacora)
     {
 
@@ -60,6 +60,10 @@ class ExcelImportar
         $this->accion = $accion;
         $this->delimitador = $delimitador;
         $this->rutaDescarga = $rutaDescarga;
+
+        $unificadoresArchivo = UnificadoresArchivo::find($unificadorArchivoId);
+
+        $this->empresaId = $unificadoresArchivo->empresa_id;
 
         $this->estadoId = 4;//Pendiente
         $this->userId = 1;
@@ -436,6 +440,7 @@ class ExcelImportar
                     'modulo_id' => $rendicionId,
                     'modulo_type' => 'App\Models\Rendicion',
                     'cobro_id' => $this->cobroId,
+                    'empresa_id' => $this->empresaId,
                 ];
                 Bitacora::createBitacora($datoBitacora);
             }

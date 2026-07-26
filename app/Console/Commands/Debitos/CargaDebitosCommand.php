@@ -112,6 +112,7 @@ class CargaDebitosCommand extends Command
                                 'modulo' => 'deuda',
                                 'modulo_id' => $deb,
                                 'modulo_type' => 'App\Models\Debito',
+                                'empresa_id' => $empresa_id,
                             ];
                             Bitacora::createBitacora($datoBitacora);
                             //FIN Generar registro de bitácora

@@ -248,6 +248,7 @@ class EmailController extends Controller
                 $sla_valor = $bandeja->sla_valor;
                 $usuario = $bandeja->usuario;
                 $bandeja_id = $bandeja->id;
+                $empresa_id = $bandeja->empresa_id;
             
                 $cliente = new ClientManager();
                 $client = $cliente->make([
@@ -332,7 +333,7 @@ class EmailController extends Controller
                                 'modulo_id' => $idEmail,
                                 'modulo_type' => 'App\Models\Emails',
                                 'cobro_id' => $cobroId,
-                                'empresa_id' => '1'
+                                'empresa_id' => $empresa_id,
                             ];
                             Bitacora::createBitacora($datoBitacora);
                             //FIN Generar registro de bitácora
@@ -372,7 +373,7 @@ class EmailController extends Controller
                                         'modulo_id' => $idEmail,
                                         'modulo_type' => 'App\Models\Emails',
                                         'cobro_id' => $cobroId,
-                                        'empresa_id' => '1'
+                                        'empresa_id' => $empresa_id,
                                     ];
                                     Bitacora::createBitacora($datoBitacora);
                                     //FIN Generar registro de bitácora
@@ -524,6 +525,7 @@ class EmailController extends Controller
                     $usuario = $bandeja->usuario;
                     $bandeja_id = $bandeja->id;
                     $emailFolder = $bandeja->bandeja;
+                    $empresa_id = $bandeja->empresa_id;
 
                     $linksDescargas = ( isset($configs[$bandeja_id]['linksDescargas']['valor']) && !empty($configs[$bandeja_id]['linksDescargas']['valor'])) ? $configs[$bandeja_id]['linksDescargas']['valor'] : [];
                     $idDiscoDescarga = ( isset($configs[$bandeja_id]['idDiscoDescarga']['valor']) && !empty($configs[$bandeja_id]['idDiscoDescarga']['valor'])) ? $configs[$bandeja_id]['idDiscoDescarga']['valor'] : NULL;
@@ -589,12 +591,12 @@ class EmailController extends Controller
 
                     //dd($folder->query()->since("$fechaFiltro")->get());
 
-                    $folder->query()->since("$fechaFiltro")->chunked(function($messages, $chunk) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $diskPublic, $disco, $directorio, $linksDescargas)
+                    $folder->query()->since("$fechaFiltro")->chunked(function($messages, $chunk) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $diskPublic, $disco, $directorio, $linksDescargas, $empresa_id)
                     {
 
                         // Log::error('[IMAP] En chunk bandeja_id=' . $bandeja_id . ' chunk=' . $chunk . ' total=' . (is_countable($messages) ? count($messages) : -1));
 
-                        $messages->each(function($message) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $disco, $diskPublic, $directorio, $linksDescargas)
+                        $messages->each(function($message) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $disco, $diskPublic, $directorio, $linksDescargas, $empresa_id)
                         {
                             
                             // Log::error('[IMAP] Antes getAttributes bandeja_id=' . $bandeja_id);
@@ -682,7 +684,7 @@ class EmailController extends Controller
                                     'modulo_id' => $idEmail,
                                     'modulo_type' => 'App\Models\Emails',
                                     'cobro_id' => $cobroId,
-                                    'empresa_id' => '1'
+                                    'empresa_id' => $empresa_id,
                                 ];
                                 Bitacora::createBitacora($datoBitacora);
                                 //FIN Generar registro de bitácora
@@ -722,7 +724,7 @@ class EmailController extends Controller
                                             'modulo_id' => $idEmail,
                                             'modulo_type' => 'App\Models\Emails',
                                             'cobro_id' => $cobroId,
-                                            'empresa_id' => '1'
+                                            'empresa_id' => $empresa_id,
                                         ];
                                         Bitacora::createBitacora($datoBitacora);
                                         //FIN Generar registro de bitácora
@@ -887,7 +889,7 @@ class EmailController extends Controller
                     $usuario = $bandeja->usuario;
                     $bandeja_id = $bandeja->id;
                     $emailFolder = $bandeja->bandeja;
-                    
+                    $empresa_id = $bandeja->empresa_id;                    
                     
                     $config = ConfiguracionesBandeja::getConfiguraciones($bandeja->id);
                     $tenantId = (isset($config["tenantId"])) ? $config["tenantId"]["valor"] : NULL;
@@ -1022,7 +1024,7 @@ class EmailController extends Controller
                                 'modulo_id' => $idEmail,
                                 'modulo_type' => 'App\Models\Emails',
                                 'cobro_id' => $cobroId,
-                                'empresa_id' => '1'
+                                'empresa_id' => $empresa_id,
                             ];
                             Bitacora::createBitacora($datoBitacora);
                             //FIN Generar registro de bitácora

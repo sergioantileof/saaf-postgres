@@ -17,7 +17,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Log;
 
 class ReboteEmailCrearContactabilidadComunicacion implements ShouldQueue
 {
@@ -142,7 +141,8 @@ class ReboteEmailCrearContactabilidadComunicacion implements ShouldQueue
                         'modulo' => 'contacto',
                         'modulo_id' => $deudaId,
                         'modulo_type' => 'App\Models\Deuda',
-                        'cobro_id' => $idNominaAsignacion
+                        'cobro_id' => $idNominaAsignacion,
+                        'empresa_id' => $empresaId,
                     ];
                     Bitacora::createBitacora($datoBitacora);
 

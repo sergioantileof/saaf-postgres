@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 class DebitoClass 
 {
 
-    static public function generarDebitos(int $IdAgenda, int $cobroId, int $empresaId, int $subnominaId, int $userId, string $categoria, string $tipoDocumento, string $plazoVencimiento, int $recauda, string $categoriaAgenda, array $configuraciones)
+    static public function  generarDebitos(int $IdAgenda, int $cobroId, int $empresaId, int $subnominaId, int $userId, string $categoria, string $tipoDocumento, string $plazoVencimiento, int $recauda, string $categoriaAgenda, array $configuraciones)
     {
 
         $activarNominaRecaudacion = (isset($configuraciones["activarNominaRecaudacion"])) ? $configuraciones["activarNominaRecaudacion"]["valor"] : NULL;
@@ -178,6 +178,7 @@ class DebitoClass
                                 'modulo' => 'deuda',
                                 'modulo_id' => $deb,
                                 'modulo_type' => 'App\Models\Debito',
+                                'empresa_id' => $empresaId
                             ];
                             Bitacora::createBitacora($datoBitacora);
                             //FIN Generar registro de bitácora

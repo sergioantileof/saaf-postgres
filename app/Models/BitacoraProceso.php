@@ -60,7 +60,6 @@ class BitacoraProceso extends Model
     {
 
         $user_id = ( !isset(Auth::user()->id) ) ? 1 : Auth::user()->id;
-        $empresa_id = ( !isset(Auth::user()->empresa_id) ) ? 1 : Auth::user()->empresa_id;
 
         $bitacora = BitacoraProceso::create([
                 'categoria' => $matrizBitacora['categoria'],
@@ -74,7 +73,7 @@ class BitacoraProceso extends Model
                 'modulo' => $matrizBitacora['modulo'],
                 'cobro_id' => $matrizBitacora['cobro_id'],
                 'user_id' => $user_id,
-                'empresa_id' => $empresa_id,
+                'empresa_id' => $matrizBitacora['empresa_id'],
                 'created_at' => now(),
                 'updated_at' => now()
         ]);

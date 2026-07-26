@@ -52,10 +52,11 @@ class ImportarUniversoMandatosCommand extends Command
             $subnomina_id = $proceso->subnomina_id;
             $parametro1 = $proceso->parametro1;
             $parametro2 = $proceso->parametro2;
+            $empresaId = $proceso->empresa_id;
 
             $proceso = new ImportadorController();
 
-            $proceso->importarUniversoMandato($agenda_id, $email_user, $archivo, $parametro1, $parametro2);                
+            $proceso->importarUniversoMandato($agenda_id, $email_user, $archivo, $parametro1, $parametro2, $empresaId);                
 
             
         }
