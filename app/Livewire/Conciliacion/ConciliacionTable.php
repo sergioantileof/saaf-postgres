@@ -577,6 +577,7 @@ class ConciliacionTable extends Component
                 $user = User::find($datoCredito['user_id']);
                 $user_nuevo = ucwords($user->name . ' ' . $user->lastname);
                 $estado_actual = $credito->estado_id;
+                $empresa_id = $credito->empresa_id;
                 $cartola_id = $credito->cartola_id;
                 $cartola = Cartola::find($cartola_id);
                 $cobro_id = $cartola->cobro_id;
@@ -612,6 +613,7 @@ class ConciliacionTable extends Component
                     'modulo' =>'conciliacion',
                     'modulo_id' => $credito->id,
                     'modulo_type' => 'App\Models\Credito',
+                    'empresa_id' => $empresa_id,
                 ];
                 //FIN Generar registro de bitácora
 
