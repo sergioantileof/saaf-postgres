@@ -1,5 +1,7 @@
 <?php
 use Illuminate\Support\Facades\Route;
+use Laravel\Passport\Http\Middleware\EnsureClientIsResourceOwner;
+
 /*
 GET|HEAD  oauth/authorize ..................................................................................................... passport.authorizations.authorize › Laravel\Passport › AuthorizationController@authorize
 POST      oauth/authorize .................................................................................................. passport.authorizations.approve › Laravel\Passport › ApproveAuthorizationController@approve
@@ -31,15 +33,29 @@ Route::prefix('graficos')->group(function () {
     Route::get('detalleEventoBitacoras/{label}/{evento}', [App\Http\Controllers\Api\EventoGraficoController::class, 'detalleEventoBitacoras'])->name('api.graficos.detalle.evento.bitacoras');
 });
 
-Route::middleware('auth:api')->prefix('users')->group(function () {
-    Route::get('/list', [App\Http\Controllers\Api\Users\UserController::class, 'index'])->name('api.users.list');
-    Route::get('/show/{id?}', [App\Http\Controllers\Api\Users\UserController::class, 'show'])->name('api.users.show');
-    Route::post('/store', [App\Http\Controllers\Api\Users\UserController::class, 'store'])->name('api.users.store');
-    Route::post('/update', [App\Http\Controllers\Api\Users\UserController::class, 'update'])->name('api.users.update');
-    Route::delete('/destroy/{id?}', [App\Http\Controllers\Api\Users\UserController::class, 'destroy'])->name('api.users.destroy');
-});
+Route::middleware(EnsureClientIsResourceOwner::class)->prefix('v1')->group(function () {
 
-Route::middleware('auth:api')->prefix('documentos')->group(function () {
-    Route::get('/show/{rut?}', [App\Http\Controllers\Api\Documento\DocumentoController::class, 'show'])->name('api.documentos.show');
-    Route::post('/download', [App\Http\Controllers\Api\Documento\DocumentoController::class, 'download'])->name('api.documentos.download');
+    Route::prefix('users')->group(function(){
+        Route::get('/', [App\Http\Controllers\Api\Users\UserController::class, 'index']);
+        Route::get('/{id}', [App\Http\Controllers\Api\Users\UserController::class, 'show']);
+        Route::post('/', [App\Http\Controllers\Api\Users\UserController::class, 'store']);
+        Route::put('/{id}', [App\Http\Controllers\Api\Users\UserController::class, 'update']);
+        Route::delete('/{id}', [App\Http\Controllers\Api\Users\UserController::class, 'destroy']);
+    });
+
+    Route::prefix('cobranzas')->group(function(){
+        Route::get('/{id}', [App\Http\Controllers\Api\Deuda\DeudaController::class, 'show']);
+        Route::get('/{periodo}/{nominaId?}', [App\Http\Controllers\Api\Deuda\DeudaController::class, 'index']);
+    });
+
+    Route::prefix('rendiciones')->group(function(){
+        Route::get('/{fecha}', [App\Http\Controllers\Api\Rendicion\RendicionController::class, 'index']);
+        Route::get('/show/{id}', [App\Http\Controllers\Api\Rendicion\RendicionController::class, 'show']);
+    });    
+
+    Route::prefix('documentos')->group(function(){
+        Route::get('/{rut?}', [App\Http\Controllers\Api\Documento\DocumentoController::class, 'show']);
+        Route::post('/download/{idDocumento}', [App\Http\Controllers\Api\Documento\DocumentoController::class, 'download']);
+    });
+
 });
