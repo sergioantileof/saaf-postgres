@@ -28,6 +28,7 @@ class Formulario extends Component
     public $mensajeError;
     public $mensajeOTP = false;
     public $userId;
+    public $empresaId;
     public $userRut;
     public $userCelular;
     public $forzarPassword;
@@ -135,6 +136,7 @@ class Formulario extends Component
             $user = Auth::user();
 
             $this->userId = $user->id;
+            $this->empresaId = $user->empresa_id;
             $this->userRut = $user->rut;
             $this->userCelular = $user->celular;
             $this->forzarPassword = $user->forzar_password;
@@ -256,7 +258,7 @@ class Formulario extends Component
             'modulo_type' => 'App\Models\OtpCodigo',
             'user_id' => $this->userId,
             'cobro_id' => 1,
-            'empresa_id' => 1,
+            'empresa_id' => $this->empresaId,
             'deuda_id' => 1,
             'created_at' => NOW(),
             'updated_at' => NOW()
@@ -326,7 +328,7 @@ class Formulario extends Component
             'modulo_type' => 'App\Models\OtpCodigo',
             'user_id' => $this->userId,
             'cobro_id' => 1,
-            'empresa_id' => 1,
+            'empresa_id' => $this->empresaId,
             'deuda_id' => 1,
             'created_at' => NOW(),
             'updated_at' => NOW()

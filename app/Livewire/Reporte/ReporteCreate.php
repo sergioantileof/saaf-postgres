@@ -109,7 +109,9 @@ class ReporteCreate extends Component
     public function mount()
     {
         $this->nominas = Cobro::all();
-        $this->user_id = Auth::user()->id;
+        $user = Auth::user();
+        $this->user_id = $user->id;
+        $this->empresa_id = $user->empresa_id;
     }
 
     public function updated($propertyName)
@@ -146,7 +148,7 @@ class ReporteCreate extends Component
             'variables' => $this->variables,
             'cobro_id' => $this->cobro_id,
             'user_id' => $this->user_id,
-            'empresa_id' => 1,
+            'empresa_id' => $this->empresa_id,
             'estado_id' => 1,
             'created_at' => now(),
             'updated_at' => now()

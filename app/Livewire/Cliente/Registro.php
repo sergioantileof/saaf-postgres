@@ -337,7 +337,7 @@ class Registro extends Component
             'modulo_type' => 'App\Models\OtpCodigo',
             'user_id' => 1,//Siempre envía el administrador
             'cobro_id' => 1,
-            'empresa_id' => 1,
+            'empresa_id' => $this->empresaId,
             'deuda_id' => 1,
             'created_at' => NOW(),
             'updated_at' => NOW()
@@ -410,7 +410,7 @@ class Registro extends Component
             'modulo_type' => 'App\Models\OtpCodigo',
             'user_id' => 1,//Siempre envía el administrador
             'cobro_id' => 1,
-            'empresa_id' => 1,
+            'empresa_id' => $this->empresaId,
             'deuda_id' => 1,
             'created_at' => NOW(),
             'updated_at' => NOW()

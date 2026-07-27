@@ -455,7 +455,7 @@ class Inscribir extends Component
                             'email' => $this->emailEmpresa,
                             'telefono' => $this->telefonoEmpresa,
                             'estado_id' => 1,
-                            'empresa_id' => 1,
+                            'empresa_id' => $this->user->empresa_id,
                             'cobro_id' => $this->nominaId,
                             'created_at' => NOW(),
                             'updated_at' => NOW()
