@@ -61,8 +61,12 @@ class LogApiConsumo
         }
 
         // Validar si la IP está permitida
-        if (!in_array($ipAddress, $allowedIps)) {
-            return response()->json(['data' => [], 'status' => false, 'message' => 'Acceso no autorizado desde esta dirección IP', 'error' => NULL], Constantes::CODIGO_HTTP_403);
+        if(count($allowedIps) > 0)
+        {
+            if (!in_array($ipAddress, $allowedIps) )
+            {
+                return response()->json(['data' => [], 'status' => false, 'message' => 'Acceso no autorizado desde esta dirección IP', 'error' => NULL], Constantes::CODIGO_HTTP_403);
+            }            
         }
 
         return $response;
