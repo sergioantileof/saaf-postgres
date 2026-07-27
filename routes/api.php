@@ -1,4 +1,6 @@
 <?php
+
+use App\Http\Middleware\LogApiConsumo;
 use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Http\Middleware\EnsureClientIsResourceOwner;
 
@@ -33,7 +35,7 @@ Route::prefix('graficos')->group(function () {
     Route::get('detalleEventoBitacoras/{label}/{evento}', [App\Http\Controllers\Api\EventoGraficoController::class, 'detalleEventoBitacoras'])->name('api.graficos.detalle.evento.bitacoras');
 });
 
-Route::middleware(EnsureClientIsResourceOwner::class)->prefix('v1')->group(function () {
+Route::middleware([EnsureClientIsResourceOwner::class, LogApiConsumo::class])->prefix('v1')->group(function () {
 
     Route::prefix('users')->group(function(){
         Route::get('/', [App\Http\Controllers\Api\Users\UserController::class, 'index']);
