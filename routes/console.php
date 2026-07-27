@@ -22,7 +22,7 @@ if(!empty($tareas))
         }elseif($segundo_plano == '1')
         {
 
-            Schedule::command($comando)->cron($cron)->withoutOverlapping()->runInBackground();
+            Schedule::command($comando)->cron($cron)->runInBackground();
 
         }
     }
