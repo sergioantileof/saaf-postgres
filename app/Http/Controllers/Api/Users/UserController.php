@@ -3,32 +3,39 @@
 namespace App\Http\Controllers\Api\Users;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Support\Constantes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Laravel\Passport\Http\Middleware\EnsureClientIsResourceOwner;
+use Laravel\Passport\Attributes\AuthorizeToken;
 
 class UserController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('auth:api');
+        $this->middleware(EnsureClientIsResourceOwner::class);
     }
 
+    #[AuthorizeToken(['users:list'], anyScope: true)]
     public function index()
     {
         try{
             
-            $users = User::select("name", "lastname", "rut", "dv", "email", "celular", "estado_id")->get();
-            return response()->json(['data' => $users, 'status' => true, 'message' => 'Proceso exitoso', 'error' => NULL], 200);
+            $users = UserResource::collection(User::get());
+            return response()->json(['data' => $users, 'status' => true, 'message' => 'proceso exitoso', 'error' => NULL], Constantes::CODIGO_HTTP_200);
 
         }catch(\Exception $e)
         {
 
-            return response()->json(['data' => [], 'status' => false, 'message' => 'Se produjo un error', 'error' => $e->getMessage()]);
+            $mensaje = $e->getMessage() .' File: '. $e->getFile().' Line: '. $e->getLine();
+            return response()->json(['data' => [], 'status' => false, 'message' => 'Se produjo un error', 'error' => $mensaje], Constantes::CODIGO_HTTP_500);
         
         }
     }
 
+    #[AuthorizeToken(['users:create'], anyScope: true)]
     public function store(Request $request)
     {
 
@@ -58,20 +65,28 @@ class UserController extends Controller
                     'password' => bcrypt($request->input('password'))
                 ]);
 
-                return response()->json(['data' => $user, 'status' => true, 'message' => 'Proceso exitoso', 'error' => NULL], 200);
+                $user = new UserResource($user);
+
+                return response()->json(['data' => $user, 'status' => true, 'message' => 'proceso exitoso', 'error' => NULL], Constantes::CODIGO_HTTP_201);
 
             }else
             {
-                return response()->json(['data' => [], 'status' => false, 'message' => 'Fallo en validación', 'error' => $validate->errors()], 200);
+
+                return response()->json(['data' => [], 'status' => false, 'message' => 'fallo en validación', 'error' => $validate->errors()], Constantes::CODIGO_HTTP_422);
+            
             }
             
         }catch(\Exception $e)
         {
-            return response()->json(['data' => [], 'status' => false, 'message' => 'Se produjo un error', 'error' => $e->getMessage()]);
+
+            $mensaje = $e->getMessage() .' File: '. $e->getFile().' Line: '. $e->getLine();
+            return response()->json(['data' => [], 'status' => false, 'message' => 'Se produjo un error', 'error' => $mensaje], Constantes::CODIGO_HTTP_500);
+        
         }
 
     }
 
+    #[AuthorizeToken(['users:show'], anyScope: true)]    
     public function show(string $id = NULL)
     {
        
@@ -80,30 +95,32 @@ class UserController extends Controller
             if(empty($id) || ($id == "0"))
             {
     
-                return response()->json(['data' => [], 'status' => false, 'message' => 'Error en validación del Id', 'error' => 'El id no puede ser vacío o 0'], 200);
+                return response()->json(['data' => [], 'status' => false, 'message' => 'Error en validación del Id', 'error' => 'El id no puede ser vacío o 0'], Constantes::CODIGO_HTTP_422);
     
             }elseif(!filter_var($id, FILTER_VALIDATE_INT))
             {
                 
-                return response()->json(['data' => [], 'status' => false, 'message' => 'Error en validación del Id', 'error' => 'El id ser deber un número entero'], 200);
+                return response()->json(['data' => [], 'status' => false, 'message' => 'Error en validación del Id', 'error' => 'El id ser deber un número entero'], Constantes::CODIGO_HTTP_422);
 
             }else
             {
             
-                $users = User::select("name", "lastname", "rut", "dv", "email", "celular", "estado_id")->find($id);
+                $user = new UserResource(User::find($id));
 
-                return response()->json(['data' => $users, 'status' => true, 'message' => 'Proceso exitoso', 'error' => NULL], 200);
+                return response()->json(['data' => $user, 'status' => true, 'message' => 'proceso exitoso', 'error' => NULL], Constantes::CODIGO_HTTP_200);
 
             }
 
         }catch(\Exception $e)
         {
 
-            return response()->json(['data' => [], 'status' => false, 'message' => 'Se produjo un error', 'error' => $e->getMessage()]);
+            $mensaje = $e->getMessage() .' File: '. $e->getFile().' Line: '. $e->getLine();
+            return response()->json(['data' => [], 'status' => false, 'message' => 'Se produjo un error', 'error' => $mensaje], Constantes::CODIGO_HTTP_500);
         
         }
     }
 
+    #[AuthorizeToken(['users:update'], anyScope: true)]    
     public function update(Request $request)
     {
 
@@ -128,28 +145,35 @@ class UserController extends Controller
                 if($userStatus == 1)
                 {
 
-                    $user = User::select("name", "lastname", "rut", "dv", "email", "celular", "estado_id")->find($request->input('id'));
-                    
-                    return response()->json(['data' => $user, 'status' => true, 'message' => 'Proceso exitoso', 'error' => NULL], 200);
+                    $user = new UserResource(User::find($request->input('id')));
+
+                    return response()->json(['data' => $user, 'status' => true, 'message' => 'proceso exitoso', 'error' => NULL], Constantes::CODIGO_HTTP_200);
 
                 }else
                 {
 
-                    return response()->json(['data' => NULL, 'status' => false, 'message' => 'No se pudo actualizar', 'error' => ['No se puedo actualizar el usuario']], 200);
+                    return response()->json(['data' => NULL, 'status' => false, 'message' => 'No se pudo actualizar', 'error' => ['No se puedo actualizar el usuario']], Constantes::CODIGO_HTTP_422);
                 
                 }
 
             }else
             {
-                return response()->json(['data' => [], 'status' => false, 'message' => 'Fallo en validación', 'error' => $validate->errors()], 200);
+
+                return response()->json(['data' => [], 'status' => false, 'message' => 'fallo en validación', 'error' => $validate->errors()], Constantes::CODIGO_HTTP_422);
+
             }
             
         }catch(\Exception $e)
         {
-            return response()->json(['data' => [], 'status' => false, 'message' => 'Se produjo un error', 'error' => $e->getMessage()]);
+            
+            $mensaje = $e->getMessage() .' File: '. $e->getFile().' Line: '. $e->getLine();
+
+            return response()->json(['data' => [], 'status' => false, 'message' => 'se produjo un error', 'error' => $mensaje], Constantes::CODIGO_HTTP_500);
+
         }
     }
 
+    #[AuthorizeToken(['users:delete'], anyScope: true)]    
     public function destroy(string $id)
     {
         try{
@@ -157,29 +181,29 @@ class UserController extends Controller
             if(empty($id) || ($id == "0"))
             {
     
-                return response()->json(['data' => [], 'status' => false, 'message' => 'Error en validación del Id', 'error' => 'El id no puede ser vacío o 0'], 200);
+                return response()->json(['data' => [], 'status' => false, 'message' => 'error en validación del Id', 'error' => 'el id no puede ser vacío o 0'], Constantes::CODIGO_HTTP_422);
     
             }elseif(!filter_var($id, FILTER_VALIDATE_INT))
             {
                 
-                return response()->json(['data' => [], 'status' => false, 'message' => 'Error en validación del Id', 'error' => 'El id ser deber un número entero'], 200);
+                return response()->json(['data' => [], 'status' => false, 'message' => 'error en validación del Id', 'error' => 'el id ser deber un número entero'], Constantes::CODIGO_HTTP_422);
 
             }else
             {
 
                 $users = User::where("id", "=", $id)->first();
 
-                if($users->count() == 0)
+                if($users->count() === 0)
                 {
         
-                    return response()->json(['data' => [], 'status' => false, 'message' => 'Proceso fallido', 'error' => 'No existe el usuario con ID '.$id.' por lo tanto no se pudo eliminar.'], 200);                
+                    return response()->json(['data' => [], 'status' => false, 'message' => 'proceso fallido', 'error' => 'no existe el usuario con ID '.$id.' por lo tanto no se pudo eliminar.'], Constantes::CODIGO_HTTP_404);                
         
                 }else
                 {
 
                     $users->delete();
 
-                    return response()->json(['data' => [], 'status' => true, 'message' => 'Proceso exitoso', 'error' => 'Usuario eliminado con éxito'], 200);
+                    return response()->json(['data' => [], 'status' => true, 'message' => 'proceso exitoso', 'error' => 'usuario eliminado con éxito'], Constantes::CODIGO_HTTP_204);
 
                 }
                 
@@ -188,8 +212,11 @@ class UserController extends Controller
         }catch(\Exception $e)
         {
 
-            return response()->json(['data' => [], 'status' => false, 'message' => 'Se produjo un error', 'error' => $e->getMessage()]);
+            $mensaje = $e->getMessage() .' File: '. $e->getFile().' Line: '. $e->getLine();
+            
+            return response()->json(['data' => [], 'status' => false, 'message' => 'se produjo un error', 'error' => $mensaje], Constantes::CODIGO_HTTP_500);
         
         }
     }
+    
 }

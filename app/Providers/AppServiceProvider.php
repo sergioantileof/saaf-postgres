@@ -41,10 +41,34 @@ class AppServiceProvider extends ServiceProvider
         {
             URL::forceScheme(scheme: 'https');
         }
+        $tiempoAdd = 2;
+        $nowAdd = now()->addHours($tiempoAdd);
         Paginator::useBootstrapFive();
         Passport::enablePasswordGrant();
-        Passport::tokensExpireIn(now()->addMonths(6));
-        Passport::refreshTokensExpireIn(now()->addMonths(6));
-        Passport::personalAccessTokensExpireIn(now()->addMonths(6));
+        Passport::tokensExpireIn($nowAdd);
+        Passport::refreshTokensExpireIn($nowAdd);
+        Passport::personalAccessTokensExpireIn($nowAdd);
+
+        Passport::tokensCan([
+            'users:list' => 'Permite ver la lista de usuarios',
+            'users:create' => 'Permite crear un usuario nuevo',
+            'users:show' => 'Permite ver el detalle de un usuario',
+            'users:update' => 'Permite actualiar un usuario',
+            'users:delete' => 'Permite eliminar un usuario',
+
+            'documentos:show' => 'Visualizar detalle de un documento archivo de cobranza',
+            'documentos:download' => 'Descargar un documento archivo de cobranza',
+
+            'cobranzas:list' => 'Lista de cobranzas, detalle paginado',
+            'cobranzas:show' => 'Detalle de la cobranza',
+
+            'rendiciones:list' => 'Lista de rendiciones, detalle paginado',
+            'rendiciones:show' => 'Detalle de la rendición',
+
+            'grupos:list' => 'incluye users:list cobranza:list',
+            'grupos:show' => 'incluye users:show cobranza:show documento:download',
+
+        ]);
+
     }
 }

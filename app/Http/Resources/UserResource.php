@@ -14,15 +14,15 @@ class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        //return parent::toArray($request);
         return [
             'id' => $this->id,
             'name' => $this->name,
             'lastname' => $this->lastname,
             'email' => $this->email,
+            'celular' => $this->celular,
             'cargo' => $this->whenLoaded('cargo'),
-            'estado' => EstadoResource::make($this->whenLoaded('estado')),
-            'nominas' => NominasResource::collection($this->whenLoaded('nominas')),
+            // 'estado' => EstadoResource::make($this->whenLoaded('estado')),
+            // 'nominas' => NominasResource::collection($this->whenLoaded('nominas')),
         ];
     }
 }

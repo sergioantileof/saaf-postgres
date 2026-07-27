@@ -128,7 +128,6 @@ class Deuda extends Model
     protected static function booted()
     {
         $user = Auth::user();
-        $empresaId = $user->empresa_id;
         static::addGlobalScope('filtroUsuario', function($query) use ($user){
             if(!empty($user))
             {
@@ -167,9 +166,13 @@ class Deuda extends Model
             }
         });
 
-        static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
-            $builder->where('deudas.empresa_id', '=', $empresaId);
-        });
+        if(!empty($user))
+        {
+            $empresaId = $user->empresa_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                $builder->where('deudas.empresa_id', '=', $empresaId);
+            });
+        }
     }
 
     public function estado()
