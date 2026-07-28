@@ -293,7 +293,7 @@ class TipoDato
         return $valorFinal;
     }
 
-    static public function getDatoTipado($valor, $tipoDato)
+    static public function getDatoTipado(?string $valor, string $tipoDato)
     {
         $value = $valor;
 
@@ -315,6 +315,21 @@ class TipoDato
                 case 'array':
                     $value = json_decode($valor);
                     break;
+                case 'keyArray':
+                    $matrizEstados = explode(",", $valor);
+                    if(is_array($matrizEstados))
+                    {
+                        $matrizTransformar = [];
+                        foreach($matrizEstados as $estadosTransformar)
+                        {
+                            list($key, $valor) = explode("=", $estadosTransformar);
+                            $matrizTransformar[trim($key)] = trim($valor);
+                        }
+                        $value = $matrizTransformar;                        
+                    }else{
+                        $value = [];
+                    }
+                    break;
                 case 'textArray':
                     $value = (!empty($valor)) ? explode(",", $valor) : [];
                     break;                    
@@ -331,4 +346,5 @@ class TipoDato
 
         return $value;
     }
+
 }

@@ -67,7 +67,7 @@ class BandejaListado extends Component
         'grupo' => ['required', 'max:100'],
         'subgrupo' => ['required', 'max:30'],
         'titulo' => ['required', 'max:60'],
-        'tipo_dato' => ['required', 'in:text,number,array,date,boolean,textArray'],
+        'tipo_dato' => ['required', 'in:text,number,array,date,boolean,textArray,keyArray'],
         'tituloConfig' => ['required', 'max:100'],
         'valor' => ['required', 'max:255'],
         'valor_posible' => ['nullable', 'max:255']

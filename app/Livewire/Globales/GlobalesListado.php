@@ -22,7 +22,7 @@ class GlobalesListado extends Component
     public $valor_posible;
 
     protected $rules = [
-        'tipo_dato' => ['required', 'in:text,number,array,date,boolean,textArray'],
+        'tipo_dato' => ['required', 'in:text,number,array,date,boolean,textArray,keyArray'],
         'titulo' => ['required', 'max:100'],
         'valor' => ['required', 'max:255'],
         'valor_posible' => ['nullable', 'max:255']

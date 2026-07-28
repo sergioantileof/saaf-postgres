@@ -38,6 +38,7 @@
                                 <option value="number">Número</option>
                                 <option value="text">Texto</option>
                                 <option value="textArray">Matriz Texto</option>
+                                <option value="keyArray">Matriz Asociativa</option>
                             </select>
                             @error('tipo_dato')
                                 <span class="text-danger">{{$message}}</span>

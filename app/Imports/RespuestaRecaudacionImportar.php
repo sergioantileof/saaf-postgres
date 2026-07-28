@@ -17,7 +17,6 @@ use Maatwebsite\Excel\Concerns\Importable;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
 
-
 class RespuestaRecaudacionImportar implements ToCollection
 {
     use Importable;
@@ -41,35 +40,57 @@ class RespuestaRecaudacionImportar implements ToCollection
     public Cobro $nomina;
     public int $nominaPlazoSla;
 
-    public int $indiceColumnaCondicional;
+    public ?int $indiceColumnaCondicional;
     public array $matrizExcluir = [];
     public array $matrizTransformar = [];
 
     public function __construct(int $agendaId, int $cobroId, string $categoriaAgendaProceso)
     {
+
+        
         $this->agendaId = $agendaId;
         $this->cobroId = $cobroId;
         $this->categoriaAgendaProceso = $categoriaAgendaProceso;
+        
+        AgendaProceso::updateAgenda($agendaId, 16, 'Inicia proceso de importación', 'importación', $this->categoriaAgendaProceso);
 
         $this->feriados = Fechas::getFeriados();
         $this->nomina = Cobro::find($cobroId);
         $this->nominaPlazoSla = $this->nomina->plazo_sla;
 
-
         $configs = Configuracion::getConfiguraciones($cobroId, [34]);
 
-        $indiceColumnaEvaluaValorEstado = (isset($configs["indiceColumnaEvaluaValorEstado"])) ? $configs["indiceColumnaEvaluaValorEstado"]["valor"] : NULL;
-        $matrizEstadosExcluir = (isset($configs["matrizEstadosExcluir"])) ? explode(",", $configs["matrizEstadosExcluir"]["valor"]) : [];
-        $matrizEstadosTransformar = (isset($configs["matrizEstadosTransformar"])) ? explode(",", str_replace("=", "=", $configs["matrizEstadosTransformar"]["valor"])) : [];
+        $indiceColumnaEvaluaValorEstado = (isset($configs["indiceColumnaEvaluaValorEstado"]) && !empty($configs["indiceColumnaEvaluaValorEstado"]["valor"])) ? $configs["indiceColumnaEvaluaValorEstado"]["valor"] : NULL;
+        $matrizEstadosExcluir = (isset($configs["matrizEstadosExcluir"]) && !empty($configs["matrizEstadosExcluir"]["valor"])) ? $configs["matrizEstadosExcluir"]["valor"] : [];
+        $matrizEstadosTransformar = (isset($configs["matrizEstadosTransformar"]) && !empty($configs["matrizEstadosTransformar"]["valor"])) ? $configs["matrizEstadosTransformar"]["valor"] : [];
+        $activaActualizacionParcial = $configs["activaActualizacionParcial"]["valor"];
+
+        if(($activaActualizacionParcial === true) && (empty($indiceColumnaEvaluaValorEstado) || !is_numeric($indiceColumnaEvaluaValorEstado)))
+        {
+            AgendaProceso::updateAgenda($agendaId, 17, 'Debes definir la variable indiceColumnaEvaluaValorEstado asignando un valor numérico, nómina ID: ' . $cobroId, 'importación', $this->categoriaAgendaProceso);
+            exit;
+        }
+
+        if(($activaActualizacionParcial === true) && (empty($matrizEstadosExcluir) || !is_array($matrizEstadosExcluir)))
+        {
+            AgendaProceso::updateAgenda($agendaId, 17, 'Debes definir la variable matrizEstadosExcluir asignando valores separados por coma, nómina ID: ' . $cobroId, 'importación', $this->categoriaAgendaProceso);
+            exit;
+        }
+         
+        if(($activaActualizacionParcial === true) && (empty($matrizEstadosTransformar) || !is_array($matrizEstadosTransformar)))
+        {
+            AgendaProceso::updateAgenda($agendaId, 17, 'Debes definir la variable matrizEstadosTransformar asignando par valor key=valor separando por coma, nómina ID: ' . $cobroId, 'importación', $this->categoriaAgendaProceso);
+            exit;
+        }        
+
+        if($activaActualizacionParcial === false)
+        { 
+            $matrizEstadosExcluir = [];
+        }
 
         $this->indiceColumnaCondicional = $indiceColumnaEvaluaValorEstado;
         $this->matrizExcluir = $matrizEstadosExcluir;
-
-        foreach($matrizEstadosTransformar as $estadosTransformar)
-        {
-            list($key, $valor) = explode("=", $estadosTransformar);
-            $this->matrizTransformar[trim($key)] = trim($valor);
-        }
+        $this->matrizTransformar = $matrizEstadosTransformar;
 
         $tipoNomina = 'respuesta';
         $modulos = ['deudas', 'poliza_grupos'];
@@ -96,7 +117,6 @@ class RespuestaRecaudacionImportar implements ToCollection
             $this->matrizColumnas[$columna->indice]['valor_matriz'] = $columna->valor_matriz;
         }        
 
-        AgendaProceso::updateAgenda($this->agendaId, 16, 'Inicia proceso de importación', 'importación', $this->categoriaAgendaProceso);
     }
 
     public function collection(Collection $filas)
@@ -118,7 +138,12 @@ class RespuestaRecaudacionImportar implements ToCollection
                 $asignar = $this->matrizTransformar;
                 $IndiceCondicional = $this->indiceColumnaCondicional;
 
-                $valorCondicional = strtolower($fila[$IndiceCondicional-1]);
+                if(!empty($IndiceCondicional))
+                {
+                    $valorCondicional = strtolower($fila[$IndiceCondicional-1]);
+                }else{
+                    $valorCondicional = NULL;
+                }
                 
                 if($f > 0 && !in_array($valorCondicional, $excluir))
                 {
