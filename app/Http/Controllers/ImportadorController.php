@@ -4858,7 +4858,7 @@ class ImportadorController extends Controller
         return true;
     }
 
-    public function importarRespuestaRecaudacion(int $IdAgenda, string $archivo, int $cobro_id, string $matriz)
+    public function importarRespuestaRecaudacion(int $IdAgenda, string $archivo, int $cobro_id, $matriz)
     {
 
         $CategoriaAgendaProceso = 'importar respuesta recaudación';
