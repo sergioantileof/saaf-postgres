@@ -5,40 +5,47 @@ namespace App\Imports;
 use Exception;
 use App\Helpers\ExcepcionHelpers;
 use App\Helpers\Fechas;
+use App\Helpers\Rut;
 use App\Models\AgendaProceso;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
 use App\Models\Cobro;
 use App\Models\ColumnaNomina;
+use App\Models\Configuracion;
 use App\Models\Deuda;
 use Maatwebsite\Excel\Concerns\Importable;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
 
+
 class RespuestaRecaudacionImportar implements ToCollection
 {
     use Importable;
 
-    public $agendaId;
-    public $cobroId;
+    public int $agendaId;
+    public int $cobroId;
 
-    public $contarActualizados = 0;
-    public $contarTotales = 0;    
+    public int $contarActualizados = 0;
+    public int $contarTotales = 0;    
 
-    public $categoriaAgendaProceso;
+    public string $categoriaAgendaProceso;
 
-    public $columnas;
-    public $columnasKeys;
-    public $matrizColumnas;
-    public $matrizColumnasKeys;
+    public object $columnas;
+    public object $columnasKeys;
+    public array $matrizColumnas;
+    public array $matrizColumnasKeys;
 
-    public $matrizNoProcesados = [];
+    public array $matrizNoProcesados = [];
 
-    public $feriados;
-    public $nomina;
-    public $nominaPlazoSla;
+    public array $feriados;
+    public Cobro $nomina;
+    public int $nominaPlazoSla;
 
-    public function __construct($agendaId, $cobroId, $categoriaAgendaProceso)
+    public int $indiceColumnaCondicional;
+    public array $matrizExcluir = [];
+    public array $matrizTransformar = [];
+
+    public function __construct(int $agendaId, int $cobroId, string $categoriaAgendaProceso)
     {
         $this->agendaId = $agendaId;
         $this->cobroId = $cobroId;
@@ -47,6 +54,22 @@ class RespuestaRecaudacionImportar implements ToCollection
         $this->feriados = Fechas::getFeriados();
         $this->nomina = Cobro::find($cobroId);
         $this->nominaPlazoSla = $this->nomina->plazo_sla;
+
+
+        $configs = Configuracion::getConfiguraciones($cobroId, [34]);
+
+        $indiceColumnaEvaluaValorEstado = (isset($configs["indiceColumnaEvaluaValorEstado"])) ? $configs["indiceColumnaEvaluaValorEstado"]["valor"] : NULL;
+        $matrizEstadosExcluir = (isset($configs["matrizEstadosExcluir"])) ? explode(",", $configs["matrizEstadosExcluir"]["valor"]) : [];
+        $matrizEstadosTransformar = (isset($configs["matrizEstadosTransformar"])) ? explode(",", str_replace("=", "=", $configs["matrizEstadosTransformar"]["valor"])) : [];
+
+        $this->indiceColumnaCondicional = $indiceColumnaEvaluaValorEstado;
+        $this->matrizExcluir = $matrizEstadosExcluir;
+
+        foreach($matrizEstadosTransformar as $estadosTransformar)
+        {
+            list($key, $valor) = explode("=", $estadosTransformar);
+            $this->matrizTransformar[trim($key)] = trim($valor);
+        }
 
         $tipoNomina = 'respuesta';
         $modulos = ['deudas', 'poliza_grupos'];
@@ -86,12 +109,20 @@ class RespuestaRecaudacionImportar implements ToCollection
 
             foreach($filas as $f => $fila)
             {
+                $valorUpdate = NULL;
                 $matrizWhere = [];
                 $matrizUpdate = [];
                 $matrizWhere2 = [];
+                
+                $excluir = $this->matrizExcluir;
+                $asignar = $this->matrizTransformar;
+                $IndiceCondicional = $this->indiceColumnaCondicional;
 
-                if($f > 0)
+                $valorCondicional = strtolower($fila[$IndiceCondicional-1]);
+                
+                if($f > 0 && !in_array($valorCondicional, $excluir))
                 {
+
                     foreach($this->matrizColumnasKeys as $matrizColumnaKey)
                     {
                         $Indice = $matrizColumnaKey['indice']-1;
@@ -99,21 +130,28 @@ class RespuestaRecaudacionImportar implements ToCollection
                         $Titulo = $matrizColumnaKey['titulo'];
                         $TipoDato = $matrizColumnaKey['tipo_dato'];
                         $FormateoEntrada = $matrizColumnaKey['formateo_entrada'];
+                        $valorFila = $fila[$Indice];
 
                         if($TipoDato == 'fecha' && $FormateoEntrada == 'Excel')
                         {
                             
-                            $valorWhere = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($fila[$Indice]);
+                            $valorWhere = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($valorFila);
+
+                        }elseif($TipoDato == 'rut')
+                        {
+                            
+                            $ruts = Rut::getRutFormato($valorFila, $FormateoEntrada);
+                            $valorWhere = $ruts['rut'];
 
                         }elseif($FormateoEntrada == 'Entero')
                         {
 
-                            $valorWhere = ltrim($fila[$Indice], '0');
+                            $valorWhere = ltrim($valorFila, '0');
                         
                         }else
                         {                            
                         
-                            $valorWhere = $fila[$Indice];
+                            $valorWhere = $valorFila;
                         
                         }
 
@@ -129,6 +167,7 @@ class RespuestaRecaudacionImportar implements ToCollection
                         $TipoDatoUpdate = $matrizColumna['tipo_dato'];
                         $FormateoEntradaUpdate = $matrizColumna['formateo_entrada']; 
                         $ValorMatrizUpdate = $matrizColumna['valor_matriz']; 
+                        $valorOriginalFila = strtolower($fila[$IndiceUpdate]);
 
                         if($TituloUpdate == 'fecha' && $FormateoEntradaUpdate == 'Excel')
                         {
@@ -138,12 +177,12 @@ class RespuestaRecaudacionImportar implements ToCollection
                         }elseif($FormateoEntradaUpdate == 'Entero')
                         {
 
-                            $valorUpdate = ltrim($fila[$IndiceUpdate], '0');
+                            $valorUpdate = ltrim($valorOriginalFila, '0');
 
                         }elseif($FormateoEntradaUpdate == 'Entero')
                         {
 
-                            $valorUpdate = ltrim($fila[$IndiceUpdate], '0');                            
+                            $valorUpdate = ltrim($valorOriginalFila, '0');                            
                         
                         }elseif($FormateoEntradaUpdate == 'CondicionalIf')
                         {
@@ -152,16 +191,16 @@ class RespuestaRecaudacionImportar implements ToCollection
                             $valorEvaluar = $matriz[1];
                             $origenAsignar = $matriz[2];
                             $valorAsignar = $matriz[3];
-                            $valorCampo = $fila[($indiceCampo-1)];
+                            $valorCampo = strtolower($fila[($indiceCampo-1)]);
 
                             if($valorCampo === $valorEvaluar)
                             {
                                 if($origenAsignar === 'fijo')
                                 {
-                                    $valorUpdate = $valorAsignar;                                    
+                                    $valorUpdate = strtolower($valorAsignar);                                    
                                 }elseif($origenAsignar === 'base')
                                 {
-                                    $valorUpdate = $fila[($valorAsignar-1)];
+                                    $valorUpdate = strtolower($fila[($valorAsignar-1)]);
                                 }
 
                             }else{
@@ -171,29 +210,34 @@ class RespuestaRecaudacionImportar implements ToCollection
                         }else
                         {                            
                         
-                            $valorUpdate = $fila[$IndiceUpdate];
+                            $valorUpdate = $valorOriginalFila;
                         
                         }                        
 
-                        if(!empty($valorUpdate))
+                        if(array_key_exists($valorOriginalFila, $asignar))
                         {
+                            
+                            $valorUpdate = $asignar[$valorCondicional];
                             $matrizUpdate[$NombreUpdate] = $valorUpdate;
                             $matrizWhere2[] = [$NombreUpdate, "=", $valorUpdate];
 
                         }elseif($valorUpdate === '0' || $valorUpdate === 0)
                         {
+                        
                             $valorUpdate = '0';
+                            $matrizWhere2[] = [$NombreUpdate, "=", $valorUpdate];                            
+                        
+                        }else{
+
                             $matrizUpdate[$NombreUpdate] = $valorUpdate;
                             $matrizWhere2[] = [$NombreUpdate, "=", $valorUpdate];
-                            
+                        
                         }
-                            
                     }
 
+                    $Deuda = Deuda::select("deudas.id", "deudas.estado", "deudas.poliza", "deudas.rut", "deudas.agrupador_2", "deudas.created_at")->where($matrizWhere)->first();
 
-                        $Deuda = Deuda::select("deudas.id", "deudas.estado", "deudas.poliza", "deudas.rut", "deudas.agrupador_2", "deudas.created_at")->where($matrizWhere)->first();
-
-                        $cadenaCuerpo = str_replace(["{", "}", "\"", ":", ","], ["", "", "", ": ", ", "], json_encode($matrizUpdate));
+                    $cadenaCuerpo = str_replace(["{", "}", "\"", ":", ","], ["", "", "", ": ", ", "], json_encode($matrizUpdate));
 
                     if(!empty($Deuda))
                     {
@@ -220,11 +264,11 @@ class RespuestaRecaudacionImportar implements ToCollection
 
                         $DeudaActualizada = Deuda::select("deudas.id")->where("deudas.id", "=", $IdDeuda)->where($matrizWhere2)->count();
 
-                        if($DeudaActualizada == 0)
+                        if($DeudaActualizada === 0)
                         {
-                            $actualizacion = Deuda::where("deudas.id", $Deuda->id)->update($matrizUpdate);
+                            $actualizacion = Deuda::where("deudas.id", $IdDeuda)->update($matrizUpdate);
 
-                            if($actualizacion)
+                            if($actualizacion === 1)
                             {
                                 //INICIO Generar registro de bitácora
                                 $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "actualizacion-masiva")->where("cobro_id", "=", $this->cobroId)->first();
@@ -247,7 +291,7 @@ class RespuestaRecaudacionImportar implements ToCollection
                                 ];
                                 Bitacora::createBitacora($datoBitacora);
                                 //FIN Generar registro de bitácora
-                            
+
                             }
                             $contarActualizados++;
                         }
@@ -309,7 +353,7 @@ class RespuestaRecaudacionImportar implements ToCollection
             $html .= '</table>';
             $html .= '</div>';
 
-            AgendaProceso::updateAgenda($this->agendaId, 16, $html, 'no procesados', $this->categoriaAgendaProceso);
+            //AgendaProceso::updateAgenda($this->agendaId, 16, $html, 'no procesados', $this->categoriaAgendaProceso);
 
         }
         return true;
