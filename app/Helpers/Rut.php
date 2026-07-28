@@ -151,7 +151,7 @@ class Rut
 
     }
 
-    public static function getRutFormato($rut, $formato)
+    public static function getRutFormato(string $rut, string $formato)
     {
                 $r = NULL;
                 $d = NULL;
@@ -169,6 +169,15 @@ class Rut
                 {
                     list($r, $d) = explode($divisor, $rutFiltrado);
                 }
+            }elseif($formato == '9999999-0')
+            {
+                $divisor = "-";
+                $rutFiltrado = str_replace(array(".", ","), array("", ""), $rut);
+                $existeGuion = str_contains($rut, "-");
+                if($existeGuion == true)
+                {
+                    list($r, $d) = explode($divisor, $rutFiltrado);
+                }                
             }elseif($formato == '99999999')
             {
                 $ruts = str_replace("-", "", $rut);
@@ -184,5 +193,5 @@ class Rut
         }
 
         return ['rut' => trim($r), 'dv' => trim($d)];
-    }    
+    }  
 }
