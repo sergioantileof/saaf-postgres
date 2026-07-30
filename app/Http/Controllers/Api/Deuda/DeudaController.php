@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\DeudaResource;
 use App\Models\Deuda;
 use App\Support\Constantes;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Http\Middleware\EnsureClientIsResourceOwner;
 use Laravel\Passport\Attributes\AuthorizeToken;
@@ -18,11 +19,15 @@ class DeudaController extends Controller
     }
 
     #[AuthorizeToken(['cobranzas:list'], anyScope: true)]
-    public function index(string $periodo, int $nominaId)
+    public function index(string $periodo, int $nominaId, Request $request)
     {
+            
+        $order = empty($request->input('order')) ? "desc" : $request->input('order');
+        $limit = empty($request->input('limit')) ? 20 : $request->input('limit');
+
         try{
 
-            $registrosPaginas = 50;
+            $registrosPaginas = $limit;
             
             $select = [
                 DB::raw("deudas.id"),
@@ -39,7 +44,11 @@ class DeudaController extends Controller
                 DB::raw("deudas.estado_id as estadoId"),
             ];
 
-            $datos = Deuda::select($select)->where("deudas.periodo", "=", $periodo)->where("cobro_id", "=", $nominaId)->paginate($registrosPaginas);
+            $datos = Deuda::select($select)
+                                    ->where("deudas.periodo", "=", $periodo)
+                                    ->where("deudas.cobro_id", "=", $nominaId)
+                                    ->orderBy("deudas.id", $order)
+                                    ->paginate($registrosPaginas);
 
             return response()->json(['data' => $datos, 'status' => true, 'message' => 'proceso exitoso', 'error' => NULL], Constantes::CODIGO_HTTP_200);
 

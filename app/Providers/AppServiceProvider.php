@@ -2,10 +2,14 @@
 
 namespace App\Providers;
 
+use App\Support\Constantes;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\URL;
 use Laravel\Passport\Passport;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -41,7 +45,25 @@ class AppServiceProvider extends ServiceProvider
         {
             URL::forceScheme(scheme: 'https');
         }
-        $tiempoAdd = 2;
+        
+        $per = 5;
+
+        RateLimiter::for('api/v1', function (Request $request) use($per) {
+            return Limit::perSecond($per)
+                ->by($request->ip())
+                ->response(function (Request $request, array $headers) {
+                    $retryAfterSeconds = $headers['Retry-After'] ?? 60;
+                    return response()->json(
+                        [
+                            'data' => ['retry_after_seconds' => (int)$retryAfterSeconds], 
+                            'status' => false, 
+                            'message' => "Has superado el límite de peticiones, inténtalo de nuevo en {$retryAfterSeconds} segundos", 
+                            'error' => "Too Many Requests"
+                        ], Constantes::CODIGO_HTTP_429, $headers);
+                });
+        });
+
+        $tiempoAdd = 72;
         $nowAdd = now()->addHours($tiempoAdd);
         Paginator::useBootstrapFive();
         Passport::enablePasswordGrant();
