@@ -2265,6 +2265,17 @@ class ImportadorController extends Controller
                 $actualizacionEstado->generarConsumo(16);
             }
 
+            $existsFile = Storage::disk('public')->exists($rutaDescarga);
+
+            if($existsFile)
+            {
+                $deleteFile = Storage::disk('public')->delete($rutaDescarga);
+    
+                if($deleteFile)
+                {
+                    AgendaProceso::updateAgenda($IdAgenda, 16, 'Archivo '.$archivo.' eliminado del servidor.', 'eli', $categoriaAgenda); 
+                }                
+            }
 
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Generación bitácora de proceso.', 'bitácora proceso', $categoriaAgenda);
             $totalArchivo = $totalArchivo;
