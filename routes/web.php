@@ -53,6 +53,7 @@ Route::get('/health/sura', [\App\Http\Controllers\HealthController::class, 'pers
 
 Route::get('whatsappRecepcion', [App\Http\Controllers\WhatsappController::class, 'whatsappVerificacion'])->name('whatsapp.verificacion');
 Route::post('whatsappRecepcion', [App\Http\Controllers\WhatsappController::class, 'whatsappRecepcion'])->name('whatsapp.recepcion');
+Route::post('webhookRecepcion', [App\Http\Controllers\WebhookController::class, 'webhookRecepcion'])->name('webhook.recepcion');
 
 Route::get('/', function(){ return view('web.login.index');})->name('login');
 Route::middleware(['auth:sanctum'])->get('dropzone', [App\Http\Controllers\MainController::class, 'index']);
