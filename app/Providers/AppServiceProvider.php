@@ -6,10 +6,12 @@ use App\Support\Constantes;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\URL;
-use Laravel\Passport\Passport;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Console\Events\CommandFinished;
+use Illuminate\Support\Facades\Log;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -41,11 +43,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        
         if(env(key: 'APP_ENV') !== 'local')
         {
             URL::forceScheme(scheme: 'https');
         }
-        
+
+        Event::listen(CommandFinished::class, function (CommandFinished $event) {
+            Log::info("El comando {$event->command} terminó con código {$event->exitCode}");
+        });
+
         $per = 5;
 
         RateLimiter::for('api/v1', function (Request $request) use($per) {
@@ -63,34 +70,7 @@ class AppServiceProvider extends ServiceProvider
                 });
         });
 
-        $tiempoAdd = 72;
-        $nowAdd = now()->addHours($tiempoAdd);
         Paginator::useBootstrapFive();
-        Passport::enablePasswordGrant();
-        Passport::tokensExpireIn($nowAdd);
-        Passport::refreshTokensExpireIn($nowAdd);
-        Passport::personalAccessTokensExpireIn($nowAdd);
-
-        Passport::tokensCan([
-            'users:list' => 'Permite ver la lista de usuarios',
-            'users:create' => 'Permite crear un usuario nuevo',
-            'users:show' => 'Permite ver el detalle de un usuario',
-            'users:update' => 'Permite actualiar un usuario',
-            'users:delete' => 'Permite eliminar un usuario',
-
-            'documentos:show' => 'Visualizar detalle de un documento archivo de cobranza',
-            'documentos:download' => 'Descargar un documento archivo de cobranza',
-
-            'cobranzas:list' => 'Lista de cobranzas, detalle paginado',
-            'cobranzas:show' => 'Detalle de la cobranza',
-
-            'rendiciones:list' => 'Lista de rendiciones, detalle paginado',
-            'rendiciones:show' => 'Detalle de la rendición',
-
-            'grupos:list' => 'incluye users:list cobranza:list',
-            'grupos:show' => 'incluye users:show cobranza:show documento:download',
-
-        ]);
-
+        
     }
 }
