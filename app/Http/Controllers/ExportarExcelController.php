@@ -4150,6 +4150,8 @@ class ExportarExcelController extends Controller
             "poliza_grupos.capital",
             "poliza_grupos.capital_tope",
 
+            "deudas.agrupador_2",
+
         ];
 
         $contenido = NULL;
@@ -4273,10 +4275,10 @@ class ExportarExcelController extends Controller
             $matrizSexo = ["F" => "F", "f" => "F", "femenino" => "F", "M" => "M", "m" => "M", "masculino" => "M", NULL => NULL, "" => NULL];
                         
             //Importe de Prima
-            $var_163 = [5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 44, 45, 47, 1, 2, 3, 4, 8, 33, 34, 35, 36, 37, 38, 39, 40, 41, 44, 45, 47];
-            $var_157 = [30, 42, 43];
-            $var_244 = [31, 32];
-            $var_94 = [46, 48];
+            $var_163 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 33, 34, 35, 36, 37, 38, 39, 40, 44, 45, 47];//Prorrateo
+            $var_157 = [30, 41, 42, 43];//decimal_6
+            $var_244 = [31, 32];//prima
+            $var_94 = [46, 48];//decimal_1
 
             //Suma Asegurada
             $var_164 = [1, 2, 5, 9, 10, 11, 12, 13, 25, 27, 28, 30, 31, 32, 42, 43, 44, 45, 47];
@@ -4303,7 +4305,8 @@ class ExportarExcelController extends Controller
                 $periodo = $detalle->periodo;
                 $rut_2 = $detalle->rut_2;
                 $dv_2 = Str::upper($detalle->dv_2);
-                $poliza = $detalle->poliza;
+                //$poliza = $detalle->poliza;
+                $poliza = $detalle->agrupador_2;
                 $nombres = Str::ucfirst($detalle->nombres);
                 $apellidos_1 = Str::ucfirst($detalle->apellidos_1);
                 $apellidos_2 = Str::ucfirst($detalle->apellidos_2);
