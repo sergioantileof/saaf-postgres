@@ -11,18 +11,17 @@ class CodigoOtpClass
 
     private static $codigoMin = 100000;
     private static $codigoMax = 999999; 
-    public static $tiempoOTP = 3;
+    public static $tiempoOTP = 5;
 
-    public $appName;
-    public $driverEMAIL;
-    public $email;
-    public $userRut;
-    public $userId;
-    public $empresaId;
-    public $cobroId;
-    public $user;
+    public string $appName;
+    public string $driverEMAIL;
+    public string $email;
+    public ?int $userRut;
+    public int $userId;
+    public int $empresaId;
+    public ?int $cobroId;
 
-    public function __construct($email, $userId, $userRut, $empresaId, $cobroId = NULL)
+    public function __construct(string $email, int $userId, ?int $userRut, int $empresaId, ?int $cobroId = NULL)
     {
         $this->email = $email;
         $this->userId = $userId;
@@ -48,7 +47,7 @@ class CodigoOtpClass
         $fechaInicio = NOW();
         $fechaExpiracion = NOW()->addMinutes(self::$tiempoOTP);
 
-        $otp = OtpCodigo::createOtpCodigo($codigo, $canal, $valor, $fechaInicio, $fechaExpiracion);
+        $otp = OtpCodigo::createOtpCodigo($codigo, $canal, $valor, $fechaInicio, $fechaExpiracion, $this->empresaId);
 
         $asunto = 'Contratación - Código de verificación';
 
@@ -155,7 +154,7 @@ class CodigoOtpClass
 
     }
 
-    public static function reenviaCodigo($emailCelular, $tipoOtp, $driverSMS = NULL)
+    public static function reenviaCodigo(string $emailCelular, string $tipoOtp, int $empresaId, ?string $driverSMS = NULL)
     {
 
         $appName = config('app.name');
@@ -180,7 +179,7 @@ class CodigoOtpClass
             $fechaExpiracion = NOW()->addMinutes(self::$tiempoOTP);
 
             $canal = $tipoOtp;
-            $otp = OtpCodigo::createOtpCodigo($codigo, $canal, $valor, $fechaInicio, $fechaExpiracion);
+            $otp = OtpCodigo::createOtpCodigo($codigo, $canal, $valor, $fechaInicio, $fechaExpiracion, $empresaId);
             $codigo = $otp->codigo;
         
         }else
