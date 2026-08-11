@@ -186,9 +186,8 @@ class OnboardingConfigNomina implements ShouldQueue
     public function failed(Throwable $e): void
     {
 
-        logger()->error("El Job falló: " . $e->getMessage());
-        // $msj = ExcepcionHelpers::getExcepcion($e, "Usuario ID: " . $this->userId);
-        // Log::info($msj);
+        $msj = ExcepcionHelpers::getExcepcion($e, "Usuario ID: " . $this->userId);
+        Log::info($msj);
         
     }
 
