@@ -20,15 +20,20 @@
                                         @enderror
                                     </div>
                                 </div>
+                            </div>
+                            <div class="col-xl-12 d-grid my-3">
+                                <button type="button" class="btn btn-lg btn-primary my-2 me-2" wire:click="verificarCodigo" wire:loading.attr="disabled" wire:loading.class="opacity-50" wire:target="verificarCodigo">
+                                    <span wire:loading.remove wire:target="verificarCodigo">Verificar</span>
+                                    <span wire:loading wire:target="verificarCodigo">Verificando...</span>                                    
+                                </button>
+                            </div>
+                            <div class="col-xl-12 mb-2">
                                 <div class="form-check my-4">
                                     <label class="form-check-label" for="defaultCheck1">
                                         ¿No recibiste un código? <button type="button" class="btn btn-secondary" wire:click="reenviarCodigo" wire:loading.attr="disabled" wire:target="reenviarCodigo">Reenviar</button>
                                     </label>
                                 </div>
-                            </div>
-                            <div class="col-xl-12 d-grid my-3">
-                                <button type="button" class="btn btn-lg btn-primary" wire:click="verificarCodigo" wire:loading.attr="disabled" wire:target="verificarCodigo">Verificar</button>
-                            </div>
+                            </div>                            
                         </div>
                         <div class="text-center">
                             <p class="fs-12 text-danger mt-3 mb-0"><sup><i class="ri-asterisk"></i></sup>¡No compartas el código de verificación con nadie!</p>
@@ -53,21 +58,21 @@
                         <div class="row gy-3">
                             <div class="col-xl-12">
                                 <label for="name" class="form-label text-default">Nombres</label>
-                                <input type="text" class="form-control form-control-lg" wire:model="name" placeholder="nombres">
+                                <input type="text" class="form-control form-control-lg" wire:model="name" placeholder="Nombres">
                                 @error('name')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror                                
                             </div>
                             <div class="col-xl-12">
                                 <label for="lastname" class="form-label text-default">Apellidos</label>
-                                <input type="text" class="form-control form-control-lg" wire:model="lastname" placeholder="apellidos">
+                                <input type="text" class="form-control form-control-lg" wire:model="lastname" placeholder="Apellidos">
                                 @error('lastname')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>
                             <div class="col-xl-12">
                                 <label for="email" class="form-label text-default">Email</label>
-                                <input type="text" class="form-control form-control-lg" wire:model="email" placeholder="email">
+                                <input type="text" class="form-control form-control-lg" wire:model="email" placeholder="Email">
                                 @error('email')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
@@ -75,7 +80,7 @@
                             <div class="col-xl-12">
                                 <label for="password" class="form-label text-default">Contraseña</label>
                                 <div class="input-group">
-                                    <input type="password" class="form-control form-control-lg" id="password" wire:model="password" placeholder="contraseña">
+                                    <input type="password" class="form-control form-control-lg" id="password" wire:model="password" placeholder="Contraseña">
                                     <button class="btn btn-light" onclick="createpassword('password',this)" type="button" id="button-addon2"><i class="ri-eye-off-line align-middle"></i></button>
                                 </div>
                                 @error('password')
@@ -85,7 +90,7 @@
                             <div class="col-xl-12 mb-2">
                                 <label for="confirmpassword" class="form-label text-default">Confirmar Contraseña</label>
                                 <div class="input-group">
-                                    <input type="password" class="form-control form-control-lg" id="confirmpassword" wire:model="confirmpassword" placeholder="confirmar contraseña">
+                                    <input type="password" class="form-control form-control-lg" id="confirmpassword" wire:model="confirmpassword" placeholder="Confirmar Contraseña">
                                     <button class="btn btn-light" onclick="createpassword('confirmpassword',this)" type="button" id="button-addon21"><i class="ri-eye-off-line align-middle"></i></button>
                                 </div>
                                 @error('confirmpassword')
@@ -93,7 +98,12 @@
                                 @enderror
                             </div>
                             <div class="col-xl-12 d-grid mt-2">
-                                <button class="btn btn-lg btn-primary" wire:click="createUser" wire:loading.attr="disabled" wire:target="createUser">Crear Cuenta</button>
+                                <div class="col-xl-12 d-grid my-3">
+                                    <button type="button" class="btn btn-lg btn-primary my-2 me-2" wire:click="createUser" wire:loading.attr="disabled" wire:loading.class="opacity-50" wire:target="createUser">
+                                        <span wire:loading.remove wire:target="createUser">Crear Cuenta</span>
+                                        <span wire:loading wire:target="createUser">Creando tu cuenta...</span>                                    
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         <div class="text-center">

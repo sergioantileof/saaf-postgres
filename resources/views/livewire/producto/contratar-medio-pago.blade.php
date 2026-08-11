@@ -225,7 +225,10 @@
                             </div>
                         </div>                                      
                         <div class="col-xl-12 my-2 d-flex justify-content-end">
-                            <button type="button" class="btn btn-primary m-2" wire:click="registrarMedioPago" wire:loading.attr="disabled" wire:target="registrarMedioPago">Inscribir Medio Pago</button>
+                            <button type="button" class="btn btn-lg btn-primary my-2 me-2" wire:click="registrarMedioPago" wire:loading.attr="disabled" wire:loading.class="opacity-50" wire:target="registrarMedioPago">
+                                <span wire:loading.remove wire:target="registrarMedioPago">Inscribir Medio de Pago</span>
+                                <span wire:loading wire:target="registrarMedioPago">Inscribiendo Medio de Pago...</span>                                    
+                            </button>                            
                         </div>                        
                     </div>
                 </div>                
