@@ -25,15 +25,28 @@ class Resumen extends Component
     public function mount()
     {
 
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato1 = "%Y-%m-01";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM-01";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM-01";
+        }
+
         //Cantidad de llamados auditados
         $auditadas = AuditoriasDetalle::select(DB::Raw("COUNT(DISTINCT auditorias_detalles.clave) AS cantidad"))
-                                ->where(DB::Raw("to_char(auditorias_detalles.created_at, 'YYYY-MM-01')"), "=", $this->periodoActual)
+                                ->where(DB::Raw("$funcion1(auditorias_detalles.created_at, '$formato1')"), "=", $this->periodoActual)
                                 ->first();
 
 
         //Cantidad de llamadas efectivas
         $llamadasOut = AlodeskLlamada::select(DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad"))
-                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM-01')"), "=", $this->periodoActual)
+                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato1')"), "=", $this->periodoActual)
                                 ->where("alodesk_llamadas.type", "=", "out")
                                 ->where("alodesk_llamadas.estado", "=", "Contestada")
                                 ->where("alodesk_llamadas.callduration", ">=", 10)
@@ -41,21 +54,21 @@ class Resumen extends Component
 
         //Cantidad de llamadas salientes
         $llamadasOutTotales = AlodeskLlamada::select(DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad"))
-                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM-01')"), "=", $this->periodoActual)
+                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato1')"), "=", $this->periodoActual)
                                 ->where("alodesk_llamadas.type", "=", "out")
                                 //->where("alodesk_llamadas.estado", "=", "Contestada")
                                 ->first();  
 
         //Cantidad de llamadas entrantes
         $llamadasIn = AlodeskLlamada::select(DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad"))
-                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM-01')"), "=", $this->periodoActual)
+                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato1')"), "=", $this->periodoActual)
                                 ->where("alodesk_llamadas.type", "=", "in")
                                 ->where("alodesk_llamadas.estado", "=", "Contestada")
                                 ->first();   
 
         //Cantidad de llamadas entrantes
         $llamadasTiempo = AlodeskLlamada::select(DB::Raw("AVG(alodesk_llamadas.callduration) AS tiempo"))
-                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM-01')"), "=", $this->periodoActual)
+                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato1')"), "=", $this->periodoActual)
                                 ->where("alodesk_llamadas.type", "=", "in")
                                 ->where("alodesk_llamadas.estado", "=", "Contestada")
                                 ->where("alodesk_llamadas.callduration", ">=", 20)

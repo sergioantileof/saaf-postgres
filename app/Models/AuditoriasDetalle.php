@@ -11,7 +11,7 @@ class AuditoriasDetalle extends Model
 {
     use HasFactory;
 
-    protected $table = 'auditorias_detalle';
+    protected $table = 'auditorias_detalles';
 
     protected $fillable = [
         'clave',
@@ -33,7 +33,7 @@ class AuditoriasDetalle extends Model
         if(Auth::check()) {
             $empresaId = Auth::user()->empresa_id;
             static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
-                $builder->where('auditorias_detalle..empresa_id', '=', $empresaId);
+                $builder->where('auditorias_detalles.empresa_id', '=', $empresaId);
             });
 
             static::creating(function (Model $model) use($empresaId) {

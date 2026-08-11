@@ -36,6 +36,20 @@ class Sponsor extends Component
 
     public function render()
     {    
+
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato1 = "%Y-%m";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM";
+        }
+
         $this->periodo = date("Y-m-01");
         $diaTope = 20;
         $diaCurso = date("d");
@@ -52,11 +66,11 @@ class Sponsor extends Component
         $this->nominasCantidad = $this->nominas->count();
  
         $this->periodos = Subnomina::select(
-                            DB::Raw("TO_CHAR(subnominas.created_at, 'YYYY-MM') as periodo"),
+                            DB::Raw("$funcion1(subnominas.created_at, '$formato1') as periodo"),
                             DB::Raw("COUNT(subnominas.id) as cantidad"),
                     )
-                    ->groupBy(DB::Raw("TO_CHAR(subnominas.created_at, 'YYYY-MM')"))
-                    ->orderBy(DB::Raw("TO_CHAR(subnominas.created_at, 'YYYY-MM')"), "DESC")
+                    ->groupBy(DB::Raw("$funcion1(subnominas.created_at, '$formato1')"))
+                    ->orderBy(DB::Raw("$funcion1(subnominas.created_at, '$formato1')"), "DESC")
                     ->get();
 
         /* INICIO MES ACTUAL */

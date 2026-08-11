@@ -38,16 +38,33 @@ class Requerimientos extends Component
 
     public function filtrar()
     {
-        $StringFiltroMes = "to_char(emails.fecha, 'YYYY-MM-01')";
-        $StringSelectFecha = "to_char(emails.fecha, 'YYYY-MM-DD')";
+
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato1 = "%Y-%m-01";
+            $formato2 = "%Y-%m-%d";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM-01";
+            $formato2 = "YYYY-MM-DD";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM-01";
+            $formato2 = "YYYY-MM-DD";
+        }
+
+        $StringFiltroMes = "$funcion1(emails.fecha, '$formato1')";
+        $StringSelectFecha = "$funcion1(emails.fecha, '$formato2')";
         $StringSelectUser = "CONCAT(CONCAT(UPPER(LEFT(users.name, 1)), LOWER(SUBSTRING(users.name, 2))),' ',CONCAT(UPPER(LEFT(users.lastname, 1)), LOWER(SUBSTRING(users.lastname, 2))))";
 
         $this->fecha_inicio = date("Y-m-01");
         //$this->periodoActual = date("Y-m-01", strtotime($this->fecha_inicio));
         //$this->periodoActual = date("Y-m-01");
         $this->periodoAnterior = date("Y-m-01", strtotime($this->periodoActual . "- 1 month"));
-        $this->periodos = Email::select(DB::Raw("DISTINCT to_char(fecha, YYYY-MM-%01') as periodo"))->groupBy(DB::Raw("to_char(fecha, YYYY-MM-%01')"))
-                                    ->orderBy(DB::Raw("to_char(fecha, YYYY-MM-%01')"), "DESC")->get();
+        $this->periodos = Email::select(DB::Raw("DISTINCT $funcion1(fecha, '$formato1') as periodo"))->groupBy(DB::Raw("$funcion1(fecha, '$formato1')"))
+                                    ->orderBy(DB::Raw("$funcion1(fecha, '$formato1')"), "DESC")->get();
 
         $this->bandeja = EmailBandeja::find($this->idBandeja);
         $this->bandejas = EmailBandeja::where("visible", "=", 1)->where("estado_id", "=", 1)->get();
@@ -105,8 +122,25 @@ class Requerimientos extends Component
 
     public function mount()
     {
-        $StringFiltroMes = "to_char(emails.fecha, 'YYYY-MM-01')";
-        $StringSelectFecha = "to_char(emails.fecha, 'YYYY-MM-DD')";
+
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato1 = "%Y-%m-01";
+            $formato2 = "%Y-%m-%d";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM-01";
+            $formato2 = "YYYY-MM-DD";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM-01";
+            $formato2 = "YYYY-MM-DD";
+        }
+
+        $StringFiltroMes = "$funcion1(emails.fecha, '$formato1')";
+        $StringSelectFecha = "$funcion1(emails.fecha, '$formato2')";
         $StringSelectUser = "CONCAT(CONCAT(UPPER(LEFT(users.name, 1)), LOWER(SUBSTRING(users.name, 2))),' ',CONCAT(UPPER(LEFT(users.lastname, 1)), LOWER(SUBSTRING(users.lastname, 2))))";
 
         $this->fecha_inicio = date("Y-m-01");
@@ -114,8 +148,8 @@ class Requerimientos extends Component
         $this->periodoActual = date("Y-m-01");
         $periodoActual = date("Y-m-01");
         $this->periodoAnterior = date("Y-m-01", strtotime($this->periodoActual . "- 1 month"));
-        $this->periodos = Email::select(DB::Raw("DISTINCT to_char(fecha, YYYY-MM-%01') as periodo"))->groupBy(DB::Raw("to_char(fecha, YYYY-MM-%01')"))
-                                    ->orderBy(DB::Raw("to_char(fecha, YYYY-MM-%01')"), "DESC")->get();
+        $this->periodos = Email::select(DB::Raw("DISTINCT $funcion1(fecha, '$formato1') as periodo"))->groupBy(DB::Raw("$funcion1(fecha, '$formato1')"))
+                                    ->orderBy(DB::Raw("$funcion1(fecha, '$formato1')"), "DESC")->get();
 
         $this->bandeja = EmailBandeja::find($this->idBandeja);
         $this->bandejas = EmailBandeja::where("visible", "=", 1)->where("estado_id", "=", 1)->get();
@@ -171,46 +205,6 @@ class Requerimientos extends Component
 
     public function render()
     {
-        /*
-        $StringFiltroMes = "to_char(emails.fecha, 'YYYY-MM-01')";
-        $StringSelectFecha = "to_char(emails.fecha, 'YYYY-MM-DD')";
-        $StringSelectUser = "CONCAT(CONCAT(UPPER(LEFT(users.name, 1)), LOWER(SUBSTRING(users.name, 2))),' ',CONCAT(UPPER(LEFT(users.lastname, 1)), LOWER(SUBSTRING(users.lastname, 2))))";
-
-        $emailRecibidoUsuarios = Email::leftJoin("users", "users.id", "=", "emails.user_id")
-                ->select(DB::Raw("$StringSelectUser AS usuario"), DB::Raw("COUNT(emails.id) AS cantidad"))
-                ->where("emails.email_bandeja_id", "=", $this->idBandeja)
-                ->where(DB::Raw($StringFiltroMes), "=", $this->periodoActual)
-                ->groupBy(DB::Raw($StringSelectUser))
-                ->get();
-
-        $emailPendienteUsuarios = Email::leftJoin("users", "users.id", "=", "emails.user_id")
-                ->select(DB::Raw("$StringSelectUser AS usuario"), DB::Raw("COUNT(emails.id) AS cantidad"))
-                ->where("emails.email_bandeja_id", "=", $this->idBandeja)
-                ->where(DB::Raw($StringFiltroMes), "=", $this->periodoActual)
-                ->whereIn("emails.estado_id", [4, 19])
-                ->groupBy(DB::Raw($StringSelectUser))
-                ->get();
-
-        $emailPorDias = Email::leftJoin("users", "users.id", "=", "emails.user_id")
-                ->select(DB::Raw("$StringSelectFecha AS fecha"), DB::Raw("COUNT(emails.id) AS cantidad"))
-                ->where("emails.email_bandeja_id", "=", $this->idBandeja)
-                ->where(DB::Raw($StringFiltroMes), "=", $this->periodoActual)
-                ->whereIn("emails.estado_id", [4, 19, 20, 21])
-                ->groupBy(DB::Raw($StringSelectFecha))
-                ->get();
-
-        $emailSubcategorias = Email::leftJoin("requerimiento_subcategorias", "requerimiento_subcategorias.id", "=", "emails.requerimiento_subcategoria_id")
-                ->select(DB::Raw("requerimiento_subcategorias.titulo AS subcategoria"), DB::Raw("COUNT(emails.id) AS cantidad"))
-                ->where("emails.email_bandeja_id", "=", $this->idBandeja)
-                ->where(DB::Raw($StringFiltroMes), "=", $this->periodoActual)
-                ->whereIn("emails.estado_id", [4, 19, 20, 21])
-                ->groupBy(DB::Raw("requerimiento_subcategorias.titulo"))
-                ->get();
-        */
         return view('livewire.dashboard.requerimientos');
-                //->with('emailRecibidoUsuarios', $emailRecibidoUsuarios)
-                //->with('emailPendienteUsuarios', $emailPendienteUsuarios)
-                //->with('emailPorDias', $emailPorDias)
-                //->with('emailSubcategorias', $emailSubcategorias);
     }
 }

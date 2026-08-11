@@ -20,13 +20,26 @@ class Miactividad extends Component
     public function render()
     {
 
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato1 = "%d-%m-%Y";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato1 = "DD-MM-YYYY";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato1 = "DD-MM-YYYY";
+        }
+
         $codigosEntregas = DB::select(
             "SELECT 
                 rendicion_encabezados.archivo,
                 rendicion_encabezados.cantidad,
                 rendicion_encabezados.total,
-                to_char(rendicion_encabezados.created_at,'DD-MM-YYYY') AS fechacarga,
-                to_char(rendicion_encabezados.fecha_cierre,'DD-MM-YYYY') AS fechacierre,
+                $funcion1(rendicion_encabezados.created_at,'$formato1') AS fechacarga,
+                $funcion1(rendicion_encabezados.fecha_cierre,'$formato1') AS fechacierre,
                 CONCAT(users.name, ' ',users.lastname) AS usuario,
                 estados.titulo AS estado,
                 (SELECT COUNT(*) FROM rendiciones r2 WHERE r2.rendicion_encabezado_id = rendicion_encabezados.id AND r2.estado_id = 4) AS pendientes,

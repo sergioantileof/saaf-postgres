@@ -28,6 +28,20 @@ class Grafico1 extends Component
 
     public function mount()
     {
+
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato1 = "%Y-%m";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM";
+        }
+
         $this->msjY = "Clientes";
         $this->msjX = "Periodo";        
         $this->idContenedor = "grafico1";
@@ -43,14 +57,14 @@ class Grafico1 extends Component
         $periodoAnterior = date("Y-m-01 00:00:00", strtotime(date("Y-m-d") . "-11 month")); 
 
         $Querys = CampaignRequirement::select(
-                                        DB::Raw("to_char(campaign_requirements.createdAt, 'YYYY-MM') AS periodo"),
+                                        DB::Raw("$funcion1(campaign_requirements.createdAt, '$formato1') AS periodo"),
                                         DB::Raw("COUNT(*) AS cantidad"),
                                         DB::Raw("SUM(CASE WHEN campaign_requirements.isSigned = 1 THEN 1 ELSE 0 END) AS firmado"),
                                         DB::Raw("SUM(CASE WHEN campaign_requirements.isSigned = 0 THEN 1 ELSE 0 END) AS nofirmado"),
                                         DB::Raw("SUM(CASE WHEN campaign_requirements.isSent = 1 THEN 1 ELSE 0 END) AS enviadoconsorcio")
                                     )
                                     ->where("campaign_requirements.createdAt", ">=", $periodoAnterior)
-                                    ->groupBy(DB::Raw("to_char(campaign_requirements.createdAt, 'YYYY-MM')"))
+                                    ->groupBy(DB::Raw("$funcion1(campaign_requirements.createdAt, '$formato1')"))
                                     ->orderBy("campaign_requirements.createdAt", "ASC")
                                     ->get();
 

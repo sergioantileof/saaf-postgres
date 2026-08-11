@@ -16,6 +16,23 @@ class Tabla1 extends Component
 
     public function mount()
     {
+
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato1 = "%Y-%m-%d";
+            $formato2 = "%H:%i";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM-DD";
+            $formato2 = "HH24:MI";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM-DD";
+            $formato2 = "HH24:MI";
+        }
+
         $this->titulo = 'Listado de Clientes para Suscripción';
         $this->espacio = 12;
 
@@ -33,10 +50,10 @@ class Tabla1 extends Component
                                         DB::Raw("(CASE WHEN campaign_requirements.isSigned = 1 THEN 'SI' ELSE 'NO' END) AS firmado"),
                                         DB::Raw("(CASE WHEN campaign_requirements.isSent = 1 THEN 'SI' ELSE 'NO' END) AS enviadoconsorcio"),
                                         DB::Raw("(CASE WHEN campaign_requirements.isFinishedByUser = 1 THEN 'SI' ELSE 'NO' END) AS finalizadousuario"),
-                                        DB::Raw("TO_CHART(campaign_requirements.createdAt, 'YYYY-MM-DD') AS fecha"),
-                                        DB::Raw("TO_CHART(campaign_requirements.createdAt, HH24:MI') AS hora"),
-                                        DB::Raw("TO_CHART(campaign_requirements.updatedAt, 'YYYY-MM-DD') AS fechacambio"),
-                                        DB::Raw("TO_CHART(campaign_requirements.updatedAt, HH24:MI') AS horacambio")
+                                        DB::Raw("$funcion1(campaign_requirements.createdAt, '$formato1') AS fecha"),
+                                        DB::Raw("$funcion1(campaign_requirements.createdAt, '$formato2') AS hora"),
+                                        DB::Raw("$funcion1(campaign_requirements.updatedAt, '$formato1') AS fechacambio"),
+                                        DB::Raw("$funcion1(campaign_requirements.updatedAt, '$formato2') AS horacambio")
                                     )
                                     ->where("campaign_requirements.createdAt", ">=", $periodoAnterior)
                                     ->orderBy("campaign_requirements.updatedAt", "DESC")

@@ -24,19 +24,33 @@ class ConciliacionResumenUsuario extends Component
                     
     }
 
-    public function getCreditosAvanceMes($periodo, $formato)
+    public function getCreditosAvanceMes(string $periodo, int $formato)
     {
+
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato2 = "%Y-%m-01";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato2 = "YYYY-MM-01";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato2 = "YYYY-MM-01";         
+        }
+
         $porcentaje = 0;
         $estados = ($formato == 1) ? [7] : [5, 6, 7];
 
         $creditoTotal = Credito::where("creditos.cargo_abono", "=", "A")
-                                        ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM-01')"), "=", $periodo)
+                                        ->where(DB::Raw("$funcion1(creditos.fecha, '$formato2')"), "=", $periodo)
                                         ->where("creditos.user_id", "=", $this->user_id)
                                         ->count();
 
         $creditoFinalizado = Credito::whereIn("creditos.estado_id", $estados)
                                         ->where("creditos.cargo_abono", "=", "A")
-                                        ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM-01')"), "=", $periodo)
+                                        ->where(DB::Raw("$funcion1(creditos.fecha, '$formato2')"), "=", $periodo)
                                         ->where("creditos.user_id", "=", $this->user_id)
                                         ->count();
                                         
@@ -50,21 +64,35 @@ class ConciliacionResumenUsuario extends Component
         return ['total' => $creditoTotal, 'finalizado' => $creditoFinalizado, 'porcentaje' => $porcentaje];
     }
 
-    public function getCreditosAvanceMesMonto($periodo, $formato)
+    public function getCreditosAvanceMesMonto(string $periodo, int $formato)
     {
+
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato2 = "%Y-%m-01";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato2 = "YYYY-MM-01";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato2 = "YYYY-MM-01";         
+        }
+
         $porcentaje = 0;
         $estados = ($formato == 1) ? [7] : [5, 6, 7];
 
         $creditoTotal = Credito::select(DB::Raw("SUM(creditos.monto) as total"))
                                         ->where("creditos.cargo_abono", "=", "A")
-                                        ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM-01')"), "=", $periodo)
+                                        ->where(DB::Raw("$funcion1(creditos.fecha, '$formato2')"), "=", $periodo)
                                         ->where("creditos.user_id", "=", $this->user_id)
                                         ->first();
 
         $creditoFinalizado = Credito::select(DB::Raw("SUM(creditos.monto) as total"))
                                         ->whereIn("creditos.estado_id", $estados)
                                         ->where("creditos.cargo_abono", "=", "A")
-                                        ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM-01')"), "=", $periodo)
+                                        ->where(DB::Raw("$funcion1(creditos.fecha, '$formato2')"), "=", $periodo)
                                         ->where("creditos.user_id", "=", $this->user_id)
                                         ->first();
                             
@@ -78,13 +106,30 @@ class ConciliacionResumenUsuario extends Component
         return ['total' => $creditoTotal->total, 'finalizado' => $creditoFinalizado->total, 'porcentaje' => $porcentaje];
     }
 
-    public function getCreditosMes($periodo)
+    public function getCreditosMes(string $periodo)
     {
+
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato1 = "%Y-%m";
+            $formato2 = "%Y-%m-01";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM";
+            $formato2 = "YYYY-MM-01";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM";
+            $formato2 = "YYYY-MM-01";         
+        }
+
         $creditos = Credito::leftJoin("estados", "estados.id", "=", "creditos.estado_id")
                             ->leftJoin("estado_modulos", "estado_modulos.estado_id", "=", "estados.id")
                             ->leftJoin("users", "users.id", "=", "creditos.user_id")
                             ->select(
-                                DB::Raw("to_char(creditos.fecha, 'YYYY-MM') as periodo"),
+                                DB::Raw("$funcion1(creditos.fecha, '$formato1') as periodo"),
                                 "estados.titulo",
                                 "estado_modulos.color",
                                 "users.name",
@@ -92,15 +137,15 @@ class ConciliacionResumenUsuario extends Component
                                 DB::Raw("SUM(creditos.monto) as total")
                             )
                             ->where("creditos.cargo_abono", "=", "A")
-                            ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM-01')"), "=", $periodo)
+                            ->where(DB::Raw("$funcion1(creditos.fecha, '$formato2')"), "=", $periodo)
                             ->where("creditos.user_id", "=", $this->user_id)
                             ->groupBy([
-                                DB::Raw("to_char(creditos.fecha, 'YYYY-MM')"),
+                                DB::Raw("$funcion1(creditos.fecha, '$formato1')"),
                                 "estados.titulo",
                                 "estado_modulos.color",
                                 "users.name"
                             ])
-                            ->orderBy(DB::Raw("to_char(creditos.fecha, 'YYYY-MM')"), "DESC")
+                            ->orderBy(DB::Raw("$funcion1(creditos.fecha, '$formato1')"), "DESC")
                             ->get();
         return $creditos;
     }
@@ -108,16 +153,29 @@ class ConciliacionResumenUsuario extends Component
     public function getCreditosAvanceUsuarios($periodo)
     {
 
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato2 = "%Y-%m-01";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato2 = "YYYY-MM-01";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato2 = "YYYY-MM-01";         
+        }
+
         $creditos = Credito::leftJoin("users", "users.id", "=", "creditos.user_id")
                                 ->select(
                                         "creditos.user_id",
                                         "users.name",
                                         "users.lastname", 
                                         DB::Raw("COUNT(creditos.id) as cantidad"),
-                                        DB::Raw("(SELECT COUNT(c.id) FROM creditos c WHERE c.user_id = creditos.user_id AND c.estado_id = 7 AND to_char(c.fecha, 'YYYY-MM-01') = '$periodo') as finalizados")
+                                        DB::Raw("(SELECT COUNT(c.id) FROM creditos c WHERE c.user_id = creditos.user_id AND c.estado_id = 7 AND $funcion1(c.fecha, '$formato2') = '$periodo') as finalizados")
                                 )
                                 ->where("creditos.cargo_abono", "=", "A")
-                                ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM-01')"), "=", $periodo)
+                                ->where(DB::Raw("$funcion1(creditos.fecha, '$formato2')"), "=", $periodo)
                                 ->where("creditos.user_id", "=", $this->user_id)
                                 ->groupBy(["creditos.user_id", "users.name", "users.lastname"])
                                 ->get();
@@ -129,6 +187,19 @@ class ConciliacionResumenUsuario extends Component
     public function getCreditosUsuarios($periodo)
     {
 
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato2 = "%Y-%m-01";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato2 = "YYYY-MM-01";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato2 = "YYYY-MM-01";         
+        }
+
         $creditos = Credito::leftJoin("users", "users.id", "=", "creditos.user_id")
                                 ->select(
                                         "creditos.user_id",
@@ -137,7 +208,7 @@ class ConciliacionResumenUsuario extends Component
                                         DB::Raw("COUNT(creditos.id) as cantidad")
                                 )
                                 ->where("creditos.cargo_abono", "=", "A")
-                                ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM-01')"), "=", $periodo)
+                                ->where(DB::Raw("$funcion1(creditos.fecha, '$formato2')"), "=", $periodo)
                                 ->where("creditos.user_id", "=", $this->user_id)
                                 ->groupBy(["creditos.user_id", "users.name", "users.lastname"])
                                 ->get();
@@ -148,8 +219,21 @@ class ConciliacionResumenUsuario extends Component
     public function getCreditosUsuariosTotal($periodo)
     {
 
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato2 = "%Y-%m-01";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato2 = "YYYY-MM-01";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato2 = "YYYY-MM-01";         
+        }
+            
         $creditos = Credito::where("creditos.cargo_abono", "=", "A")
-                                ->where(DB::Raw("to_char(creditos.fecha, 'YYYY-MM-01')"), "=", $periodo)
+                                ->where(DB::Raw("$funcion1(creditos.fecha, '$formato2')"), "=", $periodo)
                                 ->where("creditos.user_id", "=", $this->user_id)
                                 ->count();
 

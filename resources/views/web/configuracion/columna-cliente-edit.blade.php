@@ -65,9 +65,29 @@
                                                 <option value="" @selected($columna->formato == "")>Elegir...</option>
                                                 <option value="LPAD([valor],[largo],'0')" @selected($columna->formato == "LPAD([valor],[largo],'0')")>0 Izq</option>
                                                 <option value="RPAD([valor],[largo],'0')" @selected($columna->formato == "RPAD([valor],[largo],'0')")>0 Der</option>
-                                                <option value="to_char([valor], 'YYYY-MM')" @selected($columna->formato == "to_char([valor], 'YYYY-MM')")>AAAAMM</option>
-                                                <option value="to_char([valor],'DD-MM-YYYY')" @selected($columna->formato == "to_char([valor],'DD-MM-YYYY')")>DD-MM-AAAA</option>
-                                                <option value="to_char([valor], '%m-%Y')" @selected($columna->formato == "to_char([valor], '%m-%Y')")>MM-AAAA</option>
+                                                @php
+                                                    if(env('DB_CONNECTION') === 'mysql')
+                                                    {
+                                                        $funcion1 = "DATE_FORMAT";
+                                                        $formato1 = "%Y-%m";
+                                                        $formato2 = "%d-%m-%Y";
+                                                        $formato3 = "%m-%Y";
+                                                    }elseif(env('DB_CONNECTION') === 'pgsql')
+                                                    {
+                                                        $funcion1 = "TO_CHAR";
+                                                        $formato1 = "YYYY-MM";
+                                                        $formato2 = "DD-MM-YYYY";
+                                                        $formato3 = "HH24:MI";
+                                                    }else{
+                                                        $funcion1 = "TO_CHAR";
+                                                        $formato1 = "YYYY-MM";
+                                                        $formato2 = "DD-MM-YYYY";
+                                                        $formato3 = "MM-YYYY";            
+                                                    }
+                                                @endphp
+                                                <option value="{{$funcion1}}([valor], '{{$formato1}}')" @selected($columna->formato == "{{$funcion1}}([valor], '{{$formato1}}')")>AAAAMM</option>
+                                                <option value="{{$funcion1}}([valor],'{{$formato2}}')" @selected($columna->formato == "{{$funcion1}}([valor],'{{$formato2}}')")>DD-MM-AAAA</option>
+                                                <option value="{{$funcion1}}([valor], '{{$formato3}}')" @selected($columna->formato == "{{$funcion1}}([valor], '{{$formato3}}')")>MM-AAAA</option>
                                             </select>
                                         </div>
                                         <div class="col-sm-12 col-md-6 col-lg-4 my-2">

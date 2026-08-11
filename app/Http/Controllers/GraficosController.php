@@ -1675,14 +1675,23 @@ class GraficosController extends Controller
         if(env('DB_CONNECTION') === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
+            $funcion2 = "IFNULL";
+            $funcion3 = "NOW()";
             $formato1 = "%Y-%m-01";
+            $campo1 = "emails.fecha";
         }elseif(env('DB_CONNECTION') === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
+            $funcion2 = "COALESCE";
+            $funcion3 = "NOW()::date";
             $formato1 = "YYYY-MM-01";
+            $campo1 = "emails.fecha::date";
         }else{
             $funcion1 = "TO_CHAR";
+            $funcion2 = "COALESCE";
+            $funcion3 = "NOW()::date";
             $formato1 = "YYYY-MM-01";
+            $campo1 = "emails.fecha::date";
         }
 
         $StringFiltroMes = "$funcion1(emails.fecha, '$formato1')";
@@ -1733,7 +1742,7 @@ class GraficosController extends Controller
         $tiempoRespuestaMesActual = Email::leftJoin("users", "users.id", "=", "emails.user_id")
                                             ->select(DB::Raw("AVG(
                                                                 CASE
-                                                                WHEN COALESCE(emails.sla, -99) < -10 THEN (NOW()::date - emails.fecha::date)
+                                                                WHEN $funcion2(emails.sla, -99) < -10 THEN ($funcion3 - $campo1)
                                                                 ELSE emails.sla
                                                                 END
                                                         ) AS promedio")
@@ -1934,6 +1943,7 @@ class GraficosController extends Controller
                         ->groupBy(DB::Raw("$funcion1(auditorias_detalles.created_at, '$formato1')"))
                         ->orderBy(DB::Raw("$funcion1(auditorias_detalles.created_at, '$formato1')"), "DESC")
                         ->get();
+                        
         $periodo = request()->input("periodo");
         $nomina = Cobro::find($cobro_id);
 

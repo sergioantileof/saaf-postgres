@@ -30,6 +30,22 @@ class Lateral extends Component
     public function mount()
     {
 
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $funcion1 = "DATE_FORMAT";
+            $formato1 = "%Y-%m-01";
+            $formato2 = "%Y-%m-%d";
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM-01";
+            $formato2 = "YYYY-MM-DD";
+        }else{
+            $funcion1 = "TO_CHAR";
+            $formato1 = "YYYY-MM-01";
+            $formato2 = "YYYY-MM-DD";
+        }
+
         $this->hoy = date("Y-m-d");
         $this->ayer = date("Y-m-d", strtotime($this->hoy . "-1 day"));
         $this->colores = ["primary", "secondary", "success", "warning", "danger", "teal", "black"];
@@ -39,7 +55,7 @@ class Lateral extends Component
                                     "alodesk_llamadas.cs_agent as agente",
                                     DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                 )
-                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM-01')"), "=", $this->periodoActual)
+                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato1')"), "=", $this->periodoActual)
                                 ->where("alodesk_llamadas.type", "=", "out")
                                 ->where("alodesk_llamadas.estado", "=", "Contestada")
                                 ->where("alodesk_llamadas.callduration", ">=", $this->tiempoLlamadaEfectiva)
@@ -49,7 +65,7 @@ class Lateral extends Component
         $llamadasOutTotales = AlodeskLlamada::select(
                                     DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                 )
-                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM-01')"), "=", $this->periodoActual)
+                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato1')"), "=", $this->periodoActual)
                                 ->where("alodesk_llamadas.type", "=", "out")
                                 ->where("alodesk_llamadas.estado", "=", "Contestada")
                                 ->where("alodesk_llamadas.callduration", ">=", $this->tiempoLlamadaEfectiva)
@@ -65,7 +81,7 @@ class Lateral extends Component
                                     "alodesk_llamadas.cs_agent as agente",
                                     DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                 )
-                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM-DD')"), "=", $this->hoy)
+                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato2')"), "=", $this->hoy)
                                 ->where("alodesk_llamadas.type", "=", "out")
                                 ->where("alodesk_llamadas.estado", "=", "Contestada")
                                 ->where("alodesk_llamadas.callduration", ">=", $this->tiempoLlamadaEfectiva)
@@ -75,7 +91,7 @@ class Lateral extends Component
         $actualLlamadasOutTotales = AlodeskLlamada::select(
                                     DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                 )
-                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM-DD')"), "=", $this->hoy)
+                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato2')"), "=", $this->hoy)
                                 ->where("alodesk_llamadas.type", "=", "out")
                                 ->where("alodesk_llamadas.estado", "=", "Contestada")
                                 ->where("alodesk_llamadas.callduration", ">=", $this->tiempoLlamadaEfectiva)
@@ -91,7 +107,7 @@ class Lateral extends Component
                                     "alodesk_llamadas.cs_agent as agente",
                                     DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                 )
-                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM-DD')"), "=", $this->ayer)
+                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato2')"), "=", $this->ayer)
                                 ->where("alodesk_llamadas.type", "=", "out")
                                 ->where("alodesk_llamadas.estado", "=", "Contestada")
                                 ->where("alodesk_llamadas.callduration", ">=", 10)
@@ -101,7 +117,7 @@ class Lateral extends Component
         $anteriorLlamadasOutTotales = AlodeskLlamada::select(
                                     DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
                                 )
-                                ->where(DB::Raw("to_char(alodesk_llamadas.calldate, 'YYYY-MM-DD')"), "=", $this->ayer)
+                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato2')"), "=", $this->ayer)
                                 ->where("alodesk_llamadas.type", "=", "out")
                                 ->where("alodesk_llamadas.estado", "=", "Contestada")
                                 ->where("alodesk_llamadas.callduration", ">=", 10)
