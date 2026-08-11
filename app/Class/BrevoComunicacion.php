@@ -21,7 +21,7 @@ class BrevoComunicacion
     public string $emailReplyTo;
     public string $nameReplyTo2;
     public string $emailReplyTo2;
-    public string $pathTemplate;
+    public ?string $pathTemplate = NULL;
  
     public string $template;
     public ?string $nameTo;
@@ -43,7 +43,7 @@ class BrevoComunicacion
     {
 
         $idBoveda = ConfiguracionesGlobal::getConfiguracionAtributo("idBovedaEnvioEmail");
-                
+
         if(empty($idBoveda))
         {
             Log::error("ID Boveda BrevoComunicacion no esta definido, debe ser configurado en configuraciones");
