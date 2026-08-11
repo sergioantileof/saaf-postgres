@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 
 class Empresa extends Model
 {
@@ -27,6 +29,21 @@ class Empresa extends Model
         'updated_at'
     ];
 
+    protected static function booted(): void
+    {
+        if(Auth::check()) {
+            $user = Auth::user();
+            $tipoPersonaId = $user->tipo_persona_id;
+            if($tipoPersonaId <> 1)
+            {
+                $empresaId = $user->empresa_id;
+                static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
+                    $builder->where('empresas.id', '=', $empresaId);
+                });                
+            }
+        }
+    }
+        
     //Relaciones uno a uno
     public function suscripcionMedioPago(){
         return $this->hasOne(SuscripcionesMediosPago::class, 'empresa_id', 'id')->where("estado_id", "=", "1");
