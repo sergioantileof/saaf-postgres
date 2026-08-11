@@ -136,8 +136,15 @@
                                 <i class="bi bi-check-all text-success"></i>
                             </span>
                             <div class="ms-2 flex-grow-1">
-                                <p class="fw-semibold fs-14 mb-1"><a href="javascript:void(0);"> {{ucwords($productoPlanDetalleConfigurable->productoDetalle->titulo)}}</a></p>
-                                <p class="mb-0 me-3"><i class="bi bi-building text-muted"></i>  {{ucwords($productoPlanDetalleConfigurable->valor)}}</p>
+                                <div class="row">
+                                    <div class="col-9">
+                                        <p class="fw-semibold fs-14 mb-1"><a href="javascript:void(0);"> {{ucwords($productoPlanDetalleConfigurable->productoDetalle->titulo)}}</a></p>
+                                        <p class="mb-0 me-3"><i class="bi bi-building text-muted"></i>  {{ucwords($productoPlanDetalleConfigurable->valor)}}</p>
+                                    </div>
+                                    <div class="col-3">
+                                        <a type="button" class="btn btn-success-light" href="{{route('onboarding.nominas')}}"><i class="bi bi-gear"></i> Configurar</a>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </li>

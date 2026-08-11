@@ -32,14 +32,22 @@ class Boveda extends Model
     {
         if(Auth::check()) {
             $empresaId = Auth::user()->empresa_id;
-            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
-                $builder->where('bovedas.empresa_id', '=', $empresaId);
+            $tipoPersonaId = Auth::user()->tipo_persona_id;
+            static::addGlobalScope('empresa', function (Builder $builder) use($empresaId, $tipoPersonaId) {
+                if($tipoPersonaId !== 1)
+                {
+                    $builder->where('bovedas.empresa_id', '=', $empresaId);
+                }
             });
 
             static::creating(function (Model $model) use($empresaId) {
                 $model->empresa_id = $empresaId;
             });
         }
+
+        static::addGlobalScope('orderById', function (Builder $query) {
+            $query->orderBy('bovedas.id', 'asc');
+        });
     }
 
     public function user() {

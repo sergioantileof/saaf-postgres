@@ -96,7 +96,7 @@ class User extends Authenticatable
             $empresaId = Auth::user()->empresa_id;
             $tipoPersonaId = Auth::user()->tipo_persona_id;
 
-            if($tipoPersonaId === 1) {
+            if($tipoPersonaId !== 1){
                static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
                     $builder->where('users.empresa_id', '=', $empresaId);
                 });
@@ -113,6 +113,11 @@ class User extends Authenticatable
         return Attribute::make(
             get: fn() => ucwords($this->name) . ' ' . ucwords($this->lastname)
         );
+    }
+
+    public function suscripcionMedioPago()
+    {
+        return $this->hasOne(SuscripcionesMediosPago::class, "user_id", "id");
     }
 
     public function chat()

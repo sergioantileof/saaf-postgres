@@ -8,12 +8,12 @@ use Livewire\Component;
 
 class Planes extends Component
 {
-    public $productosDetalles;
-    public $planesIds = [];
-    public $planesTitulos = [];
-    public $planesPrecios = [];
-    public $planesSlugs = [];
-    public $colspan;
+    public object $productosDetalles;
+    public ?array $planesIds = [];
+    public ?array $planesTitulos = [];
+    public ?array $planesPrecios = [];
+    public ?array $planesSlugs = [];
+    public int $colspan;
 
     public function mount()
     {

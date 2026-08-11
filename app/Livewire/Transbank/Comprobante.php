@@ -2,6 +2,14 @@
 
 namespace App\Livewire\Transbank;
 
+use App\Jobs\OnboardingConfigCartola;
+use App\Jobs\OnboardingConfigComunicacion;
+use App\Jobs\OnboardingConfigEmailBandeja;
+use App\Jobs\OnboardingConfigLlamadoAuditoria;
+use App\Jobs\OnboardingConfigLlamadoNomina;
+use App\Jobs\OnboardingConfigNomina;
+use App\Jobs\OnboardingConfigRendicion;
+use App\Jobs\OnboardingConfigWhatsappBandeja;
 use App\Models\SuscripcionesMediosPago;
 use App\Models\SuscripcionesToken;
 use App\Models\User;
@@ -9,14 +17,14 @@ use Livewire\Component;
 
 class Comprobante extends Component
 {
-    public $userId;
-    public $suscripcionId;
-    public $suscripcionTokenId;
-    public $codigoAcceso;
+    public int $userId;
+    public int $suscripcionId;
+    public int $suscripcionTokenId;
+    public ?string $codigoAcceso;
     
-    public $user;
-    public $suscripcionMedioPago;
-    public $suscripcionToken;
+    public User $user;
+    public object $suscripcionMedioPago;
+    public object $suscripcionToken;
 
     public function mount()
     {
@@ -24,6 +32,20 @@ class Comprobante extends Component
         $this->codigoAcceso = $this->user->codigo_acceso;
         $this->suscripcionMedioPago = SuscripcionesMediosPago::with(['productoPlan', 'medioPago'])->find($this->suscripcionId);
         $this->suscripcionToken = SuscripcionesToken::find($this->suscripcionTokenId);
+       
+        if((int)$this->suscripcionToken->codigo_respuesta === 0)
+        {
+            OnboardingConfigNomina::dispatch($this->userId);
+            OnboardingConfigCartola::dispatch($this->userId);
+            OnboardingConfigComunicacion::dispatch($this->userId);
+            OnboardingConfigRendicion::dispatch($this->userId);
+            OnboardingConfigEmailBandeja::dispatch($this->userId);
+            OnboardingConfigWhatsappBandeja::dispatch($this->userId);
+
+            OnboardingConfigLlamadoNomina::dispatch($this->userId);
+            OnboardingConfigLlamadoAuditoria::dispatch($this->userId);
+        }
+
     }    
 
     public function render()

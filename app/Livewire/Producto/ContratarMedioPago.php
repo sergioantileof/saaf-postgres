@@ -37,7 +37,7 @@ class ContratarMedioPago extends Component
     public function mount()
     {
 
-        $this->mediosPagos = MedioPago::where("estado_id", "=", 1)->get();
+        $this->mediosPagos = MedioPago::where("estado_id", "=", 1)->where("flujo_producto", "=", "1")->get();
 
         $this->user = User::find($this->userId);
         $this->userId = $this->user->id;

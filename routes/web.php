@@ -596,8 +596,12 @@ Route::prefix('mediopago')->group(function () {
     Route::get('epacPaso3/{medioPagoClienteId}', [App\Http\Controllers\MedioPagoController::class, 'epacPaso3'])->name('mediopago.epac.paso3');//Preguntas
 });
 
-Route::prefix('mandatos')->group(function () {
+Route::middleware(['auth:sanctum'])->prefix('mandatos')->group(function () {
     Route::get('mandatosListado', [App\Http\Controllers\MandatosController::class, 'mandatosListado'])->name('mandatos.listado');
     Route::get('mandatosResumen', [App\Http\Controllers\MandatosController::class, 'mandatosResumen'])->name('mandatos.resumen');
     Route::get('novedadesImportar', [App\Http\Controllers\MandatosController::class, 'novedadesImportar'])->name('mandatos.novedades.importar');
+});
+
+Route::middleware(['auth:sanctum'])->prefix('onboarding')->group(function(){
+    Route::get('/nominas', [\App\Http\Controllers\OnboardingController::class, 'nominas'])->name('onboarding.nominas');
 });

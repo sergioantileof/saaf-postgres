@@ -24,6 +24,7 @@ class TipoPersona extends Model
             $empresaId = Auth::user()->empresa_id;
             static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
                 $builder->where('tipo_personas.empresa_id', '=', $empresaId);
+                $builder->orWhereNull('tipo_personas.empresa_id');
             });
 
             static::creating(function (Model $model) use($empresaId) {

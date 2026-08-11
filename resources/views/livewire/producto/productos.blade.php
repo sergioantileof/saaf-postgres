@@ -41,7 +41,7 @@
                         <div class="card custom-card border">
                             <div class="row g-0">
                                 <div class="col-md-1">
-                                    <img src="{{asset('assets/images/media/jobs-landing/1.jpg')}}" class="img-fluid rounded-start h-100 browse-jobs-image" alt="...">
+                                    {{-- <img src="{{asset('assets/images/media/jobs-landing/1.jpg')}}" class="img-fluid rounded-start h-100 browse-jobs-image" alt="..."> --}}
                                 </div>
                                 <div class="col-md-11">
                                     <div class="card-body">

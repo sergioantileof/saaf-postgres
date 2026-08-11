@@ -7,7 +7,7 @@ use Livewire\Component;
 
 class Productos extends Component
 {
-    public $productosPlanes;
+    public object $productosPlanes;
 
     public function mount()
     {

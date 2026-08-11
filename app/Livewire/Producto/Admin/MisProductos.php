@@ -7,13 +7,13 @@ use Livewire\Component;
 
 class MisProductos extends Component
 {
-    public $user;
-    public $empresa;
-    public $suscripcionMedioPago;
-    public $productoPlan;
-    public $medioPago;
-    public $productosPlanesDetalles;
-    public $productosPlanesDetallesConfigurables;
+    public object $user;
+    public object $empresa;
+    public object $suscripcionMedioPago;
+    public object $productoPlan;
+    public object $medioPago;
+    public object $productosPlanesDetalles;
+    public object $productosPlanesDetallesConfigurables;
 
     public function mount()
     {

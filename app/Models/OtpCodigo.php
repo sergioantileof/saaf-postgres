@@ -78,7 +78,7 @@ class OtpCodigo extends Model
         return $this->hasOne(Estado::class, "id", "estado_id");
     }
 
-    public static function createOtpCodigo(int $codigo, string $canal, string $valor, string $fechaInicio, string $fechaExpiracion)
+    public static function createOtpCodigo(int $codigo, string $canal, string $valor, string $fechaInicio, string $fechaExpiracion, int $empresaId)
     {
         $insert['codigo'] = $codigo;
         $insert['canal'] = $canal;
@@ -88,6 +88,7 @@ class OtpCodigo extends Model
         $insert['estado_id'] = 1;//1 = activo ; 2 = inactivo ; 28 = validado 
         $insert['created_at'] = NOW();
         $insert['updated_at'] = NOW();
+        $insert['empresa_id'] = $empresaId;
         $otp = OtpCodigo::create($insert);
         return $otp;
     }

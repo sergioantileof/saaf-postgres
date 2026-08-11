@@ -8,10 +8,10 @@ use Livewire\Component;
 
 class Detalle extends Component
 {
-    public $productoPlan;
-    public $productosPlanesDetalles;
-    public $slug;
-    public $planId;
+    public object $productoPlan;
+    public object $productosPlanesDetalles;
+    public string $slug;
+    public int $planId;
 
     public function mount()
     {

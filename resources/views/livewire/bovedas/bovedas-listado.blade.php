@@ -28,7 +28,7 @@
                                 <td>{{$boveda->expira_en}}</td>
                                 <td>{{$boveda->expira_fecha}}</td>
                                 <td>{{$boveda->limit}}</td>
-                                <td>{{ucwords($boveda->user->name . ' ' . $boveda->user->lastname)}}</td>
+                                <td>{{(!empty($boveda->user)) ? ucwords($boveda->user->name . ' ' . $boveda->user->lastname) : NULL}}</td>
                                 <td>
                                     @can('configuracion.lateral.bovedas.modificar')
                                         <button type="button" class="btn btn-warning-light m-1" wire:click="formActualizar({{$boveda->id}})" wire:loading.class="opacity-50" wire:loading.attr="disabled" wire:target="formActualizar">Editar</button> 

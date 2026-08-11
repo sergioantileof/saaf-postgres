@@ -16,8 +16,10 @@ class Cartola extends Model
     protected $fillable = [
         'banco_id',
         'cta_cte',
+        'ctacte',
         'cargo_abono',
         'frecuencia',
+        'distribucion',
         'moneda',
         'ejecucion',
         'formato',

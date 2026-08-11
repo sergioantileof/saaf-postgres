@@ -26,6 +26,7 @@ class Cargo extends Model
             $empresaId = Auth::user()->empresa_id;
             static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
                 $builder->where('cargos.empresa_id', '=', $empresaId);
+                $builder->orWhereNull('cargos.empresa_id');
             });
 
             static::creating(function (Model $model) use($empresaId) {

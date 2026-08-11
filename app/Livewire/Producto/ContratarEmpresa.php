@@ -12,25 +12,25 @@ use Livewire\Component;
 
 class ContratarEmpresa extends Component
 {
-    public $productoPlan;
-    public $user;
-    public $empresa;
-    public $slug;
-    public $userId;
-    public $empresaId;
+    public ProductosPlan $productoPlan;
+    public User $user;
+    public Empresa $empresa;
+    public string $slug;
+    public int $userId;
+    public int $empresaId;
 
-    public $razonSocial;
-    public $rutDv;
-    public $giro;
-    public $direccion;
-    public $comuna;
-    public $ciudad;
+    public string $razonSocial;
+    public string $rutDv;
+    public string $giro;
+    public string $direccion;
+    public string $comuna;
+    public string $ciudad;
 
-    public $persona;
-    public $email;
+    public string $persona;
+    public string $email;
 
-    public $flujoId;
-    public $flujoCiclo;
+    public int $flujoId;
+    public int $flujoCiclo;
 
     public function mount()
     {

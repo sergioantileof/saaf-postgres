@@ -3,6 +3,8 @@
 namespace App\Livewire\Producto;
 
 use App\Class\CodigoOtpClass;
+use App\Jobs\EnvioEmailOTPContratar;
+use App\Jobs\EnvioEmailOTPContratarReenvio;
 use App\Models\Empresa;
 use App\Models\Flujo;
 use App\Models\ProductosPlan;
@@ -13,19 +15,20 @@ use Illuminate\Support\Str;
 
 class Contratar extends Component
 {
-    public $idRolDefault = 2;
-    public $productoPlan;
-    public $slug;
-    public $userId;
-    public $flujoId;
-    public $codigoOTP;
-    public $verificar = false;
-    public $name;
-    public $lastname;
-    public $email;
-    public $password;
-    public $confirmpassword;
-    public $verificacion = false;
+    public int $idRolDefault = 2;
+    public object $productoPlan;
+    public string $slug;
+    public int $userId;
+    public int $flujoId;
+    public int $codigoOTP;
+    public bool $verificar = false;
+    public string $name;
+    public string $lastname;
+    public string $email;
+    public string $password;
+    public string $confirmpassword;
+    public bool $verificacion = false;
+    public int $empresaId;
 
     protected $rules = [
         'name' => ['required', 'max:50'],
@@ -98,6 +101,7 @@ class Contratar extends Component
                 {
 
                     $empresaId = $empresa->id;
+                    $this->empresaId = $empresa->id;
                     $randomString = Str::random(35);
 
                     //CREA USUARIO
@@ -130,8 +134,10 @@ class Contratar extends Component
                         $email = $this->email;
                         $userRut = NULL;
                         $empresaId = $empresaId;
-                        $enviarOtp = new CodigoOtpClass($email, $this->userId, $userRut, $empresaId);
-                        $status = $enviarOtp->enviarOtpEmail();
+                        EnvioEmailOTPContratar::dispatch($email, $this->userId, $userRut, $empresaId);
+                        // $enviarOtp = new CodigoOtpClass($email, $this->userId, $userRut, $empresaId);
+                        // $status = $enviarOtp->enviarOtpEmail();
+                        $status = true;
 
                     }
                 }
@@ -186,7 +192,9 @@ class Contratar extends Component
 
         $this->verificacion = true;
 
-        $resp = CodigoOtpClass::reenviaCodigo($this->email, 'email');
+        EnvioEmailOTPContratarReenvio::dispatch($this->email, $this->empresaId);
+        $resp['estado'] = true;
+        $resp['mensaje'] = "Se ha reenviado el código OTP a tu correo electrónico, por favor revisa tu bandeja de entrada y spam";
 
         if($resp['estado'] === true)
         {
