@@ -29,7 +29,7 @@ class ConciliacionTable extends Component
     use WithPagination;
 
     public string $urlLogo;
-    public string $urlPlataforma;
+    public ?string $urlPlataforma;
 
     //Variables del form de búsqueda
     public string $buscarAvanzado;
