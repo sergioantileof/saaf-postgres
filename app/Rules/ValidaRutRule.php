@@ -31,7 +31,6 @@ class ValidaRutRule implements ValidationRule
         if($guion > 0){
         
             list($r, $d) = explode('-', $rut);
-
             for($m = 0 ; $r != 0 ; $r /= 10 )
             {
                 $s = ($s + $r %10 * (9 - $m++ %6)) % 11;
@@ -39,7 +38,7 @@ class ValidaRutRule implements ValidationRule
 
             $dv = chr($s?$s+47:75);
         
-                if($d === $dv)
+                if(strtolower($d) === strtolower($dv))
                 {
                     
                     $resultado = true;
