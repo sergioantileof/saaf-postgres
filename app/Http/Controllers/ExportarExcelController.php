@@ -4671,8 +4671,11 @@ class ExportarExcelController extends Controller
                                         ->when(count($periodos) > 0, fn($query) =>
                                             $query->whereIn("deudas.periodo", $periodos)
                                         )
-                                        ->when(!empty($anio), fn($query) =>
+                                        ->when(!empty($anio) && env('DB_CONNECTION') === 'mysql', fn($query) =>
                                             $query->where(DB::Raw("TO_CHART(deudas.periodo, 'YYYY')"), "=", $anio)
+                                        )
+                                        ->when(!empty($anio) && env('DB_CONNECTION') === 'pgsql', fn($query) =>
+                                            $query->where(DB::Raw("DATE_FORMAT(deudas.periodo, '%Y')"), "=", $anio)
                                         )
                                         ->get();
 

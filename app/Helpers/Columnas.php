@@ -218,14 +218,34 @@ class Columnas
                     if($formato === 'RellenoDerecha')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("RPAD(TO_CHAR($nombre, 'FM999G999G999'), $longitud, '$relleno') as $nombre");  
+
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("RPAD($nombre, $longitud, '$relleno') as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("RPAD(TO_CHAR($nombre, 'FM999G999G999'), $longitud, '$relleno') as $nombre");             
+                        }
+
                     }elseif($formato === 'RellenoIzquierda')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("LPAD(TO_CHAR($nombre, 'FM999G999G999'), $longitud, '$relleno') as $nombre");  
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("LPAD($nombre, $longitud, '$relleno') as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("LPAD(TO_CHAR($nombre, 'FM999G999G999'), $longitud, '$relleno') as $nombre");
+                        }                        
                     }else
                     {
-                        $stringSelect = DB::Raw("TO_CHAR($nombre, 'FM999G999G999') as $nombre");
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("$nombre as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("TO_CHAR($nombre, 'FM999G999G999') as $nombre");
+                        }
                     }
 
                 }elseif($formateo_salida === 'Decimal')
@@ -274,19 +294,46 @@ class Columnas
                             break;                                                        
                     }
                     
-                    $stringSelect = DB::Raw("TO_CHAR($nombre, '$format') as $nombre");
+                    if(env('DB_CONNECTION') === 'mysql')
+                    {
+                        $stringSelect = DB::Raw("$nombre as $nombre");
+                    }elseif(env('DB_CONNECTION') === 'pgsql')
+                    {
+                        $stringSelect = DB::Raw("TO_CHAR($nombre, '$format') as $nombre");
+                    }
 
                     if($formato === 'RellenoDerecha')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("TO_CHAR($nombre, '$format'), $longitud, '$relleno') as $nombre");  
+
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("RPAD($nombre, $longitud, '$relleno') as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("RPAD(TO_CHAR($nombre, '$format'), $longitud, '$relleno') as $nombre");
+                        }
+                        
                     }elseif($formato === 'RellenoIzquierda')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("LPAD(TO_CHAR($nombre, '$format'), $longitud, '$relleno') as $nombre");  
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("LPAD($nombre, $longitud, '$relleno') as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("LPAD(TO_CHAR($nombre, '$format'), $longitud, '$relleno') as $nombre");
+                        }
+
                     }else
                     {
-                        $stringSelect = DB::Raw("TO_CHAR($nombre, '$format') as $nombre");
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("$nombre as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("TO_CHAR($nombre, '$format') as $nombre");
+                        }
                     }                    
 
                 }elseif($formateo_salida === '9999999-0' || $formateo_salida === '99999990')
@@ -496,14 +543,32 @@ class Columnas
                     if($formato === 'RellenoDerecha')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("RPAD(TO_CHAR($nombre, 'FM999G999G999'), $longitud, '$relleno') as $nombre");  
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("RPAD($nombre, $longitud, '$relleno') as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("RPAD(TO_CHAR($nombre, 'FM999G999G999'), $longitud, '$relleno') as $nombre");
+                        }
                     }elseif($formato === 'RellenoIzquierda')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("LPAD(TO_CHAR($nombre, 'FM999G999G999'), $longitud, '$relleno') as $nombre");  
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("LPAD($nombre, $longitud, '$relleno') as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("LPAD(TO_CHAR($nombre, 'FM999G999G999'), $longitud, '$relleno') as $nombre");
+                        }
                     }else
                     {
-                        $stringSelect = DB::Raw("TO_CHAR($nombre, 'FM999G999G999') as $nombre");
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("$nombre as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("TO_CHAR($nombre, 'FM999G999G999') as $nombre");
+                        }                        
                     }
 
                 }elseif($formateo_salida === 'Decimal')
@@ -512,14 +577,32 @@ class Columnas
                     if($formato === 'RellenoDerecha')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("RPAD(ROUND($nombre::numeric, $valor_fijo), $longitud, '$relleno') as $nombre");  
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("RPAD(ROUND($nombre, $valor_fijo), $longitud, '$relleno') as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("RPAD(ROUND($nombre::numeric, $valor_fijo), $longitud, '$relleno') as $nombre");
+                        }
                     }elseif($formato === 'RellenoIzquierda')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("LPAD(ROUND($nombre::numeric, $valor_fijo), $longitud, '$relleno') as $nombre");  
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("LPAD(ROUND($nombre, $valor_fijo), $longitud, '$relleno') as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("LPAD(ROUND($nombre::numeric, $valor_fijo), $longitud, '$relleno') as $nombre");
+                        }
                     }else
                     {
-                        $stringSelect = DB::Raw("ROUND($nombre::numeric, $valor_fijo) as $nombre");
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("ROUND($nombre, $valor_fijo) as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("ROUND($nombre::numeric, $valor_fijo) as $nombre");
+                        }
                     }
 
                 }elseif($formateo_salida === 'AutoIncremento')
@@ -552,20 +635,44 @@ class Columnas
                             break;                                                        
                     }
                     
-                    $stringSelect = DB::Raw("TO_CHAR($nombre, '$format') as $nombre");
+                    if(env('DB_CONNECTION') === 'mysql')
+                    {
+                        $stringSelect = DB::Raw("$nombre as $nombre");
+                    }elseif(env('DB_CONNECTION') === 'pgsql')
+                    {
+                        $stringSelect = DB::Raw("TO_CHAR($nombre, '$format') as $nombre");
+                    }
 
                     if($formato === 'RellenoDerecha')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("TO_CHAR($nombre, '$format'), $longitud, '$relleno') as $nombre");  
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("RPAD($nombre, $longitud, '$relleno') as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("RPAD(TO_CHAR($nombre, '$format'), $longitud, '$relleno') as $nombre");
+                        }
                     }elseif($formato === 'RellenoIzquierda')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("LPAD(TO_CHAR($nombre, '$format'), $longitud, '$relleno') as $nombre");  
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("LPAD($nombre, $longitud, '$relleno') as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("LPAD(TO_CHAR($nombre, '$format'), $longitud, '$relleno') as $nombre");
+                        }
                     }else
                     {
-                        $stringSelect = DB::Raw("TO_CHAR($nombre, '$format') as $nombre");
-                    }                    
+                        if(env('DB_CONNECTION') === 'mysql')
+                        {
+                            $stringSelect = DB::Raw("$nombre as $nombre");
+                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        {
+                            $stringSelect = DB::Raw("TO_CHAR($nombre, '$format') as $nombre");
+                        }
+                    }
 
                 }elseif($formateo_salida === '9999999-0' || $formateo_salida === '99999990')
                 {

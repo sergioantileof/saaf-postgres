@@ -44,6 +44,17 @@ class ChatInvitado extends Component
 
     public function seleccionarUser()
     {
+
+        if(env('DB_CONNECTION') === 'mysql')
+        {
+            $campoDependiente = DB::Raw("DATE_FORMAT(chats_mensajes.created_at, '%d-%m-%Y') AS fecha_creacion");
+        }elseif(env('DB_CONNECTION') === 'pgsql')
+        {
+            $campoDependiente = DB::Raw("to_char(chats_mensajes.created_at, 'DD-MM-YYYY') AS fecha_creacion");            
+        }else{
+            $campoDependiente = DB::Raw("to_char(chats_mensajes.created_at, 'DD-MM-YYYY') AS fecha_creacion");
+        }
+
        $this->reset(['textoMensaje', 'mensajeError']);
        $userChatsMensajes = ChatsMensaje::with(['user'])
                                         ->select(
@@ -56,7 +67,7 @@ class ChatInvitado extends Component
                                             "users.id as user_asigna_id",
                                             "users.name",
                                             "users.lastname",
-                                            DB::Raw("to_char(chats_mensajes.created_at, 'DD-MM-YYYY') AS fecha_creacion")
+                                            $campoDependiente
                                         )
                                         ->leftJoin("chats", "chats.id", "=", "chats_mensajes.chat_id")
                                         ->leftJoin("users", "users.id", "=", "chats.user_asigna_id")
