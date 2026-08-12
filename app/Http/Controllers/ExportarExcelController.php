@@ -20,6 +20,7 @@ use App\Models\Auxiliar;
 use App\Models\Cobro;
 use App\Models\ColumnaInforme;
 use App\Models\ColumnaInformeHoja;
+use App\Models\ConfiguracionesGlobal;
 use App\Models\Disco;
 use App\Models\EmailArchivo;
 use App\Models\Importador;
@@ -4342,8 +4343,8 @@ class ExportarExcelController extends Controller
 
                 if(in_array($cobroId, $var_163))
                 {
-
-                    $importePrima = ($decimal_6 * ($prorrateo/100));//163
+                    $factor_prorrateo = ($prorrateo / 100);
+                    $importePrima = $decimal_6 * $factor_prorrateo;//163
                 
                 }elseif(in_array($cobroId, $var_157))
                 {
