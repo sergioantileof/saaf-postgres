@@ -22,7 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
             '/postTest',
             '/webhookRecepcion',
             '/webhook',
-            '/saml/acs'
+            '/saml/acs',
+            'retornoPatPass'
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions){
