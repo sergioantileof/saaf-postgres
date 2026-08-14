@@ -605,3 +605,6 @@ Route::middleware(['auth:sanctum'])->prefix('mandatos')->group(function () {
 Route::middleware(['auth:sanctum'])->prefix('onboarding')->group(function(){
     Route::get('/nominas', [\App\Http\Controllers\OnboardingController::class, 'nominas'])->name('onboarding.nominas');
 });
+
+Route::get('/auth/google', [\App\Http\Controllers\PublicoController::class, 'authGoogle'])->name('auth.google');
+Route::get('/auth/google/respuesta', [\App\Http\Controllers\PublicoController::class, 'authGoogleRespuesta'])->name('auth.google.respuesta');

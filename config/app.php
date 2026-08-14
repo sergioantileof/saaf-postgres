@@ -36,6 +36,8 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'login_google' => env('APP_LOGIN_GOOGLE', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

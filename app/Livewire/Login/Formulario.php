@@ -55,6 +55,8 @@ class Formulario extends Component
 
     public $urlLogo;
 
+    public bool $loginGoogle;
+
     protected $reglas = 
     [
         'email' => ['required', 'email'],
@@ -91,6 +93,11 @@ class Formulario extends Component
         //dd(session('url.intended'));
 
         $this->iniciaSesionAutomatica();
+    }
+
+    public function boot()
+    {
+        $this->loginGoogle = config('app.login_google');
     }
 
     public function iniciaSesionAutomatica()
@@ -209,7 +216,7 @@ class Formulario extends Component
         $fechaInicio = NOW();
         $fechaExpiracion = NOW()->addMinutes($this->tiempoOTP);
 
-        $otp = OtpCodigo::createOtpCodigo($this->codigo, $canal, $valor, $fechaInicio, $fechaExpiracion);
+        $otp = OtpCodigo::createOtpCodigo($this->codigo, $canal, $valor, $fechaInicio, $fechaExpiracion, $this->empresaId);
 
         //Enviar Código OTP EMAIL
         $mail = new BrevoComunicacion();
@@ -280,7 +287,7 @@ class Formulario extends Component
         $fechaInicio = NOW();
         $fechaExpiracion = NOW()->addMinutes($this->tiempoOTP);
 
-        $otp = OtpCodigo::createOtpCodigo($this->codigo, $canal, $valor, $fechaInicio, $fechaExpiracion);
+        $otp = OtpCodigo::createOtpCodigo($this->codigo, $canal, $valor, $fechaInicio, $fechaExpiracion, $this->empresaId);
 
         $contenidoSMS = str_replace(["{codigoOTP}"], [$this->codigo], $template->texto);
 

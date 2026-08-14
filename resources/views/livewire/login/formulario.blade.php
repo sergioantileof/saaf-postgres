@@ -19,6 +19,8 @@
                 @endif
                 <div class="row gy-3">
 
+                    <x-jet.msj-sesion />
+
                     @if($appLogin === 'plataforma')
 
                         @if($mensajeOTP === false)
@@ -84,10 +86,18 @@
                     @elseif($appLogin === 'azure')
 
                         <div class="col-xl-12 d-grid my-4">
-                            <a href="{{route('saml.login')}}" class="btn btn-lg btn-primary">Acceder con Azure</a>
+                            <a href="{{route('saml.login')}}" class="btn btn-lg btn-primary-light">Acceder con Azure</a>
                         </div>
 
                     @endif
+
+                    @if($loginGoogle === true)
+                        <div class="col-xl-12 d-grid my-4">
+                            <a href="{{route('auth.google')}}" class="btn btn-lg btn-danger-light">Login con Google</a>
+                        </div>                    
+                    @endif
+
+
                 </div>
             </div>
         </div>
@@ -95,6 +105,7 @@
 </div>
 
 @push('js')
+<script src="https://apis.google.com/js/platform.js" async defer></script>
 <script>
     Livewire.on('cerrar-modal', function(msj){
         $('#crearUsuarioModal').modal('hide');
