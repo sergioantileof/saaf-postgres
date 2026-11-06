@@ -33,7 +33,14 @@ class Cartola extends Model
         'user_cajero_id',
         'empresa_id',
         'created_at',
-        'updated_at'
+        'updated_at',
+        'campo_documento',
+        'campo_fecha',
+        'campo_sucursal',
+        'campo_glosa',
+        'campo_cargo',
+        'campo_abono',
+        'campo_saldo',        
     ];
 
     //Relación uno a muchos

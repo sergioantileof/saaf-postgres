@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use Exception;
+use ZipArchive;
 use App\Class\DiscoAlmacenamiento;
 use App\Events\Requerimiento\NuevoRequerimientoEvent;
 use App\Helpers\Fechas;
 use App\Helpers\MailEntrada;
 use App\Helpers\ExcepcionHelpers;
+use App\Jobs\CartolaBancariaRequerimiento;
 use App\Jobs\EmailBandejaDescargarArchivosJob;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
@@ -531,7 +533,14 @@ class EmailController extends Controller
                     $idDiscoDescarga = ( isset($configs[$bandeja_id]['idDiscoDescarga']['valor']) && !empty($configs[$bandeja_id]['idDiscoDescarga']['valor'])) ? $configs[$bandeja_id]['idDiscoDescarga']['valor'] : NULL;
                     $idDiscoVisualizacion = ( isset($configs[$bandeja_id]['idDiscoVisualizacion']['valor']) && !empty($configs[$bandeja_id]['idDiscoVisualizacion']['valor'])) ? $configs[$bandeja_id]['idDiscoVisualizacion']['valor'] : NULL;
                     $nombreBuzon = ( isset($configs[$bandeja_id]['nombreBuzon']['valor']) && !empty($configs[$bandeja_id]['nombreBuzon']['valor'])) ? $configs[$bandeja_id]['nombreBuzon']['valor'] : 'INBOX';   
-                
+
+                    $cartolaBancaria = ( isset($configs[$bandeja_id]['cartolaBancaria']['valor']) && !empty($configs[$bandeja_id]['cartolaBancaria']['valor'])) ? $configs[$bandeja_id]['cartolaBancaria']['valor'] : false;
+                    $filaNroCuenta = ( isset($configs[$bandeja_id]['filaNroCuenta']['valor']) && !empty($configs[$bandeja_id]['filaNroCuenta']['valor'])) ? $configs[$bandeja_id]['filaNroCuenta']['valor'] : NULL;
+                    $columnaNroCuenta = ( isset($configs[$bandeja_id]['columnaNroCuenta']['valor']) && !empty($configs[$bandeja_id]['columnaNroCuenta']['valor'])) ? $configs[$bandeja_id]['columnaNroCuenta']['valor'] : NULL;
+                    $filaNroLecturaDatos = ( isset($configs[$bandeja_id]['filaNroLecturaDatos']['valor']) && !empty($configs[$bandeja_id]['filaNroLecturaDatos']['valor'])) ? $configs[$bandeja_id]['filaNroLecturaDatos']['valor'] : NULL;
+                    $columnaNroLecturaDatos = ( isset($configs[$bandeja_id]['columnaNroLecturaDatos']['valor']) && !empty($configs[$bandeja_id]['columnaNroLecturaDatos']['valor'])) ? $configs[$bandeja_id]['columnaNroLecturaDatos']['valor'] : NULL;
+                    $eliminarDecimal = ( isset($configs[$bandeja_id]['eliminarDecimal']['valor']) && !empty($configs[$bandeja_id]['eliminarDecimal']['valor'])) ? $configs[$bandeja_id]['eliminarDecimal']['valor'] : false;
+                    $extensionArchivoProcesar = ( isset($configs[$bandeja_id]['extensionArchivoProcesar']['valor']) && !empty($configs[$bandeja_id]['extensionArchivoProcesar']['valor'])) ? $configs[$bandeja_id]['extensionArchivoProcesar']['valor'] : NULL;                    
 
                     if(empty($idDiscoDescarga))
                     {
@@ -587,16 +596,22 @@ class EmailController extends Controller
                         array_push($matrizUsers, $default_user_id);
                     }
                     
-                    // Log::error('[IMAP] Antes chunked bandeja_id=' . $bandeja_id . ' fechaFiltro=' . $fechaFiltro);
+                    $configuraciones = [
+                        'cartolaBancaria' => $cartolaBancaria,
+                        'filaNroCuenta' => $filaNroCuenta,
+                        'columnaNroCuenta' => $columnaNroCuenta,
+                        'filaNroLecturaDatos' => $filaNroLecturaDatos,
+                        'columnaNroLecturaDatos' => $columnaNroLecturaDatos,
+                        'eliminarDecimal' => $eliminarDecimal,
+                        'extensionArchivoProcesar' => $extensionArchivoProcesar
+                    ];
 
-                    //dd($folder->query()->since("$fechaFiltro")->get());
-
-                    $folder->query()->since("$fechaFiltro")->chunked(function($messages, $chunk) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $diskPublic, $disco, $directorio, $linksDescargas, $empresa_id)
+                    $folder->query()->since("$fechaFiltro")->chunked(function($messages, $chunk) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $diskPublic, $disco, $directorio, $linksDescargas, $empresa_id, $configuraciones)
                     {
 
                         // Log::error('[IMAP] En chunk bandeja_id=' . $bandeja_id . ' chunk=' . $chunk . ' total=' . (is_countable($messages) ? count($messages) : -1));
 
-                        $messages->each(function($message) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $disco, $diskPublic, $directorio, $linksDescargas, $empresa_id)
+                        $messages->each(function($message) use($matrizUsers, $bandeja, $defaultEstadoId, $usuario, $bandeja_id, $frases, $sla_tipo, $sla_valor, $feriados, $matrizExtensiones, $rutaDescarga, $disk, $disco, $diskPublic, $directorio, $linksDescargas, $empresa_id, $configuraciones)
                         {
                             
                             // Log::error('[IMAP] Antes getAttributes bandeja_id=' . $bandeja_id);
@@ -784,9 +799,13 @@ class EmailController extends Controller
                                     $extension = substr($name, strripos($name, ".")+1, 10);
                                     $nombreArchivo = $idEmail.'_'.\App\Support\Rfc2047::decode($name);
                         
-                                        if( in_array(strtolower($extension), $matrizExtensiones) )
+                                    if( in_array(strtolower($extension), $matrizExtensiones) )
+                                    {
+
+                                        $attachment->save($rutaDescarga, $nombreArchivo);
+
+                                        if($extension === 'zip')
                                         {
-                                            $attachment->save($rutaDescarga, $nombreArchivo);
 
                                             $est = $disk->put($disco->ruta.$nombreArchivo, $diskPublic->get($directorio.$nombreArchivo), 'public');
 
@@ -798,9 +817,111 @@ class EmailController extends Controller
                                                 $type = $content_type;
                                                 $size = filesize($rutaDescarga.$nombreArchivo);
                                                 EmailArchivo::createEmailArchivo($uid, $mensajeId, $ruta, $nombre, $extension, $type, $size, $idEmail, $empresaId, $cobroId);
-                                                //unlink($rutaDescarga.$nombreArchivo);
+                                                $fileZipDelete = $rutaDescarga.$nombreArchivo;
                                             }
+
+                                            $rutaDestino = storage_path('app/public/');
+                                            $rutaDirZip = $rutaDestino . "zip/";
+
+                                            //verifica que exista la carpeta "zip"
+                                            $existeDirZip = is_dir($rutaDirZip);
+                                            
+                                            if(!$existeDirZip)
+                                            {
+                                                mkdir($rutaDirZip, 0777, true);
+                                            }
+
+                                            $zip = new ZipArchive;
+                                            $rutaZip = $diskPublic->path($directorio.$nombreArchivo);
+
+                                            if ($zip->open($rutaZip) === TRUE)
+                                            {
+
+                                                $rutaExtraccion = $rutaDirZip.pathinfo($rutaZip, PATHINFO_FILENAME);
+                                                $existeDirExtraccion = is_dir($rutaExtraccion);
+
+                                                if(!$existeDirExtraccion)
+                                                {
+                                                    mkdir($rutaExtraccion, 0777, true);
+                                                }
+
+                                                // Extraer el contenido
+                                                $archivos = $zip->extractTo($rutaExtraccion);
+
+                                                $zip->close();       
+
+                                                $archivosZips = scandir($rutaExtraccion);
+
+                                                foreach($archivosZips as $archivoZip)
+                                                {
+                                                    
+                                                    $existeFileZip = file_exists($rutaExtraccion."/".$archivoZip);
+                                                    $esFileZip = is_file($rutaExtraccion."/".$archivoZip);
+                                                    $nombreArchivo = $idEmail.'_'.\App\Support\Rfc2047::decode(basename($rutaExtraccion."/".$archivoZip));
+
+                                                    if($existeFileZip && $esFileZip)
+                                                    {
+                                                        
+                                                        $est = $disk->put($disco->ruta.$nombreArchivo, file_get_contents($rutaExtraccion."/".$archivoZip), 'public');
+        
+                                                        if($est)
+                                                        {
+                                                            $ruta = $disco->ruta.$nombreArchivo;
+                                                            $nombre = $nombreArchivo;
+                                                            $extension = substr($nombre, strripos($nombre, ".")+1, 10);
+                                                            $type = $content_type;
+                                                            $size = filesize($rutaExtraccion."/".$archivoZip);
+                                                            EmailArchivo::createEmailArchivo($uid, $mensajeId, $ruta, $nombre, $extension, $type, $size, $idEmail, $empresaId, $cobroId);
+                                                            //unlink($rutaExtraccion."/".$archivoZip);
+                                                        }
+
+                                                        if($configuraciones['cartolaBancaria'] === true)
+                                                        {
+                                                            if(strtolower($configuraciones['extensionArchivoProcesar']) === strtolower($extension))
+                                                            {
+                                                                Log::info("Ejecutar Job de importación");
+
+                                                                $cartolaBancaria = $configuraciones['cartolaBancaria'];
+                                                                $filaNroCuenta = $configuraciones['filaNroCuenta'];
+                                                                $columnaNroCuenta = $configuraciones['columnaNroCuenta'];
+                                                                $filaNroLecturaDatos = $configuraciones['filaNroLecturaDatos'];
+                                                                $columnaNroLecturaDatos = $configuraciones['columnaNroLecturaDatos'];
+                                                                $eliminarDecimal = $configuraciones['eliminarDecimal'];
+                                                                $extensionArchivoProcesar = $configuraciones['extensionArchivoProcesar'];
+                                                                $archivoContenedorCartola = $rutaExtraccion."/".$archivoZip; //$disco->ruta.$nombreArchivo;
+
+                                                                CartolaBancariaRequerimiento::dispatch($cartolaBancaria, $filaNroCuenta, $columnaNroCuenta, $filaNroLecturaDatos, $columnaNroLecturaDatos, $eliminarDecimal, $extensionArchivoProcesar, $archivoContenedorCartola);
+                                                            }
+                                                        }
+
+                                                    }
+                                                }
+
+                                            }
+                                            
+                                            if(isset($fileZipDelete) && file_exists($fileZipDelete))
+                                            {
+                                                unlink($fileZipDelete);                                                
+                                            }
+
+                                        }else
+                                        {
+
+                                                $est = $disk->put($disco->ruta.$nombreArchivo, $diskPublic->get($directorio.$nombreArchivo), 'public');
+        
+                                                if($est)
+                                                {
+                                                    $ruta = $disco->ruta.$nombreArchivo;
+                                                    $nombre = $nombreArchivo;
+                                                    $extension = $extension;
+                                                    $type = $content_type;
+                                                    $size = filesize($rutaDescarga.$nombreArchivo);
+                                                    EmailArchivo::createEmailArchivo($uid, $mensajeId, $ruta, $nombre, $extension, $type, $size, $idEmail, $empresaId, $cobroId);
+                                                    unlink($rutaDescarga.$nombreArchivo);
+                                                }
                                         }
+                                
+                                    }
                                 }
 
 
@@ -904,8 +1025,25 @@ class EmailController extends Controller
                     $idDiscoDescarga = ( isset($configs[$bandeja_id]['idDiscoDescarga']['valor']) && !empty($configs[$bandeja_id]['idDiscoDescarga']['valor'])) ? $configs[$bandeja_id]['idDiscoDescarga']['valor'] : NULL;
                     $idDiscoVisualizacion = ( isset($configs[$bandeja_id]['idDiscoVisualizacion']['valor']) && !empty($configs[$bandeja_id]['idDiscoVisualizacion']['valor'])) ? $configs[$bandeja_id]['idDiscoVisualizacion']['valor'] : NULL;
                     $nombreBuzon = ( isset($configs[$bandeja_id]['nombreBuzon']['valor']) && !empty($configs[$bandeja_id]['nombreBuzon']['valor'])) ? $configs[$bandeja_id]['nombreBuzon']['valor'] : 'INBOX';   
-                
+
+                    $cartolaBancaria = ( isset($configs[$bandeja_id]['cartolaBancaria']['valor']) && !empty($configs[$bandeja_id]['cartolaBancaria']['valor'])) ? $configs[$bandeja_id]['cartolaBancaria']['valor'] : false;
+                    $filaNroCuenta = ( isset($configs[$bandeja_id]['filaNroCuenta']['valor']) && !empty($configs[$bandeja_id]['filaNroCuenta']['valor'])) ? $configs[$bandeja_id]['filaNroCuenta']['valor'] : NULL;
+                    $columnaNroCuenta = ( isset($configs[$bandeja_id]['columnaNroCuenta']['valor']) && !empty($configs[$bandeja_id]['columnaNroCuenta']['valor'])) ? $configs[$bandeja_id]['columnaNroCuenta']['valor'] : NULL;
+                    $filaNroLecturaDatos = ( isset($configs[$bandeja_id]['filaNroLecturaDatos']['valor']) && !empty($configs[$bandeja_id]['filaNroLecturaDatos']['valor'])) ? $configs[$bandeja_id]['filaNroLecturaDatos']['valor'] : NULL;
+                    $columnaNroLecturaDatos = ( isset($configs[$bandeja_id]['columnaNroLecturaDatos']['valor']) && !empty($configs[$bandeja_id]['columnaNroLecturaDatos']['valor'])) ? $configs[$bandeja_id]['columnaNroLecturaDatos']['valor'] : NULL;
+                    $eliminarDecimal = ( isset($configs[$bandeja_id]['eliminarDecimal']['valor']) && !empty($configs[$bandeja_id]['eliminarDecimal']['valor'])) ? $configs[$bandeja_id]['eliminarDecimal']['valor'] : false;
+                    $extensionArchivoProcesar = ( isset($configs[$bandeja_id]['extensionArchivoProcesar']['valor']) && !empty($configs[$bandeja_id]['extensionArchivoProcesar']['valor'])) ? $configs[$bandeja_id]['extensionArchivoProcesar']['valor'] : NULL;                    
                     
+                    $configuraciones = [
+                        'cartolaBancaria' => $cartolaBancaria,
+                        'filaNroCuenta' => $filaNroCuenta,
+                        'columnaNroCuenta' => $columnaNroCuenta,
+                        'filaNroLecturaDatos' => $filaNroLecturaDatos,
+                        'columnaNroLecturaDatos' => $columnaNroLecturaDatos,
+                        'eliminarDecimal' => $eliminarDecimal,
+                        'extensionArchivoProcesar' => $extensionArchivoProcesar
+                    ];
+
                     $clientSecret = Boveda::getBovedaByIdSecret($bovedaSecretId);
                     
                     $token = $this->getTokenGraphApi($accesoApiCliente, $accesoApiNombre, $bandeja_id);
@@ -1045,7 +1183,7 @@ class EmailController extends Controller
                             //Lanzar el llamado al JOBS para que descargue los archivos del emails
                             if($tieneAdjuntos == true)
                             {
-                                EmailBandejaDescargarArchivosJob::dispatch($mensajeId, $empresaId, $cobroId, $discoRuta, $idEmail, $idDiscoDescarga, $usuario, $token);
+                                EmailBandejaDescargarArchivosJob::dispatch($mensajeId, $empresaId, $cobroId, $discoRuta, $idEmail, $idDiscoDescarga, $usuario, $token, $configuraciones);
                             }
 
                             //FROM

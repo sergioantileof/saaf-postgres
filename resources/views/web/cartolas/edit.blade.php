@@ -209,7 +209,64 @@
                                                     @error('cartolasSucursales')
                                                         <span class="text-danger">{{$message}}</span>
                                                     @enderror
+                                                </div>
+                                                
+                                                <div class="col-sm-12 col-md-12 col-lg-12 mt-4 mb-2">
+                                                    <h6>
+                                                        Configuración lectura de cartola vía email
+                                                    </h6>
+                                                </div>
+
+                                                <div class="col-sm-6 col-md-2 col-lg-2 my-2">
+                                                    <label for="campo_documento" class="form-label">Campo Documento</label>
+                                                    <input type="text" class="form-control" name="campo_documento" value="{{$cartola->campo_documento}}">
+                                                    @error('campo_documento')
+                                                        <span class="text-danger">{{$message}}</span>
+                                                    @enderror
+                                                </div>
+                                                <div class="col-sm-6 col-md-2 col-lg-2 my-2">
+                                                    <label for="campo_fecha" class="form-label">Campo Fecha</label>
+                                                    <input type="text" class="form-control" name="campo_fecha" value="{{$cartola->campo_fecha}}">
+                                                    @error('campo_fecha')
+                                                        <span class="text-danger">{{$message}}</span>
+                                                    @enderror
+                                                </div>
+                                                <div class="col-sm-6 col-md-2 col-lg-2 my-2">
+                                                    <label for="campo_sucursal" class="form-label">Campo Sucursal</label>
+                                                    <input type="text" class="form-control" name="campo_sucursal" value="{{$cartola->campo_sucursal}}">
+                                                    @error('campo_sucursal')
+                                                        <span class="text-danger">{{$message}}</span>
+                                                    @enderror
+                                                </div>
+                                                <div class="col-sm-6 col-md-2 col-lg-2 my-2">
+                                                    <label for="campo_glosa" class="form-label">Campo Glosa</label>
+                                                    <input type="text" class="form-control" name="campo_glosa" value="{{$cartola->campo_glosa}}">
+                                                    @error('campo_glosa')
+                                                        <span class="text-danger">{{$message}}</span>
+                                                    @enderror
+                                                </div>
+                                                <div class="col-sm-6 col-md-2 col-lg-2 my-2">
+                                                    <label for="campo_cargo" class="form-label">Campo Cargo</label>
+                                                    <input type="text" class="form-control" name="campo_cargo" value="{{$cartola->campo_cargo}}">
+                                                    @error('campo_glosa')
+                                                        <span class="text-danger">{{$message}}</span>
+                                                    @enderror
                                                 </div>                                                
+                                                <div class="col-sm-6 col-md-2 col-lg-2 my-2">
+                                                    <label for="campo_abono" class="form-label">Campo Abono</label>
+                                                    <input type="text" class="form-control" name="campo_abono" value="{{$cartola->campo_abono}}">
+                                                    @error('campo_abono')
+                                                        <span class="text-danger">{{$message}}</span>
+                                                    @enderror
+                                                </div>
+                                                <div class="col-sm-6 col-md-2 col-lg-2 my-2">
+                                                    <label for="campo_saldo" class="form-label">Campo Saldo</label>
+                                                    <input type="text" class="form-control" name="campo_saldo" value="{{$cartola->campo_saldo}}">
+                                                    @error('campo_saldo')
+                                                        <span class="text-danger">{{$message}}</span>
+                                                    @enderror
+                                                </div>
+
                                             </div>
                                         </div>                                       
                                         

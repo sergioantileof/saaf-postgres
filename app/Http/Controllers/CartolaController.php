@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 class CartolaController extends Controller
 {
+
     public function index()
     {
         $user = Auth::user();
@@ -61,7 +62,7 @@ class CartolaController extends Controller
                         ->with('empresa_id', $user->empresa_id);
     }
 
-    public function show($cartola_id)
+    public function show(int $cartola_id)
     {
         $cartola = Cartola::find($cartola_id);
         $cartolaUsuarios = CartolaUser::where("cartola_id", $cartola_id)->get();
@@ -82,7 +83,7 @@ class CartolaController extends Controller
                         ->with('cobros', $cobros);
     }
 
-    public function edit($cartola_id)
+    public function edit(int $cartola_id)
     {
         $cartola = Cartola::find($cartola_id);
         $cartolaUsuarios = CartolaUser::where("cartola_id", $cartola_id)->get();
@@ -139,6 +140,14 @@ class CartolaController extends Controller
         $cartolasSucursales = $request['cartolasSucursales'];
         $frecuenciaString = NULL;
 
+        $campo_documento = $request['campo_documento'];
+        $campo_fecha = $request['campo_fecha'];
+        $campo_sucursal = $request['campo_sucursal'];
+        $campo_glosa = $request['campo_glosa'];
+        $campo_cargo = $request['campo_cargo'];
+        $campo_abono = $request['campo_abono'];
+        $campo_saldo = $request['campo_saldo'];
+
         if( count($frecuencia) > 0 )
         {
             $frecuenciaString = $frecuencia[0];
@@ -182,6 +191,13 @@ class CartolaController extends Controller
                         'estado_id' => $estado_id,
                         'user_cajero_id' => $user_cajero_id,
                         'cobro_id' => $cobro_id,
+                        'campo_documento' => $campo_documento,
+                        'campo_fecha' => $campo_fecha,
+                        'campo_sucursal' => $campo_sucursal,
+                        'campo_glosa' => $campo_glosa,
+                        'campo_cargo' => $campo_cargo,
+                        'campo_abono' => $campo_abono,
+                        'campo_saldo' => $campo_saldo,
                         'updated_at' => NOW()              
             ]);
 
