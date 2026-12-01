@@ -5,33 +5,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
-Route::get('/document', function () {
-
-    $documentId = 1;
-    $existentes = FormField::where('form_document_id', $documentId)->get()->keyBy('id');
-
-    $busqueda = "Rut";
-
-    $busquedaRuts = $existentes->filter(function ($item) use ($busqueda) {
-
-        if(Str::contains($item['key'], $busqueda, true) && $item['value'] !== '' )
-        {
-        
-            return Str::contains($item['key'], $busqueda, true);
-        
-        }
-
-    });
-
-    $rutsUnicos = $busquedaRuts->unique('value');
-
-    dd($rutsUnicos, $busquedaRuts, $existentes);
-
-
-});
-
-
-
 // ===== RUTAS SAML + DIAGNÓSTICO, TODAS CON MIDDLEWARE 'web' =====
 Route::middleware(['web'])->group(function () {
     // ---- SAML SP endpoints ----
