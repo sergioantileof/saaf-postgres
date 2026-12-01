@@ -60,4 +60,14 @@ Route::middleware([EnsureClientIsResourceOwner::class, LogApiConsumo::class, 'th
         Route::post('/download/{idDocumento}', [App\Http\Controllers\Api\Documento\DocumentoController::class, 'download']);
     });
 
+    Route::get('/form-documents', [App\Http\Controllers\Api\FormDocumentApiController::class, 'index'])->name('documents.index');
+    Route::get('/form-documents/{document}', [App\Http\Controllers\Api\FormDocumentApiController::class, 'show'])->name('documents.show')->whereUuid('document');
+    Route::get('/form-documents/{document}/fields', [App\Http\Controllers\Api\FormDocumentApiController::class, 'fields'])->name('documents.fields')->whereUuid('document');
+    Route::get('/form-documents/{document}/pages/{page}/image', [App\Http\Controllers\Api\FormDocumentApiController::class, 'pageImage'])->name('documents.page-image')->whereUuid('document')->whereNumber('page');
+    Route::get('/form-documents/{document}/original', [App\Http\Controllers\Api\FormDocumentApiController::class, 'original'])->name('documents.original')->whereUuid('document');
+    Route::get('/form-documents/{document}/json', [App\Http\Controllers\Api\FormDocumentApiController::class, 'json'])->name('documents.json')->whereUuid('document');
+    Route::get('/form-documents/{document}/cotizacion', [App\Http\Controllers\Api\FormDocumentApiController::class, 'cotizacion'])->name('documents.cotizacion')->whereUuid('document');
+    Route::get('/form-batches/{batch}', [App\Http\Controllers\Api\FormBatchApiController::class, 'show'])->name('batches.show')->whereUuid('batch');
+    Route::get('/form-batches/{batch}/json', [App\Http\Controllers\Api\FormBatchApiController::class, 'json'])->name('batches.json')->whereUuid('batch');
+
 });

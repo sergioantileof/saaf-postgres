@@ -77,9 +77,8 @@ return [
             'password' => env('SFTP_PASSWORD'),
             // Settings for SSH key based authentication with encryption password...
             'privateKey' => env('SFTP_PRIVATE_KEY', null),
-            'password' => env('SFTP_PASSWORD'),
             // Optional SFTP Settings...
-            'port' => env('SFTP_PORT', 9222),
+            'port' => (int) env('SFTP_PORT', 9222),
             'root' => env('SFTP_ROOT'),
             'timeout' => 30,
         ],
@@ -90,7 +89,6 @@ return [
             'username' => env('FTP_USERNAME'),
             'password' => env('FTP_PASSWORD'),
             'root' => env('FTP_ROOT'),
-
         ],
         'gcs' => [
             'driver' => 'gcs',

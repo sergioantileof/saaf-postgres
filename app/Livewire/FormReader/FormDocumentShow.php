@@ -1,0 +1,470 @@
+<?php
+
+namespace App\Livewire\FormReader;
+
+use App\Enums\FormDocumentStatus;
+use App\Jobs\FormReader\GenerateFormJsonJob;
+use App\Models\FormDocument;
+use App\Models\FormField;
+use App\Services\FormReader\Catalogos\CatalogoRepositorio;
+use App\Services\FormReader\Catalogos\FormCatalogResolver;
+use App\Services\FormReader\Exceptions\FormReaderException;
+use App\Services\FormReader\FormIngestService;
+use App\Services\FormReader\Revisiones\FormReviewWorkflow;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Throwable;
+
+/**
+ * Detalle de un documento: visor de la imagen a la izquierda y campos
+ * transcritos (editables) a la derecha, con alertas de baja confianza.
+ */
+class FormDocumentShow extends Component
+{
+    #[Locked]
+    public int $documentId;
+
+    /**
+     * Campos editables. Cada elemento:
+     * [id, key, value, page, confidence, legible, notes, is_edited, original_value, level, manual]
+     */
+    public array $campos = [];
+
+    /** IDs de campos existentes que el usuario eliminó (se borran al guardar). */
+    #[Locked]
+    public array $eliminados = [];
+
+    public bool $soloAlertas = false;
+
+    /** Texto del buscador del select de catálogos grandes, por índice de campo. */
+    public array $filtroCatalogo = [];
+
+    /** Comentario opcional que el revisor deja al cerrar su revisión. */
+    public string $comentarioRevision = '';
+
+    /**
+     * Página que muestra el visor de imágenes.
+     * Está enlazada (entangle) con Alpine en ambos sentidos:
+     *  - si cambia en PHP (por ejemplo $this->paginaActual = 3), el visor salta a esa página;
+     *  - si el usuario cambia de página en el visor, el valor se actualiza aquí
+     *    en la siguiente petición a Livewire (sin generar peticiones extra).
+     * También queda en la URL (?pagina=3), útil para compartir o recargar.
+     */
+    #[Url(as: 'pagina', except: 1)]
+    public int $paginaActual = 1;
+
+    public function mount(FormDocument $document): void
+    {
+        $this->documentId = $document->id;
+        $this->paginaActual = $this->paginaValida($this->paginaActual, $document->page_count);
+        $this->cargarCampos();
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* Control del visor desde Livewire                                  */
+    /* ---------------------------------------------------------------- */
+
+    /**
+     * Mueve el visor a una página. Se puede llamar desde Blade
+     * (wire:click="irAPagina(2)") o desde cualquier otro método del componente.
+     */
+    public function irAPagina(int $pagina): void
+    {
+        $this->paginaActual = $this->paginaValida($pagina);
+    }
+
+    /** Se ejecuta cuando paginaActual cambia desde el navegador: evita páginas fuera de rango. */
+    public function updatedPaginaActual(mixed $valor): void
+    {
+        $this->paginaActual = $this->paginaValida((int) $valor);
+    }
+
+    /**
+     * Vuelve a descargar las imágenes del visor (evita la caché del navegador).
+     * Útil si las imágenes de las páginas se regeneraron (por ejemplo, tras releer el documento).
+     */
+    public function recargarVisor(): void
+    {
+        $this->dispatch('fr-visor-recargar');
+    }
+
+    private function paginaValida(int $pagina, ?int $total = null): int
+    {
+        $total ??= (int) FormDocument::whereKey($this->documentId)->value('page_count');
+
+        return max(1, min($pagina, max(1, $total)));
+    }
+
+    /** Documento fresco desde la BD (no se guarda en el estado público del componente). */
+    protected function documento(): FormDocument
+    {
+        return FormDocument::with(['pages', 'batch', 'reviewer:id,name'])->findOrFail($this->documentId);
+    }
+
+    protected function cargarCampos(): void
+    {
+        $this->campos = FormField::where('form_document_id', $this->documentId)
+            ->orderBy('page_number')->orderBy('position')
+            ->get()
+            ->map(fn (FormField $f) => [
+                'id'             => $f->id,
+                'key'            => $f->key,
+                'value'          => (string) $f->value,
+                'page'           => $f->page_number,
+                'confidence'     => $f->confidence,
+                'legible'        => $f->legible,
+                'notes'          => $f->notes,
+                'is_edited'      => $f->is_edited,
+                'original_value' => $f->original_value,
+                'level'          => $f->alertLevel(),
+                'manual'         => $f->is_manual,
+                'catalogo'        => $f->catalogoNombre(),
+                'catalogo_codigo' => $f->catalogo,
+                // Valor del select (string: así lo envía el navegador).
+                'catalogo_id'     => $f->catalogo_id !== null ? (string) $f->catalogo_id : '',
+                'catalogo_glosa'  => $f->catalogo_glosa,
+                'catalogo_metodo' => $f->catalogo_metodo,
+            ])
+            ->all();
+
+        $this->eliminados = [];
+        $this->filtroCatalogo = [];
+    }
+
+    /** Llamado por wire:poll mientras el documento se procesa. */
+    public function refrescar(): void
+    {
+        $doc = FormDocument::select('id', 'status')->find($this->documentId);
+        if ($doc && ! $doc->status->isInProgress()) {
+            $this->cargarCampos();
+            // Las imágenes recién generadas pueden reemplazar a las anteriores con la misma URL.
+            $this->recargarVisor();
+        }
+    }
+
+    /** Agrega un campo manual; por defecto en la página que se está viendo en el visor. */
+    public function agregarCampo(?int $pagina = null): void
+    {
+        if ($this->avisarSiBloqueado()) {
+            return;
+        }
+        $this->campos[] = [
+            'id' => null, 'key' => '', 'value' => '', 'page' => $this->paginaValida($pagina ?? $this->paginaActual),
+            'confidence' => null, 'legible' => true, 'notes' => null, 'is_edited' => false,
+            'original_value' => null, 'level' => 'ok', 'manual' => true,
+            'catalogo' => null, 'catalogo_codigo' => null, 'catalogo_id' => '', 'catalogo_glosa' => null, 'catalogo_metodo' => null,
+        ];
+    }
+
+    public function eliminarCampo(int $index): void
+    {
+        if ($this->avisarSiBloqueado()) {
+            return;
+        }
+        if (! isset($this->campos[$index])) {
+            return;
+        }
+        if ($id = $this->campos[$index]['id']) {
+            $this->eliminados[] = (int) $id;
+        }
+        unset($this->campos[$index]);
+        $this->campos = array_values($this->campos);
+    }
+
+    /**
+     * Guarda las correcciones. Sólo se actualizan los campos que realmente cambiaron.
+     */
+    /**
+     * Guarda las correcciones. Con $marcarRevisado = true ("Guardar y marcar revisado")
+     * además cierra la revisión en curso del flujo: pasa a la siguiente o, si era la
+     * última, finaliza el documento y lo deja bloqueado (sólo visualización).
+     */
+    public function guardar(bool $marcarRevisado = false): void
+    {
+        if ($this->avisarSiBloqueado()) {
+            return;
+        }
+
+        $this->validate([
+            'campos'                => 'array',
+            'campos.*.key'          => 'required|string|max:500',
+            'campos.*.value'        => 'nullable|string|max:5000',
+            'campos.*.page'         => 'required|integer|min:1',
+            'campos.*.catalogo_id'  => 'nullable|string|max:60',
+            'comentarioRevision'    => 'nullable|string|max:1000',
+        ], [
+            'campos.*.key.required' => 'El nombre del campo es obligatorio.',
+        ]);
+
+        $flujo = app(FormReviewWorkflow::class);
+        $userId = auth()->id();
+
+        // Antes de guardar: ¿este usuario puede cerrar la revisión en curso?
+        if ($marcarRevisado && ($motivo = $flujo->motivoNoPuedeRevisar($this->documento(), $userId))) {
+            $this->dispatch('fr-toast', type: 'warning', message: $motivo);
+
+            return;
+        }
+
+        try {
+            $document = $this->documento();
+            $review = null;
+
+            DB::transaction(function () use ($document, $userId, $marcarRevisado, $flujo, &$review) {
+                if ($this->eliminados) {
+                    FormField::where('form_document_id', $document->id)->whereIn('id', $this->eliminados)->delete();
+                }
+
+                $existentes = FormField::where('form_document_id', $document->id)->get()->keyBy('id');
+                $position = 0;
+
+                foreach ($this->campos as $i => $campo) {
+                    $key = trim($campo['key']);
+                    $value = trim((string) $campo['value']);
+                    $page = min(max(1, (int) $campo['page']), max(1, $document->page_count));
+
+                    if ($campo['id'] && ($field = $existentes->get($campo['id']))) {
+                        $changed = $field->key !== $key || (string) $field->value !== $value;
+                        $field->fill(['key' => $key, 'value' => $value, 'position' => $position]);
+
+                        if ($changed) {
+                            $field->fill(['is_edited' => true, 'edited_by' => $userId, 'edited_at' => now()]);
+                        }
+
+                        $this->aplicarCatalogoManual($field, $i, (string) ($campo['catalogo_id'] ?? ''), $userId);
+                        $field->save();
+                    } elseif (! $campo['id']) {
+                        FormField::create([
+                            'form_document_id' => $document->id,
+                            'page_number'      => $page,
+                            'position'         => $position,
+                            'key'              => $key,
+                            'value'            => $value,
+                            'is_manual'        => true,
+                            'is_edited'        => true,
+                            'edited_by'        => $userId,
+                            'edited_at'        => now(),
+                        ]);
+                    }
+                    $position++;
+                }
+
+                $document->refreshConfidenceStats();
+
+                // Estado mientras no se cierre una revisión.
+                $status = match (true) {
+                    $document->status === FormDocumentStatus::EnRevision => FormDocumentStatus::EnRevision,
+                    $document->low_confidence_count > 0                   => FormDocumentStatus::RequiereRevision,
+                    default                                               => FormDocumentStatus::Transcrito,
+                };
+                $document->forceFill(['status' => $status])->save();
+
+                // "Guardar y marcar revisado": cierra la revisión en curso (misma transacción:
+                // si no se puede cerrar, tampoco se guardan los cambios).
+                if ($marcarRevisado) {
+                    $review = $flujo->cerrarRevision($document, $userId, $this->comentarioRevision);
+                }
+            });
+
+            // Regenera el JSON de salida con los datos corregidos.
+            GenerateFormJsonJob::dispatch(documentId: $document->id);
+
+            $this->cargarCampos();
+            $this->comentarioRevision = '';
+
+            $mensaje = match (true) {
+                $review === null => 'Cambios guardados correctamente.',
+                $review->final   => "Revisión {$review->numero} de {$review->de} cerrada. El documento quedó finalizado y bloqueado para edición.",
+                default          => "Revisión {$review->numero} de {$review->de} cerrada. Queda pendiente la revisión ".($review->numero + 1).'.',
+            };
+            $this->dispatch('fr-toast', type: 'success', message: $mensaje);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (FormReaderException $e) {
+            $this->dispatch('fr-toast', type: 'warning', message: $e->getMessage());
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Error guardando correcciones', ['document' => $this->documentId, 'error' => $e->getMessage()]);
+            $this->dispatch('fr-toast', type: 'danger', message: 'No se pudieron guardar los cambios. Intente nuevamente.');
+        }
+    }
+
+    /**
+     * Dato de catálogo elegido a mano en el select.
+     *  - mismo ID que el guardado      : sin cambios.
+     *  - "" (automático)               : se vuelve a buscar con el valor transcrito.
+     *  - otro ID existente en catálogo : se guarda con método "manual".
+     */
+    private function aplicarCatalogoManual(FormField $field, int $indice, string $seleccion, ?int $userId): void
+    {
+        if (! $field->catalogo || $seleccion === (string) ($field->catalogo_id ?? '')) {
+            return;
+        }
+
+        $resolver = app(FormCatalogResolver::class);
+
+        if ($seleccion === '') {
+            if ($field->catalogo_metodo === FormCatalogResolver::MANUAL) {
+                $field->fill($resolver->columnas((string) $field->key, $field->value));
+            }
+
+            return;
+        }
+
+        $fila = app(CatalogoRepositorio::class)->porId($field->catalogo, $seleccion);
+        if (! $fila) {
+            throw ValidationException::withMessages([
+                "campos.{$indice}.catalogo_id" => 'La opción elegida no existe en el catálogo.',
+            ]);
+        }
+
+        $field->fill([
+            'catalogo_id'     => (string) $fila['valor_1'],
+            'catalogo_glosa'  => mb_substr((string) $fila['key'], 0, 60),
+            'catalogo_metodo' => FormCatalogResolver::MANUAL,
+            'catalogo_score'  => 1,
+            'edited_by'       => $userId,
+            'edited_at'       => now(),
+        ]);
+    }
+
+    /** Cambia la cantidad de revisiones que necesita este documento (1..n). */
+    public function cambiarRevisionesRequeridas(int $cantidad): void
+    {
+        try {
+            app(FormReviewWorkflow::class)->cambiarRequeridas($this->documento(), $cantidad);
+            $this->dispatch('fr-toast', type: 'info', message: "El documento requerirá {$cantidad} revisión(es).");
+        } catch (FormReaderException $e) {
+            $this->dispatch('fr-toast', type: 'warning', message: $e->getMessage());
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Error cambiando revisiones requeridas', ['document' => $this->documentId, 'error' => $e->getMessage()]);
+            $this->dispatch('fr-toast', type: 'danger', message: 'No se pudo cambiar la cantidad de revisiones.');
+        }
+    }
+
+    /** true (y avisa) si el documento ya terminó su flujo de revisiones. */
+    private function avisarSiBloqueado(): bool
+    {
+        $doc = FormDocument::select('id', 'status')->find($this->documentId);
+        if ($doc?->estaBloqueado()) {
+            $this->dispatch('fr-toast', type: 'warning', message: 'El documento completó sus revisiones: sólo se puede visualizar.');
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /** Vuelve a leer el documento con Claude (reemplaza los campos actuales). */
+    public function reprocesar(): void
+    {
+        try {
+            app(FormIngestService::class)->reprocess($this->documento());
+            $this->campos = [];
+            $this->dispatch('fr-toast', type: 'info', message: 'Documento enviado nuevamente a lectura.');
+        } catch (FormReaderException $e) {
+            $this->dispatch('fr-toast', type: 'warning', message: $e->getMessage());
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Error reprocesando', ['document' => $this->documentId, 'error' => $e->getMessage()]);
+            $this->dispatch('fr-toast', type: 'danger', message: 'No se pudo reenviar el documento.');
+        }
+    }
+
+    public function render()
+    {
+        return $this->renderVista('livewire.form-reader.form-document-show', 'Detalle de lectura');
+    }
+
+    /**
+     * Arma los datos comunes y renderiza la vista indicada. Lo reutiliza el modo
+     * "dos pantallas" (FormDocumentEditor), que sólo cambia la vista.
+     */
+    protected function renderVista(string $vista, string $titulo)
+    {
+        $document = $this->documento();
+
+        $paginas = $document->pages->map(fn ($p) => [
+            'numero' => $p->page_number,
+            'url'    => route('form-reader.page-image', [$document, $p->page_number]),
+            'ancho'  => $p->width,
+            'alto'   => $p->height,
+        ])->values();
+
+        $conteo = collect($this->campos)->countBy('level');
+        $bloqueado = $document->estaBloqueado();
+
+        return view($vista, [
+            'document'   => $document,
+            'paginas'    => $paginas,
+            'conteo'     => $conteo,
+            'umbrales'   => config('form_reader.confidence'),
+            'bloqueado'  => $bloqueado,
+            'revision'   => $this->datosRevision($document),
+            ...($bloqueado ? ['opcionesCatalogo' => [], 'catalogoGrande' => []] : $this->opcionesCatalogo()),
+        ])
+            ->layout(config('form_reader.ui.layout'))
+            ->title($titulo.' · '.$document->original_name);
+    }
+
+    /** Estado del flujo de revisiones para la vista. */
+    private function datosRevision(FormDocument $document): array
+    {
+        $flujo = app(FormReviewWorkflow::class);
+
+        return [
+            'requeridas' => $document->revisionesRequeridas(),
+            'cerradas'   => (int) $document->revisiones_cerradas,
+            'en_curso'   => $document->revisionEnCurso(),
+            'maximo'     => max(1, (int) config('form_reader.revisiones.maximo', 6)),
+            'historial'  => $document->reviews()->with('user:id,name')->get(),
+            'motivo'     => $flujo->motivoNoPuedeRevisar($document, auth()->id()),
+        ];
+    }
+
+    /**
+     * Opciones del select de catálogo de cada campo.
+     *  - catálogos chicos: todas las opciones;
+     *  - catálogos grandes (más de form_reader.catalogo_select_max): las que coinciden con
+     *    lo escrito en el buscador del campo (mín. 2 letras) más la opción ya elegida.
+     */
+    private function opcionesCatalogo(): array
+    {
+        $repo = app(CatalogoRepositorio::class);
+        $max = (int) config('form_reader.catalogo_select_max', 400);
+        $opciones = [];
+        $grande = [];
+        $completos = [];
+
+        foreach ($this->campos as $i => $campo) {
+            $codigo = $campo['catalogo_codigo'] ?? null;
+            if (! $codigo) {
+                continue;
+            }
+
+            try {
+                if (count($repo->filas($codigo)) <= $max) {
+                    $opciones[$i] = $completos[$codigo] ??= $repo->opciones($codigo);
+                    continue;
+                }
+
+                $grande[$i] = true;
+                $filtro = trim((string) ($this->filtroCatalogo[$i] ?? ''));
+                $lista = mb_strlen($filtro) >= 2 ? $repo->opciones($codigo, $filtro, 50) : [];
+
+                $actual = (string) ($campo['catalogo_id'] ?? '');
+                if ($actual !== '' && ! isset($lista[$actual]) && ($fila = $repo->porId($codigo, $actual))) {
+                    $lista = [$actual => $repo->etiqueta($codigo, $fila)] + $lista;
+                }
+                $opciones[$i] = $lista;
+            } catch (Throwable $e) {
+                Log::warning('[FormReader] No se pudieron cargar las opciones del catálogo', ['catalogo' => $codigo, 'error' => $e->getMessage()]);
+                $opciones[$i] = [];
+            }
+        }
+
+        return ['opcionesCatalogo' => $opciones, 'catalogoGrande' => $grande];
+    }
+}

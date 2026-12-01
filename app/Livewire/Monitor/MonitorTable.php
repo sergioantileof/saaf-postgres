@@ -32,6 +32,8 @@ class MonitorTable extends Component
 
     public object $user;
 
+    public ?int $existenEnProceso = 0;
+
     public function mount()
     {
         $this->user = Auth::user();
@@ -94,6 +96,10 @@ class MonitorTable extends Component
 
     public function render()
     {
+        $this->existenEnProceso = AgendaProceso::whereIn("agenda_procesos.estado_id", [1,16])
+                                    ->whereBetween("agenda_procesos.fecha", [date("Y-m-d") . ' 00:00:00', date("Y-m-d") . ' 23:59:59'])
+                                    ->count();
+
         $this->agendas = AgendaProceso::with(['agenda_detalles'])->when(!empty($this->proceso), fn ($query) => 
                                     $query->where("agenda_procesos.proceso", "=", $this->proceso)
                                 )

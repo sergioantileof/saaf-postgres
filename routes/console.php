@@ -3,31 +3,41 @@
 use App\Models\TareasProgramada;
 use Illuminate\Support\Facades\Schedule;
 
-$tareas = TareasProgramada::where("estado_id", "=", 1)->get();
+Schedule::job(new \App\Jobs\Callbot\DispatchPendingCallsJob)
+    ->everyFiveMinutes()
+    ->timezone(config('callbot.dispatch.timezone'))
+    ->between(config('callbot.dispatch.window_start'), config('callbot.dispatch.window_end'))
+    ->name('callbot-dispatch')
+    ->withoutOverlapping();
 
-if(!empty($tareas))
-{
+//Opcional: crear casos nuevos cada mañana desde la tabla de deudores
+//Schedule::command('callbot:import-cases')->dailyAt('07:30')->timezone('America/Santiago');
 
-    foreach($tareas as $tarea)
-    {
-        $comando = $tarea->comando;
-        $periodicidad = $tarea->periodicidad;
-        $cron = $tarea->cron;
-        $segundo_plano = $tarea->segundo_plano;
-        if($segundo_plano == '0')
-        {
+// $tareas = TareasProgramada::where("estado_id", "=", 1)->get();
+
+// if(!empty($tareas))
+// {
+
+//     foreach($tareas as $tarea)
+//     {
+//         $comando = $tarea->comando;
+//         $periodicidad = $tarea->periodicidad;
+//         $cron = $tarea->cron;
+//         $segundo_plano = $tarea->segundo_plano;
+//         if($segundo_plano == '0')
+//         {
         
-            Schedule::command($comando)->cron($cron)->withoutOverlapping();
+//             Schedule::command($comando)->cron($cron)->withoutOverlapping();
         
-        }elseif($segundo_plano == '1')
-        {
+//         }elseif($segundo_plano == '1')
+//         {
 
-            Schedule::command($comando)->cron($cron)->runInBackground();
+//             Schedule::command($comando)->cron($cron)->runInBackground();
 
-        }
-    }
+//         }
+//     }
     
-}
+// }
 
 // Schedule::command('passport:purge')->dailyAt('08:45');
 // Schedule::command('exportar:exportar-reporte-seguro-txt-command')->everyMinute();

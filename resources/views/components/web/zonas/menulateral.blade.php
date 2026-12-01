@@ -1,30 +1,30 @@
 <div class="main-sidebar" id="sidebar-scroll">
 
-<style>
-    .custom-scrollbar {
-        height: 300px; /* Altura del div */
-        overflow-y: auto; /* Scroll vertical */
-    }
+    <style>
+        .custom-scrollbar {
+            height: 300px; /* Altura del div */
+            overflow-y: auto; /* Scroll vertical */
+        }
 
-    /* Cambiar el color de la barra (solo navegadores Webkit: Chrome, Safari, Edge) */
-    .custom-scrollbar::-webkit-scrollbar {
-        width: 8px; /* Ancho de la barra */
-    }
+        /* Cambiar el color de la barra (solo navegadores Webkit: Chrome, Safari, Edge) */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px; /* Ancho de la barra */
+        }
 
-    .custom-scrollbar::-webkit-scrollbar-track {
-        background: #333335; /* Color del fondo de la barra */
-        border-radius: 10px;
-    }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #333335; /* Color del fondo de la barra */
+            border-radius: 10px;
+        }
 
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-        background: #7e7d7d; /* Color de la barra (ej: azul Bootstrap) */
-        border-radius: 10px;
-    }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #7e7d7d; /* Color de la barra (ej: azul Bootstrap) */
+            border-radius: 10px;
+        }
 
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-        background: #7e7d7d; /* Color al pasar el mouse */
-    }
-</style>
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #7e7d7d; /* Color al pasar el mouse */
+        }
+    </style>
     <!-- Start::nav -->
     <nav class="main-menu-container nav nav-pills flex-column sub-open">
         <div class="slide-left" id="slide-left">
@@ -62,6 +62,9 @@
                             @can('dashboard.genericos.cartolas')
                                 <a href="{{ route('dashboard.cartolas.bancarias')}}" class="side-menu__item">Cartolas Bancarias</a>
                             @endcan
+                            @can('dashboard.genericos.procesamiento.formularios')
+                                <a href="{{ route('dashboard.formularios') }}" class="side-menu__item">Procesamiento Formularios</a>
+                            @endcan                            
                         </li>
 
                         @php
@@ -303,6 +306,31 @@
                                 <a href="{{ route('digitacion') }}" class="side-menu__item">Listado</a>
                             </li>
                         @endcan
+                        @can('nominas.digitacion.mapeo.campos.formulario')
+                            <li class="slide">
+                                <a href="{{ route('form-reader.mapping') }}" class="side-menu__item">Mapeo de Campos</a>
+                            </li>
+                        @endcan                        
+                        @can('nominas.digitacion.grilla')
+                            <li class="slide">
+                                <a href="{{ route('form-reader.index') }}" class="side-menu__item">Grilla de Trabajo</a>
+                            </li>
+                        @endcan
+                        @can('nominas.digitacion.cargar')
+                            <li class="slide">
+                                <a href="{{ route('form-reader.upload') }}" class="side-menu__item">Importar Documento</a>
+                            </li>
+                        @endcan
+                        @can('nominas.digitacion.buscar')
+                            <li class="slide">
+                                <a href="{{ route('form-reader.search') }}" class="side-menu__item">Consulta de Formularios</a>
+                            </li>
+                        @endcan
+                        @can('nominas.digitacion.visualizar.importaciones')
+                            <li class="slide">
+                                <a href="{{ route('form-reader.imports') }}"  class="side-menu__item">Importaciones</a>
+                            </li>
+                        @endcan
                         @can('nominas.modificar')
                             <li class="slide">
                                 <a href="{{ route('digitacion.modificar') }}" class="side-menu__item">Modificar</a>
@@ -313,6 +341,11 @@
                                 <a href="{{ route('digitacion.form.upload') }}" class="side-menu__item">Crear Solicitud</a>
                             </li>
                         @endcan
+                        @can('nominas.digitacion.generar.despacho')
+                            <li class="slide">
+                                <a href="{{ route('form-reader.generar.despacho') }}" class="side-menu__item">Generar Despacho</a>
+                            </li>
+                        @endcan                        
                     </ul>
                 </li>
             @endcan
@@ -324,10 +357,15 @@
                         <span class="side-menu__label">Campañas</span>
                         <i class="fe fe-chevron-right side-menu__angle"></i>
                     </a>
-                    <ul class="slide-menu child1 {{App\Helpers\RutaHelpers::activo('campañas')}}{{App\Helpers\RutaHelpers::activo('contactabilidad')}}">
+                    <ul class="slide-menu child1 {{App\Helpers\RutaHelpers::activo('callbot')}}{{App\Helpers\RutaHelpers::activo('campañas')}}{{App\Helpers\RutaHelpers::activo('contactabilidad')}}">
                         @can('nominas.gestion.campaña')
                         <li class="slide">
                             <a href="{{ route('cobros.gestion.campaña') }}" class="side-menu__item">Gestionar Campaña</a>
+                        </li>
+                        @endcan
+                        @can('nominas.gestion.casos.grilla')
+                        <li class="slide">
+                            <a href="{{ route('cobros.gestion.casos.grilla') }}" class="side-menu__item">Gestionar Casos</a>
                         </li>
                         @endcan
                         @can('nominas.gestion.campaña.alertas')
@@ -335,11 +373,26 @@
                             <a href="{{ route('cobros.gestion.campaña.alertas') }}" class="side-menu__item">Gestionar Alertas</a>
                         </li>
                         @endcan
-                        @can('alodesk.llamadas.listado')
+                        @can('nominas.gestion.campaña.llamadas.listado')
                         <li class="slide">
                             <a href="{{ route('contactabilidad.listado') }}" class="side-menu__item">Listado Llamados</a>
                         </li>
                         @endcan
+                        @can('nominas.gestion.campaña.grilla.trabajo')
+                        <li class="slide">
+                            <a href="{{ route('callbot.cases.index') }}" class="side-menu__item">Grilla Trabajo</a>
+                        </li>
+                        @endcan
+                        @can('nominas.gestion.campaña.script.listado')
+                        <li class="slide">
+                            <a href="{{ route('callbot.scripts.index') }}" class="side-menu__item">Guiones</a>
+                        </li>
+                        @endcan
+                        @can('nominas.gestion.campaña.script.crear')
+                        <li class="slide">
+                            <a href="{{ route('callbot.scripts.create') }}" class="side-menu__item">Crear Guión</a>
+                        </li>
+                        @endcan                                                                        
                     </ul>
                 </li>
             @endcan

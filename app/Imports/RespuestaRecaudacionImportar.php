@@ -119,11 +119,12 @@ class RespuestaRecaudacionImportar implements ToCollection
 
     }
 
-    public function collection(Collection $filas)
+    public function collection(Collection $filas): void
     {
         try{
 
             $contarActualizados = 0;
+            $f = 0;
             
             AgendaProceso::updateAgenda($this->agendaId, 16, 'Inicia iteración de filas del archivo', 'importación', $this->categoriaAgendaProceso);
 
@@ -345,7 +346,6 @@ class RespuestaRecaudacionImportar implements ToCollection
             
             $msj = ExcepcionHelpers::getExcepcion($e);
             AgendaProceso::updateAgenda($this->agendaId, 17, $msj, 'error', $this->categoriaAgendaProceso);
-            return false;
 
         }
     }
@@ -394,7 +394,7 @@ class RespuestaRecaudacionImportar implements ToCollection
         return $this->contarTotales;
     }
 
-    public function getQueryColumnas($cobroId, $tipoNomina, $modulos, $keyCuadraturas)
+    public function getQueryColumnas(int $cobroId, string $tipoNomina, array $modulos, array $keyCuadraturas)
     {
         $sql = ColumnaNomina::leftJoin('columnas', 'columnas.id', 'columna_nominas.columna_id')
                     ->select(

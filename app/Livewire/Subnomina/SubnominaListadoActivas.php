@@ -57,7 +57,7 @@ class SubnominaListadoActivas extends Component
 
     public $estadosDeudas;
     public $registros;
-    public $subnomina;
+    public object $subnominaResumen;
 
     protected $rules = [
             'estado_idMod' => 'required'
@@ -107,7 +107,7 @@ class SubnominaListadoActivas extends Component
 
     public function formResumen($ide)
     {
-        $this->subnomina = Subnomina::find($ide);
+        $this->subnominaResumen = Subnomina::find($ide);
         $this->registros = Deuda::select("id")->where("subnomina_id", "=", $ide)->count();
         $this->estadosDeudas = Deuda::with(['estado'])->select("estado_id", DB::Raw("COUNT(*) as cantidad"))->where("subnomina_id", "=", $ide)->groupBy("estado_id")->orderBy("estado_id", "asc")->get();
         $this->dispatch('modal', id:'formResumenModal', estado:'show');

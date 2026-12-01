@@ -1,0 +1,9 @@
+key;valor_1;valor_2;valor_3;valor_4
+Prevision de salud - ISAPRE;30;Previsión de salud;:selected:;
+Prevision de salud - FONASA;31;Previsión de salud;:selected:;
+IMC - Peso;1;IMC;Kg;
+IMC - Estatura;2;IMC;Cm;
+Tramo A;32;Tramo Fonasa;A;
+Tramo B;33;Tramo Fonasa;B;
+Tramo C;34;Tramo Fonasa;C;
+Tramo D;35;Tramo Fonasa;D;

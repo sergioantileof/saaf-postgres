@@ -21450,3 +21450,28 @@ a:hover {
 }
 
 /* End::Transform */
+
+.custom-scrollbar-all {
+    height: 100%; /* Altura del div */
+    overflow-y: auto; /* Scroll vertical */
+}
+
+/* Cambiar el color de la barra (solo navegadores Webkit: Chrome, Safari, Edge) */
+.custom-scrollbar-all::-webkit-scrollbar {
+    width: 12px; /* Ancho de la barra */
+    cursor: pointer;
+}
+
+.custom-scrollbar-all::-webkit-scrollbar-track {
+    background: #FFFFFF; /* Color del fondo de la barra */
+    border-radius: 10px;
+}
+
+.custom-scrollbar-all::-webkit-scrollbar-thumb {
+    background: #080938; /* Color de la barra (ej: azul Bootstrap) */
+    border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #080938; /* Color al pasar el mouse */
+}

@@ -128,7 +128,7 @@
                 clearInterval(timer);
                 @this.ciclo = '';
                 @this.mensajeOTP = false;
-                @this.mensajeError = 'Tiempo agotado, reintentalo con un uevo código.';
+                @this.mensajeError = 'Tiempo agotado, reintentalo con un nuevo código.';
                 //@this.mount();
             }
         }, 1000);

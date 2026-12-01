@@ -21,7 +21,7 @@ class DeudasImputacionMasivaImportar implements ToCollection, WithStartRow, With
         $this->debitoId = $debitoId;
     }
 
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
         foreach ($rows as $row) 
         {

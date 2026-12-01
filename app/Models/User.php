@@ -274,11 +274,17 @@ class User extends Authenticatable
     {
         $user = Auth::user();
         $userNominas = $user->nominas;
+        $userAdmin = $user->tipo_persona_id;
         $nominasFiltro = [];
         foreach ($userNominas as $userNomina) {
             $nominasFiltro[] = $userNomina->cobro_id;
         }
-        $sql = Auditoria::whereIn("auditorias.cobro_id", $nominasFiltro)->get();
+        $sql = Auditoria::whereIn("auditorias.cobro_id", $nominasFiltro)
+                            ->whereIn("auditorias.estado_id", [1, 2])
+                            ->when($userAdmin !== 1, function($query){
+                                $query->where("auditorias.visible", "=", "1");
+                            })
+                            ->get();
         return $sql;
     }    
 }

@@ -234,8 +234,8 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h6 class="modal-title" id="formResumenModalLabel">
-                        @empty(!$subnomina)
-                            Resumen Subnómina: {{$subnomina->archivo}}
+                        @empty(!$subnominaResumen)
+                            Resumen Subnómina: {{$subnominaResumen->archivo}}
                         @endempty
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

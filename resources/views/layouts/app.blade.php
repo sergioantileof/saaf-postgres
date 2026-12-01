@@ -76,6 +76,7 @@
     <!-- Scroll To Top -->
 
     <!-- componente que contiene todos los JS -->
+    <script src="{{ asset('vendor/form-reader/form-reader.js') }}" nonce="{{ Vite::cspNonce() }}"></script>
     @livewireScripts
     @routes
     <x-web.script.js />

@@ -56,9 +56,16 @@ class SubNominaClass
             AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia actualización de subnómina.', 'subnomina', $categoriaAgenda);
         }
 
+        if(config("database.default") === "pgsql")
+        {
+            $campo1 = "SUM(deudas.total)::numeric";
+        }else{
+            $campo1 = "SUM(deudas.total)";
+        }
+
         $deudaDatos = Deuda::select(
                                 DB::Raw("COUNT(deudas.id) as cantidad"),                        
-                                DB::Raw("ROUND(SUM(deudas.total)::numeric, 0) as total"),
+                                DB::Raw("ROUND($campo1, 0) as total"),
                                 DB::Raw("COUNT(DISTINCT deudas.rut_2) AS asegurados"),
                                 DB::Raw("COUNT(DISTINCT deudas.rut) AS empresas"),
                                 DB::Raw("COUNT(DISTINCT deudas.poliza) AS polizas")

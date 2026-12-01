@@ -507,220 +507,66 @@ class GraficosController extends Controller
             $campo1 = "deudas.fecha_respuesta::date";
         }
 
-        $periodoUltimo = Subnomina::select("subnominas.periodo")
-                                                ->where("subnominas.cobro_id", "=", $cobro_id)
-                                                ->orderBy("subnominas.id", "DESC")
-                                                ->first();
+        $periodos = Subnomina::where("subnominas.cobro_id", "=", $cobro_id)->orderBy("periodo", "desc")->get();                                        
 
-        $periodoAnterior = Subnomina::select(DB::Raw("subnominas.periodo"))
-                                                ->where("subnominas.cobro_id", "=", $cobro_id)
-                                                ->orderBy("subnominas.cobro_id", "DESC")
-                                                ->latest()->skip(1)->take(1)->first();
-                                                
         if(!empty($p))
         {
-                $periodo = $p;
-                $periodoFiltroCall = $p;
-        }elseif(!empty($periodoUltimo))
+
+            $posicion = $periodos->search(fn ($periodo) => $periodo->periodo === $p);
+            $periodoActual = $p;
+            $periodoAnterior = $periodos->get($posicion+1)->periodo;
+            $periodoFiltroCall = $p;
+
+        }else
         {
-                $periodo = $periodoUltimo->periodo;
-                $periodoFiltroCall = date("Y-m");
-        }else{
-                $periodo = date("Y-m");
-                $periodoFiltroCall = date("Y-m");
+
+            $periodoActual = (!empty($periodos->first())) ? $periodos->first()->periodo : NULL;
+            $periodoAnterior = (!empty($periodos->skip(1)->first())) ? $periodos->skip(1)->first()->periodo : date("Y-m-d");
+            $periodoFiltroCall = $periodoActual;
+
         }
+        
+        $subnomina = $periodos->filter(fn($subnomina) => $subnomina->periodo === $periodoActual);
+        $posicionA = $periodos->search(fn ($periodo) => $periodo->periodo === $periodoActual);
+
+        $subnominaAnterior = $periodos->filter(fn($subnomina) => $subnomina->periodo === $periodoAnterior);
+        $posicionB = $periodos->search(fn ($periodo) => $periodo->periodo === $periodoAnterior);
+
+        $subnominaId = (!empty($subnomina) && $subnomina->has($posicionA)) ? $subnomina[$posicionA]->id : NULL;
+        $subnominaAnteriorId = (!empty($subnominaAnterior) && $subnominaAnterior->has($posicionB)) ? $subnominaAnterior[$posicionB]->id : NULL;
 
         $nomina = Cobro::find($cobro_id);
-
-        if(!empty($periodoAnterior))
-        {
-                $periodoAnterior = $periodoAnterior->periodo;
-        }else{
-                $periodoAnterior = date('Y-m-01', strtotime( $periodo."-01 -1 month"));                
-        }
 
         $ultimoDia = date('t', strtotime($inicioMes));
         $periodoBitacoraInicio = $inicioMes . ' 00:00:00';
         $periodoBitacoraFin = $inicioPer . '-' .$ultimoDia . ' 23:59:59';
-
         $estados = ["finalizado", "pagado"];
-        $estados2 = ["anulada"];
-
         $inicioMesLlamas = date("Y-m-01 00:00::00", strtotime("-2 months"));
 
-        $llamadasOUTFechas = AlodeskLlamada::select(
-                                                        DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato2') AS periodo"),
-                                                        DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS cantidad"),
-                                                        DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
-                                                )
-                                                ->where("alodesk_llamadas.type", "=", "out")
-                                                ->where("alodesk_llamadas.calldate", ">=", $inicioMesLlamas)                                                
-                                                ->groupBy(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato2')"))
-                                                ->orderBy(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato2')"), "asc")
-                                                ->get();
-
-        $llamadasOUTEstados = AlodeskLlamada::select(
-                                                        DB::Raw("alodesk_llamadas.estado"),
-                                                        DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
-                                                        DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
-                                                )
-                                                ->where("alodesk_llamadas.type", "=", "out")
-                                                ->groupBy(DB::Raw("alodesk_llamadas.estado"))
-                                                ->orderBy(DB::Raw("alodesk_llamadas.estado"), "asc")
-                                                ->get();
-
-        $llamadasOUTVolumenTodoMesActual = AlodeskLlamada::select(
-                                                        DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
-                                                        DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
-                                                )
-                                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato1')"), "=", $periodoFiltroCall)
-                                                ->where("alodesk_llamadas.type", "=", "out")
-                                                ->first();
-
-        $llamadasOUTVolumenTodoMesAnterior = AlodeskLlamada::select(
-                                                        DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
-                                                        DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
-                                                )
-                                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato1')"), "=", $periodoAnterior)
-                                                ->where("alodesk_llamadas.type", "=", "out")
-                                                ->first();
-
-        $llamadasOUTVolumenContestadaMesActual = AlodeskLlamada::select(
-                                                        DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
-                                                        DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
-                                                )
-                                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato1')"), "=", $periodoFiltroCall)
-                                                ->where("alodesk_llamadas.estado", "=", "Contestada")
-                                                ->where("alodesk_llamadas.type", "=", "out")
-                                                ->first();
-
-        $llamadasOUTVolumenContestadaMesAnterior = AlodeskLlamada::select(
-                                                        DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
-                                                        DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
-                                                )
-                                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato1')"), "=", $periodoAnterior)
-                                                ->where("alodesk_llamadas.estado", "=", "Contestada")
-                                                ->where("alodesk_llamadas.type", "=", "out")
-                                                ->first();
-
-        $llamadasINVolumenMesActual = AlodeskLlamada::select(
-                                                        DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
-                                                        DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
-                                                )
-                                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato1')"), "=", $periodoFiltroCall)
-                                                ->where("alodesk_llamadas.type", "=", "in")
-                                                ->first();
-
-        $llamadasINVolumenMesAnterior = AlodeskLlamada::select(
-                                                        DB::Raw("(SUM(alodesk_llamadas.callduration)/60) AS minutos"),
-                                                        DB::Raw("COUNT(alodesk_llamadas.id) AS cantidad")
-                                                )
-                                                ->where(DB::Raw("$funcion1(alodesk_llamadas.calldate, '$formato1')"), "=", $periodoAnterior)
-                                                ->where("alodesk_llamadas.type", "=", "in")
-                                                ->first();                                                
-
-        $periodos = Subnomina::select(DB::Raw("DISTINCT $funcion1(subnominas.periodo, '$formato1') as periodo"))
-                                        ->where("subnominas.cobro_id", "=", $cobro_id)
-                                        ->distinct("subnominas.periodo")
-                                        ->orderBy("periodo", "desc")
-                                        ->get();
-
-        $subnominaUltima = Subnomina::select(
-                                                DB::Raw("subnominas.periodo"),
-                                                DB::Raw("SUM(subnominas.cantidad) as cantidad"),
-                                                DB::Raw("SUM(subnominas.total) as total"),
-                                                DB::Raw("SUM(subnominas.asegurados) as asegurados"),
-                                                DB::Raw("SUM(subnominas.polizas) as polizas")
-                                        )
-                                        ->where("subnominas.cobro_id", "=", $cobro_id)
-                                        ->where("subnominas.periodo", "=", $periodo)
-                                        ->groupBy(DB::Raw("subnominas.periodo"))
-                                        ->first();
-
-        $subnominaAnterior = Subnomina::select(
-                                                DB::Raw("subnominas.periodo"),
-                                                DB::Raw("SUM(subnominas.cantidad) as cantidad"),
-                                                DB::Raw("SUM(subnominas.total) as total"),
-                                                DB::Raw("SUM(subnominas.asegurados) as asegurados"),
-                                                DB::Raw("SUM(subnominas.polizas) as polizas")
-                                        )
-                                        ->where("subnominas.cobro_id", "=", $cobro_id)
-                                        ->where("subnominas.periodo", "=", $periodoAnterior)
-                                        ->groupBy(DB::Raw("subnominas.periodo"))
-                                        ->first();
-
-        $casosFinalizadosMesActual = Deuda::select(
-                                                DB::Raw("COUNT(deudas.id) as cantidad"),
-                                                DB::Raw("SUM(deudas.total) as total"),
-                                        )
-                                        ->where("deudas.cobro_id", "=", $cobro_id)
-                                        ->where("deudas.periodo", "=", $periodo)
-                                        ->whereIn("deudas.estado", $estados)
-                                        ->first();
-
-        $casosFinalizadosMesAnterior = Deuda::select(
-                                                DB::Raw("COUNT(deudas.id) as cantidad"),
-                                                DB::Raw("SUM(deudas.total) as total"),
-                                        )
-                                        ->where("deudas.cobro_id", "=", $cobro_id)
-                                        ->where("deudas.periodo", "=", $periodoAnterior)
-                                        ->whereIn("deudas.estado", $estados)
-                                        ->where("deudas.periodo", "=", $periodo)
-                                        ->first();
-
-        $estadosHistorico = Deuda::select(
-                                        DB::Raw("deudas.estado AS estado"),
-                                        DB::Raw("COUNT(deudas.id) as cantidad")
-                                        )
-                                ->where("deudas.cobro_id", "=", $cobro_id)
-                                ->where("deudas.periodo", "=", $periodo)
-                                ->groupBy("deudas.estado")
-                                ->get();
-
-        $tiempoRespuestaAceptado = Deuda::select(
-                                                DB::Raw("AVG(
-                                                                CASE
-                                                                        WHEN $funcion2(deudas.sla, -99) < 0 THEN ($funcion3 - $campo1)
-                                                                ELSE deudas.sla
-                                                                END
-                                                        ) AS promedio")
-                                                )
-                                ->where("deudas.cobro_id", "=", $cobro_id)
-                                ->where("deudas.periodo", "=", $periodo)
-                                ->first();
-
-        $bitacoraAccionesClasificacion = Bitacora::select(
-                                        DB::Raw("bitacoras.clasificacion as estado"),
-                                        DB::Raw("COUNT(bitacoras.id) AS cantidad"),
-                                )
-                                ->where("bitacoras.cobro_id", "=", $cobro_id)
-                                ->whereBetween("bitacoras.created_at", [$periodoBitacoraInicio, $periodoBitacoraFin])
-                                ->whereNotIn("bitacoras.clasificacion", ['proceso', 'masivo'])
-                                ->groupBy("bitacoras.clasificacion")
-                                ->orderBy("bitacoras.clasificacion", "ASC")
-                                ->get();
-
-        return view('web.dashboard.campaña-cobranza')
-                                ->with('cobro_id', $cobro_id)
-                                ->with('subnominaAnterior', $subnominaAnterior)//OK
-                                ->with('subnominaUltima', $subnominaUltima)//OK
-                                ->with('llamadasOUTVolumenTodoMesActual', $llamadasOUTVolumenTodoMesActual)//OK
-                                ->with('llamadasOUTVolumenTodoMesAnterior', $llamadasOUTVolumenTodoMesAnterior)//OK
-                                ->with('llamadasOUTVolumenContestadaMesActual', $llamadasOUTVolumenContestadaMesActual)//OK
-                                ->with('llamadasOUTVolumenContestadaMesAnterior', $llamadasOUTVolumenContestadaMesAnterior)//OK
-                                ->with('llamadasINVolumenMesActual', $llamadasINVolumenMesActual)//OK
-                                ->with('llamadasINVolumenMesAnterior', $llamadasINVolumenMesAnterior)//OK
-                                ->with('casosFinalizadosMesAnterior', $casosFinalizadosMesAnterior)//OK
-                                ->with('casosFinalizadosMesActual', $casosFinalizadosMesActual)//OK
-                                ->with('tiempoRespuestaAceptado', $tiempoRespuestaAceptado)//OK
-                                ->with('llamadasOUTFechas', $llamadasOUTFechas)//OK
-                                ->with('llamadasOUTEstados', $llamadasOUTEstados)//OK
-                                ->with('estadosHistorico', $estadosHistorico)//OK
-                                ->with('bitacoraAccionesClasificacion', $bitacoraAccionesClasificacion)//OK
-                                ->with('periodoActual', $periodo)//OK
-                                ->with('nomina', $nomina)
-                                ->with('periodoAnterior', $periodoAnterior)
-                                ->with('periodos', $periodos);
+        return view('web.dashboard.campaña-cobranza', 
+                    compact(
+                        'campo1', 
+                        'nomina', 
+                        'periodoAnterior', 
+                        'periodos', 
+                        'periodoBitacoraInicio', 
+                        'periodoBitacoraFin', 
+                        'cobro_id', 
+                        'subnominaId', 
+                        'subnomina',
+                        'posicionA',
+                        'subnominaAnterior', 
+                        'posicionB',
+                        'funcion1', 
+                        'formato1', 
+                        'funcion2', 
+                        'funcion3', 
+                        'formato2', 
+                        'periodoFiltroCall', 
+                        'estados', 
+                        'inicioMesLlamas', 
+                        'periodoActual'
+                        ));
 
     }
 

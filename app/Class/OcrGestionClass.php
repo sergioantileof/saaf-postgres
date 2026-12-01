@@ -19,8 +19,8 @@ class OcrGestionClass
     public function __construct()
     {
         $this->region = 'us-east-2';
-        $this->key = 'AKIAXCQ7YBGY7FPIEH4N';
-        $this->secret = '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';
+        $this->key = '';
+        $this->secret = '';
     }
 
     public function generarScaneo($discoId, $imagen): string

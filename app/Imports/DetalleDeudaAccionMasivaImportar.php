@@ -17,7 +17,7 @@ class DetalleDeudaAccionMasivaImportar implements ToCollection, WithStartRow, Wi
     public $procesados = 0;
     public $actualizados = 0;
 
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
 
         $estado_id = 7;

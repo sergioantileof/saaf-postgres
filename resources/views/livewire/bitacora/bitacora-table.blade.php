@@ -1,4 +1,11 @@
 <div>
+    <style>
+
+        .modal-dialog.modal-custom {
+        max-width: 90%; /* o por ejemplo 80% */
+        }
+    </style>
+
     <div class="row">
         <div class="col-xl-12 my-3 border border-light">
             <div class="row py-2">
@@ -63,10 +70,9 @@
         </div>
     </div>
 
-
     <div wire:ignore.self class="modal fade" id="verBitacoraModal" tabindex="-1" aria-labelledby="verBitacoraModalLabel" data-bs-keyboard="false" aria-hidden="true">
         <!-- Scrollable modal -->
-        <div class="modal-dialog modal-lg">
+        <div class="modal-dialog modal-dialog-scrollable" style="max-width: 95%; width: 95%;">
             <div class="modal-content">
                 <div class="modal-header">
                     <h6 class="modal-title" id="verBitacoraModalLabel">
@@ -124,7 +130,13 @@
                                                 </td>
                                             @elseif($this->jsonValido === false)
                                                 <td>
-                                                    {{$bitacoraVista->texto}}
+                                                    <button onclick="exportarCSV('tablaContenido')" type="button" class="btn btn-success-light">
+                                                        Descargar CSV
+                                                    </button>
+                                                    <span id="estadoCopia"></span>
+                                                    <br>
+                                                    <br>
+                                                    {!! $bitacoraVista->texto !!}
                                                 </td>
                                             @endif
                                         </tr>
@@ -214,8 +226,8 @@
         $('#verBitacoraModal').modal(msj.estado);
     });
     Livewire.on('alerta', function(msj){
-        Swal.fire('Mensaje', msj.titulo, 'info')
-    });    
+        Swal.fire('Mensaje', msj.titulo, 'info');
+    });
 </script>
 @endpush
 </div>

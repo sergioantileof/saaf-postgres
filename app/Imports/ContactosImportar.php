@@ -68,7 +68,7 @@ class ContactosImportar implements ToCollection
         AgendaProceso::updateAgenda($this->agendaId, 16, 'Inicia proceso de importación', 'importación', $this->categoriaAgendaProceso);
     }
 
-    public function collection(Collection $filas)
+    public function collection(Collection $filas): void
     {
         ini_set('memory_limit', '3096M');
         

@@ -198,7 +198,7 @@
                                                     <tr>
                                                         <th>
                                                             <input type="hidden" name="id[]" value="{{$columnaNomina->id}}">
-                                                            <select name="columna_id[]" class="select-basico columna_id" id="{{$columnaNomina->id}}">
+                                                            <select name="columna_id[]" class="form-select select-basico columna_id" id="{{$columnaNomina->id}}">
                                                                 <option value="">Elegir</option>
                                                                 @foreach($columnas as $columna)
                                                                     <option value="{{ $columna->id_columna }}" @selected($columna->id_columna == $columnaNomina->columna_id)>
@@ -434,7 +434,7 @@
                                                     <tr>
                                                         <th>
                                                             <input type="hidden" name="id[]" value="0" />
-                                                            <select name="columna_id[]" class="select-basico columna_id" id="{{$id}}">
+                                                            <select name="columna_id[]" class="form-select select-basico columna_id" id="{{$id}}">
                                                                 <option value="">Elegir</option>
                                                                 @foreach ($columnasNews as $columna)
                                                                     <option value="{{$columna->id_columna}}" title="{{ $columna->titulo }}" @selected(old('columna_id.'.$pos) == $columna->id_columna)>

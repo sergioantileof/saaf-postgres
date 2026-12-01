@@ -43,7 +43,7 @@ class SubnominaController extends Controller
 
     protected $ExternaUrl = "https://hub.segurossura.cl/";
     protected $EndPoint = "sura-transversales/persona/api/personas/";
-    protected $SubscriptionKey = "bdb5e31951a14365b3e87e2a26964c14";
+    protected $SubscriptionKey = "";
 
     public function index($id)
     {

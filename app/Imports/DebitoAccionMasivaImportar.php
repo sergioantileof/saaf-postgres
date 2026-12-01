@@ -14,7 +14,7 @@ class DebitoAccionMasivaImportar implements ToCollection, WithStartRow, WithVali
     public $procesados = 0;
     public $actualizados = 0;
 
-    public function collection(Collection $rows)
+    public function collection(Collection $rows): void
     {
         foreach ($rows as $row) 
         {

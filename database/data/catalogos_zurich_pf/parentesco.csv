@@ -1,0 +1,23 @@
+key;valor_1;valor_2;valor_3;valor_4
+Abuelo(a);36;;;
+Cónyuge;2;1;;
+Hijo(a);3;2;;
+Otro;4;3;;
+Padre;5;4;;
+Madre;6;5;;
+Tutor;7;6;;
+Hijastro/hijastra;41;;;
+Empleador;8;7;;
+Acreedor;9;8;;
+Tio(a);12;11;;
+Hermano(a);14;13;;
+Padrastro/madrastra;40;;;
+Socio(a);15;14;;
+Persona bajo tutela legal;42;;;
+Conviviente;16;15;;
+Conv.Civil;19;18;;
+Suegro(a);38;;;
+Sobrino(a);20;19;;
+Trabajador/a de Casa Particular;37;;;
+Nieto(a);35;24;;
+Yerno/nuera;39;;;

@@ -1,7 +1,36 @@
 <?php
 
+use App\Models\FormField;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
+
+Route::get('/document', function () {
+
+    $documentId = 1;
+    $existentes = FormField::where('form_document_id', $documentId)->get()->keyBy('id');
+
+    $busqueda = "Rut";
+
+    $busquedaRuts = $existentes->filter(function ($item) use ($busqueda) {
+
+        if(Str::contains($item['key'], $busqueda, true) && $item['value'] !== '' )
+        {
+        
+            return Str::contains($item['key'], $busqueda, true);
+        
+        }
+
+    });
+
+    $rutsUnicos = $busquedaRuts->unique('value');
+
+    dd($rutsUnicos, $busquedaRuts, $existentes);
+
+
+});
+
+
 
 // ===== RUTAS SAML + DIAGNÓSTICO, TODAS CON MIDDLEWARE 'web' =====
 Route::middleware(['web'])->group(function () {
@@ -165,6 +194,7 @@ Route::middleware(['auth:sanctum'])->prefix('dashboard')->group(function(){
     Route::get('dashboardCobranzaRecaudacion', [App\Http\Controllers\GraficosController::class, 'dashboardCobranzaRecaudacion'])->name('dashboard.cobranza.recaudacion');    
     Route::get('cartolasBancarias', [App\Http\Controllers\GraficosController::class, 'cartolasBancarias'])->name('dashboard.cartolas.bancarias'); 
     Route::get('recaudaciones', [App\Http\Controllers\GraficosController::class, 'recaudaciones'])->name('dashboard.recaudaciones');
+    Route::livewire('formularios', App\Livewire\FormReader\FormReaderDashboard::class)->name('dashboard.formularios');    
 });
 
 Route::middleware(['auth:sanctum'])->group(function () {
@@ -320,6 +350,8 @@ Route::middleware(['auth:sanctum'])->prefix('campañas')->group(function () {
     Route::post('procesoGestionCampañaEnvioEmail', [App\Http\Controllers\CampañaController::class, 'procesoGestionCampañaEnvioEmail'])->name('cobros.proceso.gestion.campaña.envio.email');
     Route::get('gestionCampañaTemplate/{idDeuda}/{idTemplate}', [App\Http\Controllers\CampañaController::class, 'gestionCampañaTemplate'])->name('cobros.gestion.campaña.envio.email.template');
     Route::post('procesoGestionCampañaTemplateEnvioEmail', [App\Http\Controllers\CampañaController::class, 'procesoGestionCampañaTemplateEnvioEmail'])->name('cobros.proceso.gestion.campaña.envio.email.template');
+
+    Route::livewire('/gestionCasosGrilla', App\Livewire\Llamados\GestionCasosGrilla::class)->name('cobros.gestion.casos.grilla');
 });
 
 // RUTAS DEL MÓDULO PARA ADMINISTRAR DATOS DE COBROS
@@ -608,3 +640,42 @@ Route::middleware(['auth:sanctum'])->prefix('onboarding')->group(function(){
 
 Route::get('/auth/google', [\App\Http\Controllers\PublicoController::class, 'authGoogle'])->name('auth.google');
 Route::get('/auth/google/respuesta', [\App\Http\Controllers\PublicoController::class, 'authGoogleRespuesta'])->name('auth.google.respuesta');
+
+Route::middleware(['auth:sanctum'])->prefix('digitacion/formularios')->name('form-reader.')->group(function () {
+
+        // Páginas Livewire (componentes de página completa)
+        Route::livewire('/', App\Livewire\FormReader\FormDocumentsIndex::class)->name('index');
+        Route::livewire('/cargar', App\Livewire\FormReader\UploadForms::class)->name('upload');
+        
+        Route::livewire('/generarDespacho', App\Livewire\Digitacion\DigitacionDespachoCreate::class)->name('generar.despacho');
+
+        Route::livewire('/buscar', App\Livewire\FormReader\FormDocumentSearch::class)->name('search');
+        Route::livewire('/importaciones', App\Livewire\FormReader\FormImportsIndex::class)->name('imports');
+        
+        Route::livewire('/relacion-deuda', App\Livewire\FormReader\FormMappingConfig::class)->name('mapping');
+
+
+        Route::livewire('/consulta/{document}', App\Livewire\FormReader\FormDocumentView::class)->name('view')->whereUuid('document');
+
+        Route::livewire('/{document}', App\Livewire\FormReader\FormDocumentShow::class)->name('show')->whereUuid('document');
+
+        // Modo dos pantallas: formulario editable (esta ventana) + visor a pantalla completa (ventana nueva)
+        Route::livewire('/{document}/formulario', App\Livewire\FormReader\FormDocumentEditor::class)->name('editor')->whereUuid('document');
+        Route::livewire('/{document}/visor', App\Livewire\FormReader\FormDocumentViewer::class)->name('viewer')->whereUuid('document');
+
+        // Archivos (transmitidos desde S3/SFTP)
+        Route::get('/{document}/paginas/{page}/imagen', [\App\Http\Controllers\FormReaderFileController::class, 'page'])->name('page-image')->whereUuid('document')->whereNumber('page');
+        Route::get('/{document}/original', [\App\Http\Controllers\FormReaderFileController::class, 'original'])->name('original')->whereUuid('document');
+        Route::get('/{document}/json', [\App\Http\Controllers\FormReaderFileController::class, 'json'])->name('json')->whereUuid('document');
+        Route::get('/{document}/csv', [\App\Http\Controllers\FormReaderFileController::class, 'csv'])->name('csv')->whereUuid('document');
+        Route::get('/{document}/cotizacion', [\App\Http\Controllers\FormReaderFileController::class, 'cotizacion'])->name('cotizacion')->whereUuid('document');
+
+});
+
+Route::middleware(config('callbot.ui.middleware'))->prefix(config('callbot.ui.prefix'))->name('callbot.')->group(function () {
+        Route::get('/', App\Livewire\Callbot\Cases\CaseIndex::class)->name('cases.index');
+        Route::get('/casos/{case}', App\Livewire\Callbot\Cases\CaseShow::class)->name('cases.show');
+        Route::get('/guiones', App\Livewire\Callbot\Scripts\ScriptIndex::class)->name('scripts.index');
+        Route::get('/guiones/nuevo', App\Livewire\Callbot\Scripts\ScriptForm::class)->name('scripts.create');
+        Route::get('/guiones/{script}/editar', App\Livewire\Callbot\Scripts\ScriptForm::class)->name('scripts.edit');
+});

@@ -78,7 +78,7 @@ class PermisoTable extends Component
     public function render()
     {
         $permisos = Permission::when(!empty($this->nombre), fn ($query) => 
-                    $query->where("name", "LIKE", "%{$this->nombres}%")
+                    $query->where("name", "LIKE", "%{$this->nombre}%")
                 )
                 ->when(!empty($this->descripcion), fn ($query) => 
                     $query->where("descripcion", "LIKE", "%{$this->descripcion}%")

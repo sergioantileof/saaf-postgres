@@ -231,7 +231,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
         return array_intersect_key($insert, self::$deudaAllowedCols);
     }
 
-    public function collection(Collection $filas)
+    public function collection(Collection $filas): void
     {
     
         // --- Conteo simple del chunk y timer ---

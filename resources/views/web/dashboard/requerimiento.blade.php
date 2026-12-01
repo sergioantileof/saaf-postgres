@@ -14,7 +14,7 @@
                     <form method="GET" action="{{route('dashboard.requerimientos', $idBandeja)}}">
                         <div class="row text-center py-2">
                             <div class="col-xl-4">
-                                <span class="badge ounded-pill bg-outline-success" style="font-size: 13px">Casilla: {{$bandeja->usuario}}</span>
+                                <span class="badge ounded-pill bg-outline-success" style="font-size: 13px">Casilla: {{(isset($bandeja->usuario) ? $bandeja->usuario : NULL)}}</span>
 
                                 <span class="badge ounded-pill bg-outline-primary" style="font-size: 13px">Período: {{$periodoActual}}</span>
                             </div>    
