@@ -124,7 +124,7 @@ class TemplatesListado extends Component
             'fileHtml' => ['required', 'file', 'mimes:html', 'max:10072'],
         ]);
         
-        $nameFile =  $this->fileHtml->getClientOriginalName();
+        $nameFile = ArchivoSeguro::nombre($this->fileHtml, 'html'); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
 
         $existeFile = $diskPublic->exists($dirTemporal.$nameFile);
 

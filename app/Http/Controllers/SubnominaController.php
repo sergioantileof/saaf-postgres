@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use App\Traits\CreateTokenApi;
 use App\Traits\DiscoConexion;
+use App\Support\ArchivoSeguro;
 
 class SubnominaController extends Controller
 {
@@ -136,7 +137,7 @@ class SubnominaController extends Controller
         // Almaceno el archivo
         $ruta_storage = storage_path('app/public/importacion/');
         $file = $request->file('archivo');
-        $nombre = $file->getClientOriginalName();
+        $nombre = ArchivoSeguro::nombre($file); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
         $rutaGuardar = '/public/importacion/'.$nombre;
         $importar = Storage::disk('local')->put($rutaGuardar, File::get($file));
 

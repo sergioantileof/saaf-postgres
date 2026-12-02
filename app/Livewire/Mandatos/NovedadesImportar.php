@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
 use Livewire\Component;
 use App\Traits\DiscoConexion;
+use App\Support\ArchivoSeguro;
 
 class NovedadesImportar extends Component
 {
@@ -66,7 +67,7 @@ class NovedadesImportar extends Component
         if(empty($this->archivoString) && !empty($this->archivo))
         {
 
-            $nameFile =  $this->archivo->getClientOriginalName();
+            $nameFile = ArchivoSeguro::nombre($this->archivo); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
             $path = $this->archivo->storeAs($dirTemporal, $nameFile, 'public');
 
             $rutaDescarga = $rutaDescarga.$nameFile;

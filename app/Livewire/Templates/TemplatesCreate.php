@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
 use Livewire\Component;
+use App\Support\ArchivoSeguro;
 
 class TemplatesCreate extends Component
 {
@@ -92,7 +93,7 @@ class TemplatesCreate extends Component
             'fileHtml' => ['required', 'file', 'mimes:html','max:3072'],
         ]);
         $dirTemporal = $this->rutaTemplatesHtml;
-        $nameFile =  $this->fileHtml->getClientOriginalName();
+        $nameFile = ArchivoSeguro::nombre($this->fileHtml, 'html'); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
         $this->archivo = $nameFile;
         $path = $this->fileHtml->storeAs($dirTemporal, $nameFile, 'raiz');
         $existeFile = $diskPublic->exists($path);

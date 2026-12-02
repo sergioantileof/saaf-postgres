@@ -314,7 +314,7 @@ class DebitosComprobantes extends Component
         $dirTemporal = "temporal/";
         
         $extensionFile =  $this->excel->getClientOriginalExtension();
-        $nameFile =  $this->excel->getClientOriginalName();
+        $nameFile = ArchivoSeguro::nombre($this->excel); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
         
         $path = $this->excel->storeAs($dirTemporal, $nameFile, 'public');
 

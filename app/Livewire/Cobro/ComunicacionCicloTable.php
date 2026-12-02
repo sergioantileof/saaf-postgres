@@ -294,7 +294,7 @@ class ComunicacionCicloTable extends Component
             'archivoAdjunto' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx', 'max:10072'],
         ]);
         
-        $nameFile =  $this->archivoAdjunto->getClientOriginalName();
+        $nameFile = ArchivoSeguro::nombre($this->archivoAdjunto); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
 
         $existeFile = $diskPublic->exists($dirTemporal.$nameFile);
 

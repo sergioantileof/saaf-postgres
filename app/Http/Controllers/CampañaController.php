@@ -22,6 +22,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\DB;
+use App\Support\ArchivoSeguro;
 
 class CampañaController extends Controller
 {
@@ -246,7 +247,7 @@ class CampañaController extends Controller
         if(!empty($request->file('archivo1')))
         {
             $archivo1 = $request->file('archivo1');
-            $archivoNombreOriginal1 = $archivo1->getClientOriginalName();
+            $archivoNombreOriginal1 = ArchivoSeguro::nombre($archivo1); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
             $archivoNombreNuevo1 = $idEmail.'_'.$archivoNombreOriginal1;
             $upload1 = $archivo1->storeAs($ruta, $archivoNombreNuevo1, 'raiz');
             $enviar1 = '0';
@@ -263,7 +264,7 @@ class CampañaController extends Controller
         if(!empty($request->file('archivo2')))
         {
             $archivo2 = $request->file('archivo2');
-            $archivoNombreOriginal2 = $archivo2->getClientOriginalName();
+            $archivoNombreOriginal2 = ArchivoSeguro::nombre($archivo2); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
             $archivoNombreNuevo2 = $idEmail.'_'.$archivoNombreOriginal2;
             $upload2 = $archivo2->storeAs($ruta, $archivoNombreNuevo2, 'raiz');
             $enviar2 = '0';
@@ -280,7 +281,7 @@ class CampañaController extends Controller
         if(!empty($request->file('archivo3')))
         {
             $archivo3 = $request->file('archivo3');
-            $archivoNombreOriginal3 = $archivo3->getClientOriginalName();
+            $archivoNombreOriginal3 = ArchivoSeguro::nombre($archivo3); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
             $archivoNombreNuevo3 = $idEmail.'_'.$archivoNombreOriginal3;
             $upload3 = $archivo3->storeAs($ruta, $archivoNombreNuevo3, 'raiz');
             $enviar3 = '0';
@@ -297,7 +298,7 @@ class CampañaController extends Controller
         if(!empty($request->file('archivo4')))
         {
             $archivo4 = $request->file('archivo4');
-            $archivoNombreOriginal4 = $archivo4->getClientOriginalName();
+            $archivoNombreOriginal4 = ArchivoSeguro::nombre($archivo4); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
             $archivoNombreNuevo4 = $idEmail.'_'.$archivoNombreOriginal4;
             $upload4 = $archivo4->storeAs($ruta, $archivoNombreNuevo4, 'raiz');
             $enviar4 = '0';
@@ -484,7 +485,7 @@ class CampañaController extends Controller
         if(!empty($request->file('archivo1')))
         {
             $archivo1 = $request->file('archivo1');
-            $archivoNombreOriginal1 = $archivo1->getClientOriginalName();
+            $archivoNombreOriginal1 = ArchivoSeguro::nombre($archivo1); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
             $archivoNombreNuevo1 = $idEmail.'_'.$archivoNombreOriginal1;
             $upload1 = $archivo1->storeAs($ruta, $archivoNombreNuevo1, 'raiz');
             $enviar1 = '0';
@@ -501,7 +502,7 @@ class CampañaController extends Controller
         if(!empty($request->file('archivo2')))
         {
             $archivo2 = $request->file('archivo2');
-            $archivoNombreOriginal2 = $archivo2->getClientOriginalName();
+            $archivoNombreOriginal2 = ArchivoSeguro::nombre($archivo2); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
             $archivoNombreNuevo2 = $idEmail.'_'.$archivoNombreOriginal2;
             $upload2 = $archivo2->storeAs($ruta, $archivoNombreNuevo2, 'raiz');
             $enviar2 = '0';
@@ -518,7 +519,7 @@ class CampañaController extends Controller
         if(!empty($request->file('archivo3')))
         {
             $archivo3 = $request->file('archivo3');
-            $archivoNombreOriginal3 = $archivo3->getClientOriginalName();
+            $archivoNombreOriginal3 = ArchivoSeguro::nombre($archivo3); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
             $archivoNombreNuevo3 = $idEmail.'_'.$archivoNombreOriginal3;
             $upload3 = $archivo3->storeAs($ruta, $archivoNombreNuevo3, 'raiz');
             $enviar3 = '0';
@@ -535,7 +536,7 @@ class CampañaController extends Controller
         if(!empty($request->file('archivo4')))
         {
             $archivo4 = $request->file('archivo4');
-            $archivoNombreOriginal4 = $archivo4->getClientOriginalName();
+            $archivoNombreOriginal4 = ArchivoSeguro::nombre($archivo4); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
             $archivoNombreNuevo4 = $idEmail.'_'.$archivoNombreOriginal4;
             $upload4 = $archivo4->storeAs($ruta, $archivoNombreNuevo4, 'raiz');
             $enviar4 = '0';

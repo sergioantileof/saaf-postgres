@@ -6,6 +6,7 @@ use App\Models\Email;
 use App\Models\EmailArchivo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
+use App\Support\ArchivoSeguro;
 
 class RequerimientoController extends Controller
 {
@@ -37,7 +38,7 @@ class RequerimientoController extends Controller
         if(!empty($request->file('archivoNuevo1')))
         {
             $archivo1 = $request->file('archivoNuevo1');
-            $archivoNombreOriginal1 = $archivo1->getClientOriginalName();
+            $archivoNombreOriginal1 = ArchivoSeguro::nombre($archivo1); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
             $archivoNombreNuevo1 = $idEmail.'_'.$archivoNombreOriginal1;
             $upload1 = $archivo1->storeAs($ruta, $archivoNombreNuevo1, 'raiz');
             $enviar1 = (empty($request->input('enviar1'))) ? '0' : '1';
@@ -56,7 +57,7 @@ class RequerimientoController extends Controller
         if(!empty($request->file('archivoNuevo2')))
         {
             $archivo2 = $request->file('archivoNuevo2');
-            $archivoNombreOriginal2 = $archivo2->getClientOriginalName();
+            $archivoNombreOriginal2 = ArchivoSeguro::nombre($archivo2); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
             $archivoNombreNuevo2 = $idEmail.'_'.$archivoNombreOriginal2;
             $upload2 = $archivo2->storeAs($ruta, $archivoNombreNuevo2, 'raiz');
             $enviar2 = (empty($request->input('enviar2'))) ? '0' : '1';
@@ -75,7 +76,7 @@ class RequerimientoController extends Controller
         if(!empty($request->file('archivoNuevo3')))
         {
             $archivo3 = $request->file('archivoNuevo3');
-            $archivoNombreOriginal3 = $archivo3->getClientOriginalName();
+            $archivoNombreOriginal3 = ArchivoSeguro::nombre($archivo3); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
             $archivoNombreNuevo3 = $idEmail.'_'.$archivoNombreOriginal3;
             $upload3 = $archivo3->storeAs($ruta, $archivoNombreNuevo3, 'raiz');
             $enviar3 = (empty($request->input('enviar3'))) ? '0' : '1';

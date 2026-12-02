@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
+use App\Support\ArchivoSeguro;
 
 class DetalleNominasListado extends Component
 {
@@ -113,7 +114,7 @@ class DetalleNominasListado extends Component
         $dirTemporal = "temporal/";
         
         $extensionFile =  $this->excel->getClientOriginalExtension();
-        $nameFile =  $this->excel->getClientOriginalName();
+        $nameFile = ArchivoSeguro::nombre($this->excel); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
         
         $path = $this->excel->storeAs($dirTemporal, $nameFile, 'public');
 

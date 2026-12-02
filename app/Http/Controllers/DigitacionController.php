@@ -21,6 +21,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
+use App\Support\ArchivoSeguro;
 
 class DigitacionController extends Controller
 {
@@ -648,13 +649,16 @@ class DigitacionController extends Controller
                 {
                     $uniqid = uniqid();
                     $time = time();
-                    $archivoNombre = $deudaId . '_' . $archivo->getClientOriginalName();
+                    $archivoNombre = $deudaId . '_' . ArchivoSeguro::nombre($archivo); // SEGURIDAD: nombre saneado (sin rutas ni extensiones ejecutables)
 
-                    $archivo->move(public_path($rutaStore), $archivoNombre);
-                    $disk->put($rutaStore.$archivoNombre, public_path($rutaStore.$archivoNombre));
-                    
-                    //Eliminar el archivo del servidor
-                    unlink(public_path($rutaStore.$archivoNombre));
+                    // CORRECCIÓN: se sube el contenido directamente al disco, sin pasar por la
+                    // carpeta pública. Antes se movía a public/ (accesible desde la web) y luego
+                    // se guardaba en el disco el texto de la ruta, no el contenido del archivo.
+                    $stream = fopen($archivo->getRealPath(), 'r');
+                    $disk->put($rutaStore.$archivoNombre, $stream);
+                    if (is_resource($stream)) {
+                        fclose($stream);
+                    }
 
                     $archivos[] = $rutaStore.$archivoNombre;
                 }
