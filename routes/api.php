@@ -22,18 +22,8 @@ GET|HEAD  oauth/tokens .........................................................
 DELETE    oauth/tokens/{token_id} ................................................................................................. passport.tokens.destroy › Laravel\Passport › AuthorizedAccessTokenController@destroy  
 */
 
-Route::get('requerimientoSubcategoria', [App\Http\Controllers\RequerimientoSubcategoriaController::class, 'requerimientoSubcategoria'])->name('api.requerimiento.subcategoria');
-Route::get('proceso/{idProceso}/{estado}', [App\Http\Controllers\Api\ProcesoController::class, 'update'])->name('api.proceso.update.estado');
-
-Route::prefix('graficos')->group(function () {
-    Route::get('graficoEventoEntrega', [App\Http\Controllers\GraficosController::class, 'graficoEventoEntrega'])->name('api.graficos.evento.entrega');
-    Route::get('graficoEventoLectura', [App\Http\Controllers\GraficosController::class, 'graficoEventoLectura'])->name('api.graficos.evento.lectura');
-    Route::get('graficoColectivoTotalDia/{id}', [App\Http\Controllers\GraficosController::class, 'graficoColectivoTotalDia'])->name('api.graficos.colectivo.total.dia');
-    Route::get('detalleEvento/{label}/{evento}', [App\Http\Controllers\Api\EnvioEmailDetalleController::class, 'detalleEvento'])->name('api.graficos.detalle.evento');
-    Route::get('detalleEventoLlamadas/{label}/{evento}', [App\Http\Controllers\Api\EventoGraficoController::class, 'detalleEventoLlamadas'])->name('api.graficos.detalle.evento.llamadas');
-    Route::get('detalleEventoCampaña/{label}/{evento}', [App\Http\Controllers\Api\EventoGraficoController::class, 'detalleEventoCampaña'])->name('api.graficos.detalle.evento.campaña');
-    Route::get('detalleEventoBitacoras/{label}/{evento}', [App\Http\Controllers\Api\EventoGraficoController::class, 'detalleEventoBitacoras'])->name('api.graficos.detalle.evento.bitacoras');
-});
+// SEGURIDAD: las rutas requerimientoSubcategoria, proceso/{idProceso}/{estado} y graficos/*
+// se movieron a routes/web.php dentro de un grupo con auth:sanctum (misma URL y mismo nombre).
 
 Route::middleware([EnsureClientIsResourceOwner::class, LogApiConsumo::class, 'throttle:api/v1'])->prefix('v1')->group(function () {
 

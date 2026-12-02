@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\FormField;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -15,10 +14,10 @@ Route::middleware(['web'])->group(function () {
     Route::get('/saml/sls', [\App\Http\Controllers\SAMLController::class, 'sls'])->name('saml.sls');
     // ---- Diagnóstico: ver si quedaste autenticado con la sesión web ----
     Route::get('/saml/ping', function () {
+        // SEGURIDAD: no se expone el identificador de sesión.
         return response()->json([
             'auth' => auth()->check(),
             'user' => optional(auth()->user())->email,
-            'session_id' => session()->getId(),
         ]);
     })->name('saml.ping');
     // ---- Ruta interna mínima para aterrizar tras el SSO ----
@@ -28,7 +27,6 @@ Route::middleware(['web'])->group(function () {
             'ok'    => true,
             'email' => optional(auth()->user())->email,
             'guard' => auth()->getDefaultDriver(),
-            'sid'   => session()->getId(),
         ]);
     })->middleware('auth')->name('intranet');
 });
@@ -45,29 +43,53 @@ Route::get('/health/db', function () {
             'latency_ms'  => $time,
         ], 200);
     } catch (\Throwable $e) {
+        // SEGURIDAD: el detalle del error queda en el log, no en la respuesta pública.
+        \Illuminate\Support\Facades\Log::error('Health DB: '.$e->getMessage());
+
         return response()->json([
             'status'  => 'ERROR DB',
-            'message' => $e->getMessage(),
         ], 500);
     }
 })->name('health.db');
 Route::get('/health/sura', [\App\Http\Controllers\HealthController::class, 'persona'])->name('health.sura');
 
 Route::get('whatsappRecepcion', [App\Http\Controllers\WhatsappController::class, 'whatsappVerificacion'])->name('whatsapp.verificacion');
-Route::post('whatsappRecepcion', [App\Http\Controllers\WhatsappController::class, 'whatsappRecepcion'])->name('whatsapp.recepcion');
-Route::post('webhookRecepcion', [App\Http\Controllers\WebhookController::class, 'webhookRecepcion'])->name('webhook.recepcion');
+Route::post('whatsappRecepcion', [App\Http\Controllers\WhatsappController::class, 'whatsappRecepcion'])->middleware('webhook.whatsapp')->name('whatsapp.recepcion');
+// SEGURIDAD: se eliminó la ruta pública de prueba POST webhookRecepcion (no realizaba ninguna acción).
 
 Route::get('/', function(){ return view('web.login.index');})->name('login');
 Route::middleware(['auth:sanctum'])->get('dropzone', [App\Http\Controllers\MainController::class, 'index']);
 Route::middleware(['auth:sanctum'])->post('dropzone/store', [App\Http\Controllers\MainController::class, 'store'])->name('dropzone.store');
-Route::post('postTest', [App\Http\Controllers\MainController::class, 'postTest'])->name('postTest');
-Route::post('respuestaEmailBrevo', [App\Http\Controllers\EmailEnvioController::class, 'respuestaEmailBrevo'])->name('respuestaEmailBrevo');
-Route::post('brevoRespuestas', [App\Http\Controllers\EmailEnvioController::class, 'brevoRespuestas'])->name('brevoRespuestas');
-Route::get('enviaEmailApi', [App\Http\Controllers\EmailApiController::class, 'enviaEmailApi'])->name('envia.email.api');
-Route::post('estadosEmailApi', [App\Http\Controllers\EmailApiController::class, 'estadosEmailApi'])->name('estados.email.api');
-Route::get('carga', [App\Http\Controllers\ImportadorController::class, 'importarCartolaAutomatica'])->name('carga');
-Route::get('/ocr-ci', [App\Http\Controllers\OcrCiChileController::class, 'showForm'])->name('ocr.ci.form');
-Route::post('/ocr-ci', [App\Http\Controllers\OcrCiChileController::class, 'analyze'])->name('ocr.ci.analyze');
+// SEGURIDAD: se eliminaron las rutas públicas de prueba POST postTest y GET enviaEmailApi.
+// Webhooks de Brevo: validan el token compartido (?token=BREVO_WEBHOOK_TOKEN).
+Route::post('respuestaEmailBrevo', [App\Http\Controllers\EmailEnvioController::class, 'respuestaEmailBrevo'])->middleware('webhook.brevo')->name('respuestaEmailBrevo');
+Route::post('brevoRespuestas', [App\Http\Controllers\EmailEnvioController::class, 'brevoRespuestas'])->middleware('webhook.brevo')->name('brevoRespuestas');
+Route::post('estadosEmailApi', [App\Http\Controllers\EmailApiController::class, 'estadosEmailApi'])->middleware('webhook.brevo')->name('estados.email.api');
+// Importación automática de cartolas: sólo con el token interno (cron / procesos).
+Route::get('carga', [App\Http\Controllers\ImportadorController::class, 'importarCartolaAutomatica'])->middleware('token.interno')->name('carga');
+// OCR de cédula: requiere sesión iniciada.
+Route::middleware(['auth:sanctum'])->group(function () {
+    Route::get('/ocr-ci', [App\Http\Controllers\OcrCiChileController::class, 'showForm'])->name('ocr.ci.form');
+    Route::post('/ocr-ci', [App\Http\Controllers\OcrCiChileController::class, 'analyze'])->name('ocr.ci.analyze');
+});
+
+// SEGURIDAD: endpoints JSON usados por las páginas internas vía AJAX. Antes estaban en
+// routes/api.php sin autenticación; ahora exigen la sesión del usuario. Se conservan la
+// URL (/api/...) y el nombre de cada ruta, por lo que las vistas no cambian.
+Route::middleware(['auth:sanctum'])->prefix('api')->group(function () {
+    Route::get('requerimientoSubcategoria', [App\Http\Controllers\RequerimientoSubcategoriaController::class, 'requerimientoSubcategoria'])->name('api.requerimiento.subcategoria');
+    Route::get('proceso/{idProceso}/{estado}', [App\Http\Controllers\Api\ProcesoController::class, 'update'])->name('api.proceso.update.estado');
+
+    Route::prefix('graficos')->group(function () {
+        Route::get('graficoEventoEntrega', [App\Http\Controllers\GraficosController::class, 'graficoEventoEntrega'])->name('api.graficos.evento.entrega');
+        Route::get('graficoEventoLectura', [App\Http\Controllers\GraficosController::class, 'graficoEventoLectura'])->name('api.graficos.evento.lectura');
+        Route::get('graficoColectivoTotalDia/{id}', [App\Http\Controllers\GraficosController::class, 'graficoColectivoTotalDia'])->name('api.graficos.colectivo.total.dia');
+        Route::get('detalleEvento/{label}/{evento}', [App\Http\Controllers\Api\EnvioEmailDetalleController::class, 'detalleEvento'])->name('api.graficos.detalle.evento');
+        Route::get('detalleEventoLlamadas/{label}/{evento}', [App\Http\Controllers\Api\EventoGraficoController::class, 'detalleEventoLlamadas'])->name('api.graficos.detalle.evento.llamadas');
+        Route::get('detalleEventoCampaña/{label}/{evento}', [App\Http\Controllers\Api\EventoGraficoController::class, 'detalleEventoCampaña'])->name('api.graficos.detalle.evento.campaña');
+        Route::get('detalleEventoBitacoras/{label}/{evento}', [App\Http\Controllers\Api\EventoGraficoController::class, 'detalleEventoBitacoras'])->name('api.graficos.detalle.evento.bitacoras');
+    });
+});
 
 Route::prefix('productos')->group(function(){
     Route::get('/', [App\Http\Controllers\PublicoController::class, 'productos'])->name('productos');

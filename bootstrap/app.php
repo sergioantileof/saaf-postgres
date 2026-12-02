@@ -26,8 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
             '/whatsappRecepcion',
             '/respuestaEmailBrevo',
             '/brevoRespuestas',
-            '/postTest',
-            '/webhookRecepcion',
+            '/estadosEmailApi',
             '/webhook',
             '/saml/acs',
             'retornoPatPass'
