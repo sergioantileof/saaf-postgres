@@ -36,10 +36,10 @@ class ZonaTabla02 extends Component
             })->all();
 
 
-        $funcion1 = "TIMESTAMPDIFF(YEAR, deudas.fecha_2, NOW())";
+        $funcion1 = "TIMESTAMPDIFF(YEAR, deudas.fecha_2, deudas.periodo)";
         if($this->motorDB === 'pgsql')
         {
-            $funcion1 = "TIMESTAMPDIFF(YEAR, deudas.fecha_2, NOW())";
+            $funcion1 = "TIMESTAMPDIFF(YEAR, deudas.fecha_2, deudas.periodo)";
         }
         
         $queryCalculoTramos = Deuda::query()
@@ -69,7 +69,7 @@ class ZonaTabla02 extends Component
     
         $this->queryTramos = $queryTramos->map(function ($item) use ($total){
             $item->porcentaje = ($total > 0) ? round($item->cantidad * 100 / $total, 2) : 0;
-            $item->tramo_tiempo = (in_array($item->tramo_tiempo, $this->tramos)) ? $this->tramos[$item->tramo_tiempo] : "No Definido";
+            $item->tramo_tiempo = (array_key_exists($item->tramo_tiempo, $this->tramos)) ? $this->tramos[$item->tramo_tiempo] : "No Definido";
             return $item;
         });
                 
