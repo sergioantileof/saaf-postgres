@@ -29,7 +29,7 @@
                 {{-- CSV generado al vuelo: incluye las correcciones guardadas. Abre directo en Excel. --}}
                 <a href="{{ route('form-reader.csv', $document) }}" class="fr-btn fr-btn-sm fr-btn-soft-success" title="Descargar los datos transcritos en CSV (Excel)">⬇ CSV</a>
                 {{-- JSON con la estructura del modelo de cotización OCR (IDs de catálogo de la tabla auxiliares). --}}
-                <a href="{{ route('form-reader.cotizacion', $document) }}" class="fr-btn fr-btn-sm fr-btn-soft-primary" title="Descargar el JSON con la estructura de cotización">⬇ JSON Cotización</a>
+                <a href="{{ route('form-reader.cotizacion', $document) }}" class="fr-btn fr-btn-sm fr-btn-soft-primary" title="Descargar el JSON con la estructura de cotización">⬇ JSON Personalizado</a>
             @endif
             @unless ($bloqueado ?? false)
                 <button type="button" class="fr-btn fr-btn-sm fr-btn-soft-danger" wire:click="reprocesar"
