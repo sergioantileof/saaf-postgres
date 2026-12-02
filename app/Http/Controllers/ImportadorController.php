@@ -3634,8 +3634,6 @@ class ImportadorController extends Controller
             $estado  =  \App\Helpers\ExcepcionHelpers::getExcepcion($e, $nombre, "Fila: " . ($f+1));
             AgendaProceso::updateAgenda($IdAgenda, 17, $estado);
 
-            dd($estado);
-
             $emailProceso->setContenidoValores(['Proceso: ', 'Importación de cartolas', 'Fecha Cartola: ', $fecha_cartola, 'Estado: ', $estado, 'Fecha: ', date('d-m-Y H:i:s'), 'Cliente: ', env('APP_CLIENTE')]);
             $emailProceso->setTo('sergioantileo@k-leu.cl', 'Sergio Antileo');
             $emailProceso->enviarEmailBrevo();

@@ -60,7 +60,8 @@ class EnviarEmailController extends Controller
             
         }
 
-        dd($documentos);
+        // Antes: dd($documentos) (depuración). Se devuelve una respuesta vacía.
+        return response()->noContent();
 
     }
 }

@@ -1438,8 +1438,6 @@ class DeudaController extends Controller
                 $Contenido = ['Proceso: ', $Proceso, 'Período: ', $periodo, 'Ruta: ', $rutaFormateadaServer, 'Mensaje: ', $Mensaje, 'Cliente: ', $ClienteApp];
                 NotificacionesClass::enviarNotificacionProceso($cobroId, $Asunto, $Tags, $Contenido, $EmailUsers, $IdAgenda, $EstadoId, $Mensaje, $Titulo, $categoriaAgenda);     
 
-                dd($Mensaje);
-
                 return false;
                 
             }

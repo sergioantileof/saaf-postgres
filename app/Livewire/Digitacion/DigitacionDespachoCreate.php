@@ -21,7 +21,8 @@ class DigitacionDespachoCreate extends Component
 
     public function crearDespacho()
     {
-        dd("Creando despacho");
+        // Funcionalidad pendiente de implementar (antes: dd()).
+        $this->dispatch('alerta', titulo: 'La creación de despachos aún no está disponible.', icono: 'info');
     }
 
     public function render()

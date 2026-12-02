@@ -68,7 +68,8 @@ class Administrador extends Component
         $expires_in = $resultado['expires_in'];
         $access_token = $resultado['access_token'];
         
-        dd($response->json());
+        // Antes: dd($response->json()), que mostraba la respuesta completa de la API.
+        $this->dispatch('alerta', titulo: 'Token generado ('.$token_type.', expira en '.$expires_in.' s): '.$access_token, icono: 'success');
     }
 
     public function render()

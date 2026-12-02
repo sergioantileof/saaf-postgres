@@ -131,7 +131,10 @@ class RecaudacionHistoriaCommand extends Command
         }catch(\Exception $e)
         {
 
-            dd($e->getMessage() . ' | Line: ' . $e->getLine() . ' | File: ' . $e->getFile() );
+            \Illuminate\Support\Facades\Log::error('RecaudacionHistoriaCommand: '.$e->getMessage(), ['line' => $e->getLine(), 'file' => $e->getFile()]);
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
 
         }
     

@@ -188,7 +188,8 @@ class ChatBandeja extends Component
 
     public function iniciarChat()
     {
-        dd('Iniciarás un nuevo chat');
+        // Funcionalidad pendiente de implementar (antes: dd()).
+        $this->dispatch('alerta', titulo: 'Iniciar un chat nuevo aún no está disponible.', icono: 'info');
     }
     
     public function render()
