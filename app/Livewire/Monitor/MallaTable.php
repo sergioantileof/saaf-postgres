@@ -13,6 +13,7 @@ use DateTime;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class MallaTable extends Component
 {
@@ -24,6 +25,7 @@ class MallaTable extends Component
 
     public int $userId;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $idMallaEncabezado;
     public string $titulo;
     public int $estado_id;
@@ -37,6 +39,7 @@ class MallaTable extends Component
     public string $fechaInicio;
     public string $fechaFin;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $idMallaDetalle;
 
     public ?int $nominaId;

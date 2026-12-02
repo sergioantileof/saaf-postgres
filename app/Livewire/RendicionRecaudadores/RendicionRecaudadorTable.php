@@ -7,6 +7,7 @@ use App\Models\Recaudador;
 use App\Models\RendicionRecaudador;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class RendicionRecaudadorTable extends Component
 {
@@ -15,6 +16,7 @@ class RendicionRecaudadorTable extends Component
     public object $recaudadores;
     public object $discos;
     
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $id;
     public int $recaudador_id;
     public int $disco_id;

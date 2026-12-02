@@ -6,10 +6,12 @@ use App\Models\Auditoria;
 use App\Models\Cobro;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class AuditoriasCreate extends Component
 {
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $titulo;
     public $tipo;

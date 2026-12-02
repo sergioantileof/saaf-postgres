@@ -15,6 +15,7 @@ use Livewire\WithPagination;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use Livewire\Attributes\Locked;
 
 class DeudaTable extends Component
 {
@@ -24,6 +25,7 @@ class DeudaTable extends Component
     public int $cobro_id;
     public string $corredor;
     public int $nomina;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public ?int $idSub;
 
     public object $subnominas;

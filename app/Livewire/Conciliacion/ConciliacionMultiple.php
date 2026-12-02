@@ -12,10 +12,13 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class ConciliacionMultiple extends Component
 {
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $credito_id;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $caja_id;
     public $nomina;
     public $cartola;

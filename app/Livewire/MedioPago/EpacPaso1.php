@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Livewire\Attributes\Locked;
 
 class EpacPaso1 extends Component
 {
@@ -19,6 +20,7 @@ class EpacPaso1 extends Component
     public $imagen2; // Propiedad para la foto subida
     public $imagen; // Propiedad para la foto subida
     public string $imageUrl; // Para mostrar la imagen
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $medioPagoClienteId;
     public object $medioPagoCliente;
 
@@ -26,6 +28,7 @@ class EpacPaso1 extends Component
     public string $imagenReversoUrl; // Para mostrar la imagen
 
     public string $tipo = 'anverso';
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $suscripcionesDocumentoId;
 
     public function mount()

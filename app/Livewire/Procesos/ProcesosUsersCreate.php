@@ -9,12 +9,14 @@ use App\Models\ProcesoUser;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class ProcesosUsersCreate extends Component
 {
 
     public $user;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $procesoId;
     public $emailBandejaId;

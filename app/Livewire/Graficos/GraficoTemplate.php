@@ -5,6 +5,8 @@ namespace App\Livewire\Graficos;
 use App\Models\Deuda;
 use App\Models\GraficoColumna;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
+use App\Support\SqlSeguro;
 
 class GraficoTemplate extends Component
 {
@@ -12,10 +14,12 @@ class GraficoTemplate extends Component
     public $totalColumnas;
     public $arrayGrafico = [];
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $graficoId;
     public $tipografico;
     public $periodo;
     public $cobroId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $labelId;
     public $alto;
     public $espacio;

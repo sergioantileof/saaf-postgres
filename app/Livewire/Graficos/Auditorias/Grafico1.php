@@ -8,10 +8,12 @@ use App\Models\AuditoriasDetalle;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class Grafico1 extends Component
 {
     public $indice;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idContenedor;
     public $titulo;
     public $tituloHtml;

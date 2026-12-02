@@ -9,6 +9,7 @@ use App\Models\Configuracion;
 use App\Models\Subnomina;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class SubnominaListado extends Component
 {
@@ -18,6 +19,7 @@ class SubnominaListado extends Component
     public $nomina;
     public $periodoActual;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $estado_id;
 

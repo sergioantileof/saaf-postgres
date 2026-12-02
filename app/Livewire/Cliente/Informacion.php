@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Transbank\Webpay\Oneclick\MallInscription;
+use Livewire\Attributes\Locked;
 
 class Informacion extends Component
 {
@@ -17,6 +18,7 @@ class Informacion extends Component
     public $user;
     public $tbkToken;
     public $suscripcion;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idCMP;
     public $codigoRespuesta;
 

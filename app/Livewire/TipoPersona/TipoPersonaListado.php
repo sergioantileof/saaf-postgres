@@ -4,11 +4,13 @@ namespace App\Livewire\TipoPersona;
 
 use App\Models\TipoPersona;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class TipoPersonaListado extends Component
 {
     public $personatipos;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $titulo;
 

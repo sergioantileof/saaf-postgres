@@ -8,12 +8,14 @@ use App\Models\Cobro;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Url;
+use Livewire\Attributes\Locked;
 
 class AuditoriasConceptosListado extends Component
 {
     #[Url(as: 't', except: '')]
     public $tituloF = '';
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $titulo;
     public $tipo_valor;
@@ -24,6 +26,7 @@ class AuditoriasConceptosListado extends Component
     public $cobro_id;
     public $user_id;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $auditoria_id;
 
     public $disabled;

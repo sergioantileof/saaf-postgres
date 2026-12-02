@@ -8,10 +8,12 @@ use App\Models\ColumnaNomina;
 use App\Models\Importador;
 use Livewire\Component;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 
 class Respuesta extends Component
 {
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id = 11;
     public $modulos = [];
     public $tipoNomina;

@@ -10,12 +10,14 @@ use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
+use Livewire\Attributes\Locked;
 
 class DeudaAuditoriaTable extends Component
 {
 
     use WithPagination;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $subnomina_id;
     public int $user_id;
 

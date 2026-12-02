@@ -6,9 +6,11 @@ use App\Models\Disco;
 use App\Models\UnificadoresArchivo;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class ArchivoCreate extends Component
 {
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idCli;
     public $titulo;
     public $nombre;

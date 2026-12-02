@@ -6,6 +6,7 @@ use App\Models\Auxiliar;
 use App\Models\Cobro;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class AuxiliaresListado extends Component
 {
@@ -13,6 +14,7 @@ class AuxiliaresListado extends Component
     public $auxiliares;
     public $user;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $grupo;
     public $titulo;

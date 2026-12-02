@@ -6,6 +6,7 @@ use App\Models\Columna;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Url;
+use Livewire\Attributes\Locked;
 
 class ColumnasListado extends Component
 {
@@ -22,6 +23,7 @@ class ColumnasListado extends Component
     public $columnas;
     public $user;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $modulo;
     public $indice;

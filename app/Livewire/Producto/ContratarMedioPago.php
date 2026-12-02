@@ -9,6 +9,7 @@ use App\Models\ProductosPlanesDetalle;
 use App\Models\SuscripcionesMediosPago;
 use App\Models\User;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class ContratarMedioPago extends Component
 {
@@ -19,7 +20,9 @@ class ContratarMedioPago extends Component
 
     public $slug;
     public $userId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $planId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $empresaId;
 
     public $precio;
@@ -31,6 +34,7 @@ class ContratarMedioPago extends Component
     public $medioPago;
     public $periodicidad;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $flujoId;
     public $flujoCiclo;
 

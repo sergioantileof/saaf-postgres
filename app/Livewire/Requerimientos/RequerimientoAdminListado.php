@@ -5,12 +5,14 @@ namespace App\Livewire\Requerimientos;
 use App\Models\RequerimientoCategoria;
 use App\Models\RequerimientoSubcategoria;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class RequerimientoAdminListado extends Component
 {
     public $categorias;
     public $subcategorias;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idSub;
     public $tituloMod;
     public $sla_tipoMod;

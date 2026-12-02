@@ -4,11 +4,13 @@ namespace App\Livewire\Graficos\CobranzaRecaudacion;
 
 use App\Models\Subnomina;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class EvolucionAsegurados extends Component
 {
     
     public int $cobroId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public string $graficoId;
 
     public string $titulo;

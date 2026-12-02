@@ -9,12 +9,15 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
+use App\Support\ArchivoSeguro;
 
 class TemplatesListado extends Component
 {
 
     use WithFileUploads;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
 
     public $templates;

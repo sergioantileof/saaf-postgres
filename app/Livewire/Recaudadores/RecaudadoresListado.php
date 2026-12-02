@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
+use Livewire\Attributes\Locked;
 
 class RecaudadoresListado extends Component
 {
@@ -23,6 +24,7 @@ class RecaudadoresListado extends Component
 
     public User $user;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public ?int $id;
     public ?int $rut;
     public ?string $dv;

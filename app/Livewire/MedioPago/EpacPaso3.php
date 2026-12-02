@@ -12,9 +12,11 @@ use App\Models\Suscripcion;
 use App\Models\SuscripcionesDocumento;
 use Illuminate\Support\Str;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class EpacPaso3 extends Component
 {
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $medioPagoClienteId;
     public object $medioPagoCliente;
     public string $appCliente;

@@ -5,9 +5,11 @@ namespace App\Livewire\Graficos\Auditorias;
 use App\Models\CampaignRequirement;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class Grafico2 extends Component
 {
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idContenedor;
     public $titulo;
     public $espacio;

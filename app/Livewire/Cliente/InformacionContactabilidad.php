@@ -4,11 +4,13 @@ namespace App\Livewire\Cliente;
 
 use App\Models\Contacto;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class InformacionContactabilidad extends Component
 {
     public $user;
     public $contactos, $contacto;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idContacto;
 
     public $valor, $tipo, $codigo, $nombre, $destino, $comuna, $ciudad, $observacion, $estadoId;

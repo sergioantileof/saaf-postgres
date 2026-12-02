@@ -7,6 +7,7 @@ use App\Models\ComprobanteConceptosGrupo;
 use App\Models\Estado;
 use App\Models\EstadoModulo;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class CodigosComprobantesListado extends Component
 {
@@ -14,6 +15,7 @@ class CodigosComprobantesListado extends Component
     public $comprobantesConceptos;
     public $comprobantesConceptosGrupos;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $codigo;
     public $titulo;

@@ -15,6 +15,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 
 class LlamadasListado extends Component
 {
@@ -41,9 +42,11 @@ class LlamadasListado extends Component
     public $cliente;
     public $deudas;
     public $numeroBuscado;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idLlamada;
     public $resultadoBase64;
     public $audioResultadoBase64;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $uniqueId;
     public $number;
     public $type;

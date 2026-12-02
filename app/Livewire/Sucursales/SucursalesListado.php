@@ -4,9 +4,11 @@ namespace App\Livewire\Sucursales;
 
 use App\Models\Sucursal;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class SucursalesListado extends Component
 {
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $sucursales;
 

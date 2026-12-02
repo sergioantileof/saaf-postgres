@@ -5,6 +5,7 @@ namespace App\Livewire\TareasProgramadas;
 use App\Models\TareasProgramada;
 use Livewire\Component;
 use Livewire\Attributes\Url;
+use Livewire\Attributes\Locked;
 
 class TareasProgramadasListado extends Component
 {
@@ -22,6 +23,7 @@ class TareasProgramadasListado extends Component
     public $periodicidades;
     public $tareas;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $comando;
     public $cron;

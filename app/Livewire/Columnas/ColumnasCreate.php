@@ -5,6 +5,7 @@ namespace App\Livewire\Columnas;
 use App\Models\Columna;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class ColumnasCreate extends Component
 {
@@ -12,6 +13,7 @@ class ColumnasCreate extends Component
     public $columnas;
     public $user;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $modulo;
     public $indice;

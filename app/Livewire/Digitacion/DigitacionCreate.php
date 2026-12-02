@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class DigitacionCreate extends Component
 {
@@ -26,6 +27,7 @@ class DigitacionCreate extends Component
     public array $selectedPolizas = [];
 
     public object $polizas;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $id;
     public string $proceso;
     public ?string $rut;

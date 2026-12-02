@@ -6,12 +6,14 @@ use App\Models\Deuda;
 use App\Models\Estado;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class RecaudacionEfectividad extends Component
 {
 
     public string $periodoActual;
     public int $cobroId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public string $graficoId;
 
     public string $titulo;

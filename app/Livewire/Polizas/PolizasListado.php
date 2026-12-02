@@ -8,6 +8,7 @@ use App\Models\Poliza;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Url;
+use Livewire\Attributes\Locked;
 
 class PolizasListado extends Component
 {
@@ -22,6 +23,7 @@ class PolizasListado extends Component
     public $polizas;
     public $user;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $codigo;
     public $contratante_rut;

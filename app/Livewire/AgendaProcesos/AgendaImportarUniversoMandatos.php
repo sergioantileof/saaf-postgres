@@ -7,6 +7,7 @@ use App\Models\Banco;
 use App\Models\ConfiguracionesGlobal;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class AgendaImportarUniversoMandatos extends Component
 {
@@ -17,6 +18,7 @@ class AgendaImportarUniversoMandatos extends Component
     public $fecha_ejecucion;
     public $hora_ejecucion;
     public array $tiposUniversos = [];
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $idDiscoUniversos;
     public string $rutaAlmacenamiento;
 

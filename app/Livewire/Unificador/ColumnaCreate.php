@@ -8,10 +8,13 @@ use App\Models\UnificadoresArchivo;
 use App\Models\UnificadoresColumna;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class ColumnaCreate extends Component
 {
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idCliente;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idArch;
     public $unificadorArchivo;
     public $columnas;

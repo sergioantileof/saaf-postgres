@@ -6,13 +6,16 @@ use App\Models\Disco;
 use App\Models\UnificadoresCliente;
 use App\Models\UnificadoresArchivo;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class ArchivoListado extends Component
 {
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idCli;
     public $unificadorCliente;
     public $unificadoresArchivos;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $titulo;
     public $nombre;

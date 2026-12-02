@@ -4,15 +4,19 @@ namespace App\Livewire\MedioPago;
 
 use App\Models\ClienteMedioPago;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class DetalleInscripcion extends Component
 {
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $clienteId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $medioPagoClienteId;
     public object $medioPagoCliente;
     public int|null $folio;
     public int|null $folioCodigo;
     public int $estadoId = 28;//Validado
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $estadoActualId;
 
     public string|null $mensaje;

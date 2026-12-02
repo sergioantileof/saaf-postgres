@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class ComprobanteTable extends Component
 {
@@ -23,6 +24,7 @@ class ComprobanteTable extends Component
 
     public ?Caja $caja;
     public ?User $user;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $caja_id;
     public bool $forzarCierre = false;
 

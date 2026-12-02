@@ -7,10 +7,12 @@ use App\Models\AuditoriasConcepto;
 use App\Models\Cobro;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class AuditoriasConceptosCreate extends Component
 {
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $titulo;
     public $tipo_valor;
@@ -21,6 +23,7 @@ class AuditoriasConceptosCreate extends Component
     public $cobro_id;
     public $user_id;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $auditoria_id;
 
     public $disabled;

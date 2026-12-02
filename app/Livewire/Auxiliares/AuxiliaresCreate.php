@@ -6,12 +6,14 @@ use App\Models\Auxiliar;
 use App\Models\Cobro;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class AuxiliaresCreate extends Component
 {
 
     public $user;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $grupo;
     public $titulo;

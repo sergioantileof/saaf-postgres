@@ -15,11 +15,13 @@ use App\Models\RequerimientoSubcategoria;
 use Illuminate\Support\Facades\Session;
 use Livewire\Component;
 use PHPMailer\PHPMailer\Exception;
+use Livewire\Attributes\Locked;
 
 class Visualizacion extends Component
 {
 
     public $urlLogo;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idEmail;
     public $estadoId = 20;
     public $mensaje;

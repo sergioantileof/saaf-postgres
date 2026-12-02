@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Throwable;
+use Livewire\Attributes\Locked;
 
 /**
  * Configuración de la relación entre las claves de los formularios transcritos y los
@@ -49,6 +50,7 @@ class FormMappingConfig extends Component
     public bool $nuevoObligatorio = false;
 
     /* Edición de reglas */
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public ?int $editandoId = null;
     public string $editClave = '';
     public ?int $editCampoId = null;

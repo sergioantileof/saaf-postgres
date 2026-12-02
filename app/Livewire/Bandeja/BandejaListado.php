@@ -6,12 +6,14 @@ use App\Models\Cobro;
 use App\Models\ConfiguracionesBandeja;
 use App\Models\EmailBandeja;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class BandejaListado extends Component
 {
     public $bandejas;
     public $nominas;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $titulo;
     public $servidor;

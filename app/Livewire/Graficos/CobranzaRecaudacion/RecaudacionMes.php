@@ -6,11 +6,13 @@ use App\Models\Banco;
 use App\Models\Deuda;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class RecaudacionMes extends Component
 {
     public string $periodoActual;
     public int $cobroId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public string $graficoId;
 
     public string $titulo;

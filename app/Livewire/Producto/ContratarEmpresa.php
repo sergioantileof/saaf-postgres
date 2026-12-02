@@ -9,6 +9,7 @@ use App\Models\ProductosPlan;
 use App\Models\User;
 use App\Rules\ValidaRutRule;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class ContratarEmpresa extends Component
 {
@@ -17,6 +18,7 @@ class ContratarEmpresa extends Component
     public Empresa $empresa;
     public string $slug;
     public int $userId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $empresaId;
 
     public string $razonSocial;
@@ -29,6 +31,7 @@ class ContratarEmpresa extends Component
     public string $persona;
     public string $email;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $flujoId;
     public int $flujoCiclo;
 

@@ -12,6 +12,7 @@ use Livewire\Component;
 use Livewire\Attributes\Url;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 
 class Formulario extends Component
 {
@@ -28,6 +29,7 @@ class Formulario extends Component
     public $mensajeError;
     public $mensajeOTP = false;
     public $userId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $empresaId;
     public $userRut;
     public $userCelular;
@@ -51,6 +53,7 @@ class Formulario extends Component
 
     public $codigo;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $templateId;
 
     public $urlLogo;

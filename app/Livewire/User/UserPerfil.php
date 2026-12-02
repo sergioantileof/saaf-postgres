@@ -8,11 +8,13 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Livewire\WithFileUploads;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class UserPerfil extends Component
 {
     use WithFileUploads;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $celular;
     public $email;

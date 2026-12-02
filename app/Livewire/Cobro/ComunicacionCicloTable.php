@@ -7,17 +7,21 @@ use App\Models\Template;
 use Illuminate\Support\Facades\Storage;
 use Livewire\WithFileUploads;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
+use App\Support\ArchivoSeguro;
 
 class ComunicacionCicloTable extends Component
 {
 
     use WithFileUploads;
     
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $comunicacionId;
     public $cobroId;
     public $templates;
     public $comunicacionesCiclos;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idComunicacionCiclo;
     public $metodo;
     public $accion;

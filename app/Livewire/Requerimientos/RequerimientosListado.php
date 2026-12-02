@@ -30,6 +30,7 @@ use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Log;
+use Livewire\Attributes\Locked;
 
 class RequerimientosListado extends Component
 {
@@ -100,6 +101,7 @@ class RequerimientosListado extends Component
     public $userName;
     public $estadoTitulo;
     
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idEmail;
 
     #[Url(as: 'ids', except: [])]

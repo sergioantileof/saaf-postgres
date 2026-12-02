@@ -6,6 +6,7 @@ use App\Models\Boveda;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class BovedasCreate extends Component
 {
@@ -13,6 +14,7 @@ class BovedasCreate extends Component
     public $bovedas;
     public $user;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $titulo;
     public $subtitulo;

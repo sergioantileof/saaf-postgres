@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class SubnominaListadoActivas extends Component
 {
@@ -37,6 +38,7 @@ class SubnominaListadoActivas extends Component
     //public $subnominas;
     public $nomina;
     public $periodoActual;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $accionEliminacion;
     public $apellidoPaterno = false;

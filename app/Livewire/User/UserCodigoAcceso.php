@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
+use Livewire\Attributes\Locked;
 
 class UserCodigoAcceso extends Component
 {
@@ -34,6 +35,7 @@ class UserCodigoAcceso extends Component
     public $nominas;
 
     public $tipoAcceso;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $userAccesoId;
     public $nominaId;
 

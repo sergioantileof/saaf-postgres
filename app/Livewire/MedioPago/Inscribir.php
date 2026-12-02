@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use LaravelQRCode\Facades\QRCode;
 use Livewire\Attributes\Url;
+use Livewire\Attributes\Locked;
 
 class Inscribir extends Component
 {
@@ -98,11 +99,13 @@ class Inscribir extends Component
 
     public int $subnominaId;
     public int $cobroId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $empresaId;
     public int $estadoId;
     public string $path;
     public string $url;
     public string $urlQR;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $empleadorId;
     public string $rutDvEmp;
     public string $razonSocial;
@@ -110,6 +113,7 @@ class Inscribir extends Component
     public string $encargado;
     public string $telefonoEmpresa;
     public object $disk;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $medioPagoClienteId;
     public string $moneda;
     

@@ -4,6 +4,7 @@ namespace App\Livewire\Agrupadores;
 
 use App\Models\Agrupador;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class AgrupadorListado extends Component
 {
@@ -11,6 +12,7 @@ class AgrupadorListado extends Component
     public $agrupadores;
 
     public $disabled;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $key;
     public $titulo;

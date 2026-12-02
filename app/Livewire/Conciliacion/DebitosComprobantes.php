@@ -20,6 +20,8 @@ use Livewire\WithPagination;
 use Livewire\WithFileUploads;
 use Livewire\Attributes\Url;
 use Maatwebsite\Excel\Facades\Excel;
+use Livewire\Attributes\Locked;
+use App\Support\ArchivoSeguro;
 
 class DebitosComprobantes extends Component
 {
@@ -61,6 +63,7 @@ class DebitosComprobantes extends Component
 
     //Procesos individuales
     public ?int $debitoId = NULL;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public ?int $comprobanteId = NULL;
     public ?int $rut = NULL;
     public ?string $contrato = NULL;

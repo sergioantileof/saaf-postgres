@@ -19,6 +19,7 @@ use Livewire\Component;
 use Illuminate\Validation\Rules\Password;
 use PhpParser\Node\Expr\Empty_;
 use Spatie\Permission\Models\Role;
+use Livewire\Attributes\Locked;
 
 class Registro extends Component
 {
@@ -76,9 +77,12 @@ class Registro extends Component
     public $password;
     public $password_confirm;
     public $estadoId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $empresaId;
     public $cobroId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $cargoId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $clienteId;
 
     public $respuesta;

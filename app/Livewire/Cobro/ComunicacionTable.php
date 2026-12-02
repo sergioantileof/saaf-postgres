@@ -10,12 +10,14 @@ use App\Models\Subnomina;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Locked;
 
 class ComunicacionTable extends Component
 {
     public int $cobroId;
     public object $comunicaciones;
     public object $nomina;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $idComunicacion;
     public int $cobro_id;
     public string $titulo;

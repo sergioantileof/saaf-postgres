@@ -16,11 +16,13 @@ use Illuminate\Support\Facades\Mail;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Livewire\Attributes\Locked;
 
 class SinEnvios extends Component
 {
     use WithPagination;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $subnomina_id;
     public $registrosPagina = 35;
 

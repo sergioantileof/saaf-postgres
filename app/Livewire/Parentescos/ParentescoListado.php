@@ -4,12 +4,14 @@ namespace App\Livewire\Parentescos;
 
 use App\Models\Parentesco;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class ParentescoListado extends Component
 {
 
     public $parentescos;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $codigo;
     public $titulo;

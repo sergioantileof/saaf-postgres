@@ -11,6 +11,7 @@ use App\Models\UserCobro;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class NominaClonar extends Component
 {
@@ -19,6 +20,7 @@ class NominaClonar extends Component
     public $nominaId;
 
     public $columnas;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $userEmpresaId;
     public $nomina_id;
 

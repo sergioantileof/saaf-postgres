@@ -5,6 +5,7 @@ namespace App\Livewire\ApiGestion;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class Administrador extends Component
 {
@@ -14,6 +15,7 @@ class Administrador extends Component
 
     public $name;
     public $grant_type;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $client_id;
     public $client_secret;
     public $username;

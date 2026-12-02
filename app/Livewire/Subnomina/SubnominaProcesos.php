@@ -10,12 +10,16 @@ use App\Models\Subnomina;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class SubnominaProcesos extends Component
 {
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idSubnomina;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idNomina;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idProceso;
     public $tituloProceso;
     public $tituloSubnomina;

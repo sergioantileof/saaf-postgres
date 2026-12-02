@@ -15,6 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class NominaConfiguracionClonar extends Component
 {
@@ -25,6 +26,7 @@ class NominaConfiguracionClonar extends Component
     public ColumnaInforme|Collection $columnasInformes;
     public Grafico|Collection $columnasGraficos;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $userEmpresaId;
     public int $nomina_id;
 

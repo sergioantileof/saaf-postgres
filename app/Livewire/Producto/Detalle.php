@@ -5,12 +5,14 @@ namespace App\Livewire\Producto;
 use App\Models\ProductosPlan;
 use App\Models\ProductosPlanesDetalle;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class Detalle extends Component
 {
     public object $productoPlan;
     public object $productosPlanesDetalles;
     public string $slug;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $planId;
 
     public function mount()

@@ -13,6 +13,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Throwable;
+use Livewire\Attributes\Locked;
 
 /**
  * Detalle del caso: datos del cliente, intentos de llamada, transcripción y conclusión.
@@ -23,6 +24,7 @@ class CaseShow extends Component
 {
     public CallCase $case;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public ?int $selectedCallId = null;
 
     public string $reviewerNotes = '';

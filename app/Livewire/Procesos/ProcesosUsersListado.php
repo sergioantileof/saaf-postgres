@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Url;
+use Livewire\Attributes\Locked;
 
 class ProcesosUsersListado extends Component
 {
@@ -30,6 +31,7 @@ class ProcesosUsersListado extends Component
     public $userId = '';
     public $estadoId = '';
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $disabled;
 

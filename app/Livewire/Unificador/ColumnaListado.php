@@ -8,15 +8,18 @@ use App\Models\UnificadoresColumna;
 use App\Models\UnificadoresArchivo;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class ColumnaListado extends Component
 {
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idArch;
     public $unificadorArchivo;
     public $unificadoresColumnas;
     public $columnas;
     public $columnasNominas;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $columna_id;
     public $columna_nomina_id;

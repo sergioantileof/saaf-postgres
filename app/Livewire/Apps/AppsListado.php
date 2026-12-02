@@ -6,6 +6,7 @@ use App\Models\App;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Request;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class AppsListado extends Component
 {
@@ -13,6 +14,7 @@ class AppsListado extends Component
     public $appsLabels;
     public $user;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $titulo;
     public $tipo;

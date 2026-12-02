@@ -12,13 +12,16 @@ use App\Models\User;
 use Livewire\Component;
 use Spatie\Permission\Models\Role;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 
 class Contratar extends Component
 {
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $idRolDefault = 2;
     public object $productoPlan;
     public string $slug;
     public int $userId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $flujoId;
     public int $codigoOTP;
     public bool $verificar = false;
@@ -28,6 +31,7 @@ class Contratar extends Component
     public string $password;
     public string $confirmpassword;
     public bool $verificacion = false;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $empresaId;
 
     protected $rules = [

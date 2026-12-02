@@ -5,6 +5,7 @@ namespace App\Livewire\Globales;
 use App\Models\ConfiguracionesGlobal;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class GlobalesListado extends Component
 {
@@ -12,6 +13,7 @@ class GlobalesListado extends Component
     public $confiGlobales;
     public $user;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $grupo;
     public $subgrupo;

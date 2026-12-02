@@ -18,6 +18,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Maatwebsite\Excel\Facades\Excel;
+use Livewire\Attributes\Locked;
 
 class Listado extends Component
 {
@@ -33,6 +34,7 @@ class Listado extends Component
     public $operadorFiltro = '';//ig, ma, me
 
     public $user;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idEncabezadoActualizar;
     public $idEstadoActualizar;
     public $rendicionesEncabezados;
@@ -53,6 +55,7 @@ class Listado extends Component
 
     public object $pendientesDeudas;
     public object $pendientesRendiciones;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $encabezadoId;
 
     public array $estados;    

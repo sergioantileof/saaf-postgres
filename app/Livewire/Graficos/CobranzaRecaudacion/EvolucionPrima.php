@@ -6,11 +6,13 @@ use App\Models\Deuda;
 use App\Models\Subnomina;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class EvolucionPrima extends Component
 {
     
     public int $cobroId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public string $graficoId;
 
     public string $titulo;

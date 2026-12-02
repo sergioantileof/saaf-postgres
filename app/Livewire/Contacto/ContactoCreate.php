@@ -7,6 +7,7 @@ use Livewire\Component;
 use App\Models\Contacto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 
 class ContactoCreate extends Component
 {
@@ -24,6 +25,7 @@ class ContactoCreate extends Component
     public $observacion;
     public $cobro_id;
     public $empresa_id;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idDeuda;
     public $clientes;
     public $user;

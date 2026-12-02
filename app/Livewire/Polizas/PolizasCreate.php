@@ -6,12 +6,14 @@ use App\Helpers\Rut;
 use App\Models\Poliza;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class PolizasCreate extends Component
 {
 
     public $user;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $codigo;
     public $contratante_rut;

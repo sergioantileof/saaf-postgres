@@ -5,12 +5,14 @@ namespace App\Livewire\Unificador;
 use App\Models\Cobro;
 use App\Models\UnificadoresCliente;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class ClienteListado extends Component
 {
     public $unificadoresClientes;
     public $nominas;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $titulo;
     public $cobro_id;

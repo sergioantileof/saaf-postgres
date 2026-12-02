@@ -4,9 +4,11 @@ namespace App\Livewire\Deuda;
 
 use App\Models\Deuda;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class DeudaImagenes extends Component
 {
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $deudaId;
     public $detalle;
     public $imagen;

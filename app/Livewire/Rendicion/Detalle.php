@@ -25,6 +25,7 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Livewire\Attributes\Locked;
 
 class Detalle extends Component
 {
@@ -76,6 +77,7 @@ class Detalle extends Component
     public $divididas = '';
     
     public $cobroId = 1;//por defecto la primera nómina configurada
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idEncabezado;
 
     public $creditosElegidos;
@@ -84,6 +86,7 @@ class Detalle extends Component
     public $user;
     public $infoCartolas;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idRendicion;
     public $nroDepositoModificar;
     public $ctaCteModificar;

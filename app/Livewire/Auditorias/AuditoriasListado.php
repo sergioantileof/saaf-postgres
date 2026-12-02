@@ -7,12 +7,14 @@ use App\Models\Cobro;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Url;
+use Livewire\Attributes\Locked;
 
 class AuditoriasListado extends Component
 {
     #[Url(as: 't', except: '')]
     public $tituloF = '';
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $titulo;
     public $tipo;

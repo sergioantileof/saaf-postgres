@@ -5,6 +5,7 @@ namespace App\Livewire\Graficos\Generales\Sponsor;
 use App\Models\Subnomina;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class Grafico2 extends Component
 {
@@ -14,6 +15,7 @@ class Grafico2 extends Component
     public int $nominasCantidad;
 
     public $indice;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idContenedor;
     public $titulo;
     public $tituloHtml;

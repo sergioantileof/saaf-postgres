@@ -6,12 +6,15 @@ use App\Models\ClienteMedioPago;
 use App\Models\Deuda;
 use App\Models\Suscripcion;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class InformacionMediosPagos extends Component
 {
     public $user;
     public $clienteMediosPagos, $mediosPago, $suscipcion;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idMedioPago;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idSuscipcion;
     public $identificador, $dia_cobro, $secuencia, $comentario, $estadoId;
 

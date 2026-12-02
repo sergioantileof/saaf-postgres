@@ -18,6 +18,7 @@ use Livewire\Component;
 use Illuminate\Support\Facades\Storage;
 use LaravelQRCode\Facades\QRCode;
 use Livewire\Attributes\Url;
+use Livewire\Attributes\Locked;
 
 class PagoUnico extends Component
 {
@@ -57,9 +58,11 @@ class PagoUnico extends Component
     public object $bancos;
     public object $mediosPagos;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public ?int $deudaId;
     public int $subnominaId;
     public int $cobroId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $empresaId;
     public int $estadoId;
 

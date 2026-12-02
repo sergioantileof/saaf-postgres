@@ -5,9 +5,11 @@ namespace App\Livewire\Apps;
 use App\Models\App;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class AppsCreate extends Component
 {
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $titulo;
     public $key;

@@ -7,6 +7,7 @@ use App\Models\Cobro;
 use Livewire\Component;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
+use Livewire\Attributes\Locked;
 
 class BitacoraTipoListado extends Component
 {
@@ -18,6 +19,7 @@ class BitacoraTipoListado extends Component
     public $nominas;
     public $nominasFiltros;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $clasificacion;
     public $descripcion;

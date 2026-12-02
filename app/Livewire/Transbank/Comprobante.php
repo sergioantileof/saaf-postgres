@@ -14,11 +14,14 @@ use App\Models\SuscripcionesMediosPago;
 use App\Models\SuscripcionesToken;
 use App\Models\User;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class Comprobante extends Component
 {
     public int $userId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $suscripcionId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $suscripcionTokenId;
     public ?string $codigoAcceso;
     

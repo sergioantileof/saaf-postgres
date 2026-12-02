@@ -4,12 +4,14 @@ namespace App\Livewire\Previsiones;
 
 use App\Models\Prevision;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class PrevisionListado extends Component
 {
 
     public $previsiones;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $codigo;
     public $titulo;

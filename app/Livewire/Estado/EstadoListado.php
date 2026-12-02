@@ -5,17 +5,20 @@ namespace App\Livewire\Estado;
 use App\Models\Estado;
 use App\Models\EstadoModulo;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class EstadoListado extends Component
 {
     public $estados;
     public $estadoModulos;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $titulo;
 
     public $disabled;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idEM;
     public $moduloEM;
     public $colorEM;

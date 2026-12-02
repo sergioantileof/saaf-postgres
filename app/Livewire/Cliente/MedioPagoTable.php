@@ -7,12 +7,14 @@ use App\Models\ClienteMedioPago;
 use App\Models\Estado;
 use App\Models\MedioPago;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class MedioPagoTable extends Component
 {
     public $cliente;
     public $cliente_id;
     public $clienteMediosPagos;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idMedioPago;
     public $infoEstados;
     public $mediosPagos;

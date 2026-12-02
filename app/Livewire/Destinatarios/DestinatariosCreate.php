@@ -6,10 +6,12 @@ use App\Models\Destinatario;
 use App\Models\Proceso;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class DestinatariosCreate extends Component
 {
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $procesoId;
     public $nombre;

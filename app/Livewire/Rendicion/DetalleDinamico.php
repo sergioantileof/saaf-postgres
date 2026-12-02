@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Livewire\Attributes\Locked;
 
 class DetalleDinamico extends Component
 {
@@ -29,9 +30,11 @@ class DetalleDinamico extends Component
     public $estadoFiltro = '4';
 
     public int $cobroId;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $idEncabezado;
     public object $rendicionConciliacion;
     public object $user;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $idRendicion;
     public object $columnasDetalles;
     public object $detalleTransacciones;

@@ -5,11 +5,13 @@ namespace App\Livewire\Rendicion;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class Seguimiento extends Component
 {
     public $user;
     public $user_id;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idEncabRend;
     public $dashboardFechasHoras;
     public $dashboardSLAPromedios;

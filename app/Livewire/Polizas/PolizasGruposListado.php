@@ -5,13 +5,16 @@ namespace App\Livewire\Polizas;
 use App\Models\PolizaGrupo;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class PolizasGruposListado extends Component
 {
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idPol;
     public $polizasGrupos;
     public $user;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $codigo;
   	public $codigo_fecu;

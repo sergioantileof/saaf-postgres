@@ -8,9 +8,11 @@ use App\Models\Cliente;
 use App\Models\Deuda;
 use Livewire\Component;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Livewire\Attributes\Locked;
 
 class DeudaCreateMandatoBancario extends Component
 {
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idDeuda;
     public $deuda;
     public $bancos;

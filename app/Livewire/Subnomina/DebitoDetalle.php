@@ -6,10 +6,12 @@ use App\Models\ColumnaNomina;
 use App\Models\Deuda;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class DebitoDetalle extends Component
 {
     public int $cobro_id;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $subnomina_id;
 
     public ?string $rut;

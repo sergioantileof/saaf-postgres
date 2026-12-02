@@ -5,6 +5,7 @@ namespace App\Livewire\Cobro;
 use App\Models\ComunicacionesCiclo;
 use App\Models\Template;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class ComunicacionCicloCreate extends Component
 {
@@ -12,6 +13,7 @@ class ComunicacionCicloCreate extends Component
     public $templates;
     public $comunicacionesCiclos;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $comunicacionId;
     public $metodo;
     public $accion;

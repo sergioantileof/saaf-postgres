@@ -4,11 +4,13 @@ namespace App\Livewire\Banco;
 
 use App\Models\Banco;
 use Livewire\Component;
+use Livewire\Attributes\Locked;
 
 class BancoListado extends Component
 {
     public $bancos;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $id;
     public $codigo;
     public $titulo;
