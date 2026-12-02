@@ -12,7 +12,7 @@ class HealthController extends Controller
      *
      * No usa el trait CreateTokenApi ni token real.
      * Solo valida que el endpoint responda (aunque sea 401/403),
-     * y evita el problema de certificado usando verify => false.
+     * y valida el certificado TLS (ver SEGURIDAD_CA_BUNDLE).
      */
     public function persona(): JsonResponse
     {
@@ -33,7 +33,7 @@ class HealthController extends Controller
         }
 
         // Subscription Key (por ahora desde .env, luego la refinamos)
-        $subscriptionKey = env('SURA_SUBSCRIPTION_KEY');
+        $subscriptionKey = config('services.sura_health.subscription_key');
 
         $url = 'https://hub.segurossura.cl/'
             . 'sura-transversales/persona/api/Empresa/'
@@ -41,8 +41,9 @@ class HealthController extends Controller
 
         try {
             $response = Http::withOptions([
-                // IMPORTANTE: esto evita el error 60 de certificado en el healthcheck
-                'verify'  => false,
+                // SEGURIDAD: se valida el certificado TLS. Si el servidor no reconoce la CA,
+                // configure SEGURIDAD_CA_BUNDLE con la ruta del archivo .pem (no desactivar la validación).
+                'verify'  => config('seguridad.ca_bundle') ?: true,
                 'timeout' => 10,
             ])->withHeaders([
                 'Accept'                    => 'application/json',
@@ -66,15 +67,16 @@ class HealthController extends Controller
                 'status'             => 'ERROR SURA',
                 'latency_ms'         => $time,
                 'upstream_http_code' => $status,
-                'body'               => $response->json(),
             ], 500);
         } catch (\Throwable $e) {
             $time = round((microtime(true) - $start) * 1000, 2);
 
+            // SEGURIDAD: el detalle queda en el log, no en la respuesta pública.
+            \Illuminate\Support\Facades\Log::error('Health Sura: '.$e->getMessage());
+
             return response()->json([
                 'status'     => 'ERROR SURA',
                 'latency_ms' => $time,
-                'message'    => $e->getMessage(),
             ], 500);
         }
     }

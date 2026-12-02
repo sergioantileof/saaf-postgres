@@ -104,8 +104,12 @@ class ComunicacionSMS
                 $data = http_build_query($fields);
                 $ch = curl_init($this->Sentraland_UrlToken);
                 curl_setopt($ch, CURLOPT_POST, true);
-                curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-                curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
+                // SEGURIDAD: se valida el certificado TLS del proveedor de SMS.
+                curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+                curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+                if (config('seguridad.ca_bundle')) {
+                    curl_setopt($ch, CURLOPT_CAINFO, config('seguridad.ca_bundle'));
+                }
                 curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
                 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
                 $response = curl_exec($ch); 
@@ -172,8 +176,12 @@ class ComunicacionSMS
         $data1 = http_build_query($fields1);
         $ch1 = curl_init($this->Sentraland_UrlFinanciero);
         curl_setopt($ch1, CURLOPT_POST, true);
-        curl_setopt($ch1, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch1, CURLOPT_SSL_VERIFYHOST, 0);
+        // SEGURIDAD: se valida el certificado TLS del proveedor de SMS.
+        curl_setopt($ch1, CURLOPT_SSL_VERIFYPEER, true);
+        curl_setopt($ch1, CURLOPT_SSL_VERIFYHOST, 2);
+        if (config('seguridad.ca_bundle')) {
+            curl_setopt($ch1, CURLOPT_CAINFO, config('seguridad.ca_bundle'));
+        }
         curl_setopt($ch1, CURLOPT_POSTFIELDS, $data1);
         curl_setopt($ch1, CURLOPT_RETURNTRANSFER, true);
         $response = curl_exec($ch1); 
