@@ -976,7 +976,7 @@ class ExportarExcelController extends Controller
             $codigos = Deuda::select("deudas.".$tipoAcceso." as campo")
                             ->where("deudas.cobro_id", "=", 1)
                             ->whereNotExists(function ($query) use ($tipoAcceso) {
-                                $query->select(DB::raw(1))->from('user_codigos')->whereColumn(DB::raw("CAST(user_codigos.codigo AS NUMERIC)"), DB::raw("CAST(deudas.$tipoAcceso AS NUMERIC)"));
+                                $query->select(DB::raw(1))->from('user_codigos')->whereColumn(DB::raw(\App\Support\SqlCompat::decimal("user_codigos.codigo", 0)), DB::raw(\App\Support\SqlCompat::decimal("deudas.$tipoAcceso", 0)));
                             })
                             ->groupBy("deudas.".$tipoAcceso)
                             ->get()
@@ -4174,7 +4174,7 @@ class ExportarExcelController extends Controller
                                         $query->whereIn("deudas.periodo", $periodos)
                                     )
                                     ->when(!empty($anio), fn($query) =>
-                                        $query->where(DB::Raw("DATE_FORMAT(deudas.periodo, '%Y')"), "=", $anio)
+                                        $query->where(DB::Raw(\App\Support\SqlCompat::formatoFecha("deudas.periodo", "YYYY")), "=", $anio)
                                     )
                                     ->orderBy('deudas.poliza', 'asc')
                                     ->orderBy('deudas.rut_2', 'asc')
@@ -4674,11 +4674,11 @@ class ExportarExcelController extends Controller
                                         ->when(count($periodos) > 0, fn($query) =>
                                             $query->whereIn("deudas.periodo", $periodos)
                                         )
-                                        ->when(!empty($anio) && env('DB_CONNECTION') === 'mysql', fn($query) =>
+                                        ->when(!empty($anio) && \App\Support\SqlCompat::driver() === 'mysql', fn($query) =>
                                             $query->where(DB::Raw("TO_CHART(deudas.periodo, 'YYYY')"), "=", $anio)
                                         )
-                                        ->when(!empty($anio) && env('DB_CONNECTION') === 'pgsql', fn($query) =>
-                                            $query->where(DB::Raw("DATE_FORMAT(deudas.periodo, '%Y')"), "=", $anio)
+                                        ->when(!empty($anio) && \App\Support\SqlCompat::driver() === 'pgsql', fn($query) =>
+                                            $query->where(DB::Raw(\App\Support\SqlCompat::formatoFecha("deudas.periodo", "YYYY")), "=", $anio)
                                         )
                                         ->get();
 

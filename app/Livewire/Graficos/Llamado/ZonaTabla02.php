@@ -36,11 +36,8 @@ class ZonaTabla02 extends Component
             })->all();
 
 
-        $funcion1 = "TIMESTAMPDIFF(YEAR, deudas.fecha_2, deudas.periodo)";
-        if($this->motorDB === 'pgsql')
-        {
-            $funcion1 = "TIMESTAMPDIFF(YEAR, deudas.fecha_2, deudas.periodo)";
-        }
+        // Compatible MySQL/PostgreSQL (antes TIMESTAMPDIFF también en la rama pgsql).
+        $funcion1 = \App\Support\SqlCompat::aniosEntre("deudas.fecha_2", "deudas.periodo");
         
         $queryCalculoTramos = Deuda::query()
                             ->select(

@@ -27,11 +27,11 @@ class ConciliacionResumenUsuario extends Component
     public function getCreditosAvanceMes(string $periodo, int $formato)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato2 = "%Y-%m-01";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato2 = "YYYY-MM-01";
@@ -67,11 +67,11 @@ class ConciliacionResumenUsuario extends Component
     public function getCreditosAvanceMesMonto(string $periodo, int $formato)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato2 = "%Y-%m-01";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato2 = "YYYY-MM-01";
@@ -109,12 +109,12 @@ class ConciliacionResumenUsuario extends Component
     public function getCreditosMes(string $periodo)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%Y-%m";
             $formato2 = "%Y-%m-01";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "YYYY-MM";
@@ -153,11 +153,11 @@ class ConciliacionResumenUsuario extends Component
     public function getCreditosAvanceUsuarios($periodo)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato2 = "%Y-%m-01";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato2 = "YYYY-MM-01";
@@ -187,11 +187,11 @@ class ConciliacionResumenUsuario extends Component
     public function getCreditosUsuarios($periodo)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato2 = "%Y-%m-01";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato2 = "YYYY-MM-01";
@@ -219,11 +219,11 @@ class ConciliacionResumenUsuario extends Component
     public function getCreditosUsuariosTotal($periodo)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato2 = "%Y-%m-01";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato2 = "YYYY-MM-01";

@@ -117,11 +117,11 @@ class GraficosController extends Controller
         $periodo = (empty($p)) ? date("Y-m") : $p;
         $user = Auth::user();
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%Y-%m";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "YYYY-MM";
@@ -225,7 +225,7 @@ class GraficosController extends Controller
         $tiempoRespuestaAceptado = Deuda::select(
                                                 DB::Raw("AVG(
                                                                 CASE
-                                                                        WHEN COALESCE(deudas.sla, -99) < -10 THEN (NOW()::date - deudas.fecha_respuesta::date)
+                                                                        WHEN COALESCE(deudas.sla, -99) < -10 THEN (".\App\Support\SqlCompat::diasEntre("NOW()", "deudas.fecha_respuesta").")
                                                                 ELSE deudas.sla
                                                                 END
                                                         ) AS promedio")
@@ -237,7 +237,7 @@ class GraficosController extends Controller
         $tiempoRespuestaRechazado = Deuda::select(
                                         DB::Raw("AVG(
                                                         CASE
-                                                                WHEN COALESCE(deudas.sla, -99) < -10 THEN (NOW()::date - deudas.fecha_respuesta::date)
+                                                                WHEN COALESCE(deudas.sla, -99) < -10 THEN (".\App\Support\SqlCompat::diasEntre("NOW()", "deudas.fecha_respuesta").")
                                                         ELSE deudas.sla
                                                         END
                                                 ) AS promedio")
@@ -269,12 +269,12 @@ class GraficosController extends Controller
         $request = request();
         $p = $request->input('p');
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%Y-%m";
             $formato2 = "%Y-%m-%d";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "YYYY-MM";
@@ -434,7 +434,7 @@ class GraficosController extends Controller
         $tiempoRespuestaAceptado = Deuda::select(
                                                 DB::Raw("AVG(
                                                                 CASE
-                                                                        WHEN COALESCE(deudas.sla, -99) < 0 THEN (NOW()::date - deudas.fecha_respuesta::date)
+                                                                        WHEN COALESCE(deudas.sla, -99) < 0 THEN (".\App\Support\SqlCompat::diasEntre("NOW()", "deudas.fecha_respuesta").")
                                                                 ELSE deudas.sla
                                                                 END
                                                         ) AS promedio")
@@ -482,7 +482,7 @@ class GraficosController extends Controller
         $inicioPer = date("Y-m");
         $p = $request->input('p');
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $funcion2 = "IFNULL";
@@ -490,7 +490,7 @@ class GraficosController extends Controller
             $formato1 = "%Y-%m";
             $formato2 = "%Y-%m-%d";
             $campo1 = "deudas.fecha_respuesta";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $funcion2 = "COALESCE";
@@ -573,12 +573,12 @@ class GraficosController extends Controller
     public function graficoEnvioSeguimiento(int $cobro_id, string $periodo)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%Y-%m-%d";
             $formato2 = "%H:%i";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "YYYY-MM-DD";
@@ -720,13 +720,13 @@ class GraficosController extends Controller
     public function graficoColectivoBajas(int $cobro_id, string $fecha, string $corredor)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%Y-%m-01";
             $formato2 = "%Y-%m";
             $formato3 = "%d-%m";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "YYYY-MM-01";
@@ -870,12 +870,12 @@ class GraficosController extends Controller
     public function graficoColectivoPreexistencias(int $cobro_id, string $fecha, string $corredor)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%Y-%m-01";
             $formato2 = "%Y-%m";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "YYYY-MM-01";
@@ -977,13 +977,13 @@ class GraficosController extends Controller
     public function graficoColectivo(int $cobro_id, string $fecha, string $corredor)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%Y-%m-01";
             $formato2 = "%Y-%m";
             $formato3 = "%d-%m";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "YYYY-MM-01";
@@ -1148,12 +1148,12 @@ class GraficosController extends Controller
     public function graficoRecaudacion(int $cobro_id)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%Y-%m-01";
             $formato2 = "%Y-%m";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "YYYY-MM-01";
@@ -1518,14 +1518,14 @@ class GraficosController extends Controller
     public function requerimientos(int $idBandeja)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $funcion2 = "IFNULL";
             $funcion3 = "NOW()";
             $formato1 = "%Y-%m-01";
             $campo1 = "emails.fecha";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $funcion2 = "COALESCE";
@@ -1766,11 +1766,11 @@ class GraficosController extends Controller
     public function auditorias(int $auditoriaId)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%Y-%m-01";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "YYYY-MM-01";
@@ -1829,11 +1829,11 @@ class GraficosController extends Controller
         $nominas = Cobro::where("categoria", "=", "sponsor")->get();
         $nominasCantidad = $nominas->count();
  
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%d-%m-%Y";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "DD-MM-YYYY";            
@@ -1939,12 +1939,12 @@ class GraficosController extends Controller
     public function dashboardCobranzaRecaudacion()
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%d-%m-%Y";
             $formato2 = "%H:%i";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "DD-MM-YYYY";
@@ -2072,12 +2072,12 @@ class GraficosController extends Controller
 
         $cobro_id = 1;
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%Y-%m-01";
             $formato2 = "%Y-%m";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "YYYY-MM-01";

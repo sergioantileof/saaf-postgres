@@ -45,10 +45,10 @@ class ChatInvitado extends Component
     public function seleccionarUser()
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $campoDependiente = DB::Raw("DATE_FORMAT(chats_mensajes.created_at, '%d-%m-%Y') AS fecha_creacion");
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $campoDependiente = DB::Raw("to_char(chats_mensajes.created_at, 'DD-MM-YYYY') AS fecha_creacion");            
         }else{

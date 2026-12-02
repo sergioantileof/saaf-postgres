@@ -503,7 +503,7 @@ class DeudaController extends Controller
                             })
                             ->select(
                                 DB::raw("DISTINCT deudas.$campoDistinct AS poliza"),
-                                DB::raw("deudas.rut::numeric AS rut"),
+                                DB::raw(\App\Support\SqlCompat::decimal("deudas.rut", 0)." AS rut"),
                                 DB::raw("clientes.id AS cliente_id"),
                                 DB::raw("COALESCE(cliente_parametros.id, 0) AS cliente_parametro_id"),
                                 DB::raw("COALESCE(cliente_parametros.generar_comprobante, 0) AS envio_pdf"),
@@ -1217,7 +1217,7 @@ class DeudaController extends Controller
                             })
                             ->select(
                                 DB::raw("deudas.$atributoNombreArchivo as poliza"),
-                                DB::raw("deudas.rut::numeric as rut"),
+                                DB::raw(\App\Support\SqlCompat::decimal("deudas.rut", 0)." as rut"),
                                 DB::raw("deudas.razon_social"),
                                 DB::raw("clientes.id as cliente_id"),
                                 DB::raw("COALESCE(cliente_parametros.dia_aviso, 0) as dia_aviso"),

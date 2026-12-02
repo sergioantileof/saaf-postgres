@@ -379,7 +379,7 @@ class ComunicacionEmailController extends Controller
                                     ->select(
                                         DB::raw("email_bandejas.titulo AS bandeja"),
                                         DB::raw("COUNT(emails.id) as cantidad"),
-                                        DB::raw("(AVG(NOW()::date - emails.fecha::date)) AS sla"),
+                                        DB::raw("(AVG(".\App\Support\SqlCompat::diasEntre("NOW()", "emails.fecha").")) AS sla"),
                                     )
                                     ->where("emails.estado_id", "=", 4)
                                     ->where("email_bandejas.visible", "=", 1)
@@ -391,18 +391,18 @@ class ComunicacionEmailController extends Controller
                                     ->select(
                                         DB::raw("CONCAT(users.name, ' ', users.lastname) AS usuario"),
                                         DB::raw("COUNT(emails.id) as cantidad"),
-                                        DB::raw("(AVG(NOW():: - emails.fecha::date)) AS sla"),
+                                        DB::raw("(AVG(".\App\Support\SqlCompat::diasEntre("NOW()", "emails.fecha").")) AS sla"),
                                     )
                                     ->where("emails.estado_id", "=", 4)
                                     ->where("email_bandejas.visible", "=", 1)
                                     ->groupBy(DB::raw("CONCAT(users.name, ' ', users.lastname)"))
                                     ->get();
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $campoDependiente = DB::raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d') AS fecha");
             $campoGroupBy = DB::raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d')");
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $campoDependiente = DB::raw("to_char(emails.fecha, 'YYYY-MM-DD') AS fecha");
             $campoGroupBy = DB::raw("to_char(emails.fecha, 'YYYY-MM-DD')");
@@ -415,7 +415,7 @@ class ComunicacionEmailController extends Controller
                                     ->select(
                                         $campoDependiente,
                                         DB::raw("COUNT(emails.id) as cantidad"),
-                                        DB::raw("(AVG(NOW()::date - emails.fecha::date)) AS sla"),
+                                        DB::raw("(AVG(".\App\Support\SqlCompat::diasEntre("NOW()", "emails.fecha").")) AS sla"),
                                     )
                                     ->where("emails.estado_id", "=", 4)
                                     ->where("email_bandejas.visible", "=", 1)
@@ -429,7 +429,7 @@ class ComunicacionEmailController extends Controller
                                         DB::raw("CONCAT(users.name, ' ', users.lastname) AS usuario"),
                                         $campoDependiente,
                                         DB::raw("COUNT(emails.id) as cantidad"),
-                                        DB::raw("(AVG(NOW()::date - emails.fecha::date)) AS sla"),
+                                        DB::raw("(AVG(".\App\Support\SqlCompat::diasEntre("NOW()", "emails.fecha").")) AS sla"),
                                     )
                                     ->where("emails.estado_id", "=", 4)
                                     ->where("email_bandejas.visible", "=", 1)
@@ -624,7 +624,7 @@ class ComunicacionEmailController extends Controller
 
         $periodoAnterior = date("Y-m-01 00:00:00", strtotime(date("Y-m-d") . "-11 month")); 
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
 
             $campoDependiente = DB::Raw("DATE_FORMAT(campaign_requirements.createdAt, '%Y-%m') AS periodo");
@@ -632,7 +632,7 @@ class ComunicacionEmailController extends Controller
             $campoUpdatedAt = DB::Raw("DATE_FORMAT(campaign_requirements.updatedAt, '%Y-%m') AS periodo");
             $campoUpdatedAtGroupBy = DB::Raw("DATE_FORMAT(campaign_requirements.updatedAt, '%Y-%m')");
 
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
 
             $campoDependiente = DB::Raw("to_char(campaign_requirements.createdAt, 'YYYY-MM') AS periodo");

@@ -66,13 +66,13 @@
                                                 <option value="LPAD([valor],[largo],'0')" @selected($columna->formato == "LPAD([valor],[largo],'0')")>0 Izq</option>
                                                 <option value="RPAD([valor],[largo],'0')" @selected($columna->formato == "RPAD([valor],[largo],'0')")>0 Der</option>
                                                 @php
-                                                    if(env('DB_CONNECTION') === 'mysql')
+                                                    if(\App\Support\SqlCompat::driver() === 'mysql')
                                                     {
                                                         $funcion1 = "DATE_FORMAT";
                                                         $formato1 = "%Y-%m";
                                                         $formato2 = "%d-%m-%Y";
                                                         $formato3 = "%m-%Y";
-                                                    }elseif(env('DB_CONNECTION') === 'pgsql')
+                                                    }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                                                     {
                                                         $funcion1 = "TO_CHAR";
                                                         $formato1 = "YYYY-MM";

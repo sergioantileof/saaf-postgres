@@ -375,7 +375,7 @@ class CobroNominasListado extends Component
                             "deudas.rut",
                             "deudas.periodo",
                             "deudas.razon_social",
-                            DB::Raw("ROUND(SUM(deudas.total)::numeric, 0) as total")
+                            DB::Raw("ROUND(".\App\Support\SqlCompat::decimal("SUM(deudas.total)").", 0) as total")
                 )
                 ->whereIn("deudas.$acceso_tipo", $codigos)
                 ->groupBy(["deudas.poliza", "deudas.rut", "deudas.periodo", "deudas.razon_social",])

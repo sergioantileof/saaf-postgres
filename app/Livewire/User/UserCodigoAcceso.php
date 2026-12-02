@@ -126,7 +126,7 @@ class UserCodigoAcceso extends Component
                                     ->whereExists(function ($query) use($tipo) {
                                         $query->select(DB::raw(1))
                                             ->from('user_codigos')
-                                            ->whereColumn(DB::raw("CAST(user_codigos.codigo AS NUMERIC)"), DB::raw("CAST(deudas.$tipo AS NUMERIC)"));
+                                            ->whereColumn(DB::raw(\App\Support\SqlCompat::decimal("user_codigos.codigo", 0)), DB::raw(\App\Support\SqlCompat::decimal("deudas.$tipo", 0)));
                                     })
                                     ->when(!empty($this->campoFiltro), fn ($query) => 
                                         $query->where("deudas.".$this->tipoAcceso, "=", $this->campoFiltro)
@@ -162,7 +162,7 @@ class UserCodigoAcceso extends Component
                                 ->where("deudas.cobro_id", "=", 1)
                                 ->whereNotExists(function ($query) use($tipo) {
                                     $query->from("user_codigos")
-                                        ->whereColumn(DB::raw("CAST(user_codigos.codigo AS NUMERIC)"), DB::raw("CAST(deudas.$tipo AS NUMERIC)"));
+                                        ->whereColumn(DB::raw(\App\Support\SqlCompat::decimal("user_codigos.codigo", 0)), DB::raw(\App\Support\SqlCompat::decimal("deudas.$tipo", 0)));
                                 })
                                 ->when(!empty($this->campoFiltro), fn ($query) => 
                                     $query->where("deudas.".$this->tipoAcceso, "=", $this->campoFiltro)

@@ -1130,8 +1130,8 @@ class RequerimientosListado extends Component
                                         "emails.id",
                                         "emails.asunto",
                                         "emails.solicitudes",
-                                        DB::Raw("DATE_FORMAT(emails.fecha, '%d-%m-%Y') AS fecha"),
-                                        DB::Raw("DATE_FORMAT(emails.fecha, '%H:%i:%s') AS hora"),
+                                        DB::Raw(\App\Support\SqlCompat::formatoFecha("emails.fecha", "DD-MM-YYYY")." AS fecha"),
+                                        DB::Raw(\App\Support\SqlCompat::formatoFecha("emails.fecha", "HH24:MI:SS")." AS hora"),
                                         "requerimiento_subcategorias.titulo as subcategoria",
                                         "requerimiento_categorias.titulo as categoria",
                                         "users.name as name",
@@ -1151,7 +1151,7 @@ class RequerimientosListado extends Component
                                     $query->where("emails.asunto", "like", "%$this->asuntoEmail%")
                                 )
                                 ->when(!empty($this->fechaEmail) && empty($this->fechaEmailFin), fn ($query) => 
-                                    $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d')"), "=", $this->fechaEmail)
+                                    $query->where(DB::Raw(\App\Support\SqlCompat::formatoFecha("emails.fecha", "YYYY-MM-DD")), "=", $this->fechaEmail)
                                 )
                                 ->when(!empty($this->fechaEmail) && !empty($this->fechaEmailFin), fn ($query) => 
                                     $query->whereBetween("emails.fecha", [$this->fechaEmail . " 00:00:00", $this->fechaEmailFin . " 23:59:59"])
@@ -1268,7 +1268,7 @@ class RequerimientosListado extends Component
                                 $query->where("emails.asunto", "like", "%$this->asuntoEmail%")
                             )
                             ->when(!empty($this->fechaEmail) && empty($this->fechaEmailFin), fn ($query) => 
-                                $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-%d')"), "=", $this->fechaEmail)
+                                $query->where(DB::Raw(\App\Support\SqlCompat::formatoFecha("emails.fecha", "YYYY-MM-DD")), "=", $this->fechaEmail)
                             )
                             ->when(!empty($this->fechaEmail) && !empty($this->fechaEmailFin), fn ($query) => 
                                 $query->whereBetween("emails.fecha", [$this->fechaEmail . " 00:00:00", $this->fechaEmailFin . " 23:59:59"])
@@ -1277,7 +1277,7 @@ class RequerimientosListado extends Component
                                 $query->where("emails.estado_id", "=", $this->estadoIdEmail)
                             )
                             ->when(!empty($this->periodo), fn ($query) => 
-                                $query->where(DB::Raw("DATE_FORMAT(emails.fecha, '%Y-%m-01')"), "=", $this->periodo)
+                                $query->where(DB::Raw(\App\Support\SqlCompat::formatoFecha("emails.fecha", "YYYY-MM-01")), "=", $this->periodo)
                             )
                             ->when(!empty($this->userId), fn ($query) => 
                                 $query->where("emails.user_id", "=", $this->userId)

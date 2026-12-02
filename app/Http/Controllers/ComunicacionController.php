@@ -87,7 +87,7 @@ class ComunicacionController extends Controller
                                             ->whereIn("envio_emails.evento_2", $estados)
                                             ->where("envio_emails.periodo", "=", $periodoFiltro)
                                             ->where("envio_emails.canal", "=", $metodo)
-                                            ->having(DB::Raw("DATEDIFF(NOW(), envio_emails.updated_at)"), ">=", $esperaTiempo)
+                                            ->having(DB::Raw(\App\Support\SqlCompat::diasEntre("NOW()", "envio_emails.updated_at")), ">=", $esperaTiempo)
                                             ->limit(3)
                                             ->get();
 
@@ -240,7 +240,7 @@ class ComunicacionController extends Controller
                                             ->where("envio_emails.periodo", "=", $periodoFiltro)
                                             ->where("envio_emails.canal", "=", $tipo)
                                             ->whereIn("envio_emails.evento_2", $estados)
-                                            ->having(DB::Raw("DATEDIFF(NOW(), envio_emails.updated_at)"), ">=", $esperaTiempo)
+                                            ->having(DB::Raw(\App\Support\SqlCompat::diasEntre("NOW()", "envio_emails.updated_at")), ">=", $esperaTiempo)
                                             ->limit(2)
                                             ->get();
 
@@ -403,7 +403,7 @@ class ComunicacionController extends Controller
                                             ->whereIn("envio_emails.evento_2", $estados)
                                             ->where("envio_emails.periodo", "=", $periodoFiltro)
                                             ->where("envio_emails.canal", "=", $tipo)
-                                            ->having(DB::Raw("DATEDIFF(NOW(), envio_emails.updated_at)"), ">=", $esperaTiempo)
+                                            ->having(DB::Raw(\App\Support\SqlCompat::diasEntre("NOW()", "envio_emails.updated_at")), ">=", $esperaTiempo)
                                             ->get();
 
                 $totalResultado = $emailsEnviados->count();

@@ -36,7 +36,7 @@ class Tabla1 extends Component
                                         DB::Raw("(CASE WHEN campaign_requirements.isFinishedByUser = 1 THEN 'SI' ELSE 'NO' END) AS finalizadousuario"),
                                         "campaign_requirements.createdAt AS fechacrea",
                                         "campaign_requirements.updatedAt AS fechacambio",
-                                        DB::Raw("(campaign_requirements.updatedAt::date, campaign_requirements.createdAt::date) AS dias")
+                                        DB::Raw(\App\Support\SqlCompat::diasEntre("campaign_requirements.updatedAt", "campaign_requirements.createdAt")." AS dias")
                                     )
                                     ->where("campaign_requirements.createdAt", ">=", $periodoAnterior)
                                     ->orderBy("campaign_requirements.updatedAt", "DESC")

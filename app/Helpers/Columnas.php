@@ -202,11 +202,11 @@ class Columnas
                     if($formato === 'RellenoDerecha')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("RPAD(($nombre::text), $longitud, '$relleno') as $nombre");  
+                        $stringSelect = DB::Raw("RPAD((".\App\Support\SqlCompat::texto($nombre)."), $longitud, '$relleno') as $nombre");  
                     }elseif($formato === 'RellenoIzquierda')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("LPAD(($nombre::text), $longitud, '$relleno') as $nombre");  
+                        $stringSelect = DB::Raw("LPAD((".\App\Support\SqlCompat::texto($nombre)."), $longitud, '$relleno') as $nombre");  
                     }else
                     {
                         $stringSelect = DB::Raw("CEIL($nombre) as $nombre");
@@ -219,10 +219,10 @@ class Columnas
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
 
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("RPAD($nombre, $longitud, '$relleno') as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
                             $stringSelect = DB::Raw("RPAD(TO_CHAR($nombre, 'FM999G999G999'), $longitud, '$relleno') as $nombre");             
                         }
@@ -230,19 +230,19 @@ class Columnas
                     }elseif($formato === 'RellenoIzquierda')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("LPAD($nombre, $longitud, '$relleno') as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
                             $stringSelect = DB::Raw("LPAD(TO_CHAR($nombre, 'FM999G999G999'), $longitud, '$relleno') as $nombre");
                         }                        
                     }else
                     {
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("$nombre as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
                             $stringSelect = DB::Raw("TO_CHAR($nombre, 'FM999G999G999') as $nombre");
                         }
@@ -254,14 +254,14 @@ class Columnas
                     if($formato === 'RellenoDerecha')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("RPAD(ROUND($nombre::numeric, $valor_fijo), $longitud, '$relleno') as $nombre");  
+                        $stringSelect = DB::Raw("RPAD(ROUND(".\App\Support\SqlCompat::decimal($nombre).", $valor_fijo), $longitud, '$relleno') as $nombre");  
                     }elseif($formato === 'RellenoIzquierda')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("LPAD(ROUND($nombre::numeric, $valor_fijo), $longitud, '$relleno') as $nombre");  
+                        $stringSelect = DB::Raw("LPAD(ROUND(".\App\Support\SqlCompat::decimal($nombre).", $valor_fijo), $longitud, '$relleno') as $nombre");  
                     }else
                     {
-                        $stringSelect = DB::Raw("ROUND($nombre::numeric, $valor_fijo) as $nombre");
+                        $stringSelect = DB::Raw("ROUND(".\App\Support\SqlCompat::decimal($nombre).", $valor_fijo) as $nombre");
                     }
 
                 }elseif($formateo_salida === 'AutoIncremento')
@@ -294,10 +294,10 @@ class Columnas
                             break;                                                        
                     }
                     
-                    if(env('DB_CONNECTION') === 'mysql')
+                    if(\App\Support\SqlCompat::driver() === 'mysql')
                     {
                         $stringSelect = DB::Raw("$nombre as $nombre");
-                    }elseif(env('DB_CONNECTION') === 'pgsql')
+                    }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                     {
                         $stringSelect = DB::Raw("TO_CHAR($nombre, '$format') as $nombre");
                     }
@@ -306,10 +306,10 @@ class Columnas
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
 
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("RPAD($nombre, $longitud, '$relleno') as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
                             $stringSelect = DB::Raw("RPAD(TO_CHAR($nombre, '$format'), $longitud, '$relleno') as $nombre");
                         }
@@ -317,20 +317,20 @@ class Columnas
                     }elseif($formato === 'RellenoIzquierda')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("LPAD($nombre, $longitud, '$relleno') as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
                             $stringSelect = DB::Raw("LPAD(TO_CHAR($nombre, '$format'), $longitud, '$relleno') as $nombre");
                         }
 
                     }else
                     {
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("$nombre as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
                             $stringSelect = DB::Raw("TO_CHAR($nombre, '$format') as $nombre");
                         }
@@ -527,11 +527,11 @@ class Columnas
                     if($formato === 'RellenoDerecha')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("RPAD(($nombre::text), $longitud, '$relleno') as $nombre");  
+                        $stringSelect = DB::Raw("RPAD((".\App\Support\SqlCompat::texto($nombre)."), $longitud, '$relleno') as $nombre");  
                     }elseif($formato === 'RellenoIzquierda')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        $stringSelect = DB::Raw("LPAD(($nombre::text), $longitud, '$relleno') as $nombre");  
+                        $stringSelect = DB::Raw("LPAD((".\App\Support\SqlCompat::texto($nombre)."), $longitud, '$relleno') as $nombre");  
                     }else
                     {
                         $stringSelect = DB::Raw("CEIL($nombre) as $nombre");
@@ -543,29 +543,29 @@ class Columnas
                     if($formato === 'RellenoDerecha')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("RPAD($nombre, $longitud, '$relleno') as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
                             $stringSelect = DB::Raw("RPAD(TO_CHAR($nombre, 'FM999G999G999'), $longitud, '$relleno') as $nombre");
                         }
                     }elseif($formato === 'RellenoIzquierda')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("LPAD($nombre, $longitud, '$relleno') as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
                             $stringSelect = DB::Raw("LPAD(TO_CHAR($nombre, 'FM999G999G999'), $longitud, '$relleno') as $nombre");
                         }
                     }else
                     {
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("$nombre as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
                             $stringSelect = DB::Raw("TO_CHAR($nombre, 'FM999G999G999') as $nombre");
                         }                        
@@ -577,31 +577,31 @@ class Columnas
                     if($formato === 'RellenoDerecha')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("RPAD(ROUND($nombre, $valor_fijo), $longitud, '$relleno') as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
-                            $stringSelect = DB::Raw("RPAD(ROUND($nombre::numeric, $valor_fijo), $longitud, '$relleno') as $nombre");
+                            $stringSelect = DB::Raw("RPAD(ROUND(".\App\Support\SqlCompat::decimal($nombre).", $valor_fijo), $longitud, '$relleno') as $nombre");
                         }
                     }elseif($formato === 'RellenoIzquierda')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("LPAD(ROUND($nombre, $valor_fijo), $longitud, '$relleno') as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
-                            $stringSelect = DB::Raw("LPAD(ROUND($nombre::numeric, $valor_fijo), $longitud, '$relleno') as $nombre");
+                            $stringSelect = DB::Raw("LPAD(ROUND(".\App\Support\SqlCompat::decimal($nombre).", $valor_fijo), $longitud, '$relleno') as $nombre");
                         }
                     }else
                     {
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("ROUND($nombre, $valor_fijo) as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
-                            $stringSelect = DB::Raw("ROUND($nombre::numeric, $valor_fijo) as $nombre");
+                            $stringSelect = DB::Raw("ROUND(".\App\Support\SqlCompat::decimal($nombre).", $valor_fijo) as $nombre");
                         }
                     }
 
@@ -635,10 +635,10 @@ class Columnas
                             break;                                                        
                     }
                     
-                    if(env('DB_CONNECTION') === 'mysql')
+                    if(\App\Support\SqlCompat::driver() === 'mysql')
                     {
                         $stringSelect = DB::Raw("$nombre as $nombre");
-                    }elseif(env('DB_CONNECTION') === 'pgsql')
+                    }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                     {
                         $stringSelect = DB::Raw("TO_CHAR($nombre, '$format') as $nombre");
                     }
@@ -646,29 +646,29 @@ class Columnas
                     if($formato === 'RellenoDerecha')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("RPAD($nombre, $longitud, '$relleno') as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
                             $stringSelect = DB::Raw("RPAD(TO_CHAR($nombre, '$format'), $longitud, '$relleno') as $nombre");
                         }
                     }elseif($formato === 'RellenoIzquierda')
                     {
                         list($longitud, $relleno) = explode(":", $valor_fijo);
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("LPAD($nombre, $longitud, '$relleno') as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
                             $stringSelect = DB::Raw("LPAD(TO_CHAR($nombre, '$format'), $longitud, '$relleno') as $nombre");
                         }
                     }else
                     {
-                        if(env('DB_CONNECTION') === 'mysql')
+                        if(\App\Support\SqlCompat::driver() === 'mysql')
                         {
                             $stringSelect = DB::Raw("$nombre as $nombre");
-                        }elseif(env('DB_CONNECTION') === 'pgsql')
+                        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
                         {
                             $stringSelect = DB::Raw("TO_CHAR($nombre, '$format') as $nombre");
                         }

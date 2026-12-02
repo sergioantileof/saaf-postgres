@@ -43,7 +43,7 @@ class DebitoClass
                 $select[] = "deudas.$debitoCampoFolio as folio_documento";
                 $select[] = "deudas.periodo as periodo";
                 $select[] = "deudas.cliente_id as cliente_id";
-                $select[] = DB::Raw("ROUND(SUM(deudas.$debitoCampoSumaTotal)::numeric, 0) as total");
+                $select[] = DB::Raw("ROUND(".\App\Support\SqlCompat::decimal("SUM(deudas.$debitoCampoSumaTotal)").", 0) as total");
                 $select[] = DB::Raw("(deudas.periodo + INTERVAL '$plazoVencimiento days') as vencimiento");
 
                 $group[] = "deudas.$debitoCampoRut";
@@ -63,7 +63,7 @@ class DebitoClass
             {
                 $select[] = "deudas.periodo as periodo";
                 $select[] = "deudas.cliente_id as cliente_id";
-                $select[] = DB::Raw("ROUND(SUM(deudas.$debitoCampoSumaTotal)::numeric, 0) as total");
+                $select[] = DB::Raw("ROUND(".\App\Support\SqlCompat::decimal("SUM(deudas.$debitoCampoSumaTotal)").", 0) as total");
                 $select[] = DB::Raw("(deudas.periodo + INTERVAL '$plazoVencimiento days') as vencimiento");
 
                 $debitos = Deuda::select($select)

@@ -170,7 +170,7 @@ class DetalleNominasListado extends Component
                                     "deudas.rut_2",
                                     "deudas.nombres",
                                     "codigo_respuesta_1",
-                                    DB::Raw("ROUND(SUM(deudas.total)::numeric, 0) as total")
+                                    DB::Raw("ROUND(".\App\Support\SqlCompat::decimal("SUM(deudas.total)").", 0) as total")
                                     )
                                     ->where("deudas.rut", "=", $this->rut)
                                     ->where("deudas.poliza", "=", $this->poliza)
@@ -312,7 +312,7 @@ class DetalleNominasListado extends Component
                                 "deudas.rut_2",
                                 "deudas.nombres",
                                 "codigo_respuesta_1",
-                                DB::Raw("ROUND(SUM(deudas.total)::numeric, 0) as total")
+                                DB::Raw("ROUND(".\App\Support\SqlCompat::decimal("SUM(deudas.total)").", 0) as total")
                                 )
                                 ->where("deudas.rut", "=", $this->rut)
                                 ->where("deudas.poliza", "=", $this->poliza)
@@ -321,7 +321,7 @@ class DetalleNominasListado extends Component
                                 ->groupBy(["deudas.poliza", "deudas.rut_2", "deudas.nombres", "codigo_respuesta_1"])
                                 ->get();
         
-        $this->totalPagar = Deuda::select(DB::Raw("ROUND(SUM(deudas.total)::numeric ,0) as total"))
+        $this->totalPagar = Deuda::select(DB::Raw("ROUND(".\App\Support\SqlCompat::decimal("SUM(deudas.total)").", 0) as total"))
                                     ->where("deudas.rut", "=", $this->rut)
                                     ->where("deudas.poliza", "=", $this->poliza)
                                     ->where("deudas.periodo", "=", $this->fecha)

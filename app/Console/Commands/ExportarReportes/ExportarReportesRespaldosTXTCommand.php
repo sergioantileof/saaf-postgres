@@ -31,15 +31,16 @@ class ExportarReportesRespaldosTXTCommand extends Command
 
         $tableQuery = "users";
 
-        $tables = DB::select("SHOW TABLES");
-        $columns = DB::select("SHOW COLUMNS FROM $tableQuery");
+        // Compatible MySQL/PostgreSQL (antes SHOW TABLES, sólo MySQL).
+        $tables = array_map(fn ($t) => is_array($t) ? ($t['name'] ?? '') : (string) $t, \Illuminate\Support\Facades\Schema::getTableListing());
+        // Compatible MySQL/PostgreSQL (antes SHOW COLUMNS, sólo MySQL).
+        $columns = \App\Support\SqlCompat::columnas($tableQuery);
 
         $this->line("Tablas:");
 
         foreach ($tables as $table)
         {
-            $tableName = $table->{'Tables_in_' . env('DB_DATABASE')};
-            $this->line($tableName);
+            $this->line($table);
         }
 
         $this->line("");
@@ -47,7 +48,7 @@ class ExportarReportesRespaldosTXTCommand extends Command
         $this->line("Columnas $tableQuery:");
         foreach ($columns as $column)
         {
-            $this->line($column->Field);
+            $this->line($column);
         }
         /*
         $datos = ApisConsumo::get();

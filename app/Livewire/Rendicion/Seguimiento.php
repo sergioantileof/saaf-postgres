@@ -34,13 +34,13 @@ class Seguimiento extends Component
     public function verDashboard($idEncabRend)
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%Y-%m-%d %H:%i";
             $formato2 = "%Y-%m-%d";
             $formato3 = "%H:%i";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "YYYY-MM-DD HH24:MI";
@@ -105,13 +105,13 @@ class Seguimiento extends Component
     public function formProduccion()
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato1 = "%Y-%m-01";
             $formato2 = "%Y-%m-%d";
             $formato3 = "%H:%i";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato1 = "YYYY-MM-01";
@@ -158,11 +158,11 @@ class Seguimiento extends Component
     public function render()
     {
 
-        if(env('DB_CONNECTION') === 'mysql')
+        if(\App\Support\SqlCompat::driver() === 'mysql')
         {
             $funcion1 = "DATE_FORMAT";
             $formato2 = "%Y-%m-%d";
-        }elseif(env('DB_CONNECTION') === 'pgsql')
+        }elseif(\App\Support\SqlCompat::driver() === 'pgsql')
         {
             $funcion1 = "TO_CHAR";
             $formato2 = "YYYY-MM-DD";
