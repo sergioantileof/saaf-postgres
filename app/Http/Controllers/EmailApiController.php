@@ -13,7 +13,7 @@ class EmailApiController extends Controller
     public function enviaEmailApi()
     {
             // Configure API key authorization: api-key
-        $config = \SendinBlue\Client\Configuration::getDefaultConfiguration()->setApiKey('api-key', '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');
+        $config = \SendinBlue\Client\Configuration::getDefaultConfiguration()->setApiKey('api-key', (string) config('services.brevo.key'));
         $apiInstance = new \SendinBlue\Client\Api\TransactionalEmailsApi(new \GuzzleHttp\Client(), $config);
         $sendSmtpEmail = new \SendinBlue\Client\Model\SendSmtpEmail();
 

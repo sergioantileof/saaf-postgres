@@ -179,7 +179,7 @@ class LlamadasListado extends Component
         /* set the content type json */
         $headers = [];
         $headers[] = 'Content-Type:application/json';
-        $token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzaWQiOjExMTU2LCJlbXByZXNhc0lkIjoxMCwicHJpdmlsZWdpb3MiOlsiY2Fzb3MiLCJzdXBlcnZpc2lvbiIsImxsYW1hZGFzIiwibGxhbWFyIiwiYWxlcnRhcyIsImNvbnRhY3RvcyIsImF1ZGlvcyIsInJlcG9ydGRvd25sb2FkIiwiY2hlY2tiYW4iXSwiaWQiOjE2NiwiaWF0IjoxNzM5NDU5NDM0fQ.mjRa_HXDOOl1GPD7B0vfv3k3zvvzky_eQO5vNjfZ8U0';
+        $token = (string) config('services.alodesk.token');
         $headers[] = "Authorization: Bearer ".$token;
         curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
         $result = curl_exec($curl);
@@ -235,7 +235,7 @@ class LlamadasListado extends Component
 
         $headers = [];
         $headers[] = 'Content-Type:application/json';
-        $token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzaWQiOjExMTU2LCJlbXByZXNhc0lkIjoxMCwicHJpdmlsZWdpb3MiOlsiY2Fzb3MiLCJzdXBlcnZpc2lvbiIsImxsYW1hZGFzIiwibGxhbWFyIiwiYWxlcnRhcyIsImNvbnRhY3RvcyIsImF1ZGlvcyIsInJlcG9ydGRvd25sb2FkIiwiY2hlY2tiYW4iXSwiaWQiOjE2NiwiaWF0IjoxNzM5NDU5NDM0fQ.mjRa_HXDOOl1GPD7B0vfv3k3zvvzky_eQO5vNjfZ8U0';
+        $token = (string) config('services.alodesk.token');
         $headers[] = "Authorization: Bearer ".$token;
         curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
         $result = curl_exec($curl);

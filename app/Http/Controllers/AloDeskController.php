@@ -13,7 +13,7 @@ class AloDeskController extends Controller
 
     public function __construct()
     {
-        $this->token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzaWQiOjExMTU2LCJlbXByZXNhc0lkIjoxMCwicHJpdmlsZWdpb3MiOlsiY2Fzb3MiLCJzdXBlcnZpc2lvbiIsImxsYW1hZGFzIiwibGxhbWFyIiwiYWxlcnRhcyIsImNvbnRhY3RvcyIsImF1ZGlvcyIsInJlcG9ydGRvd25sb2FkIiwiY2hlY2tiYW4iXSwiaWQiOjE2NiwiaWF0IjoxNzM5NDU5NDM0fQ.mjRa_HXDOOl1GPD7B0vfv3k3zvvzky_eQO5vNjfZ8U0';
+        $this->token = (string) config('services.alodesk.token');
     }
 
     public function getReporteLlamadas($type, $startDate, $endDate, $sentido, $filter, $callType, $page, $pageSize, $order)

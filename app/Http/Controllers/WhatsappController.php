@@ -80,13 +80,13 @@ class WhatsappController extends Controller
     public function whatsappVerificacion()
     {
         //TOQUEN QUE QUERRAMOS PONER 
-        $token = 'LNLFAFNQWPQWOJQPWNLLKANLSDF';
+        $token = (string) config('services.whatsapp.verify_token');
         //RETO QUE RECIBIREMOS DE FACEBOOK
         $hub_challenge = isset($_GET['hub_challenge']) ? $_GET['hub_challenge'] : '';
         //TOQUEN DE VERIFICACION QUE RECIBIREMOS DE FACEBOOK
         $hub_verify_token = isset($_GET['hub_verify_token']) ? $_GET['hub_verify_token'] : '';
         //SI EL TOKEN QUE GENERAMOS ES EL MISMO QUE NOS ENVIA FACEBOOK RETORNAMOS EL RETO PARA VALIDAR QUE SOMOS NOSOTROS
-        if ($token === $hub_verify_token) {
+        if ($token !== '' && hash_equals($token, (string) $hub_verify_token)) {
             echo $hub_challenge;
         exit;
         }

@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\EnvioCampanaDinamicaMailable;
 use App\Models\Bitacora;
-use App\Models\BitacoraProceso;
 use App\Models\BitacoraTipo;
 use App\Models\Cobro;
 use App\Models\Contacto;
@@ -14,12 +12,9 @@ use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Session;
 
 class ComunicacionSmsController extends Controller
 {
-    const API_KEY_BREVO = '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';
 
     public function smsCampana(Request $request)
     {
@@ -136,7 +131,7 @@ class ComunicacionSmsController extends Controller
                         //$mensaje_id = $id_envio.'-'.$rut.'-'.$periodo.'@serviex.cl';
 
                             // Configure API key authorization: api-key
-                            $config = \Brevo\Client\Configuration::getDefaultConfiguration()->setApiKey('api-key', API_KEY_BREVO);
+                            $config = \Brevo\Client\Configuration::getDefaultConfiguration()->setApiKey('api-key', (string) config('services.brevo.key'));
                             $apiInstance = new \Brevo\Client\Api\TransactionalSMSApi(new \GuzzleHttp\Client(), $config);
 
                             $smsCuerpo['sender'] = '56961598728';
