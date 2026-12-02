@@ -144,7 +144,10 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // SEGURIDAD: el registro público queda desactivado por defecto. Los usuarios
+        // los crea un administrador desde la plataforma. Para reactivarlo en un
+        // entorno puntual: FORTIFY_REGISTRO_PUBLICO=true en .env.
+        ...(env('FORTIFY_REGISTRO_PUBLICO', false) ? [Features::registration()] : []),
         Features::resetPasswords(),
         // Features::emailVerification(),
         Features::updateProfileInformation(),
