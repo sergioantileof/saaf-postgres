@@ -21,7 +21,17 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware){
-        $middleware->alias(['2fa' => \PragmaRX\Google2FALaravel\Middleware::class]);
+        $middleware->alias([
+            '2fa' => \PragmaRX\Google2FALaravel\Middleware::class,
+            // Seguridad: token para procesos internos y validación de webhooks.
+            'token.interno' => \App\Http\Middleware\VerificarTokenInterno::class,
+            'webhook.brevo' => \App\Http\Middleware\VerificarWebhookBrevo::class,
+            'webhook.whatsapp' => \App\Http\Middleware\VerificarFirmaWhatsapp::class,
+        ]);
+        // Seguridad: cabeceras HTTP en todas las respuestas web (config/seguridad.php).
+        $middleware->web(append: [
+            \App\Http\Middleware\CabecerasSeguridad::class,
+        ]);
         $middleware->validateCsrfTokens(except: [
             '/whatsappRecepcion',
             '/respuestaEmailBrevo',
