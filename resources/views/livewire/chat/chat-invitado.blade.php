@@ -86,7 +86,7 @@
                                                             </span>
                                                             <div class="main-chat-msg">
                                                                 <div>
-                                                                    <p class="mb-0">{!! nl2br($userChatMensaje->texto) !!}</p>
+                                                                    <p class="mb-0">{!! nl2br(e($userChatMensaje->texto)) !!}</p>
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -108,7 +108,7 @@
                                                             </span>
                                                             <div class="main-chat-msg">
                                                                 <div>
-                                                                    <p class="mb-0">{!! nl2br($userChatMensaje->texto) !!}</p>
+                                                                    <p class="mb-0">{!! nl2br(e($userChatMensaje->texto)) !!}</p>
                                                                 </div>
                                                             </div>
                                                         </div>

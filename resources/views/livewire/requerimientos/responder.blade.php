@@ -192,7 +192,7 @@
                                         </div>
                                     </div>
                                     <div class="main-mail-content mb-4">
-                                        {!! (empty($email)) ? NULL : $email->cuerpo !!}
+                                        <x-web.email-html :html="(empty($email)) ? null : $email->cuerpo" />
                                     </div>
 
                                     <!-- Si existen archivos se muestran -->
@@ -248,7 +248,7 @@
                                                 </div>
                                             </div>
                                             <div class="main-mail-content mb-4">
-                                                {!! $emailRespuesta->cuerpo !!}
+                                                <x-web.email-html :html="$emailRespuesta->cuerpo" :alto="260" />
                                             </div>
                                         </div>
                                     @endforeach
