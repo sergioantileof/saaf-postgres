@@ -39,6 +39,7 @@ use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
 use Exception;
 use Illuminate\Support\Facades\Crypt;
+use App\Support\SqlSeguro;
 
 class DeudaController extends Controller
 {
@@ -485,6 +486,8 @@ class DeudaController extends Controller
             $config = Configuracion::getConfiguraciones($nominaId, [16]);
 
             $atributoNombreArchivo = (isset($config['atributoNombreArchivo'])) ? (string)$config['atributoNombreArchivo']['valor'] : NULL;
+            // SEGURIDAD: el nombre de columna se valida contra la tabla deudas (evita inyección SQL).
+            $atributoNombreArchivo = SqlSeguro::columnaOpcional('deudas', $atributoNombreArchivo);
             $formatoGeneracionPlanilla = (isset($config['formatoGeneracionPlanilla'])) ? (string)$config['formatoGeneracionPlanilla']['valor'] : NULL;
             $filaInicioPlanilla = (isset($config['filaInicioPlanilla'])) ? (string)$config['filaInicioPlanilla']['valor'] : NULL;                        
             $columnaInicioPlanilla = (isset($config['columnaInicioPlanilla'])) ? (string)$config['columnaInicioPlanilla']['valor'] : NULL;
@@ -750,6 +753,8 @@ class DeudaController extends Controller
         $rutaAlmacenamientoServer = ( isset($matriz['rutaAlmacenamientoServer']) ) ? (string)$matriz['rutaAlmacenamientoServer'] : NULL;
         $idDiscoAlmacenamientoServer = ( isset($matriz['idDiscoAlmacenamientoServer']) ) ? (int)$matriz['idDiscoAlmacenamientoServer'] : NULL;
         $atributoNombreArchivo = ( isset($matriz['atributoNombreArchivo']) ) ? (string)$matriz['atributoNombreArchivo'] : NULL;
+        // SEGURIDAD: el nombre de columna se valida contra la tabla deudas (evita inyección SQL).
+        $atributoNombreArchivo = SqlSeguro::columnaOpcional('deudas', $atributoNombreArchivo);
 
         $agenda = AgendaProceso::with(['user'])->where("id", "=", $IdAgenda)->first();
         $EmailUsers = [$agenda->user->email];
@@ -997,6 +1002,12 @@ class DeudaController extends Controller
         $rutaAlmacenamientoServer = $request->input('rutaAlmacenamientoServer');
         $rutaAlmacenamiento = $request->input('rutaAlmacenamiento');
         $atributoNombreArchivo = $request->input('atributoNombreArchivo');
+        // SEGURIDAD: el nombre de columna se valida contra la tabla deudas (evita inyección SQL).
+        try {
+            $atributoNombreArchivo = SqlSeguro::columnaOpcional('deudas', $atributoNombreArchivo);
+        } catch (\InvalidArgumentException $e) {
+            abort(422, $e->getMessage());
+        }
 
         $matriz = [
             "tratamientoArchivo" => $tratamientoArchivo, 
@@ -1052,6 +1063,8 @@ class DeudaController extends Controller
         $rutaPublic = "debitosTemporal/";
 
         $atributoNombreArchivo = ( isset($matriz['atributoNombreArchivo']) ) ? (string)$matriz['atributoNombreArchivo'] : NULL;
+        // SEGURIDAD: el nombre de columna se valida contra la tabla deudas (evita inyección SQL).
+        $atributoNombreArchivo = SqlSeguro::columnaOpcional('deudas', $atributoNombreArchivo);
         $tratamientoArchivo = ( isset($matriz['tratamientoArchivo']) ) ? (string)$matriz['tratamientoArchivo'] : NULL;
         $senderEmail = ( isset($matriz['senderEmail']) ) ? (string)$matriz['senderEmail'] : NULL;
         $senderName = ( isset($matriz['senderName']) ) ? (string)$matriz['senderName'] : NULL;

@@ -965,6 +965,8 @@ class ExportarExcelController extends Controller
 
     public function reporteUserCodigosFiltros(string $mostrando, string $tipoAcceso, int $UserId)
     {
+        // SEGURIDAD: {tipoAcceso} llega en la URL y se usa como nombre de columna en el SQL.
+        abort_unless(in_array($tipoAcceso, ['rut', 'poliza'], true), 404);
 
         $archivo = "Códigos_Usuario_".$UserId.".xlsx";
 

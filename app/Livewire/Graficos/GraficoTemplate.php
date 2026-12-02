@@ -42,6 +42,14 @@ class GraficoTemplate extends Component
 
             foreach($graficoColumnas as $q => $graficoColumna)
             {
+                    // SEGURIDAD: el atributo configurado debe ser una columna real de deudas.
+                    try {
+                        $graficoColumna->nombre = SqlSeguro::columna('deudas', (string) $graficoColumna->nombre);
+                    } catch (\InvalidArgumentException $e) {
+                        \Illuminate\Support\Facades\Log::warning('GraficoTemplate '.$this->graficoId.': '.$e->getMessage());
+                        $this->totalColumnas = 0; // el gráfico se muestra vacío en vez de ejecutar SQL inválido
+                        return;
+                    }
                     if($graficoColumna->categoria == 'atributo')
                     {
                             $NombreCampo = $graficoColumna->nombre .' as campo';

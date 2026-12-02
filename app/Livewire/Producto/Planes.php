@@ -25,7 +25,7 @@ class Planes extends Component
 
         foreach($planes as $plan)
         {
-            $id = $plan->id;
+            $id = (int) $plan->id; // se concatena en el SQL: forzar entero
             $this->planesIds[] = $id;            
             $this->planesTitulos[] = $plan->titulo;
             $this->planesPrecios[] = $plan->precio;

@@ -15,6 +15,7 @@ use App\Models\Template;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use App\Traits\DiscoConexion;
+use App\Support\SqlSeguro;
 
 class ComunicacionController extends Controller
 {
@@ -562,6 +563,8 @@ class ComunicacionController extends Controller
         $rutaPublic = "debitosTemporal/";
 
         $atributoNombreArchivo = Configuracion::getConfiguracionAtributo($comunicacionCicloId, [16], "atributoNombreArchivo");
+        // SEGURIDAD: el nombre de columna se valida contra la tabla deudas (evita inyección SQL).
+        $atributoNombreArchivo = SqlSeguro::columnaOpcional('deudas', is_scalar($atributoNombreArchivo) ? (string) $atributoNombreArchivo : null);
         //Obtener el Storage
         $idDiscoAlmacenamientoServer = Configuracion::getConfiguracionAtributo($comunicacionCicloId, [16], "idDiscoAlmacenamientoServer");
         $diskServerRespuesta = $this->getDiscoById($idDiscoAlmacenamientoServer);
