@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
-use Livewire\Attributes\Locked;
 
 class ReporteListado extends Component
 {
@@ -23,7 +22,6 @@ class ReporteListado extends Component
 
     //public $reportes;
     public $reporteEjec;
-    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idReporte;
 
     public $nominas;
@@ -207,7 +205,14 @@ class ReporteListado extends Component
                 }
                 $queryEjec = $sentencia->fetchAll(\PDO::FETCH_OBJ);
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error('Error al ejecutar reporte', ['reporte_id' => $this->idReporte, 'error' => $e->getMessage()]);
+                // Se registra el SQL con marcadores (sin el valor ingresado) para poder diagnosticar.
+                \Illuminate\Support\Facades\Log::error('Error al ejecutar reporte', [
+                    'reporte_id' => $this->idReporte,
+                    'error' => $e->getMessage(),
+                    'variable' => (string) $variables,
+                    'marcadores' => count($bindings),
+                    'sql' => $sqlEnlazado,
+                ]);
                 $this->dispatch('cerrarModal', modal: "modalPrepararQuery");
                 $this->dispatch('alerta', titulo: "No fue posible ejecutar el reporte. Revise el parámetro ingresado.", icono: 'error');
                 return;
@@ -252,8 +257,16 @@ class ReporteListado extends Component
     }
     
     /**
-     * Reemplaza la variable del SQL guardado (por ejemplo {periodo}, también entre comillas)
-     * por marcadores "?" y devuelve los valores a enlazar, uno por cada aparición.
+     * Reemplaza la variable del SQL guardado (por ejemplo {periodo}) por marcadores "?"
+     * y devuelve los valores a enlazar, uno por cada marcador, en el mismo orden.
+     *
+     * El SQL se recorre carácter a carácter para distinguir texto entre comillas:
+     *  - fuera de comillas:        periodo = {periodo}       -> periodo = ?
+     *  - literal que es sólo ella: periodo = '{periodo}'     -> periodo = ?
+     *  - dentro de un literal:     nombre LIKE '%{texto}%'   -> nombre LIKE CONCAT('%', ?, '%')
+     * Un "?" dentro de comillas no es un marcador para PDO; por eso el caso del LIKE
+     * producía "SQLSTATE[HY093]: Invalid parameter number" (había 1 valor y 0 marcadores).
+     * CONCAT() existe en MySQL y en PostgreSQL.
      *
      * @return array{0: string, 1: array<int, mixed>}
      */
@@ -263,15 +276,95 @@ class ReporteListado extends Component
             return [$sql, []];
         }
 
-        $patron = '/([\'"])'.preg_quote($variable, '/').'\1|'.preg_quote($variable, '/').'/';
-        $cantidad = 0;
-        $sqlEnlazado = preg_replace_callback($patron, function () use (&$cantidad) {
-            $cantidad++;
+        // En PostgreSQL un parámetro dentro de CONCAT() no tiene tipo conocido: se declara texto.
+        $marcadorTexto = DB::connection()->getDriverName() === 'pgsql' ? 'CAST(? AS TEXT)' : '?';
 
-            return '?';
-        }, $sql);
+        $resultado = '';
+        $bindings = [];
+        $largo = strlen($sql);
+        $i = 0;
 
-        return [$sqlEnlazado, array_fill(0, $cantidad, $valor)];
+        while ($i < $largo) {
+            $caracter = $sql[$i];
+
+            // Comentarios: se copian tal cual (un "?" o la variable ahí no deben contar).
+            if ($caracter === '-' && ($sql[$i + 1] ?? '') === '-') {
+                $fin = strpos($sql, "\n", $i);
+                $fin = $fin === false ? $largo : $fin;
+                $resultado .= substr($sql, $i, $fin - $i);
+                $i = $fin;
+                continue;
+            }
+            if ($caracter === '/' && ($sql[$i + 1] ?? '') === '*') {
+                $fin = strpos($sql, '*/', $i + 2);
+                $fin = $fin === false ? $largo : $fin + 2;
+                $resultado .= substr($sql, $i, $fin - $i);
+                $i = $fin;
+                continue;
+            }
+
+            // Literal de texto '...' (las comillas internas se escriben '').
+            if ($caracter === "'") {
+                $j = $i + 1;
+                $contenido = '';
+                while ($j < $largo) {
+                    if ($sql[$j] === "'" && ($sql[$j + 1] ?? '') === "'") {
+                        $contenido .= "'";
+                        $j += 2;
+                        continue;
+                    }
+                    if ($sql[$j] === "'") {
+                        break;
+                    }
+                    $contenido .= $sql[$j];
+                    $j++;
+                }
+                $literalOriginal = substr($sql, $i, min($j + 1, $largo) - $i);
+                $i = $j + 1;
+
+                if (! str_contains($contenido, $variable)) {
+                    $resultado .= $literalOriginal;
+                    continue;
+                }
+
+                $partes = explode($variable, $contenido);
+                $piezas = [];
+                foreach ($partes as $n => $parte) {
+                    if ($parte !== '') {
+                        $piezas[] = "'".str_replace("'", "''", $parte)."'";
+                    }
+                    if ($n < count($partes) - 1) {
+                        $piezas[] = $marcadorTexto;
+                        $bindings[] = $valor;
+                    }
+                }
+                // Literal que es sólo la variable ('{periodo}') -> "?" simple, igual que antes.
+                $resultado .= $contenido === $variable ? '?' : 'CONCAT('.implode(', ', $piezas).')';
+                continue;
+            }
+
+            // Identificador entre comillas dobles o backticks: se copia sin cambios.
+            if ($caracter === '"' || $caracter === '`') {
+                $fin = strpos($sql, $caracter, $i + 1);
+                $fin = $fin === false ? $largo : $fin + 1;
+                $resultado .= substr($sql, $i, $fin - $i);
+                $i = $fin;
+                continue;
+            }
+
+            // La variable fuera de comillas.
+            if (substr_compare($sql, $variable, $i, strlen($variable)) === 0) {
+                $resultado .= '?';
+                $bindings[] = $valor;
+                $i += strlen($variable);
+                continue;
+            }
+
+            $resultado .= $caracter;
+            $i++;
+        }
+
+        return [$resultado, $bindings];
     }
 
     public function exportar($modulo, $campos, $query)

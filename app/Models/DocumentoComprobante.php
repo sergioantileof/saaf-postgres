@@ -11,7 +11,7 @@ class DocumentoComprobante extends Model
 {
     use HasFactory;
 
-    protected $table = 'documento_cComprobantes';
+    protected $table = 'documento_comprobantes'; // CORRECCIÓN: antes 'documento_cComprobantes' (tabla inexistente)
 
     protected $fillable = [
         'id',

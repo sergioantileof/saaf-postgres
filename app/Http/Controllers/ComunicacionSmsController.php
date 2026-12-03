@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\EnvioCampanaDinamicaMailable;
 use App\Models\Bitacora;
+use App\Models\BitacoraProceso;
 use App\Models\BitacoraTipo;
 use App\Models\Cobro;
 use App\Models\Contacto;
@@ -12,6 +14,8 @@ use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Session;
 
 class ComunicacionSmsController extends Controller
 {
