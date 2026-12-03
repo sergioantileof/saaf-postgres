@@ -51,7 +51,7 @@ class DocumentoComprobante extends Model
         if(Auth::check()) {
             $empresaId = Auth::user()->empresa_id;
             static::addGlobalScope('empresa', function (Builder $builder) use($empresaId) {
-                $builder->where('documento_cComprobantes.empresa_id', '=', $empresaId);
+                $builder->where('documento_comprobantes.empresa_id', '=', $empresaId);
             });
 
             static::creating(function (Model $model) use($empresaId) {

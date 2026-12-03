@@ -130,7 +130,7 @@
                                             @empty($contenido)
                                                 <h4 class="text-danger p-3">Debes seleccionar el Template que deseas enviar</h4>
                                             @else
-                                                {!! $contenido !!}
+                                                <x-web.email-html :html="$contenido" />
                                             @endempty
 
                                         </div>
