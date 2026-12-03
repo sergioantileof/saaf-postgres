@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
+use Livewire\Attributes\Locked;
 
 class ReporteListado extends Component
 {
@@ -22,6 +23,7 @@ class ReporteListado extends Component
 
     //public $reportes;
     public $reporteEjec;
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idReporte;
 
     public $nominas;
