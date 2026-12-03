@@ -1,0 +1,42 @@
+# Dependencias y compilados
+/vendor
+/node_modules
+/public/build
+/public/hot
+/public/storage
+
+# Entorno y secretos (nunca versionar)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+/storage/secrets
+/storage/app
+/storage/framework
+/storage/*.key
+laravel-gcs.json
+/auth.json
+
+# Archivos generados en ejecución
+/storage/*.key
+/storage/app/*
+!/storage/app/.gitignore
+/storage/framework/*
+/storage/logs/*
+/bootstrap/cache/*.php
+
+# Herramientas
+.phpunit.result.cache
+.phpunit.cache
+/.idea
+/.vscode
+/.fleet
+/.zed
+.DS_Store
+Thumbs.db
+
+web1.php
+web2.php
+/scripts/
