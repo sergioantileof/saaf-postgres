@@ -49,60 +49,46 @@ class BatchImportForms extends Command
 
         // Bloqueo propio (además de withoutOverlapping del scheduler) por si se ejecuta a mano.
         $lock = Cache::lock('form-reader:batch-import', 900);
-        if (! $lock->get())
-        {
-
+        if (! $lock->get()) {
             $this->warn('Ya hay una importación batch en ejecución; se omite esta.');
+
             return self::SUCCESS;
         }
 
-        try{
-
-            if (!$this->option('dry-run'))
-            {
+        try {
+            if (! $this->option('dry-run')) {
                 $this->recoverStaleImports((int) ($cfg['stale_after_minutes'] ?? 120));
             }
 
             // Control de carga: no tomar más archivos si la cola de transcripción está llena.
             $pending = FormDocument::whereIn('status', [FormDocumentStatus::Pendiente, FormDocumentStatus::Procesando])->count();
-
             $maxPending = (int) ($cfg['max_pending_documents'] ?? 1000);
-
-            if ($pending >= $maxPending)
-            {
-
+            if ($pending >= $maxPending) {
                 $this->warn("Hay {$pending} documentos esperando transcripción (máximo {$maxPending}). No se toman archivos nuevos en esta ejecución.");
                 Log::info('[FormReader] Importación batch pospuesta por control de carga', ['pendientes' => $pending]);
 
                 return self::SUCCESS;
             }
 
-            $sources = collect($cfg['sources'] ?? [])->when($this->option('source'), fn ($c, $name) => $c->where('name', $name));
+            $sources = collect($cfg['sources'] ?? [])
+                ->when($this->option('source'), fn ($c, $name) => $c->where('name', $name));
 
-            if ($sources->isEmpty())
-            {
-
+            if ($sources->isEmpty()) {
                 $this->error('No hay orígenes configurados'.($this->option('source') ? " con el nombre '{$this->option('source')}'" : '').'.');
 
                 return self::FAILURE;
             }
 
             $exitCode = self::SUCCESS;
-
-            foreach ($sources as $source)
-            {
-                if (!$this->importSource($source, $cfg))
-                {
+            foreach ($sources as $source) {
+                if (! $this->importSource($source, $cfg)) {
                     $exitCode = self::FAILURE;
                 }
             }
 
             return $exitCode;
-
         } finally {
-            
             $lock->release();
-
         }
     }
 
@@ -111,48 +97,35 @@ class BatchImportForms extends Command
      */
     private function importSource(array $source, array $cfg): bool
     {
-
         $name = $source['name'] ?? 'sin-nombre';
 
         // Revisión previa del disco: mensajes claros en vez de errores internos del driver.
-        if ($problema = $this->diskConfigProblem((string) ($source['disk'] ?? '')))
-        {
-
+        if ($problema = $this->diskConfigProblem((string) ($source['disk'] ?? ''))) {
             $this->error("[{$name}] {$problema}");
             Log::error('[FormReader] Disco de importación batch mal configurado', ['source' => $name, 'problema' => $problema]);
 
             return false;
         }
 
-        try{
-
+        try {
             $disk = Storage::disk($source['disk']);
             $files = $this->findNewFiles($disk, $source, (int) ($cfg['max_files_per_run'] ?? 300), (int) ($cfg['min_file_age_seconds'] ?? 120));
-
-        }catch(Throwable $e)
-        {
-
+        } catch (Throwable $e) {
             $this->error("[{$name}] No se pudo listar '{$source['path']}' en el disco '{$source['disk']}': {$e->getMessage()}");
             Log::error('[FormReader] Error listando origen de importación batch', ['source' => $name, 'error' => $e->getMessage()]);
 
             return false;
-
         }
 
-        if ($files === [])
-        {
-
+        if ($files === []) {
             $this->line("[{$name}] Sin archivos nuevos.");
 
             return true;
         }
 
-        if ($this->option('dry-run'))
-        {
-
+        if ($this->option('dry-run')) {
             $this->info("[{$name}] Se tomarían ".count($files).' archivo(s):');
-            foreach ($files as $f)
-            {
+            foreach ($files as $f) {
                 $this->line("  - {$f['path']} (".round($f['size'] / 1024).' KB)');
             }
 
@@ -169,8 +142,7 @@ class BatchImportForms extends Command
 
         // Reclamar: mover cada archivo a en-proceso/{lote}/... para que nadie más lo tome.
         $records = [];
-        foreach ($files as $file)
-        {
+        foreach ($files as $file) {
             $relative = ltrim(substr($file['path'], strlen(trim($source['path'], '/'))), '/');
             $claimed = trim($source['processing_path'], '/')."/{$batch->uuid}/{$relative}";
 
@@ -185,7 +157,7 @@ class BatchImportForms extends Command
                 'status'        => FormImportFile::PENDIENTE,
             ]);
 
-            try{
+            try {
                 // Si el disco no tiene 'throw' => true, move() devuelve false en vez de lanzar
                 // una excepción: por eso se revisa el resultado y que el archivo exista en destino.
                 $moved = $disk->move($file['path'], $claimed);
@@ -195,8 +167,7 @@ class BatchImportForms extends Command
                 }
 
                 $records[] = $record;
-            } catch (Throwable $e)
-            {
+            } catch (Throwable $e) {
                 // El archivo queda en la carpeta de entrada y se reintentará en la próxima ejecución.
                 $record->delete();
                 $this->warn("[{$name}] No se pudo reclamar {$file['path']}: {$e->getMessage()}");
@@ -251,7 +222,6 @@ class BatchImportForms extends Command
      */
     private function findNewFiles(FilesystemAdapter $disk, array $source, int $limit, int $minAge): array
     {
-
         $root = trim((string) ($source['path'] ?? ''), '/');
         $extensions = array_map('strtolower', $source['extensions'] ?? ['tif', 'tiff']);
         $maxModified = now()->getTimestamp() - $minAge;
@@ -264,10 +234,7 @@ class BatchImportForms extends Command
         $paths = ($source['recursive'] ?? true) ? $disk->allFiles($root) : $disk->files($root);
 
         $found = [];
-
-        foreach ($paths as $path)
-        {
-
+        foreach ($paths as $path) {
             $path = (string) $path;
             $base = basename($path);
 
@@ -276,22 +243,17 @@ class BatchImportForms extends Command
                 || ! in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), $extensions, true)) {
                 continue;
             }
-            foreach ($excluded as $folder)
-            {
-                if (str_starts_with($path, $folder))
-                {
+            foreach ($excluded as $folder) {
+                if (str_starts_with($path, $folder)) {
                     continue 2;
                 }
             }
 
             // 2) Tamaño y fecha: sólo para los candidatos.
-            try{
-
+            try {
                 $size = (int) $disk->size($path);
                 $modified = (int) $disk->lastModified($path);
-            
-            }catch(Throwable $e)
-            {
+            } catch (Throwable $e) {
                 continue; // el archivo desapareció o no se pudo leer: se intentará en la próxima ejecución
             }
 
@@ -315,16 +277,13 @@ class BatchImportForms extends Command
      */
     private function diskConfigProblem(string $diskName): ?string
     {
-        
         $cfg = config("filesystems.disks.{$diskName}");
 
-        if (! is_array($cfg))
-        {
+        if (! is_array($cfg)) {
             return "El disco '{$diskName}' no existe en config/filesystems.php. Agréguelo (ver stubs/filesystems-disks.php) o cambie FORM_READER_BATCH_DISK.";
         }
 
-        $required = match ($cfg['driver'] ?? null)
-        {
+        $required = match ($cfg['driver'] ?? null) {
             'sftp'  => ['host' => 'SFTP_HOST', 'username' => 'SFTP_USERNAME'],
             's3'    => ['bucket' => 'AWS_BUCKET', 'region' => 'AWS_DEFAULT_REGION'],
             default => [],
@@ -332,14 +291,12 @@ class BatchImportForms extends Command
 
         $missing = array_values(array_filter($required, fn ($env, $key) => blank($cfg[$key] ?? null), ARRAY_FILTER_USE_BOTH));
 
-        if ($missing !== [])
-        {
+        if ($missing !== []) {
             return "El disco '{$diskName}' ({$cfg['driver']}) no tiene configurado: ".implode(', ', $missing)
                 .'. Complete el .env y ejecute php artisan config:clear.';
         }
 
-        if (($cfg['driver'] ?? null) === 'sftp' && blank($cfg['password'] ?? null) && blank($cfg['privateKey'] ?? null))
-        {
+        if (($cfg['driver'] ?? null) === 'sftp' && blank($cfg['password'] ?? null) && blank($cfg['privateKey'] ?? null)) {
             return "El disco '{$diskName}' (sftp) necesita SFTP_PASSWORD o SFTP_PRIVATE_KEY.";
         }
 
@@ -357,20 +314,14 @@ class BatchImportForms extends Command
             ->limit(500)
             ->get();
 
-        foreach ($stale as $record) 
-        {
-
+        foreach ($stale as $record) {
             $record->touch(); // evita re-encolarlo en la próxima ejecución si sigue en cola
             ImportRemoteFileJob::dispatch($record->id);
-
         }
 
-        if ($stale->isNotEmpty()) 
-        {
-
+        if ($stale->isNotEmpty()) {
             $this->warn("Se volvieron a encolar {$stale->count()} importación(es) interrumpida(s).");
             Log::warning('[FormReader] Importaciones interrumpidas re-encoladas', ['cantidad' => $stale->count()]);
-
         }
     }
 }

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Console\Commands\FormReader;
 
 use App\Models\FormDocument;
 use App\Services\FormReader\Revisiones\FormReviewWorkflow;

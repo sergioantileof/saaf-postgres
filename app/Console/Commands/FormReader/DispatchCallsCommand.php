@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Console\Commands\FormReader;
 
 use App\Jobs\Callbot\DispatchPendingCallsJob;
 use Illuminate\Console\Command;

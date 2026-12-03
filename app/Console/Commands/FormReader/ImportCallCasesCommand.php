@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands;
+namespace App\Console\Commands\FormReader;
 
 use App\Models\CallScript;
 use App\Services\Callbot\CallCaseService;
