@@ -1,0 +1,104 @@
+{
+    "name": "laravel/laravel",
+    "type": "project",
+    "description": "The skeleton application for the Laravel framework.",
+    "keywords": ["laravel", "framework"],
+    "license": "MIT",
+    "require": {
+        "php": "^8.5",
+        "aws/aws-sdk-php": "^3.321",
+        "bacon/bacon-qr-code": "^3.0",
+        "barryvdh/laravel-dompdf": "^3.1.0",
+        "codeat3/blade-carbon-icons": "^2.28",
+        "convertapi/convertapi-php": "^3.0",
+        "getbrevo/brevo-php": "^2.0",
+        "giauphan/laravel-qr-code": "*",
+        "google/apiclient": "^2.14",
+        "khatabwedaa/blade-css-icons": "^1.4",
+        "laravel/ai": "^0.10.3",
+        "laravel/framework": "13.19.0",
+        "laravel/jetstream": "^5.1",
+        "laravel/passport": "^13.0",
+        "laravel/reverb": "@beta",
+        "laravel/sanctum": "^4.0",
+        "laravel/socialite": "^5.29",
+        "laravel/tinker": "^3.0",
+        "league/flysystem-aws-s3-v3": "^3.0",
+        "league/flysystem-ftp": "^3.0",
+        "league/flysystem-sftp-v3": "3.6.0",
+        "livewire/livewire": "^4.0",
+        "maatwebsite/excel": "^4.0",
+        "microsoft/microsoft-graph": "^3.1",
+        "onelogin/php-saml": "^4.3",
+        "phpmailer/phpmailer": "^6.9",
+        "phpoffice/phpspreadsheet": "^5.9",
+        "pragmarx/google2fa-laravel": "^3.0",
+        "predis/predis": "3.5.0",
+        "spatie/laravel-google-cloud-storage": "^2.3",
+        "spatie/laravel-pdf": "*",
+        "spatie/laravel-permission": "^6.9",
+        "spatie/laravel-webhook-server": "^3.8",
+        "thybag/php-sharepoint-lists-api": "^0.7.2",
+        "tightenco/ziggy": "^2.3",
+        "transbank/transbank-sdk": "^5.0",
+        "twilio/sdk": "^8.6",
+        "vgrem/php-spo": "^3.2",
+        "webklex/laravel-imap": "^6.0",
+        "zanysoft/laravel-zip": "^3.0",
+        "zero-bounce/sdk": "^1.1"
+    },
+    "require-dev": {
+        "fakerphp/faker": "^1.23",
+        "laravel/pint": "^1.13",
+        "laravel/sail": "^1.26",
+        "mockery/mockery": "^1.6",
+        "nunomaduro/collision": "^8.0",
+        "phpunit/phpunit": "^11.0.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/",
+            "Database\\Factories\\": "database/factories/",
+            "Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi"
+        ],
+        "post-update-cmd": [
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+        ],
+        "post-root-package-install": [
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
+        ],
+        "post-create-project-cmd": [
+            "@php artisan key:generate --ansi",
+            "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
+            "@php artisan migrate --graceful --ansi"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "dont-discover": []
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": true,
+            "tbachert/spi": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
