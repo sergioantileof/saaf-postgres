@@ -4,9 +4,12 @@ namespace App\Livewire\Codigos;
 
 use App\Models\Codigo;
 use Livewire\Component;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class CodigosListado extends Component
 {
+    use VerificaPermisos;
+
 
     public object $codigos;
 
@@ -34,6 +37,7 @@ class CodigosListado extends Component
 
     public function formActualizar($codigo, $grupo)
     {
+        $this->exigirPermiso('configuracion.codigos.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $codigoSele = Codigo::where("codigos.codigo", "=", $codigo)->where("codigos.grupo", "=", $grupo)->first();
 
@@ -48,6 +52,7 @@ class CodigosListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.codigos.modificar'); // SEGURIDAD: permiso verificado en el servidor
         
         $this->validate($this->rules);
 

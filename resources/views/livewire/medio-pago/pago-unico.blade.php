@@ -4,7 +4,7 @@
         @empty(!$mensaje)
             <div>
                 <div class="alert alert-{{$mensajeColor}} alert-dismissible fade show my-2">
-                    {!! $mensaje !!}
+                    {!! \App\Support\HtmlSeguro::limpiar($mensaje) !!}
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"><i class="bi bi-x"></i></button>
                 </div>
             </div>

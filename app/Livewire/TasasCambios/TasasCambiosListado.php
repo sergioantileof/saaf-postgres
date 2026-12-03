@@ -9,9 +9,12 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Url;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class TasasCambiosListado extends Component
 {
+    use VerificaPermisos;
+
 
     #[Url(as: 'c', except: '')]
     public $codigoF = '';
@@ -70,6 +73,7 @@ class TasasCambiosListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.lateral.tasascambios.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->disabled = "";
         $indicadorSelect = Indicadore::find($ide);
@@ -100,6 +104,7 @@ class TasasCambiosListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.lateral.tasascambios.modificar'); // SEGURIDAD: permiso verificado en el servidor
         
         $this->validate($this->rules);
 

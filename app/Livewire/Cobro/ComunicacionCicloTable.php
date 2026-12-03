@@ -9,11 +9,12 @@ use Livewire\WithFileUploads;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
 use App\Support\ArchivoSeguro;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class ComunicacionCicloTable extends Component
 {
 
-    use WithFileUploads;
+    use WithFileUploads, VerificaPermisos;
     
     #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $comunicacionId;
@@ -92,6 +93,7 @@ class ComunicacionCicloTable extends Component
 
     public function formActualiza($idComunicacionCiclo)
     {
+        $this->exigirPermiso('nominas.comunicaciones.modificar'); // SEGURIDAD: permiso verificado en el servidor
         $comunicacionCiclo = ComunicacionesCiclo::find($idComunicacionCiclo);
 
         $this->idComunicacionCiclo = $idComunicacionCiclo;
@@ -172,6 +174,7 @@ class ComunicacionCicloTable extends Component
 
     public function formVariables($idComunicacionCiclo)
     {
+        $this->exigirPermiso('nominas.comunicaciones.modificar'); // SEGURIDAD: permiso verificado en el servidor
         $comunicacionCiclo = ComunicacionesCiclo::find($idComunicacionCiclo);
 
         $this->idComunicacionCiclo = $idComunicacionCiclo;
@@ -239,6 +242,7 @@ class ComunicacionCicloTable extends Component
 
     public function formTemplate($idComunicacionCiclo)
     {
+        $this->exigirPermiso('nominas.comunicaciones.modificar'); // SEGURIDAD: permiso verificado en el servidor
         $comunicacionCiclo = ComunicacionesCiclo::with(['template'])->find($idComunicacionCiclo);
 
         $this->idComunicacionCiclo = $idComunicacionCiclo;
@@ -264,6 +268,7 @@ class ComunicacionCicloTable extends Component
 
     public function formArchivoAdjunto($idComunicacionCiclo)
     {
+        $this->exigirPermiso('nominas.comunicaciones.modificar'); // SEGURIDAD: permiso verificado en el servidor
         $this->idComunicacionCiclo = $idComunicacionCiclo;
 
         $comunicacionCiclo = ComunicacionesCiclo::find($idComunicacionCiclo);

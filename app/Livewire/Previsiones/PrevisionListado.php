@@ -5,9 +5,12 @@ namespace App\Livewire\Previsiones;
 use App\Models\Prevision;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class PrevisionListado extends Component
 {
+    use VerificaPermisos;
+
 
     public $previsiones;
 
@@ -35,6 +38,7 @@ class PrevisionListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.parentesco.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->resetValidation();
         $this->disabled = "";
@@ -51,6 +55,7 @@ class PrevisionListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.parentesco.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->validate($this->rules);
 

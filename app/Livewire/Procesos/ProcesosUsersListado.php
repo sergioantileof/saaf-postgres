@@ -11,9 +11,12 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Url;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class ProcesosUsersListado extends Component
 {
+    use VerificaPermisos;
+
 
     #[Url(as: 'p', except: '')]
     public $procesoIdFiltro = '';
@@ -106,6 +109,7 @@ class ProcesosUsersListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.polizas.grupos.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->disabled = "";
         $procesoUserSelect = ProcesoUser::find($ide);
@@ -140,6 +144,7 @@ class ProcesosUsersListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.polizas.grupos.modificar'); // SEGURIDAD: permiso verificado en el servidor
         
         $this->validate($this->rules);
 

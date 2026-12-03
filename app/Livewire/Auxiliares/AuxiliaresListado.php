@@ -7,9 +7,12 @@ use App\Models\Cobro;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class AuxiliaresListado extends Component
 {
+    use VerificaPermisos;
+
 
     public $auxiliares;
     public $user;
@@ -52,6 +55,7 @@ class AuxiliaresListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.columnas.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $auxiliar = Auxiliar::find($ide);
 
@@ -72,6 +76,7 @@ class AuxiliaresListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.columnas.modificar'); // SEGURIDAD: permiso verificado en el servidor
         
         $this->validate($this->rules);
 

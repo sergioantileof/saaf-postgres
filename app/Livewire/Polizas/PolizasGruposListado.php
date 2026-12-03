@@ -6,9 +6,12 @@ use App\Models\PolizaGrupo;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class PolizasGruposListado extends Component
 {
+    use VerificaPermisos;
+
 
     #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idPol;
@@ -65,6 +68,7 @@ class PolizasGruposListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.polizas.grupos.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->disabled = "";
         $polizaGrupoSelect = PolizaGrupo::find($ide);
@@ -121,6 +125,7 @@ class PolizasGruposListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.polizas.grupos.modificar'); // SEGURIDAD: permiso verificado en el servidor
         
         $this->validate($this->rules);
 

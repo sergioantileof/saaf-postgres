@@ -11,9 +11,12 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class ReporteListado extends Component
 {
+    use VerificaPermisos;
+
 
     //Variables para las búsquedas de la tabla
     #[Url(as: 'e', except: '')]
@@ -130,6 +133,7 @@ class ReporteListado extends Component
 
     public function prepararQuery($idReporte)
     {
+        $this->exigirPermiso('reportes.lateral.ejecutar'); // SEGURIDAD: permiso verificado en el servidor
         $this->idReporte = $idReporte;
         $this->reset(['parametro1', 'parametro2', 'parametro3', 'parametro4', 'parametro5']);
         $this->reporteEjec = Reporte::find($idReporte);
@@ -376,6 +380,7 @@ class ReporteListado extends Component
 
     public function verDetalle($idReporte)
     {
+        $this->exigirPermiso('reportes.lateral.editar'); // SEGURIDAD: permiso verificado en el servidor
         $this->idReporte = $idReporte;
         $this->reporteEjec = Reporte::find($idReporte);
 

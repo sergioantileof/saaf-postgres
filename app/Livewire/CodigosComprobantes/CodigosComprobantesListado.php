@@ -8,9 +8,12 @@ use App\Models\Estado;
 use App\Models\EstadoModulo;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class CodigosComprobantesListado extends Component
 {
+    use VerificaPermisos;
+
 
     public $comprobantesConceptos;
     public $comprobantesConceptosGrupos;
@@ -54,6 +57,7 @@ class CodigosComprobantesListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.codigos.comprobantes.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->resetValidation();
         $this->disabled = "";
@@ -91,6 +95,7 @@ class CodigosComprobantesListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.codigos.comprobantes.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->validate($this->rules);
 

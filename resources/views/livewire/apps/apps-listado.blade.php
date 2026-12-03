@@ -24,7 +24,7 @@
                                 <td>
                                     @if($appLabel->tipo == 'json-n-0' || $appLabel->tipo == 'json-n-1' || $appLabel->tipo == 'json-n-2')
                                     <pre>
-                                        {!! $appLabel->valor !!}
+                                        {!! \App\Support\HtmlSeguro::limpiar($appLabel->valor) !!}
                                     </pre>
                                     @elseif($appLabel->tipo == 'unico')
                                         {{substr($appLabel->valor, 0, 50)}}

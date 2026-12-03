@@ -23,10 +23,11 @@ use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use Livewire\Component;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class ConciliacionTable extends Component
 {
-    use WithPagination;
+    use WithPagination, VerificaPermisos;
 
     public string $urlLogo;
     public ?string $urlPlataforma;
@@ -244,6 +245,7 @@ class ConciliacionTable extends Component
 
     public function aclararIndividualOtros()
     {
+        $this->exigirPermiso('recaudacion.conciliacion.aclarar.multiple'); // SEGURIDAD: permiso verificado en el servidor
 
         if( count($this->selectedIds) == 0 )
         {
@@ -282,6 +284,7 @@ class ConciliacionTable extends Component
 
     public function procesoAclarar(string $proceso)
     {
+        $this->exigirPermiso('recaudacion.conciliacion.aclarar.individual', 'recaudacion.conciliacion.aclarar.masivo', 'recaudacion.conciliacion.derivar', 'recaudacion.conciliacion.derivar.masivo', 'recaudacion.conciliacion.gestionar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->reset(['nominaIdDebitoFiltro', 'rutDebitoFiltro', 'razonSocialDebitoFiltro', 'montoDebitoFiltro']);
         $this->reset(['sumaDebitos', 'sumaCreditos', 'diferenciaCreditosDebitos']);

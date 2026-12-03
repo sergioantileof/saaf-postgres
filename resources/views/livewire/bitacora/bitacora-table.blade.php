@@ -136,7 +136,7 @@
                                                     <span id="estadoCopia"></span>
                                                     <br>
                                                     <br>
-                                                    {!! $bitacoraVista->texto !!}
+                                                    {!! \App\Support\HtmlSeguro::limpiar($bitacoraVista->texto) !!}
                                                 </td>
                                             @endif
                                         </tr>

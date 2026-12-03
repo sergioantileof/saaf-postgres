@@ -7,9 +7,12 @@ use App\Models\ConfiguracionesBandeja;
 use App\Models\EmailBandeja;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class BandejaListado extends Component
 {
+    use VerificaPermisos;
+
     public $bandejas;
     public $nominas;
 
@@ -108,6 +111,7 @@ class BandejaListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.bandeja.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->resetValidation();
         $this->disabled = "";
@@ -177,6 +181,7 @@ class BandejaListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.bandeja.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->validate($this->rules);
 
@@ -310,6 +315,7 @@ class BandejaListado extends Component
 
     public function actualizarPassword()
     {
+        $this->exigirPermiso('configuracion.bandeja.editar.contraseña'); // SEGURIDAD: permiso verificado en el servidor
         $this->validate($this->rules2);
 
         EmailBandeja::where("id", "=", $this->id)
@@ -324,6 +330,7 @@ class BandejaListado extends Component
 
     public function formCrearConfiguraciones($bandejaId)
     {
+        $this->exigirPermiso('configuracion.bandeja.parametros.crear'); // SEGURIDAD: permiso verificado en el servidor
         $this->bandejaId = $bandejaId;
         $this->dispatch('modal', id:'crearConfiguracionBandejaModal', estado:'show');
     }
@@ -365,6 +372,7 @@ class BandejaListado extends Component
 
     public function formShowConfiguraciones($bandejaId)
     {
+        $this->exigirPermiso('configuracion.bandeja.parametros'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->reset(['valores']);
         

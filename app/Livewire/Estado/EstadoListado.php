@@ -6,9 +6,12 @@ use App\Models\Estado;
 use App\Models\EstadoModulo;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class EstadoListado extends Component
 {
+    use VerificaPermisos;
+
     public $estados;
     public $estadoModulos;
 
@@ -53,6 +56,7 @@ class EstadoListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.estados.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->resetValidation();
         $this->disabled = "";
@@ -80,6 +84,7 @@ class EstadoListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.estados.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->validate($this->rules);
 
@@ -98,6 +103,7 @@ class EstadoListado extends Component
 
     public function formActualizarEstadoModulo($ide)
     {
+        $this->exigirPermiso('configuracion.estados.modulos.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->resetValidation();
         $this->disabled = "";
@@ -129,6 +135,7 @@ class EstadoListado extends Component
 
     public function actualizarEstadoModulo()
     {
+        $this->exigirPermiso('configuracion.estados.modulos.editar'); // SEGURIDAD: permiso verificado en el servidor
         $this->validate($this->rulesME, $this->mensajesME);
 
         EstadoModulo::where("id", "=", $this->idEM)

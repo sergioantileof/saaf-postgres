@@ -7,9 +7,12 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Url;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class ColumnasListado extends Component
 {
+    use VerificaPermisos;
+
 
     #[Url(as: 'm', except: '')]
     public $moduloFiltro = '';
@@ -78,6 +81,7 @@ class ColumnasListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.columnas.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $columnaSele = Columna::find($ide);
 
@@ -98,6 +102,7 @@ class ColumnasListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.columnas.modificar'); // SEGURIDAD: permiso verificado en el servidor
         
         $this->validate($this->rules);
 

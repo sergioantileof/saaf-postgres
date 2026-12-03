@@ -194,7 +194,7 @@
 						</tr>
 						<tr>
 							<td style="text-align: left;">Estado:</td>
-							<td style="text-align: left;">{!! nl2br($estado) !!}</td>
+							<td style="text-align: left;">{!! \App\Support\HtmlSeguro::limpiar(nl2br((string) $estado)) !!}</td>
 						</tr>
 						<tr>
 							<td style="text-align: left;">Detalle:</td>

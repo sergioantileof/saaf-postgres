@@ -13,9 +13,12 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class SubnominaListadoActivas extends Component
 {
+    use VerificaPermisos;
+
     #[Url(as: 'n', except: '')]
     public $nominaIdFiltro = '';
     #[Url(as: 'p', except: '')]
@@ -80,6 +83,7 @@ class SubnominaListadoActivas extends Component
 
     public function formEditar($ide)
     {
+        $this->exigirPermiso('nominas.subnominas.editar'); // SEGURIDAD: permiso verificado en el servidor
         $this->resetValidation();
         $Select = Subnomina::find($ide);
         $this->id = $Select->id;
@@ -99,6 +103,7 @@ class SubnominaListadoActivas extends Component
 
     public function formEliminar($ide)
     {
+        $this->exigirPermiso('nominas.subnominas.eliminar'); // SEGURIDAD: permiso verificado en el servidor
         $this->resetValidation();
         $Select = Subnomina::find($ide);
         $this->id = $Select->id;

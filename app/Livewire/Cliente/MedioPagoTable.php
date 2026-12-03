@@ -8,9 +8,12 @@ use App\Models\Estado;
 use App\Models\MedioPago;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class MedioPagoTable extends Component
 {
+    use VerificaPermisos;
+
     public $cliente;
     public $cliente_id;
     public $clienteMediosPagos;
@@ -52,6 +55,7 @@ class MedioPagoTable extends Component
 
     public function formActualizaMedioPago($idMedioPago)
     {
+        $this->exigirPermiso('clientes.modificar.mediospagos'); // SEGURIDAD: permiso verificado en el servidor
         $medioPago = ClienteMedioPago::find($idMedioPago);
 
         $this->idMedioPago = $idMedioPago;

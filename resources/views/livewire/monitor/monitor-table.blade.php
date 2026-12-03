@@ -156,7 +156,7 @@
                                 </tr>
                             @endempty
                             <tr scope="row" class="bg-light border-top">
-                                <td colspan="12" class="text-wrap">{!! $agenda->observacion !!}</td>
+                                <td colspan="12" class="text-wrap">{!! \App\Support\HtmlSeguro::limpiar($agenda->observacion) !!}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -192,7 +192,7 @@
                                         <tr scope="row">
                                             <td>{{$agendaDetalle->estado_id}}</td>
                                             <td>{{ucwords($agendaDetalle->titulo)}}</td>
-                                            <td class="text-wrap">{!!$agendaDetalle->mensaje!!}</td>
+                                            <td class="text-wrap">{!! \App\Support\HtmlSeguro::limpiar($agendaDetalle->mensaje) !!}</td>
                                             <td>{{ucwords($agendaDetalle->categoria)}}</td>
                                             <td>{{$agendaDetalle->created_at}}</td>
                                         </tr>

@@ -6,9 +6,12 @@ use App\Models\TareasProgramada;
 use Livewire\Component;
 use Livewire\Attributes\Url;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class TareasProgramadasListado extends Component
 {
+    use VerificaPermisos;
+
 
     #[Url(as: 'c', except: '')]
     public $grupoF = '';
@@ -84,6 +87,7 @@ class TareasProgramadasListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.lateral.tareas.programadas.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->disabled = "";
         $Select = TareasProgramada::find($ide);
@@ -118,6 +122,7 @@ class TareasProgramadasListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.lateral.tareas.programadas.modificar'); // SEGURIDAD: permiso verificado en el servidor
         
         $this->validate($this->rules);
 

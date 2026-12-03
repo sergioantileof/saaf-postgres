@@ -182,7 +182,7 @@
 							<td style="text-align: left;">Mensaje:</td>
 						</tr>
 						<tr>
-							<td style="text-align: left;">{!! $mensaje !!}</td>
+							<td style="text-align: left;">{!! \App\Support\HtmlSeguro::limpiar($mensaje) !!}</td>
 						</tr>
 					</table>
 

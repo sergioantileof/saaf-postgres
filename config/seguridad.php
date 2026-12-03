@@ -32,4 +32,11 @@ return [
         // Content-Security-Policy en modo "sólo reporte": no bloquea, sólo informa en la consola.
         'csp_report_only' => env('SEGURIDAD_CSP_REPORT_ONLY'),
     ],
+
+    // Permisos verificados en el servidor (config/permisos_rutas.php y trait VerificaPermisos).
+    // registrar = sólo deja en el log lo que se negaría; bloquear = responde 403; desactivado.
+    'permisos' => [
+        'modo' => env('SEGURIDAD_PERMISOS_MODO', 'registrar'),
+        'registrar_sin_mapa' => (bool) env('SEGURIDAD_PERMISOS_REGISTRAR_SIN_MAPA', false),
+    ],
 ];

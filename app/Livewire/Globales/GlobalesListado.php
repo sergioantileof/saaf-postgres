@@ -6,9 +6,12 @@ use App\Models\ConfiguracionesGlobal;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class GlobalesListado extends Component
 {
+    use VerificaPermisos;
+
 
     public $confiGlobales;
     public $user;
@@ -42,6 +45,7 @@ class GlobalesListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.lateral.globales.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $ConfiGlobalSele = ConfiguracionesGlobal::find($ide);
         $this->id = $ConfiGlobalSele->id;
@@ -62,6 +66,7 @@ class GlobalesListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.lateral.globales.modificar'); // SEGURIDAD: permiso verificado en el servidor
         
         $this->validate($this->rules);
 

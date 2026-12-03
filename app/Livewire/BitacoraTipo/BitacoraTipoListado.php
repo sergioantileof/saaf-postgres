@@ -8,9 +8,12 @@ use Livewire\Component;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class BitacoraTipoListado extends Component
 {
+    use VerificaPermisos;
+
 
     #[Url(as: 'nid', except: '')]
     public $nominaIdFiltro = '';
@@ -50,6 +53,7 @@ class BitacoraTipoListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.bitacora.tipos.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->resetValidation();
         $this->disabled = "";
@@ -85,6 +89,7 @@ class BitacoraTipoListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.bitacora.tipos.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->validate($this->rules);
 

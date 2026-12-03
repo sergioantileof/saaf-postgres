@@ -5,9 +5,12 @@ namespace App\Livewire\Parentescos;
 use App\Models\Parentesco;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class ParentescoListado extends Component
 {
+    use VerificaPermisos;
+
 
     public $parentescos;
 
@@ -38,6 +41,7 @@ class ParentescoListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.parentesco.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->resetValidation();
         $this->disabled = "";
@@ -55,6 +59,7 @@ class ParentescoListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.parentesco.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->validate($this->rules);
 

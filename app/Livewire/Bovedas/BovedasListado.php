@@ -7,9 +7,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class BovedasListado extends Component
 {
+    use VerificaPermisos;
+
 
     public $bovedas;
     public $user;
@@ -56,6 +59,7 @@ class BovedasListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.lateral.bovedas.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $bovedaSele = Boveda::find($ide);
         $this->id = $bovedaSele->id;
@@ -81,6 +85,7 @@ class BovedasListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.lateral.bovedas.modificar'); // SEGURIDAD: permiso verificado en el servidor
         
         $this->validate($this->rules);
 
@@ -114,6 +119,7 @@ class BovedasListado extends Component
 
     public function actualizarPassword()
     {
+        $this->exigirPermiso('configuracion.lateral.bovedas.modificar.password'); // SEGURIDAD: permiso verificado en el servidor
         $this->validate($this->rules2);
 
         Boveda::where("id", "=", $this->id)->update(['secret_key' => Crypt::encryptString($this->secret_keyMod)]);

@@ -5,9 +5,12 @@ namespace App\Livewire\TipoPersona;
 use App\Models\TipoPersona;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class TipoPersonaListado extends Component
 {
+    use VerificaPermisos;
+
     public $personatipos;
 
     #[Locked] // SEGURIDAD: no modificable desde el navegador
@@ -31,6 +34,7 @@ class TipoPersonaListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.tipo.personas.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->resetValidation();
         $this->disabled = "";
@@ -58,6 +62,7 @@ class TipoPersonaListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.tipo.personas.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->validate($this->rules);
 

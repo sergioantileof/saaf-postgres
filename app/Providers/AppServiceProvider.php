@@ -54,6 +54,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Seguridad: las acciones de Livewire (/livewire/update) vuelven a pasar por la
+        // verificación de permisos de la página donde está el componente.
+        \Livewire\Livewire::addPersistentMiddleware([
+            \App\Http\Middleware\VerificarPermisoRuta::class,
+        ]);
         
         if(env(key: 'APP_ENV') !== 'local')
         {

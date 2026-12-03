@@ -8,11 +8,12 @@ use App\Models\User;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use Livewire\Component;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class GlosaTable extends Component
 {
 
-    use WithPagination;
+    use WithPagination, VerificaPermisos;
 
     public int $user_id;
     public int $empresa_id;
@@ -45,6 +46,7 @@ class GlosaTable extends Component
 
     public function editGlosa(int $id)
     {
+        $this->exigirPermiso('recaudacion.glosa.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $glosaEdit = GlosaHistorico::find($id);
         $this->editId = $glosaEdit->id;

@@ -81,7 +81,7 @@
                                     </div>
                                     <div class="col-xl-6">
                                         <label for="observacion" class="form-label">Observación:</label>
-                                        <textarea class="form-control" id="observacion" name="observacion" rows="5" disabled>{!! $contacto->observacion !!}</textarea>
+                                        <textarea class="form-control" id="observacion" name="observacion" rows="5" disabled>{{ $contacto->observacion }}</textarea>
                                     </div>
                                 </div>
                             </div>

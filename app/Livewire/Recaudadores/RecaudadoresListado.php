@@ -9,11 +9,12 @@ use Livewire\Component;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class RecaudadoresListado extends Component
 {
 
-    use WithPagination;
+    use WithPagination, VerificaPermisos;
 
     #[Url(as: 'r', except: '')]
     public ?string $rutFiltro = '';
@@ -66,6 +67,7 @@ class RecaudadoresListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.recaudadores.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $recaudadorSele = Recaudador::find($ide);
 
@@ -87,6 +89,7 @@ class RecaudadoresListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.recaudadores.modificar'); // SEGURIDAD: permiso verificado en el servidor
         
         $this->validate($this->rules);
 

@@ -5,9 +5,12 @@ namespace App\Livewire\Banco;
 use App\Models\Banco;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class BancoListado extends Component
 {
+    use VerificaPermisos;
+
     public $bancos;
 
     #[Locked] // SEGURIDAD: no modificable desde el navegador
@@ -35,6 +38,7 @@ class BancoListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.bancos.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->resetValidation();
         $this->disabled = "";
@@ -66,6 +70,7 @@ class BancoListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.bancos.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->validate($this->rules);
 

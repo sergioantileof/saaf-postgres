@@ -8,9 +8,12 @@ use App\Models\RendicionRecaudador;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class RendicionRecaudadorTable extends Component
 {
+    use VerificaPermisos;
+
 
     public int $empresa_id;
     public object $recaudadores;
@@ -63,6 +66,7 @@ class RendicionRecaudadorTable extends Component
 
     public function formEditar(int $id)
     {
+        $this->exigirPermiso('recaudadores.editar'); // SEGURIDAD: permiso verificado en el servidor
         $this->disabled = "";
         $Select = RendicionRecaudador::find($id);
 
@@ -85,6 +89,7 @@ class RendicionRecaudadorTable extends Component
 
     public function formVisualizar(int $id)
     {
+        $this->exigirPermiso('recaudadores.ver'); // SEGURIDAD: permiso verificado en el servidor
         $this->disabled = "disabled";
         $Select = RendicionRecaudador::find($id);
 

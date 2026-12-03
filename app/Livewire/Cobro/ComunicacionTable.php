@@ -11,9 +11,12 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class ComunicacionTable extends Component
 {
+    use VerificaPermisos;
+
     public int $cobroId;
     public object $comunicaciones;
     public object $nomina;
@@ -58,6 +61,7 @@ class ComunicacionTable extends Component
 
     public function formActualizaMedioPago(int $idComunicacion)
     {
+        $this->exigirPermiso('nominas.comunicaciones.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $comunicacion = Comunicacion::find($idComunicacion);
 
@@ -96,6 +100,7 @@ class ComunicacionTable extends Component
 
     public function formAgendarEnvio(int $idComunicacion)
     {
+        $this->exigirPermiso('nominas.comunicaciones.agendar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->idComunicacion = $idComunicacion;
         $comunicacion = Comunicacion::find($idComunicacion);

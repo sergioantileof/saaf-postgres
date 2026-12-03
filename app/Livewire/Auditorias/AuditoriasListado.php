@@ -8,9 +8,12 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Url;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class AuditoriasListado extends Component
 {
+    use VerificaPermisos;
+
     #[Url(as: 't', except: '')]
     public $tituloF = '';
 
@@ -59,6 +62,7 @@ class AuditoriasListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.lateral.auditorias.modificar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->disabled = "";
         
@@ -95,6 +99,7 @@ class AuditoriasListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.lateral.auditorias.modificar'); // SEGURIDAD: permiso verificado en el servidor
         
         $this->validate($this->rules);
 

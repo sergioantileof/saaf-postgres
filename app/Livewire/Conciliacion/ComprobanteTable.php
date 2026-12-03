@@ -16,11 +16,12 @@ use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class ComprobanteTable extends Component
 {
 
-    use WithPagination;
+    use WithPagination, VerificaPermisos;
 
     public ?Caja $caja;
     public ?User $user;
@@ -92,6 +93,7 @@ class ComprobanteTable extends Component
 
     public function verDeralleComprobante(int $id)
     {
+        $this->exigirPermiso('recaudacion.comprobante.ver'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->comprobanteEncabezado = ComprobanteEncabezado::where("id", "=", $id)->first();
         $this->comprobanteDetalles = ComprobanteDetalle::where("encabezado_id", "=", $id)->get();
@@ -139,6 +141,7 @@ class ComprobanteTable extends Component
 
     public function cerrarCaja(bool $estado)
     {
+        $this->exigirPermiso('recaudacion.caja'); // SEGURIDAD: permiso verificado en el servidor
 
         if( $estado )
         {

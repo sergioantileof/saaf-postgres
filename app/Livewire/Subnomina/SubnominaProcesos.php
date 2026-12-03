@@ -11,9 +11,12 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class SubnominaProcesos extends Component
 {
+    use VerificaPermisos;
+
 
     #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idSubnomina;
@@ -35,6 +38,7 @@ class SubnominaProcesos extends Component
 
     public function formPoblarDatos($idProceso)
     {
+        $this->exigirPermiso('nominas.subnominas.reejecutar.procesos'); // SEGURIDAD: permiso verificado en el servidor
         $this->resetValidation();
 
         $this->idProceso = $idProceso;

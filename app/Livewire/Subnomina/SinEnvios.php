@@ -17,10 +17,11 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class SinEnvios extends Component
 {
-    use WithPagination;
+    use WithPagination, VerificaPermisos;
 
     #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $subnomina_id;
@@ -61,6 +62,7 @@ class SinEnvios extends Component
 
     public function reenvioEmailSubnomina($rut, $poliza, $periodo)
     {
+        $this->exigirPermiso('nominas.archivos.reenviar'); // SEGURIDAD: permiso verificado en el servidor
 
         $documento = Documento::where("rut", "=", $rut)->where("parametro1", "=", $poliza)->where("parametro3", "=", $periodo)->first();
 
@@ -173,6 +175,7 @@ class SinEnvios extends Component
 
     public function verEnviosEmails($rut)
     {
+        $this->exigirPermiso('nominas.subnominas.ver.sin.envios'); // SEGURIDAD: permiso verificado en el servidor
         $this->enviosEmails = EnvioEmail::where("envio_emails.rut", $rut)->orderBy("envio_emails.periodo", "DESC")->get();
         $this->dispatch('abrir-modal', modal:'detalleEmail');
         

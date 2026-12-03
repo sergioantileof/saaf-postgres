@@ -99,7 +99,7 @@
                                                         <td>{{ $columna->nulo }}</td>
                                                         <td>{{ $columna->tipo_dato }}</td>
                                                         <td>{{ $columna->largo }}</td>
-                                                        <td>{!! str_replace(';', '<br>', strtoupper($columna->matriz)) !!}</td>
+                                                        <td>{!! str_replace(';', '<br>', e(strtoupper($columna->matriz))) !!}</td>
                                                         <td>{{ ($columna->estado_id == 1) ? 'Activo' : 'Anulado' }}</td>
                                                     </tr>
                                                 @endforeach

@@ -48,7 +48,7 @@
                             <label for="first-name" class="form-label">Observación</label>
                             <div class="col-sm-12 col-md-12 col-xl-8">
                                 <p class="fs-5 text-success">
-                                    {!! nl2br($observacion_importacion) !!}
+                                    {!! \App\Support\HtmlSeguro::limpiar(nl2br((string) $observacion_importacion)) !!}
                                 </p>
                             </div>
                         </div>

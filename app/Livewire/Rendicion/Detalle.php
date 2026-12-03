@@ -26,10 +26,11 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class Detalle extends Component
 {
-    use WithPagination;
+    use WithPagination, VerificaPermisos;
 
     public $selectedIds = [];
 
@@ -198,6 +199,7 @@ class Detalle extends Component
 
     public function eliminarRendicion($estado, $idRendicion)
     {
+        $this->exigirPermiso('rendicion.detalle.eliminar'); // SEGURIDAD: permiso verificado en el servidor
 
         if( $estado )
         {
@@ -244,6 +246,7 @@ class Detalle extends Component
 
     public function reversarComprobante($estado, $id_encabezado)
     {
+        $this->exigirPermiso('recaudacion.comprobante.reversar'); // SEGURIDAD: permiso verificado en el servidor
 
         if( $estado )
         {
@@ -275,6 +278,7 @@ class Detalle extends Component
 
     public function exportarExcelFinal()
     {
+        $this->exigirPermiso('rendicion.detalle.exportar.excel.final'); // SEGURIDAD: permiso verificado en el servidor
         if(empty($this->idEncabezado))
         {
 
@@ -321,6 +325,7 @@ class Detalle extends Component
 
     public function formModificar($id)
     {
+        $this->exigirPermiso('rendicion.detalle.modificar'); // SEGURIDAD: permiso verificado en el servidor
         $disk = Storage::class;
 
         $fecha_actual = date("Y-m-d");
@@ -973,6 +978,7 @@ class Detalle extends Component
 
     public function aclararMasivo()
     {
+        $this->exigirPermiso('rendicion.detalle.aclaracion.individual'); // SEGURIDAD: permiso verificado en el servidor
 
 
         if(count($this->selectedIds) == 0)
@@ -1028,6 +1034,7 @@ class Detalle extends Component
 
     public function abrirFormFiltros()
     {
+        $this->exigirPermiso('rendicion.lateral.detalle'); // SEGURIDAD: permiso verificado en el servidor
         $this->dispatch('abrirModal', id:'filtrosModal', estado:'show');
     }
 
@@ -1056,6 +1063,7 @@ class Detalle extends Component
 
     public function filtrarDivididas()
     {
+        $this->exigirPermiso('rendicion.lateral.detalle'); // SEGURIDAD: permiso verificado en el servidor
         if($this->divididas == '')
         {
             $this->divididas = '1';

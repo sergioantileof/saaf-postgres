@@ -10,11 +10,12 @@ use Livewire\WithPagination;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class DebitoListado extends Component
 {
     
-    use WithPagination;
+    use WithPagination, VerificaPermisos;
     
     #[Locked] // SEGURIDAD: no modificable desde el navegador
     public int $subnomina_id;
@@ -77,6 +78,7 @@ class DebitoListado extends Component
 
     public function verEnviosEmails(int $rut, string $contrato)
     {
+        $this->exigirPermiso('nominas.subnominas.ver.sin.envios'); // SEGURIDAD: permiso verificado en el servidor
         $this->enviosEmails = EnvioEmail::where("envio_emails.rut", $rut)->where("envio_emails.parametro4", $contrato)->orderBy("envio_emails.periodo", "DESC")->get();
         $this->dispatch('modal', id:'detalleEnviosEmailsModal', estado:'show');
     }

@@ -14,10 +14,11 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class DetalleDinamico extends Component
 {
-    use WithPagination;
+    use WithPagination, VerificaPermisos;
 
     //Variables para las búsquedas de la tabla
     #[Url(as: 'fe', except: '')]
@@ -60,6 +61,7 @@ class DetalleDinamico extends Component
 
     public function exportarExcelFinal()
     {
+        $this->exigirPermiso('rendicion.detalle.exportar.excel.final'); // SEGURIDAD: permiso verificado en el servidor
         if(empty($this->idEncabezado))
         {
 
@@ -126,6 +128,7 @@ class DetalleDinamico extends Component
 
     public function abrirFormFiltros()
     {
+        $this->exigirPermiso('rendicion.lateral.detalle'); // SEGURIDAD: permiso verificado en el servidor
         $this->dispatch('abrirModal', id:'filtrosModal', estado:'show');
     }
 

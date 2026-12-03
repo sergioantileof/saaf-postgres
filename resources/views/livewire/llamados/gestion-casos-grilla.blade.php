@@ -373,7 +373,7 @@
                                             </tr>
                                             <tr scope="row">
                                                 <th colspan="5" scope="row" class="px-6 py-4 border-b border-secondary-200 bg-secondary-100 text-neutral-800">
-                                                    {!! $bitacora->texto !!}
+                                                    {!! \App\Support\HtmlSeguro::limpiar($bitacora->texto) !!}
                                                 </th>
                                             </tr> 
                                         </tbody>

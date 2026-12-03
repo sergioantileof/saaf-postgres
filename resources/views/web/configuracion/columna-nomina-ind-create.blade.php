@@ -417,14 +417,14 @@
                                                     <option value="1" @selected(old('actualizar') == '1')>Si</option>                                                
                                                 </select>
                                                 @error('actualizar')
-                                                    <span class="text-danger">{!!$message!!}</span>
+                                                    <span class="text-danger">{{ $message }}</span>
                                                 @enderror
                                             </div>
                                             <div class="col-sm-12 col-md-6 col-lg-3 my-2">
                                                 <label for="actualizar_campo" class="form-label">Actualización Batch Campo</label>
                                                 <input class="form-control" size="6" name="actualizar_campo" value="{{old('actualizar_campo')}}" />
                                                 @error('actualizar_campo')
-                                                    <span class="text-danger">{!!$message!!}</span>
+                                                    <span class="text-danger">{{ $message }}</span>
                                                 @enderror
                                             </div>
                                         </div>                                        
@@ -446,7 +446,7 @@
                                                     @endforeach
                                                 </select>
                                                 @error('auxiliar_nombre')
-                                                    <span class="text-danger">{!!$message!!}</span>
+                                                    <span class="text-danger">{{ $message }}</span>
                                                 @enderror
                                             </div>
                                             <div class="col-sm-12 col-md-3 col-lg-3 my-2">
@@ -459,7 +459,7 @@
                                                     <option value="valor_4" @selected(old('auxiliar_campo') == 'valor_4')>Valor 4</option>
                                                 </select>
                                                 @error('auxiliar_campo')
-                                                    <span class="text-danger">{!!$message!!}</span>
+                                                    <span class="text-danger">{{ $message }}</span>
                                                 @enderror
                                             </div>
 

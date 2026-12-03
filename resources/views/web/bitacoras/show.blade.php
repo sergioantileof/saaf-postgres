@@ -93,7 +93,7 @@
                                                                 <form wire:submit.prevent="create">
                                                                     <div class="modal-body">
                                                                         <div class="text-start text-wrap">
-                                                                            {!! nl2br($deuda->templateScript->texto) !!}
+                                                                            {!! \App\Support\HtmlSeguro::limpiar(nl2br((string) $deuda->templateScript->texto)) !!}
                                                                         </div>
                                                                     </div>
                                                                     <div class="modal-footer">
@@ -447,7 +447,7 @@
                                         </tr>
                                         <tr scope="row">
                                             <th colspan="5" scope="row" class="px-6 py-4 border-b border-secondary-200 bg-secondary-100 text-neutral-800">
-                                                {!! $bitacora->texto !!}
+                                                {!! \App\Support\HtmlSeguro::limpiar($bitacora->texto) !!}
                                             </th>
                                         </tr> 
                                     </tbody>

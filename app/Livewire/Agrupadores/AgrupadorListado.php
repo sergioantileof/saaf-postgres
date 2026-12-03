@@ -5,9 +5,12 @@ namespace App\Livewire\Agrupadores;
 use App\Models\Agrupador;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class AgrupadorListado extends Component
 {
+    use VerificaPermisos;
+
 
     public $agrupadores;
 
@@ -38,6 +41,7 @@ class AgrupadorListado extends Component
 
     public function formActualizar($ide)
     {
+        $this->exigirPermiso('configuracion.agrupador.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->resetValidation();
         $this->disabled = "";
@@ -73,6 +77,7 @@ class AgrupadorListado extends Component
 
     public function actualizar()
     {
+        $this->exigirPermiso('configuracion.agrupador.editar'); // SEGURIDAD: permiso verificado en el servidor
 
         $this->validate($this->rules);
 

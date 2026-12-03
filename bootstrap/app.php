@@ -31,6 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Seguridad: cabeceras HTTP en todas las respuestas web (config/seguridad.php).
         $middleware->web(append: [
             \App\Http\Middleware\CabecerasSeguridad::class,
+            // Seguridad: permiso Spatie por ruta (config/permisos_rutas.php).
+            \App\Http\Middleware\VerificarPermisoRuta::class,
         ]);
         $middleware->validateCsrfTokens(except: [
             '/whatsappRecepcion',

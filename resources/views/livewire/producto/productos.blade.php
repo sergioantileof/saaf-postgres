@@ -47,7 +47,7 @@
                                     <div class="card-body">
                                         <h5 class="card-title fw-semibold">{{ucwords($productoPlan->titulo)}}</h5>
                                         <p>
-                                            {!! nl2br($productoPlan->descripcion) !!}
+                                            {!! nl2br(e($productoPlan->descripcion)) !!}
                                             <!--
                                             <span class="text-default fw-semibold">Gestión de</span> nóminas
                                             <br>

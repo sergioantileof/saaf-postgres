@@ -10,9 +10,12 @@ use App\Models\Subnomina;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class SubnominaListado extends Component
 {
+    use VerificaPermisos;
+
     public $cobro_id;
     public $empresa_id;
     public $subnominas;
@@ -92,6 +95,7 @@ class SubnominaListado extends Component
 
     public function formEditar($ide)
     {
+        $this->exigirPermiso('nominas.subnominas.editar'); // SEGURIDAD: permiso verificado en el servidor
         $this->resetValidation();
         $Select = Subnomina::find($ide);
         $this->id = $Select->id;
@@ -114,6 +118,7 @@ class SubnominaListado extends Component
 
     public function formEliminar($ide)
     {
+        $this->exigirPermiso('nominas.subnominas.eliminar'); // SEGURIDAD: permiso verificado en el servidor
         $this->resetValidation();
         $Select = Subnomina::find($ide);
         $this->id = $Select->id;
@@ -183,6 +188,7 @@ class SubnominaListado extends Component
 
     public function formPoblarDatos($ide)
     {
+        $this->exigirPermiso('nominas.subnominas.proceso.api.personas'); // SEGURIDAD: permiso verificado en el servidor
         $this->reset(['arrayCampos']);
         $this->resetValidation();
 

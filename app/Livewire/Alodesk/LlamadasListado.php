@@ -16,10 +16,11 @@ use Livewire\WithPagination;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class LlamadasListado extends Component
 {
-    use WithPagination;
+    use WithPagination, VerificaPermisos;
 
     #[Url(as: 'sentido', except: '')]
     public $sentido = '';
@@ -44,7 +45,9 @@ class LlamadasListado extends Component
     public $numeroBuscado;
     #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $idLlamada;
+    #[Locked] // SEGURIDAD: HTML armado en el servidor; no modificable desde el navegador
     public $resultadoBase64;
+    #[Locked] // SEGURIDAD: HTML armado en el servidor; no modificable desde el navegador
     public $audioResultadoBase64;
     #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $uniqueId;
@@ -204,6 +207,7 @@ class LlamadasListado extends Component
 
     public function formAuditoriaLlamado($idLlamada)
     {
+        $this->exigirPermiso('campañas.auditorias.llamados'); // SEGURIDAD: permiso verificado en el servidor
         $this->reset(['audioResultadoBase64']);
         $this->dispatch('removerGrabacion');
 

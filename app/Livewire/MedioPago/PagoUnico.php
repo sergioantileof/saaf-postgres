@@ -263,7 +263,9 @@ class PagoUnico extends Component
             }
         }catch(\Exception $e){
 
-            $this->mensaje = "Ocurrió un error al generar el comprobante para iniciar pago único, por favor intenta nuevamente.<br><br>Error: " . $e->getMessage();
+            // SEGURIDAD: el detalle técnico va al log, no a la pantalla del cliente.
+            \Illuminate\Support\Facades\Log::error('PagoUnico: '.$e->getMessage(), ['deuda_id' => $this->deudaId ?? null]);
+            $this->mensaje = "Ocurrió un error al generar el comprobante para iniciar pago único, por favor intenta nuevamente.";
             $this->mensajeColor = 'danger';
         }
 

@@ -19,10 +19,11 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use Maatwebsite\Excel\Facades\Excel;
 use Livewire\Attributes\Locked;
+use App\Livewire\Concerns\VerificaPermisos;
 
 class Listado extends Component
 {
-    use WithPagination;
+    use WithPagination, VerificaPermisos;
 
     protected $idEstadoFinal = 7;
     public $selectedIds = [];
@@ -109,6 +110,7 @@ class Listado extends Component
 
     public function exportarExcelFinal()
     {
+        $this->exigirPermiso('rendicion.detalle.exportar.excel.final'); // SEGURIDAD: permiso verificado en el servidor
 
         if(count($this->selectedIds) == 0){
 
@@ -133,6 +135,7 @@ class Listado extends Component
 
     public function formCambioEstadoModal($idEncabezadoActivo)
     {
+        $this->exigirPermiso('rendicion.detalle.modificar.estado'); // SEGURIDAD: permiso verificado en el servidor
         $this->idEncabezadoActualizar = $idEncabezadoActivo;
         $this->dispatch('abrirModal', id:'formCambioEstadoModal', estado:'show');
     }
@@ -150,6 +153,7 @@ class Listado extends Component
 
     public function formModificarEncabezado($idEncabezadoActivo)
     {
+        $this->exigirPermiso('rendicion.detalle.encabezado.modificar'); // SEGURIDAD: permiso verificado en el servidor
         $this->resetMensajeRespuesta();
         $this->resetValidation();
         $this->idEncabezadoActualizar = $idEncabezadoActivo;
@@ -224,6 +228,7 @@ class Listado extends Component
 
     public function formReasignarUsuarios()
     {
+        $this->exigirPermiso('rendicion.detalle.reasignar'); // SEGURIDAD: permiso verificado en el servidor
         if(count($this->selectedIds) == 0){
 
             $this->dispatch('alerta', titulo:'Debes seleccionar una rendición.');
@@ -317,6 +322,7 @@ class Listado extends Component
 
     public function formAgendarCuadraturaSinRendicion()
     {
+        $this->exigirPermiso('rendicion.agenda.cuadratura.sin.rendicion'); // SEGURIDAD: permiso verificado en el servidor
         $this->dispatch('abrirModal', id:'formAgendarCuadraturaSinRendicionModal', estado:'show');
     }
 
@@ -369,6 +375,7 @@ class Listado extends Component
 
     public function formAgendarCuadraturaInformeResumen()
     {
+        $this->exigirPermiso('rendicion.agenda.cuadratura.informe.cierre'); // SEGURIDAD: permiso verificado en el servidor
         $this->dispatch('abrirModal', id:'formAgendarCuadraturaInformeResumenModal', estado:'show');
     }
 
@@ -421,6 +428,7 @@ class Listado extends Component
 
     public function actualizarCompronente()
     {
+        $this->exigirPermiso('rendicion.lateral.detalle'); // SEGURIDAD: permiso verificado en el servidor
         return $this->render();
     }
 
@@ -514,6 +522,7 @@ class Listado extends Component
 
     public function exportarRendicionesEncabezados()
     {
+        $this->exigirPermiso('rendicion.encabezados.exportar.excel'); // SEGURIDAD: permiso verificado en el servidor
         $this->estados = [];
         $infoEstados = Estado::leftJoin("estado_modulos", "estado_modulos.estado_id", "estados.id")
                                     ->select("estados.id")
