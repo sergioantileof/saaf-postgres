@@ -664,6 +664,7 @@ Route::middleware(['auth:sanctum'])->prefix('digitacion/formularios')->name('for
         Route::get('/{document}/json', [\App\Http\Controllers\FormReaderFileController::class, 'json'])->name('json')->whereUuid('document');
         Route::get('/{document}/csv', [\App\Http\Controllers\FormReaderFileController::class, 'csv'])->name('csv')->whereUuid('document');
         Route::get('/{document}/cotizacion', [\App\Http\Controllers\FormReaderFileController::class, 'cotizacion'])->name('cotizacion')->whereUuid('document');
+        Route::get('/{document}/cotizacion-excel', [\App\Http\Controllers\FormReaderFileController::class, 'cotizacionExcel'])->name('cotizacion-excel')->whereUuid('document');
 
 });
 

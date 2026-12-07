@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\FormDocument;
+use App\Services\FormReader\Cotizacion\CotizacionExcelExporter;
 use App\Services\FormReader\Cotizacion\CotizacionJsonBuilder;
 use App\Services\FormReader\FormCsvExporter;
 use App\Services\FormReader\FormJsonExporter;
@@ -97,6 +98,28 @@ class FormReaderFileController extends Controller
         } catch (Throwable $e) {
             Log::error('[FormReader] Error generando JSON cotización', ['document' => $document->uuid, 'error' => $e->getMessage()]);
             abort(500, 'No se pudo generar el JSON de cotización.');
+        }
+    }
+
+    /**
+     * El mismo contenido del JSON Cotización (misma lógica: CotizacionJsonBuilder), en Excel.
+     */
+    public function cotizacionExcel(FormDocument $document, CotizacionJsonBuilder $builder, CotizacionExcelExporter $excel): Response
+    {
+        if (! $document->status->hasData()) {
+            abort(409, 'El documento aún no tiene datos transcritos.');
+        }
+
+        try {
+            $ruta = $excel->generar($document, $builder->build($document));
+            $nombre = pathinfo($document->original_name, PATHINFO_FILENAME).'-cotizacion.xlsx';
+
+            return response()->download($ruta, $nombre, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])->deleteFileAfterSend(true);
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Error generando Excel cotización', ['document' => $document->uuid, 'error' => $e->getMessage()]);
+            abort(500, 'No se pudo generar el Excel de cotización.');
         }
     }
 

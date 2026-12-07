@@ -17,7 +17,8 @@ use Throwable;
  * proceso_seleccionados, y sus parámetros quedan en configuraciones con
  *   proceso_id = 50, cobro_id = la nómina asociada, empresa_id = la de esa asociación,
  *   grupo     = 'form_reader_cotizacion'
- *   subgrupo  = fijos | por_defecto | general | dss | datos | datos_excluir | datos_titular | grupos | columnas_grupo
+ *   subgrupo  = fijos | por_defecto | general | obligatorios | dss | datos | datos_excluir | datos_titular
+ *               | grupos | columnas_grupo | planes | coberturas | personas | api
  *   atributo  = nombre del parámetro (por ejemplo IdOrigenCotizacion, titular_rut)
  *   tipo_dato = number | text | boolean | textArray (lista separada por comas, sin espacios alrededor)
  *
@@ -138,15 +139,13 @@ class CotizacionConfiguracion
         $agregar('fijos', 'IdOrigenCotizacion', 'number', 'Id origen cotización (1035 = Venta_OCR)', $cfg['fijos']['IdOrigenCotizacion']);
         $agregar('fijos', 'ActividadRiesgosa', 'number', 'Actividad riesgosa (el modelo sólo acepta -1)', $cfg['fijos']['ActividadRiesgosa']);
         $agregar('fijos', 'ConsentimientoSegundaPoliza', 'boolean', 'Consentimiento segunda póliza (si no viene)', $cfg['fijos']['ConsentimientoSegundaPoliza']);
-        $agregar('fijos', 'FotoTitular', 'text', 'Foto titular', $cfg['fijos']['FotoTitular']);
-        $agregar('fijos', 'FotoFrente', 'text', 'Foto frente cédula', $cfg['fijos']['FotoFrente']);
-        $agregar('fijos', 'FotoDorso', 'text', 'Foto dorso cédula', $cfg['fijos']['FotoDorso']);
 
         // Valores por defecto cuando el formulario no trae el dato (vacío = se informa en Errores)
         $agregar('por_defecto', 'TipoVentaID', 'number', 'Tipo venta por defecto (ej. 1004 nueva contratación)', $cfg['por_defecto']['TipoVentaID']);
         $agregar('por_defecto', 'TipoFlujoID', 'number', 'Tipo flujo por defecto (ej. 1011 tradicional presencial)', $cfg['por_defecto']['TipoFlujoID']);
         $agregar('por_defecto', 'TipoPlanID', 'number', 'Tipo plan por defecto (ej. 648 tradicional)', $cfg['por_defecto']['TipoPlanID']);
         $agregar('por_defecto', 'IdOperaciones', 'number', 'Id operaciones por defecto', $cfg['por_defecto']['IdOperaciones']);
+        $agregar('por_defecto', 'NumeroDocumento', 'text', 'N° documento del titular si no viene', $cfg['por_defecto']['NumeroDocumento']);
 
         // Generales
         $agregar('general', 'glosa_mayusculas', 'boolean', 'Glosas de los objetos {TipoID, Glosa} en mayúsculas', $cfg['glosa_mayusculas']);
@@ -154,6 +153,45 @@ class CotizacionConfiguracion
         $agregar('general', 'excluir_titular', 'textArray', 'Títulos que no son del titular (patrones)', $cfg['excluir_titular']);
         $agregar('general', 'obligatorios', 'textArray', 'Datos obligatorios (se informan en Errores)', $cfg['obligatorios']);
         $agregar('general', 'paterno_posicion', 'text', 'Nombre completo: posición del apellido paterno', $cfg['paterno_posicion'], 'ultima,penultima');
+        $agregar('general', 'tipo_via_validas', 'textArray', 'ViaCobro.TipoVia.TipoID aceptados por la API', $cfg['tipo_via_validas']);
+        $agregar('general', 'planes_con_dps', 'textArray', 'Planes que pueden requerir DPS oncológica', $cfg['planes_con_dps']);
+
+        // Datos obligatorios de la guía de integración, por sección (cada lista cabe en 255 caracteres).
+        foreach ($cfg['obligatorios_guia'] as $seccion => $rutas) {
+            $agregar('obligatorios', $seccion, 'textArray', 'Obligatorios API: '.$seccion, $rutas);
+        }
+
+        // Parámetros por plan: "TipoFlujoID=1009,TipoPlanID=649,Nombre=PF A Medida,Coberturas=si".
+        foreach ($cfg['planes'] as $planId => $p) {
+            $agregar('planes', (string) $planId, 'textArray', 'Plan '.$planId.': '.($p['Nombre'] ?? ''), self::planATexto($p));
+        }
+
+        // Coberturas seleccionadas (plan modular 241)
+        $c = $cfg['coberturas'];
+        $agregar('coberturas', 'base', 'textArray', 'Coberturas base/fijas del titular (IDs)', $c['base']);
+        $agregar('coberturas', 'titular_id', 'number', 'TipoID del titular en coberturas', $c['titular_id']);
+        $agregar('coberturas', 'marcado', 'textArray', 'Valores que indican cobertura marcada', $c['marcado']);
+        $agregar('coberturas', 'excluir', 'textArray', 'Campos de cobertura que no se marcan (patrones)', $c['excluir']);
+        $agregar('coberturas', 'alias', 'textArray', 'Nombre en el formulario = ID de cobertura', $c['alias']);
+        foreach ($c['grupos'] as $tipoId => $patrones) {
+            $agregar('coberturas', 'grupo_'.$tipoId, 'textArray', 'Secciones de coberturas del tipo '.$tipoId, $patrones);
+            $agregar('coberturas', 'nombre_'.$tipoId, 'text', 'Nombre del tipo de asegurado '.$tipoId, $c['nombres_grupo'][$tipoId] ?? null);
+        }
+
+        // Beneficiarios y dependientes
+        $agregar('personas', 'email_titular', 'boolean', 'Sin correo propio: usar el del titular', $cfg['personas']['email_titular']);
+        $agregar('personas', 'parentesco_familia_id', 'text', 'Beneficiarios: parentesco.familiaID', $cfg['personas']['parentesco_familia_id']);
+
+        // API Emisión Póliza (recurso Cotizacion/guardar-partner). URL base y token en la tabla bovedas.
+        $a = $cfg['api'];
+        $agregar('api', 'habilitado', 'boolean', 'Enviar la cotización a la API al cerrar la última revisión', $a['habilitado']);
+        $agregar('api', 'boveda_id', 'number', 'bovedas.id con URL base (url_externa) y token (secret_key)', $a['boveda_id']);
+        $agregar('api', 'recurso', 'text', 'Recurso de la API (se agrega a la URL base)', $a['recurso']);
+        $agregar('api', 'esquema_auth', 'text', 'Esquema del header Authorization', $a['esquema_auth']);
+        $agregar('api', 'timeout', 'number', 'Segundos de espera de la respuesta', $a['timeout']);
+        $agregar('api', 'modo', 'text', 'sincrono: al guardar; cola: en segundo plano', $a['modo'], 'sincrono,cola');
+        $agregar('api', 'reintentos', 'number', 'Reintentos en cola ante error 5xx o de conexión', $a['reintentos']);
+        $agregar('api', 'enviar_con_errores', 'boolean', 'Enviar aunque el JSON tenga datos faltantes', $a['enviar_con_errores']);
 
         // Declaración de salud (DSS)
         $agregar('dss', 'prevision_pregunta', 'text', 'DSS: pregunta de previsión', $cfg['dss']['prevision_pregunta']);
@@ -196,15 +234,14 @@ class CotizacionConfiguracion
                 'IdOrigenCotizacion' => 1035,
                 'ActividadRiesgosa' => -1,
                 'ConsentimientoSegundaPoliza' => false,
-                'FotoTitular' => '0',
-                'FotoFrente' => '0',
-                'FotoDorso' => '0',
             ],
             'por_defecto' => [
                 'TipoVentaID' => null,
                 'TipoFlujoID' => null,
                 'TipoPlanID' => null,
                 'IdOperaciones' => null,
+                // Titular.NumeroDocumento si el formulario no trae el número de serie de la cédula.
+                'NumeroDocumento' => '0',
             ],
             'glosa_mayusculas' => true,
             'dss' => [
@@ -215,9 +252,55 @@ class CotizacionConfiguracion
                 'estatura' => ['id' => 2, 'pregunta' => 'IMC', 'alternativa' => 'Kg'],
                 'isapre_id' => 30,
             ],
-            'incluir_beneficiarios' => false,
+            // La guía de integración pide los beneficiarios (la suma de porcentajes debe ser 100).
+            'incluir_beneficiarios' => true,
             // Nombre completo del titular: posición del apellido paterno ("ultima" o "penultima").
             'paterno_posicion' => 'ultima',
+            // Medios de cobro que acepta la API (ViaCobro.TipoVia.TipoID).
+            'tipo_via_validas' => ['365', '366'],
+            // Planes que pueden requerir la DPS oncológica (el formulario no la trae: se avisa).
+            'planes_con_dps' => ['252'],
+            // Parámetros por plan de la guía (sección 7): TipoFlujoID y TipoPlanID de los ejemplos,
+            // nombre comercial y si lleva CoberturasSeleccionadas (sólo el 241; el resto envía null).
+            'planes' => [
+                '241' => ['TipoFlujoID' => 1009, 'TipoPlanID' => 649, 'Nombre' => 'PF A Medida', 'Coberturas' => true],
+                '106' => ['TipoFlujoID' => 1011, 'TipoPlanID' => 0, 'Nombre' => 'Protección Familiar Dos', 'Coberturas' => false],
+                '1' => ['TipoFlujoID' => 1011, 'TipoPlanID' => 648, 'Nombre' => 'Protección Familiar Mujer', 'Coberturas' => false],
+                '2' => ['TipoFlujoID' => 1011, 'TipoPlanID' => 648, 'Nombre' => 'Protección Familiar Top', 'Coberturas' => false],
+                '252' => ['TipoFlujoID' => 1025, 'TipoPlanID' => 1023, 'Nombre' => 'Oncológico Familiar', 'Coberturas' => false],
+            ],
+            'coberturas' => [
+                // Base/fijas del plan 241 para el titular (guía 4.5).
+                'base' => ['1', '2', '3', '37'],
+                'titular_id' => 593,
+                'marcado' => ['marcado', 'x', 'si', 'selected', 'seleccionado', 'true'],
+                'excluir' => ['%usrt%', '%capital%', '%moneda%', '%prima%'],
+                // En las secciones de adicionales, "Oncológico" es la cobertura 65 (ejemplo 7.1 de la guía).
+                'alias' => ['oncologico=65', 'urgencia dental=98'],
+                // Sección del formulario → tipo de asegurado (catálogo tipo_asegurado).
+                'grupos' => [
+                    593 => ['%cobertura%base%', '%cobertura%adicional%', '%cobertura%opcional%', '%titular%cobertura%'],
+                    595 => ['%conyuge%'],
+                    594 => ['%hijo%'],
+                    1030 => ['%madre%', '%padre%'],
+                ],
+                'nombres_grupo' => [593 => 'Titular', 595 => 'Cónyuge', 594 => 'Hijos', 1030 => 'Padres'],
+            ],
+            'personas' => [
+                // Beneficiario o dependiente sin correo: se usa el del titular (así vienen los ejemplos).
+                'email_titular' => true,
+                'parentesco_familia_id' => '467',
+            ],
+            'api' => [
+                'habilitado' => false,
+                'boveda_id' => null,
+                'recurso' => 'Cotizacion/guardar-partner',
+                'esquema_auth' => 'Bearer',
+                'timeout' => 30,
+                'modo' => 'sincrono',
+                'reintentos' => 3,
+                'enviar_con_errores' => true,
+            ],
             'excluir_titular' => ['%dependiente%', '%beneficiario%', '%empleador%', '%empresa%', '%agente%', '%fila%',
                 '%conyuge%', '%hijo%', '%carga%', '%asegurado%adicional%', '%grupo%familiar%'],
             'datos' => [
@@ -235,7 +318,7 @@ class CotizacionConfiguracion
                 'telefono' => ['patrones' => ['%celular%', '%telefono%', '%fono%', '%movil%'], 'titular' => true],
                 'email' => ['patrones' => ['%email%', '%e mail%', '%correo%', '%mail%'], 'titular' => true],
                 'calle' => ['patrones' => ['%calle%', '%direccion%', '%domicilio%'], 'titular' => true,
-                    'excluir' => ['%numero%', '%n', '%nro%', '%depto%', '%comuna%', '%region%', '%ciudad%', '%correo%', '%electronica%']],
+                    'excluir' => ['%numero%', '%n', '%nro%', '%comuna%', '%region%', '%ciudad%', '%correo%', '%electronica%']],
                 'numero' => ['patrones' => ['%numero%calle%', '%numero%domicilio%', '%numero%direccion%', '%calle% n', '%domicilio% n', '%direccion% n', '%calle%nro%', 'numero', 'nro', 'n'], 'titular' => true,
                     'excluir' => ['%documento%', '%serie%', '%cuenta%', '%poliza%', '%empleado%', '%agente%', '%telefono%', '%celular%']],
                 'comuna' => ['patrones' => ['%comuna%'], 'titular' => true],
@@ -276,15 +359,26 @@ class CotizacionConfiguracion
                 'apellido_paterno' => ['%apellido%paterno%', '%primer%apellido%'],
                 'apellido_materno' => ['%apellido%materno%', '%segundo%apellido%'],
                 'nombre' => ['%nombres%', '%nombre%'],
-                'fecha_nacimiento' => ['%fecha%nacimiento%', '%nacimiento%'],
+                'fecha_nacimiento' => ['%fecha%nacimiento%', '%nacimiento%', '%fecha%nac%'],
                 'sexo' => ['%sexo%', '%genero%'],
                 'tipo_asegurado' => ['%tipo%asegurado%'],
                 'parentesco' => ['%parentesco%', '%relacion%', '%vinculo%'],
                 'porcentaje' => ['%porcentaje%', '%participacion%'],
+                'email' => ['%mail%', '%correo%'],
+                'telefono' => ['%telefono%', '%celular%', '%fono%'],
             ],
             'obligatorios' => [
                 'Titular.Rut', 'Titular.Nombre', 'Titular.ApellidoPaterno', 'Titular.FechaNacimiento',
                 'Titular.Sexo.TipoID', 'Cotizacion.Plan.ID', 'TipoVentaID', 'TipoFlujoID', 'ViaCobro.TipoVia.TipoID',
+            ],
+            // Campos obligatorios (S) de la guía de integración, sección 4.
+            'obligatorios_guia' => [
+                'cabecera' => ['IdOrigenCotizacion', 'IdentificadorExterno', 'TipoFlujoID', 'TipoVentaID', 'AgenteID',
+                    'RutAgente', 'RutDvAgente', 'FechaCotizacion', 'ViaCobro.TipoVia.TipoID', 'ViaCobro.TipoVia.Glosa'],
+                'titular' => ['Titular.Rut', 'Titular.RutDV', 'Titular.NumeroDocumento', 'Titular.Nombre', 'Titular.FechaNacimiento',
+                    'Titular.Sexo.TipoID', 'Titular.EstadoCivil.TipoID', 'Titular.Ocupacion.TipoID'],
+                'cotizacion' => ['Cotizacion.Capital', 'Cotizacion.Plan.ID', 'Cotizacion.Plan.Nombre', 'Cotizacion.Prima'],
+                'contacto' => ['Direccion.Calle', 'Direccion.ComunaID', 'Direccion.RegionID', 'DatosContacto.Telefono', 'DatosContacto.Email'],
             ],
         ];
     }
@@ -340,13 +434,62 @@ class CotizacionConfiguracion
         foreach (array_keys($defaults['por_defecto']) as $a) {
             $cfg['por_defecto'][$a] = $tomar('por_defecto', $a, $defaults['por_defecto'][$a]);
         }
-        foreach (['glosa_mayusculas', 'incluir_beneficiarios', 'excluir_titular', 'obligatorios', 'paterno_posicion'] as $a) {
+        foreach (['glosa_mayusculas', 'incluir_beneficiarios', 'excluir_titular', 'obligatorios', 'paterno_posicion', 'tipo_via_validas', 'planes_con_dps'] as $a) {
             $cfg[$a] = $tomar('general', $a, $defaults[$a]);
         }
+        $cfg['tipo_via_validas'] = (array) ($cfg['tipo_via_validas'] ?? []);
+        $cfg['planes_con_dps'] = (array) ($cfg['planes_con_dps'] ?? []);
         $cfg['glosa_mayusculas'] = (bool) $cfg['glosa_mayusculas'];
         $cfg['incluir_beneficiarios'] = (bool) $cfg['incluir_beneficiarios'];
         $cfg['excluir_titular'] = (array) ($cfg['excluir_titular'] ?? []);
         $cfg['obligatorios'] = (array) ($cfg['obligatorios'] ?? []);
+
+        // Obligatorios de la guía (subgrupo obligatorios, una fila por sección) se suman a general.obligatorios.
+        foreach (array_keys($defaults['obligatorios_guia']) as $seccion) {
+            $cfg['obligatorios_guia'][$seccion] = (array) $tomar('obligatorios', $seccion, $defaults['obligatorios_guia'][$seccion]);
+        }
+        foreach (array_diff_key($bd['obligatorios'] ?? [], $defaults['obligatorios_guia']) as $seccion => $rutas) {
+            $cfg['obligatorios_guia'][$seccion] = (array) $rutas;   // secciones agregadas por el administrador
+        }
+        $cfg['obligatorios'] = array_values(array_unique(array_merge($cfg['obligatorios'], ...array_values($cfg['obligatorios_guia']))));
+
+        // Planes: los de la BD (incluidos los que agregue el administrador) sobre los por defecto.
+        $planes = [];
+        foreach (array_unique(array_merge(array_map('strval', array_keys($defaults['planes'])), array_map('strval', array_keys($bd['planes'] ?? [])))) as $planId) {
+            $planes[$planId] = isset($bd['planes'][$planId])
+                ? self::planDesdeTexto((array) $bd['planes'][$planId])
+                : $tomar('planes', $planId, $defaults['planes'][$planId] ?? []);
+        }
+        $cfg['planes'] = $planes;
+
+        // Coberturas
+        $dc = $defaults['coberturas'];
+        $bc = $bd['coberturas'] ?? [];
+        foreach (['base', 'marcado', 'excluir', 'alias'] as $a) {
+            $cfg['coberturas'][$a] = (array) $tomar('coberturas', $a, $dc[$a]);
+        }
+        $cfg['coberturas']['titular_id'] = (int) $tomar('coberturas', 'titular_id', $dc['titular_id']);
+        $tipos = array_keys($dc['grupos']);
+        foreach (array_keys($bc) as $atributo) {
+            if (preg_match('/^grupo_(\d+)$/', (string) $atributo, $m)) {
+                $tipos[] = (int) $m[1];
+            }
+        }
+        $cfg['coberturas']['grupos'] = [];
+        $cfg['coberturas']['nombres_grupo'] = [];
+        foreach (array_unique($tipos) as $tipoId) {
+            $cfg['coberturas']['grupos'][$tipoId] = (array) $tomar('coberturas', 'grupo_'.$tipoId, $dc['grupos'][$tipoId] ?? []);
+            $cfg['coberturas']['nombres_grupo'][$tipoId] = $tomar('coberturas', 'nombre_'.$tipoId, $dc['nombres_grupo'][$tipoId] ?? null);
+        }
+
+        foreach (array_keys($defaults['personas']) as $a) {
+            $cfg['personas'][$a] = $tomar('personas', $a, $defaults['personas'][$a]);
+        }
+        foreach (array_keys($defaults['api']) as $a) {
+            $cfg['api'][$a] = $tomar('api', $a, $defaults['api'][$a]);
+        }
+        $cfg['api']['habilitado'] = (bool) $cfg['api']['habilitado'];
+        $cfg['api']['enviar_con_errores'] = (bool) $cfg['api']['enviar_con_errores'];
 
         foreach (['prevision_pregunta', 'tramo_pregunta', 'marcado', 'isapre_id'] as $a) {
             $cfg['dss'][$a] = $tomar('dss', $a, $defaults['dss'][$a]);
@@ -401,6 +544,36 @@ class CotizacionConfiguracion
         }
 
         return $base;
+    }
+
+    /** ['TipoFlujoID' => 1009, 'Nombre' => 'PF A Medida', 'Coberturas' => true] → ["TipoFlujoID=1009", "Nombre=PF A Medida", "Coberturas=si"]. */
+    private static function planATexto(array $plan): array
+    {
+        $lista = [];
+        foreach ($plan as $clave => $valor) {
+            $lista[] = $clave.'='.(is_bool($valor) ? ($valor ? 'si' : 'no') : (string) $valor);
+        }
+
+        return $lista;
+    }
+
+    /** Inverso de planATexto(): números como int y Coberturas como bool. */
+    private static function planDesdeTexto(array $lista): array
+    {
+        $plan = [];
+        foreach ($lista as $par) {
+            if (! str_contains((string) $par, '=')) {
+                continue;
+            }
+            [$clave, $valor] = array_map('trim', explode('=', (string) $par, 2));
+            $plan[$clave] = match (true) {
+                $clave === 'Coberturas' => in_array(mb_strtolower($valor), ['si', 'sí', 'true', '1'], true),
+                preg_match('/^-?\d+$/', $valor) === 1 => (int) $valor,
+                default => $valor,
+            };
+        }
+
+        return $plan;
     }
 
     /** Convierte el texto de la BD al tipo indicado. */

@@ -5,6 +5,7 @@ namespace App\Services\FormReader\Cotizacion;
 use App\Models\FormDocument;
 use App\Models\FormField;
 use App\Services\FormReader\Catalogos\CatalogoMatcher;
+use App\Services\FormReader\Catalogos\CatalogoRepositorio;
 use App\Services\FormReader\Catalogos\FormCatalogResolver;
 use App\Support\FormReader\Rut;
 use App\Support\FormReader\Texto;
@@ -14,8 +15,12 @@ use Throwable;
 use App\Services\FormReader\Catalogos\IndiceEmpresa;
 
 /**
- * Arma el JSON "Cotización" (estructura del modelo de cotización OCR) a partir de los
- * campos transcritos de un documento y de los catálogos de la tabla auxiliares.
+ * Arma el JSON "Cotización" a partir de los campos transcritos de un documento y de los
+ * catálogos de la tabla auxiliares.
+ *
+ * Estructura: contrato Venta/Ingresar de la API Emisión Póliza (Protección Familiar),
+ * "Guía de Integración API – Serviex v1.0" (03/12/2026), planes 241, 106, 1, 2 y 252.
+ * El mismo arreglo se descarga como JSON/Excel y se envía a la API (EmisionPolizaApi).
  *
  * Reglas configurables en la tabla configuraciones (grupo form_reader_cotizacion, ver
  * CotizacionConfiguracion). Los datos que no se
@@ -38,6 +43,7 @@ class CotizacionJsonBuilder
         private readonly CatalogoMatcher $matcher,
         private readonly FormCatalogResolver $resolver,
         private readonly CotizacionConfiguracion $configuracion,
+        private readonly CatalogoRepositorio $repositorio,
     ) {
     }
 
@@ -69,15 +75,33 @@ class CotizacionJsonBuilder
         // ---- Agente (AgenteID, RutAgente y RutDvAgente desde el catálogo "agentes") ----
         $agente = $this->agente();
 
+        // ---- Plan: sus parámetros (TipoFlujoID, TipoPlanID, nombre, coberturas) según la guía ----
+        $plan = $this->plan();
+        $planCfg = $plan['ID'] !== null ? ($this->cfg['planes'][(string) $plan['ID']] ?? null) : null;
+        if ($plan['ID'] !== null && $planCfg === null) {
+            $this->avisos[] = "Cotizacion.Plan.ID: el plan {$plan['ID']} no tiene parámetros en la configuración (subgrupo planes); la guía cubre los planes "
+                .implode(', ', array_keys((array) ($this->cfg['planes'] ?? []))).'.';
+        }
+        if (! empty($planCfg['Nombre'])) {
+            $plan['Nombre'] = $planCfg['Nombre'];   // nombre comercial de la guía
+        }
+
         // ---- Titular ----
         [$nombreTitular, $paternoTitular, $maternoTitular] = $this->nombreTitular();
         [$rutTitular, $dvTitular] = $this->rut($this->valor('titular_rut'), 'Titular.Rut');
         $ocupacion = $this->catalogo('ocupaciones', 'titular_ocupacion');
+        $emailTitular = $this->email($this->valor('email'));
+
+        // ---- Personas: beneficiarios y dependientes (asegurados adicionales) ----
+        $beneficiarios = ($this->cfg['incluir_beneficiarios'] ?? true) ? $this->beneficiarios($emailTitular) : [];
+        $dependientes = $this->dependientes($fechaCotizacion, $emailTitular, $beneficiarios);
 
         $json = [
-            'IdOrigenCotizacion'          => $fijos['IdOrigenCotizacion'] ?? 1035,
-            'IdentificadorExterno'        => mb_strtoupper((string) $document->uuid), // siempre en mayúsculas
-            'TipoFlujoID'                 => $this->idCatalogo('tipo_flujo', 'tipo_flujo') ?? $this->entero($defecto['TipoFlujoID'] ?? null),
+            'IdOrigenCotizacion'          => $this->entero($fijos['IdOrigenCotizacion'] ?? 1035),
+            'IdentificadorExterno'        => mb_strtoupper((string) $document->uuid), // GUID de la venta, siempre en mayúsculas
+            'TipoFlujoID'                 => $this->idCatalogo('tipo_flujo', 'tipo_flujo')
+                ?? $this->entero($planCfg['TipoFlujoID'] ?? null)
+                ?? $this->entero($defecto['TipoFlujoID'] ?? null),
             'TipoVentaID'                 => $this->idCatalogo('tipo_venta', 'tipo_venta') ?? $this->entero($defecto['TipoVentaID'] ?? null),
             'AgenteID'                    => $this->entero($agente['id'] ?? null),
             'IdOperaciones'               => $this->entero($this->valor('id_operaciones')) ?? $this->entero($defecto['IdOperaciones'] ?? null),
@@ -85,46 +109,55 @@ class CotizacionJsonBuilder
             'RutDvAgente'                 => $agente['fila']['valor_3'] ?? null,
             'FechaCotizacion'             => $this->iso($fechaCotizacion),
             'ConsentimientoSegundaPoliza' => $this->booleano($this->valor('consentimiento_segunda_poliza'), (bool) ($fijos['ConsentimientoSegundaPoliza'] ?? false)),
-            'FotoTitular'                 => $fijos['FotoTitular'] ?? '0',
-            'FotoFrente'                  => $fijos['FotoFrente'] ?? '0',
-            'FotoDorso'                   => $fijos['FotoDorso'] ?? '0',
             'ViaCobro'                    => $this->viaCobro(),
             'Titular'                     => [
                 'Rut'               => $rutTitular,
                 'RutDV'             => $dvTitular,
-                'NumeroDocumento'   => $this->valor('titular_documento'),
+                // Sin número de serie en el formulario: valor por defecto (los ejemplos de la guía envían "0").
+                'NumeroDocumento'   => $this->valor('titular_documento') ?? $this->texto($defecto['NumeroDocumento'] ?? null),
                 'Nombre'            => $nombreTitular,
                 'ApellidoPaterno'   => $paternoTitular,
                 'ApellidoMaterno'   => $maternoTitular,
                 'FechaNacimiento'   => $this->iso($this->fecha($this->valor('titular_fecha_nacimiento'), 'Titular.FechaNacimiento')),
-                'ActividadRiesgosa' => $fijos['ActividadRiesgosa'] ?? -1,
+                'ActividadRiesgosa' => $this->enteroConSigno($fijos['ActividadRiesgosa'] ?? -1),
                 'Sexo'              => $this->tipo($this->catalogo('sexo', 'titular_sexo')),
                 'EstadoCivil'       => $this->tipo($this->catalogo('estado_civil', 'titular_estado_civil')),
                 'Ocupacion'         => $this->tipo($ocupacion) + ['CodigoMigra' => $ocupacion['fila']['valor_2'] ?? null],
             ],
             'Cotizacion' => [
-                'Capital'                => $this->entero($this->valor('capital')), // sólo los dígitos: "25.000." → 25000
-                'Plan'                   => $this->plan(),
-                'AseguradosDependientes' => $this->dependientes($fechaCotizacion),
-                'Prima'                  => $this->numero($this->valor('prima')),
-                'TipoPlanID'             => $this->idCatalogo('tipo_plan', 'tipo_plan') ?? $this->entero($defecto['TipoPlanID'] ?? null),
-                'CoberturasSeleccionadas' => $this->coberturas(),
+                'Capital'                 => $this->entero($this->valor('capital')), // sólo los dígitos: "25.000." → 25000
+                'Plan'                    => $plan,
+                'AseguradosDependientes'  => array_map(fn ($d) => $d['asegurado'], $dependientes),
+                'Prima'                   => $this->numero($this->valor('prima')),
+                'TipoPlanID'              => $this->idCatalogo('tipo_plan', 'tipo_plan')
+                    ?? $this->entero($planCfg['TipoPlanID'] ?? null)
+                    ?? $this->entero($defecto['TipoPlanID'] ?? null),
+                // Plan modular (241): lista por tipo de asegurado. Resto de los planes: null (no [] ni omitir).
+                'CoberturasSeleccionadas' => ($planCfg['Coberturas'] ?? false) ? $this->coberturasSeleccionadas() : null,
             ],
-            'Beneficiarios' => ($this->cfg['incluir_beneficiarios'] ?? false) ? $this->beneficiarios() : [],
-            'Dependientes'  => [],
+            // La API recibe "beneficiarios" con sus propiedades en camelCase (ejemplos de la guía).
+            'beneficiarios' => $beneficiarios,
+            'Dependientes'  => array_map(fn ($d) => $d['dependiente'], $dependientes),
             'Direccion'     => $this->direccion(),
             'RespuestasDss' => $this->respuestasDss(),
             'DpsOncologica' => ['Dependientes' => [], 'EnfermedadesRespuestas' => [], 'SeccionesDps' => []],
             'DatosContacto' => [
-                'Telefono' => $this->telefono($this->valor('telefono')),
-                'Email'    => $this->email($this->valor('email')),
+                'Telefono' => $this->telefono($this->valor('telefono'), 'DatosContacto.Telefono'),
+                'Email'    => $emailTitular,
             ],
             'Errores' => null,
         ];
 
+        $this->validarReglasGuia($json);
+
         // ---- Errores: obligatorios faltantes + avisos ----
+        // general.obligatorios + los de la guía (subgrupo obligatorios, por sección).
+        $obligatorios = (array) ($this->cfg['obligatorios'] ?? []);
+        foreach ((array) ($this->cfg['obligatorios_guia'] ?? []) as $rutas) {
+            $obligatorios = array_merge($obligatorios, (array) $rutas);
+        }
         $errores = [];
-        foreach ((array) ($this->cfg['obligatorios'] ?? []) as $ruta) {
+        foreach (array_unique($obligatorios) as $ruta) {
             if (data_get($json, $ruta) === null || data_get($json, $ruta) === '') {
                 $errores[] = "Falta el dato {$ruta}.";
             }
@@ -133,6 +166,45 @@ class CotizacionJsonBuilder
         $json['Errores'] = $errores ?: null;
 
         return $json;
+    }
+
+    /**
+     * Reglas de la guía de integración que no dependen de un solo campo.
+     * No cambian el JSON: sólo agregan avisos en "Errores".
+     */
+    private function validarReglasGuia(array $json): void
+    {
+        $tipoVia = $json['ViaCobro']['TipoVia']['TipoID'] ?? null;
+        $validas = array_map('intval', (array) ($this->cfg['tipo_via_validas'] ?? [365, 366]));
+        if ($tipoVia !== null && $validas !== [] && ! in_array((int) $tipoVia, $validas, true)) {
+            $this->avisos[] = "ViaCobro.TipoVia.TipoID: {$tipoVia} no es un medio de cobro válido para la API (".implode(' o ', $validas).').';
+        }
+
+        foreach (['Cotizacion.Capital', 'Cotizacion.Prima'] as $ruta) {
+            $v = data_get($json, $ruta);
+            if ($v !== null && $v <= 0) {
+                $this->avisos[] = "{$ruta}: debe ser mayor a 0.";
+            }
+        }
+
+        if (($rut = $json['Titular']['Rut'] ?? null) !== null && $rut < 1000000) {
+            $this->avisos[] = 'Titular.Rut: debe ser mayor o igual a 1.000.000.';
+        }
+
+        // Beneficiarios: la suma de los porcentajes debe ser 100.
+        if ($json['beneficiarios'] !== []) {
+            $suma = array_sum(array_map(fn ($b) => (int) ($b['porcentaje'] ?? 0), $json['beneficiarios']));
+            if ($suma !== 100) {
+                $this->avisos[] = "Beneficiarios: la suma de los porcentajes es {$suma}; debe ser 100.";
+            }
+        }
+
+        // DPS oncológica: el formulario no la trae; el plan oncológico puede requerirla.
+        $planId = $json['Cotizacion']['Plan']['ID'] ?? null;
+        $conDps = array_map('intval', (array) ($this->cfg['planes_con_dps'] ?? [252]));
+        if ($planId !== null && in_array((int) $planId, $conDps, true)) {
+            $this->avisos[] = "DpsOncologica: el plan {$planId} puede requerir la declaración oncológica y el formulario no la trae; se envía vacía.";
+        }
     }
 
     /* =================================================================
@@ -144,12 +216,7 @@ class CotizacionJsonBuilder
      *
      * Si el formulario los trae en campos separados se usan esos. Lo que falte se completa
      * desde el campo "Nombre Completo" (dato titular_nombre_completo), por ejemplo
-     * "1. Asegurable Titular › Nombre Completo" = "VICTORIA PAZ SALAS GONZALEZ.":
-     *   - se eliminan los puntos y se separa por espacios;
-     *   - apellidos: las dos últimas palabras. Cuál es el paterno lo define el parámetro
-     *     general.paterno_posicion ("ultima" o "penultima"); la otra es el materno;
-     *   - nombre: las palabras anteriores a los apellidos.
-     *   Con 2 palabras: nombre y apellido paterno. Con 1 palabra: sólo nombre.
+     * "1. Asegurable Titular › Nombre Completo" = "VICTORIA PAZ SALAS GONZALEZ." (ver separarNombre()).
      *
      * @return array{0: ?string, 1: ?string, 2: ?string}
      */
@@ -163,30 +230,47 @@ class CotizacionJsonBuilder
             return [$nombre, $paterno, $materno];
         }
 
-        $completo = $this->valor('titular_nombre_completo');
+        [$dNombre, $dPaterno, $dMaterno] = $this->separarNombre($this->valor('titular_nombre_completo'));
+
+        return [$nombre ?? $dNombre, $paterno ?? $dPaterno, $materno ?? $dMaterno];
+    }
+
+    /**
+     * Separa un nombre completo:
+     *   - se eliminan los puntos y se separa por espacios;
+     *   - apellidos: las dos últimas palabras. Cuál es el paterno lo define el parámetro
+     *     general.paterno_posicion ("ultima" o "penultima"); la otra es el materno;
+     *   - nombre: las palabras anteriores a los apellidos.
+     *   Con 2 palabras: nombre y apellido paterno. Con 1 palabra: sólo nombre.
+     *
+     * @return array{0: ?string, 1: ?string, 2: ?string}
+     */
+    private function separarNombre(?string $completo): array
+    {
         if ($completo === null) {
-            return [$nombre, $paterno, $materno];
+            return [null, null, null];
         }
 
         $limpio = trim(preg_replace('/\s+/u', ' ', str_replace('.', ' ', $completo)) ?? '');
         $partes = $limpio === '' ? [] : explode(' ', $limpio);
         $n = count($partes);
 
-        $dNombre = $dPaterno = $dMaterno = null;
         if ($n >= 3) {
             $ultima = $partes[$n - 1];
             $penultima = $partes[$n - 2];
             $paternoEsUltima = mb_strtolower((string) ($this->cfg['paterno_posicion'] ?? 'ultima')) !== 'penultima';
-            $dPaterno = $paternoEsUltima ? $ultima : $penultima;
-            $dMaterno = $paternoEsUltima ? $penultima : $ultima;
-            $dNombre = implode(' ', array_slice($partes, 0, $n - 2));
-        } elseif ($n === 2) {
-            [$dNombre, $dPaterno] = $partes;
-        } elseif ($n === 1) {
-            $dNombre = $partes[0];
+
+            return [
+                implode(' ', array_slice($partes, 0, $n - 2)),
+                $paternoEsUltima ? $ultima : $penultima,
+                $paternoEsUltima ? $penultima : $ultima,
+            ];
+        }
+        if ($n === 2) {
+            return [$partes[0], $partes[1], null];
         }
 
-        return [$nombre ?? $dNombre, $paterno ?? $dPaterno, $materno ?? $dMaterno];
+        return [$partes[0] ?? null, null, null];
     }
 
     private function viaCobro(): array
@@ -198,10 +282,10 @@ class CotizacionJsonBuilder
             'TipoVia'        => $this->tipo($tipo),
             'Rut'            => $rut,
             'RutDv'          => $dv,
-            'BancoID'        => $this->entero($this->valor('banco')), // catálogo de bancos pendiente: sólo si se escribió el código
+            'BancoID'        => $this->entero($this->valor('banco')) ?? 0, // catálogo de bancos pendiente: sólo si se escribió el código
             'NumeroCuenta'   => $this->valor('numero_cuenta'),
             'Indice'         => $indice,
-            'NumeroEmpleado' => $this->valor('numero_empleado'),
+            'NumeroEmpleado' => $this->entero($this->valor('numero_empleado')) ?? 0,
         ];
     }
 
@@ -328,6 +412,7 @@ class CotizacionJsonBuilder
         return [trim($valor), null];
     }
 
+    /** {Nombre, ID} del plan desde el catálogo "plan". El nombre comercial lo pone build() si está configurado. */
     private function plan(): array
     {
         $plan = $this->catalogo('plan', 'plan');
@@ -353,20 +438,169 @@ class CotizacionJsonBuilder
         ];
     }
 
-    /** Coberturas marcadas o escritas (campos cuyo título calza con "cobertura"). */
-    private function coberturas(): array
+    /**
+     * Cotizacion.CoberturasSeleccionadas del plan modular (241): una entrada por tipo de asegurado
+     * con las coberturas marcadas en el formulario.
+     *
+     *  - La sección del campo define el tipo de asegurado (parámetros coberturas.grupo_{TipoID}):
+     *    "5.1 A. Cobertura Base", "B. Cobertura Adicionales", "C. Cobertura Opcionales" → Titular (593);
+     *    "D. Cónyuge" → 595; "E. Hijos" → 594; "F. Madre" / "G. Padre" → 1030.
+     *  - Sólo cuentan los campos marcados (valor "Marcado", "X", "Sí"...; parámetro coberturas.marcado).
+     *    Se ignoran los campos de capital, tope o USRT (coberturas.excluir).
+     *  - El nombre de la cobertura (sin "(Marcar)") se busca en el catálogo coberturas; antes se
+     *    revisan los alias configurados (coberturas.alias, por ejemplo "oncologico=65").
+     *  - El titular siempre lleva las coberturas base/fijas del plan (coberturas.base: 1, 2, 3 y 37)
+     *    y debe tener al menos una adicional (si no, se avisa).
+     *  - Topes: null. El catálogo de topes no está disponible; si el formulario trae un tope, se avisa.
+     */
+    private function coberturasSeleccionadas(): array
     {
-        $ids = [];
-        foreach ($this->camposDe('cobertura', todos: true) as $c) {
-            $m = $this->resolver->buscarEn('coberturas', $c['key'], $c['value']);
-            if ($m) {
-                $ids[$m['id']] = ['Cobertura' => ['Id' => (int) $m['id']]];
-            } elseif ($m === null) {
-                $this->avisos[] = "Cobertura \"{$c['value']}\" no encontrada en el catálogo.";
+        $cfg = (array) ($this->cfg['coberturas'] ?? []);
+        $grupos = (array) ($cfg['grupos'] ?? []);
+        $nombresGrupo = (array) ($cfg['nombres_grupo'] ?? []);
+        $marcado = array_map(fn ($v) => Texto::normalizar((string) $v), (array) ($cfg['marcado'] ?? []));
+        $excluir = (array) ($cfg['excluir'] ?? []);
+        $alias = $this->alias((array) ($cfg['alias'] ?? []));
+        $base = array_map('intval', (array) ($cfg['base'] ?? []));
+        $titularId = (int) ($cfg['titular_id'] ?? 593);
+
+        /** @var array<int, array<int, array>> $porGrupo [TipoID => [CoberturaId => item]] */
+        $porGrupo = [];
+        $topes = [];
+        $marcadas = [];   // "tipo|nombre" de las coberturas marcadas (para avisar sólo sus topes)
+
+        foreach ($this->campos as $c) {
+            $tipoId = $this->grupoCobertura($c['key'], $grupos);
+            if ($tipoId === null) {
+                continue;
+            }
+            $nombre = trim(preg_replace('/\([^)]*\)/u', '', FormCatalogResolver::ultimaParte($c['key'])) ?? '');
+
+            // Tope escrito: se revisa al final (sólo importa si la cobertura quedó marcada).
+            if ($this->calzaAlguno($c['norm'], ['%tope%'])) {
+                $topes[] = [$tipoId.'|'.Texto::normalizar($nombre), $c];
+                continue;
+            }
+            if ($this->calzaAlguno($c['norm'], $excluir) || ! in_array(Texto::normalizar($c['value']), $marcado, true)) {
+                continue;
+            }
+            $marcadas[$tipoId.'|'.Texto::normalizar($nombre)] = true;
+
+            $id = $alias[Texto::normalizar($nombre)] ?? null;
+            if ($id === null) {
+                try {
+                    $m = $this->matcher->buscar('coberturas', $nombre);
+                } catch (Throwable) {
+                    $m = null;
+                }
+                $id = $m ? (int) $m['id'] : null;
+            }
+            if ($id === null) {
+                $this->avisos[] = "\"{$c['key']}\": la cobertura \"{$nombre}\" no se encontró en el catálogo coberturas.";
+                continue;
+            }
+
+            $porGrupo[$tipoId][$id] ??= $this->cobertura($id, $nombre);
+        }
+
+        // Topes: el catálogo de topes de la API no está disponible; Topes se envía en null.
+        foreach ($topes as [$clave, $c]) {
+            if (isset($marcadas[$clave])) {
+                $this->avisos[] = "\"{$c['key']}\": la API pide el tope desde su catálogo (IdPlanCoberturaAseguradoTope); el tope \"{$c['value']}\" no se envía.";
             }
         }
 
-        return array_values($ids);
+        // Titular: coberturas base/fijas del plan siempre incluidas.
+        $adicionalesTitular = array_diff(array_keys($porGrupo[$titularId] ?? []), $base);
+        foreach ($base as $id) {
+            $porGrupo[$titularId][$id] ??= $this->cobertura($id, null);
+        }
+        if ($adicionalesTitular === []) {
+            $this->avisos[] = 'Cotizacion.CoberturasSeleccionadas: el titular debe tener al menos una cobertura adicional a las base ('.implode(', ', $base).').';
+        }
+
+        // Titular primero; luego en el orden de los grupos configurados. Base en el orden configurado.
+        $orden = array_unique(array_merge([$titularId], array_map('intval', array_keys($grupos))));
+        $lista = [];
+        foreach ($orden as $tipoId) {
+            if (empty($porGrupo[$tipoId])) {
+                continue;
+            }
+            $items = $porGrupo[$tipoId];
+            if ($tipoId === $titularId) {
+                $items = array_replace(array_intersect_key(array_flip($base), $items), $items);
+            }
+            $lista[] = [
+                'TipoAsegurado' => [
+                    'TipoID' => $tipoId,
+                    'Nombre' => (string) ($nombresGrupo[$tipoId] ?? $nombresGrupo[(string) $tipoId] ?? $this->glosaPorId('tipo_asegurado', $tipoId) ?? $tipoId),
+                ],
+                'Coberturas' => array_values($items),
+            ];
+        }
+
+        return $lista;
+    }
+
+    /** Tipo de asegurado (TipoID) según la sección del campo; null si el campo no es de coberturas. */
+    private function grupoCobertura(string $key, array $grupos): ?int
+    {
+        // Sección: todo lo anterior al último "›" (así el nombre de la cobertura no influye).
+        $partes = preg_split('/\s*(?:›|>|»|\|)\s*/u', $key);
+        if (count($partes) < 2) {
+            return null;
+        }
+        array_pop($partes);
+        $seccion = Texto::normalizar(implode(' ', $partes));
+
+        foreach ($grupos as $tipoId => $patrones) {
+            if ($this->calzaAlguno($seccion, (array) $patrones)) {
+                return (int) $tipoId;
+            }
+        }
+
+        return null;
+    }
+
+    /** Elemento {Cobertura: {Id, Nombre, Topes}}. Nombre: el del formulario o, si no hay, el del catálogo. */
+    private function cobertura(int $id, ?string $nombre): array
+    {
+        if ($nombre === null || $nombre === '') {
+            $glosa = $this->glosaPorId('coberturas', $id);
+            // "FALLECIMIENTO_ACCIDENTAL" → "Fallecimiento accidental"
+            $texto = $glosa !== null ? mb_strtolower(str_replace('_', ' ', $glosa)) : null;
+            $nombre = $texto !== null ? mb_strtoupper(mb_substr($texto, 0, 1)).mb_substr($texto, 1) : null;
+        }
+
+        return ['Cobertura' => ['Id' => $id, 'Nombre' => $nombre, 'Topes' => null]];
+    }
+
+    /** "oncologico=65" → ["oncologico" => 65]. */
+    private function alias(array $lista): array
+    {
+        $mapa = [];
+        foreach ($lista as $par) {
+            if (! str_contains((string) $par, '=')) {
+                continue;
+            }
+            [$texto, $id] = array_map('trim', explode('=', (string) $par, 2));
+            if ($texto !== '' && ctype_digit($id)) {
+                $mapa[Texto::normalizar($texto)] = (int) $id;
+            }
+        }
+
+        return $mapa;
+    }
+
+    private function glosaPorId(string $catalogo, int|string $id): ?string
+    {
+        try {
+            $fila = $this->repositorio->porId($catalogo, (string) $id);
+        } catch (Throwable) {
+            $fila = null;
+        }
+
+        return $fila['key'] ?? null;
     }
 
     private function respuestasDss(): array
@@ -418,49 +652,170 @@ class CotizacionJsonBuilder
         ];
     }
 
-    private function dependientes(CarbonImmutable $fechaCotizacion): array
+    /**
+     * Asegurados dependientes del formulario ("Dependiente 1 › Rut", "Dependiente 1 › Nombre Completo"...).
+     * Cada uno genera dos elementos coherentes entre sí (como en los ejemplos de la guía):
+     *  - 'asegurado'   → Cotizacion.AseguradosDependientes[] (TipoAseguradoID, Sexo, Edad...).
+     *  - 'dependiente' → Dependientes[] ({Persona, Parentesco, EsBeneficiario}).
+     *
+     * @return array<int, array{asegurado: array, dependiente: array}>
+     */
+    private function dependientes(CarbonImmutable $fechaCotizacion, ?string $emailTitular, array $beneficiarios): array
     {
+        $rutsBeneficiarios = array_filter(array_map(fn ($b) => $b['persona']['rut'] ?? null, $beneficiarios));
+        $emailEnDependientes = (bool) ($this->cfg['personas']['email_titular'] ?? true);
+
         $lista = [];
         foreach ($this->filas('dependientes') as $n => $fila) {
-            $nacimiento = $this->fecha($fila['fecha_nacimiento'] ?? null, "Dependiente {$n}: FechaNacimiento");
-            [$rut, $dv] = $this->rut($fila['rut'] ?? null, "Dependiente {$n}: Rut", false);
-            $sexo = isset($fila['sexo']) ? $this->matcher->buscar('sexo', $fila['sexo']) : null;
+            $etiqueta = "Dependiente {$n}";
+            [$nombre, $paterno, $materno] = $this->nombrePersona($fila);
+            $nacimiento = $this->fecha($fila['fecha_nacimiento'] ?? null, "{$etiqueta}: FechaNacimiento");
+            [$rut, $dv] = $this->rut($fila['rut'] ?? null, "{$etiqueta}: Rut", false);
+            $sexo = $this->buscarEn('sexo', $fila['sexo'] ?? null, "{$etiqueta}: Sexo");
+            $parentesco = $this->buscarEn('parentesco', $fila['parentesco'] ?? null, "{$etiqueta}: Parentesco");
+            $sexoObj = $this->tipo($sexo, false);
+
+            if ($nacimiento === null) {
+                $this->avisos[] = "{$etiqueta}: falta la fecha de nacimiento (obligatoria).";
+            }
+            if ($parentesco === null && empty($fila['parentesco'])) {
+                $this->avisos[] = "{$etiqueta}: falta la relación o parentesco (obligatorio).";
+            }
 
             $lista[] = [
-                'TipoAseguradoID' => $this->tipoAsegurado($fila),
-                'FechaNacimiento' => $this->iso($nacimiento),
-                'Sexo'            => $this->tipo($sexo),
-                'Edad'            => $nacimiento ? (int) $nacimiento->diffInYears($fechaCotizacion, true) : null,
-                'Rut'             => $rut,
-                'RutDV'           => $dv,
-                'Nombre'          => $fila['nombre'] ?? null,
-                'ApellidoPaterno' => $fila['apellido_paterno'] ?? null,
-                'ApellidoMaterno' => $fila['apellido_materno'] ?? null,
+                'asegurado' => [
+                    'TipoAseguradoID' => $this->tipoAsegurado($fila),
+                    'FechaNacimiento' => $this->iso($nacimiento),
+                    'Sexo'            => $sexoObj,
+                    'Edad'            => $nacimiento ? (int) $nacimiento->diffInYears($fechaCotizacion, true) : null,
+                    'Rut'             => $rut ?? 0,
+                    'RutDV'           => $dv,
+                    'Nombre'          => $nombre,
+                    'ApellidoPaterno' => $paterno,
+                    'ApellidoMaterno' => $materno,
+                ],
+                'dependiente' => [
+                    'Persona' => [
+                        'Rut'             => $rut ?? 0,
+                        'RutDV'           => $dv,
+                        'Nombre'          => $nombre,
+                        'ApellidoPaterno' => $paterno,
+                        'ApellidoMaterno' => $materno,
+                        'FechaNacimiento' => $this->iso($nacimiento),
+                        'Sexo'            => $sexoObj,
+                        'Email'           => $this->email($fila['email'] ?? null, "{$etiqueta}: Email") ?? ($emailEnDependientes ? $emailTitular : null),
+                        'Telefono'        => (int) ($this->telefono($fila['telefono'] ?? null) ?? 0),
+                        'PersonaID'       => 0,
+                    ],
+                    'Parentesco' => [
+                        'TipoID'      => $this->entero($parentesco['id'] ?? null),
+                        'Glosa'       => $parentesco['glosa'] ?? null,
+                        'CodigoMigra' => $this->texto($parentesco['fila']['valor_2'] ?? null),
+                    ],
+                    'EsBeneficiario' => $rut !== null && in_array($rut, $rutsBeneficiarios, true),
+                ],
             ];
         }
 
         return $lista;
     }
 
-    private function beneficiarios(): array
+    /**
+     * Beneficiarios ("6. Beneficiarios › Rut (fila 1)"...) con la estructura de la guía:
+     * {porcentaje, persona{...}, parentesco{...}, tieneProductosVigentes}, en camelCase.
+     */
+    private function beneficiarios(?string $emailTitular): array
     {
+        $p = (array) ($this->cfg['personas'] ?? []);
+        $emailTitularDefecto = (bool) ($p['email_titular'] ?? true);
+
         $lista = [];
         foreach ($this->filas('beneficiarios') as $n => $fila) {
-            [$rut, $dv] = $this->rut($fila['rut'] ?? null, "Beneficiario {$n}: Rut", false);
-            $parentesco = isset($fila['parentesco']) ? $this->matcher->buscar('parentesco', $fila['parentesco']) : null;
+            $etiqueta = "Beneficiario {$n}";
+            [$nombre, $paterno, $materno] = $this->nombrePersona($fila);
+            [$rut, $dv] = $this->rut($fila['rut'] ?? null, "{$etiqueta}: Rut", false);
+            $sexo = $this->buscarEn('sexo', $fila['sexo'] ?? null, "{$etiqueta}: Sexo");
+            $parentesco = $this->buscarEn('parentesco', $fila['parentesco'] ?? null, "{$etiqueta}: Parentesco");
+            $porcentaje = $this->numero($fila['porcentaje'] ?? null);
+
+            if ($nombre === null || $paterno === null) {
+                $this->avisos[] = "{$etiqueta}: faltan el nombre o el apellido paterno (obligatorios).";
+            }
+            if ($porcentaje === null || $porcentaje < 1 || $porcentaje > 100) {
+                $this->avisos[] = "{$etiqueta}: el porcentaje debe estar entre 1 y 100.";
+            }
+
             $lista[] = [
-                'Rut'             => $rut,
-                'RutDV'           => $dv,
-                'Nombre'          => $fila['nombre'] ?? null,
-                'ApellidoPaterno' => $fila['apellido_paterno'] ?? null,
-                'ApellidoMaterno' => $fila['apellido_materno'] ?? null,
-                'FechaNacimiento' => $this->iso($this->fecha($fila['fecha_nacimiento'] ?? null)),
-                'ParentescoID'    => $this->entero($parentesco['id'] ?? null),
-                'Porcentaje'      => $this->numero($fila['porcentaje'] ?? null),
+                'porcentaje' => $porcentaje !== null ? (int) round($porcentaje) : null,
+                'persona'    => [
+                    'nombre'            => $nombre,
+                    'apellidoPaterno'   => $paterno,
+                    'apellidoMaterno'   => $materno,
+                    'rut'               => $rut ?? 0,
+                    'rutDV'             => $dv,
+                    'estadoCivil'       => null,
+                    'fechaNacimiento'   => $this->iso($this->fecha($fila['fecha_nacimiento'] ?? null, "{$etiqueta}: FechaNacimiento")),
+                    'sexo'              => [
+                        'tipoID'      => $this->entero($sexo['id'] ?? null),
+                        'glosa'       => $sexo['glosa'] ?? null,
+                        'codigoMigra' => $this->texto($sexo['fila']['valor_2'] ?? null),
+                    ],
+                    'ocupacion'         => null,
+                    'email'             => $this->email($fila['email'] ?? null, "{$etiqueta}: Email") ?? ($emailTitularDefecto ? $emailTitular : null),
+                    'telefono'          => (int) ($this->telefono($fila['telefono'] ?? null) ?? 0),
+                    'actividadRiesgosa' => 0,
+                    'autorizaDatos'     => false,
+                    'esAutentikar'      => true,
+                    'estadoId'          => 0,
+                    'tipoPersonaId'     => 0,
+                    'personaId'         => 0,
+                    'actualizaDatos'    => false,
+                    'correlativo'       => 0,
+                    'previsionId'       => 0,
+                ],
+                'parentesco' => [
+                    'tipoID'      => $this->entero($parentesco['id'] ?? null),
+                    'glosa'       => $parentesco['glosa'] ?? null,
+                    'codigoMigra' => $this->texto($parentesco['fila']['valor_2'] ?? null),
+                    'familiaID'   => $this->texto($p['parentesco_familia_id'] ?? '467'),
+                ],
+                'tieneProductosVigentes' => null,
             ];
         }
 
         return $lista;
+    }
+
+    /** Nombre y apellidos de una fila: columnas separadas o, si faltan, el nombre completo separado. */
+    private function nombrePersona(array $fila): array
+    {
+        $paterno = $fila['apellido_paterno'] ?? null;
+        $materno = $fila['apellido_materno'] ?? null;
+        $nombre = $fila['nombre'] ?? null;
+
+        if ($nombre !== null && $paterno === null && $materno === null) {
+            return $this->separarNombre($nombre);
+        }
+
+        return [$nombre !== null ? trim(str_replace('.', ' ', $nombre)) : null, $paterno, $materno];
+    }
+
+    /** Búsqueda en un catálogo con aviso si el valor escrito no se encuentra. */
+    private function buscarEn(string $catalogo, ?string $valor, string $dato): ?array
+    {
+        if ($valor === null || trim($valor) === '') {
+            return null;
+        }
+        try {
+            $m = $this->matcher->buscar($catalogo, $valor);
+        } catch (Throwable) {
+            $m = null;
+        }
+        if ($m === null) {
+            $this->avisos[] = "{$dato}: el valor \"{$valor}\" no se encontró en el catálogo {$catalogo}.";
+        }
+
+        return $m;
     }
 
     /** TipoAseguradoID: columna "tipo asegurado" o, si no viene, a partir del parentesco. 1059 = OTROS. */
@@ -478,6 +833,7 @@ class CotizacionJsonBuilder
     /**
      * Agrupa por fila los campos de una tabla (dependientes / beneficiarios).
      * Reconoce "Dependientes › Nombre (fila 2)" y "Dependiente 2 › Nombre".
+     * La columna "%" (porcentaje del beneficiario) no tiene letras: se reconoce aparte.
      *
      * @return array<int, array<string, string>>  [n° fila => [columna => valor]]
      */
@@ -498,7 +854,12 @@ class CotizacionJsonBuilder
             }
 
             // Se compara sólo la parte de la columna ("Nombre", "Fecha de nacimiento"...).
-            $columna = Texto::normalizar(FormCatalogResolver::ultimaParte($c['key']));
+            $titulo = FormCatalogResolver::ultimaParte($c['key']);
+            $columna = Texto::normalizar($titulo);
+            if ($columna === '' && str_contains($titulo, '%')) {
+                $filas[$n]['porcentaje'] ??= $c['value'];
+                continue;
+            }
             foreach ($columnas as $nombre => $patrones) {
                 if ($this->calzaAlguno($columna, (array) $patrones) && ! isset($filas[$n][$nombre])) {
                     $filas[$n][$nombre] = $c['value'];
@@ -677,11 +1038,15 @@ class CotizacionJsonBuilder
      | Conversión de valores
      * ================================================================= */
 
-    /** Objeto {TipoID, Glosa}. */
-    private function tipo(?array $m): array
+    /**
+     * Objeto {TipoID, Glosa}. Glosa en mayúsculas si general.glosa_mayusculas (datos del titular);
+     * con $mayusculas = false se deja como está en el catálogo (dependientes, como en la guía).
+     */
+    private function tipo(?array $m, ?bool $mayusculas = null): array
     {
-        $glosa = $m['glosa'] ?? null;
-        if ($glosa !== null && ($this->cfg['glosa_mayusculas'] ?? true)) {
+        // "DESCUENTO_PLANILLA" → "DESCUENTO PLANILLA" (algunas glosas del catálogo usan "_").
+        $glosa = isset($m['glosa']) ? str_replace('_', ' ', (string) $m['glosa']) : null;
+        if ($glosa !== null && ($mayusculas ?? ($this->cfg['glosa_mayusculas'] ?? true))) {
             $glosa = mb_strtoupper($glosa);
         }
 
@@ -726,6 +1091,8 @@ class CotizacionJsonBuilder
             'agosto' => 8, 'septiembre' => 9, 'setiembre' => 9, 'octubre' => 10, 'noviembre' => 11, 'diciembre' => 12];
 
         try {
+            // Se acepta la hora en 00:00 que agregan algunos campos de fecha ("2000-03-02 00:00:00").
+            $v = preg_replace('/ 0{1,2} 0{1,2}(?: 0{1,2})?$/', '', $v) ?? $v;
             if (preg_match('/^(\d{4}) (\d{1,2}) (\d{1,2})$/', $v, $m)) {
                 [$a, $mes, $d] = [(int) $m[1], (int) $m[2], (int) $m[3]];
             } elseif (preg_match('/^(\d{1,2}) (\d{1,2}) (\d{2,4})$/', $v, $m)) {
@@ -805,7 +1172,11 @@ class CotizacionJsonBuilder
         return in_array(Texto::normalizar($valor), ['si', 'x', 'marcado', 'true', 'acepto'], true);
     }
 
-    private function telefono(?string $valor): ?string
+    /**
+     * Teléfono como número (la API lo recibe como long), sin código de país: "+56 9 5400 6016" → 954006016.
+     * Con $dato se avisa si no tiene 9 dígitos.
+     */
+    private function telefono(?string $valor, ?string $dato = null): ?int
     {
         if ($valor === null) {
             return null;
@@ -814,20 +1185,43 @@ class CotizacionJsonBuilder
         if (str_starts_with($d, '56') && strlen($d) === 11) {
             $d = substr($d, 2); // sin código de país
         }
+        if ($d === '') {
+            return null;
+        }
+        if ($dato !== null && strlen($d) !== 9) {
+            $this->avisos[] = "{$dato}: \"{$valor}\" debe tener 9 dígitos (ej. 912345678).";
+        }
 
-        return $d !== '' ? $d : null;
+        return (int) $d;
     }
 
-    private function email(?string $valor): ?string
+    private function email(?string $valor, string $dato = 'DatosContacto.Email'): ?string
     {
         if ($valor === null) {
             return null;
         }
         $e = mb_strtolower(preg_replace('/\s+/', '', $valor) ?? '');
+        if ($e === '') {
+            return null;
+        }
         if (! filter_var($e, FILTER_VALIDATE_EMAIL)) {
-            $this->avisos[] = "DatosContacto.Email: \"{$valor}\" no parece un correo válido.";
+            $this->avisos[] = "{$dato}: \"{$valor}\" no parece un correo válido.";
         }
 
         return $e;
+    }
+
+    /** Entero que puede ser negativo (ActividadRiesgosa = -1). */
+    private function enteroConSigno(mixed $valor): ?int
+    {
+        return is_numeric($valor) ? (int) $valor : null;
+    }
+
+    /** Texto o null (los códigos del catálogo vienen como texto: "00000016", "2"). */
+    private function texto(mixed $valor): ?string
+    {
+        $t = trim((string) $valor);
+
+        return $t === '' ? null : $t;
     }
 }

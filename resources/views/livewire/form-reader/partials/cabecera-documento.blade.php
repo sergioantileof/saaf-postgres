@@ -21,6 +21,22 @@
                 @if ($document->status->hasData()) · {{ (int) $document->revisiones_cerradas }}/{{ $document->revisionesRequeridas() }} @endif
             </span>
             @if ($bloqueado ?? false) <span class="fr-badge fr-badge-secondary" title="Completó todas sus revisiones">🔒 Sólo lectura</span> @endif
+            {{-- Envío de la cotización a la API Emisión Póliza (al cerrar la última revisión). --}}
+            @if ($envioCotizacion ?? null)
+                <span class="{{ $envioCotizacion->badgeClass() }}"
+                      title="{{ $envioCotizacion->created_at?->format('d-m-Y H:i') }}{{ $envioCotizacion->mensaje ? ' · '.$envioCotizacion->mensaje : '' }}">
+                    ⇪ {{ $envioCotizacion->etiqueta() }}
+                </span>
+            @endif
+            @if (($envioHabilitado ?? false) && ! ($envioCotizacion ?? null)?->exitoso())
+                <button type="button" class="fr-btn fr-btn-sm fr-btn-soft-primary" wire:click="reenviarCotizacion"
+                        wire:loading.attr="disabled" wire:target="reenviarCotizacion"
+                        wire:confirm="Se enviará a la API Emisión Póliza el JSON de cotización con los datos actuales del documento. ¿Continuar?"
+                        title="Enviar la cotización a la API Emisión Póliza">
+                    <span wire:loading.remove wire:target="reenviarCotizacion">⇪ {{ ($envioCotizacion ?? null) ? 'Reenviar a Emisión Póliza' : 'Enviar a Emisión Póliza' }}</span>
+                    <span wire:loading wire:target="reenviarCotizacion">Enviando…</span>
+                </button>
+            @endif
             <a href="{{ route('form-reader.original', $document) }}" class="fr-btn fr-btn-sm fr-btn-soft-secondary">⬇ Original</a>
             @if ($document->json_path)
                 <a href="{{ route('form-reader.json', $document) }}" class="fr-btn fr-btn-sm fr-btn-soft-info">⬇ JSON</a>
@@ -30,6 +46,8 @@
                 <a href="{{ route('form-reader.csv', $document) }}" class="fr-btn fr-btn-sm fr-btn-soft-success" title="Descargar los datos transcritos en CSV (Excel)">⬇ CSV</a>
                 {{-- JSON con la estructura del modelo de cotización OCR (IDs de catálogo de la tabla auxiliares). --}}
                 <a href="{{ route('form-reader.cotizacion', $document) }}" class="fr-btn fr-btn-sm fr-btn-soft-primary" title="Descargar el JSON con la estructura de cotización">⬇ JSON Personalizado</a>
+                {{-- El mismo contenido del JSON Personalizado, en Excel (hojas Cotización, Errores y JSON). --}}
+                <a href="{{ route('form-reader.cotizacion-excel', $document) }}" class="fr-btn fr-btn-sm fr-btn-soft-success" title="Descargar el JSON Personalizado en Excel">⬇ Excel Personalizado</a>
             @endif
             @unless ($bloqueado ?? false)
                 <button type="button" class="fr-btn fr-btn-sm fr-btn-soft-danger" wire:click="reprocesar"

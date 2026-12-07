@@ -28,7 +28,7 @@ class ImportarCatalogosOcr extends Command
         {--estado= : estado_id (por defecto FORM_READER_AUX_ESTADO_ID)}
         {--reemplazar : Eliminar del catálogo las filas que no están en el CSV}';
 
-    protected $description = 'Importa los catálogos del OCR (Zurich PF) a la tabla auxiliares';
+    protected $description = 'Importa los catálogos del OCR a la tabla auxiliares';
 
     public function handle(CatalogoRepositorio $repo): int
     {

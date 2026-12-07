@@ -4,10 +4,12 @@ namespace App\Livewire\FormReader;
 
 use App\Enums\FormDocumentStatus;
 use App\Jobs\FormReader\GenerateFormJsonJob;
+use App\Models\FormCotizacionEnvio;
 use App\Models\FormDocument;
 use App\Models\FormField;
 use App\Services\FormReader\Catalogos\CatalogoRepositorio;
 use App\Services\FormReader\Catalogos\FormCatalogResolver;
+use App\Services\FormReader\Cotizacion\EmisionPolizaApi;
 use App\Services\FormReader\Exceptions\FormReaderException;
 use App\Services\FormReader\FormIngestService;
 use App\Services\FormReader\Revisiones\FormReviewWorkflow;
@@ -291,6 +293,12 @@ class FormDocumentShow extends Component
                 default          => "Revisión {$review->numero} de {$review->de} cerrada. Queda pendiente la revisión ".($review->numero + 1).'.',
             };
             $this->dispatch('fr-toast', type: 'success', message: $mensaje);
+
+            // Última revisión cerrada: se arma de nuevo el JSON Cotización con los cambios guardados
+            // y se envía a la API Emisión Póliza. Un error del envío no revierte la revisión.
+            if ($review !== null && $review->final) {
+                $this->enviarCotizacion($document->fresh(), $userId, FormCotizacionEnvio::ORIGEN_REVISION);
+            }
         } catch (ValidationException $e) {
             throw $e;
         } catch (FormReaderException $e) {
@@ -350,6 +358,57 @@ class FormDocumentShow extends Component
                 'catalogo_glosa'  => mb_substr(app(CatalogoRepositorio::class)->etiqueta(IndiceEmpresa::CATALOGO, $fila), 0, 60),
                 'is_edited'      => true,
             ]);
+        }
+    }
+
+    /**
+     * Reenvía la cotización a la API Emisión Póliza (botón de la cabecera). Sólo para documentos finalizados cuyo
+     * último envío no fue exitoso. Usa el mismo IdentificadorExterno: para la API es un reintento.
+     */
+    public function reenviarCotizacion(): void
+    {
+        try {
+            $document = $this->documento();
+            if (! $document->estaBloqueado()) {
+                $this->dispatch('fr-toast', type: 'warning', message: 'La cotización se envía al cerrar la última revisión del documento.');
+
+                return;
+            }
+            $ultimo = FormCotizacionEnvio::ultimoDe($document->id);
+            if ($ultimo?->exitoso()) {
+                $this->dispatch('fr-toast', type: 'info', message: 'La cotización ya fue enviada a la API Emisión Póliza.');
+
+                return;
+            }
+
+            $this->enviarCotizacion($document, auth()->id(), FormCotizacionEnvio::ORIGEN_MANUAL);
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Error reenviando la cotización', ['document' => $this->documentId, 'error' => $e->getMessage()]);
+            $this->dispatch('fr-toast', type: 'danger', message: 'No se pudo reenviar la cotización.');
+        }
+    }
+
+    /** Envía la cotización e informa el resultado con un aviso en pantalla. */
+    protected function enviarCotizacion(FormDocument $document, ?int $userId, string $origen): void
+    {
+        try {
+            $resultado = app(EmisionPolizaApi::class)->despachar($document, $userId, $origen);
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Error enviando la cotización a la API Emisión Póliza', ['document' => $document->id, 'error' => $e->getMessage()]);
+            $this->dispatch('fr-toast', type: 'danger', message: 'La revisión quedó cerrada, pero no se pudo enviar la cotización a la API Emisión Póliza.');
+
+            return;
+        }
+
+        $tipo = match ($resultado['estado']) {
+            FormCotizacionEnvio::ENVIADO   => 'success',
+            'en_cola', 'deshabilitado'     => 'info',
+            FormCotizacionEnvio::RECHAZADO => 'danger',
+            default                        => 'warning',
+        };
+        // Al cerrar la revisión con el envío deshabilitado no se muestra aviso (es una decisión de configuración).
+        if ($resultado['estado'] !== 'deshabilitado' || $origen !== FormCotizacionEnvio::ORIGEN_REVISION) {
+            $this->dispatch('fr-toast', type: $tipo, message: $resultado['mensaje']);
         }
     }
 
@@ -425,10 +484,32 @@ class FormDocumentShow extends Component
             'umbrales'   => config('form_reader.confidence'),
             'bloqueado'  => $bloqueado,
             'revision'   => $this->datosRevision($document),
+            'envioCotizacion' => $this->ultimoEnvioCotizacion($document),
+            'envioHabilitado' => $bloqueado && $this->envioHabilitado(),
             ...($bloqueado ? ['opcionesCatalogo' => [], 'catalogoGrande' => []] : $this->opcionesCatalogo()),
         ])
             ->layout(config('form_reader.ui.layout'))
             ->title($titulo.' · '.$document->original_name);
+    }
+
+    /** Último envío de la cotización a la API Emisión Póliza (null si nunca se envió o falta la migración). */
+    private function ultimoEnvioCotizacion(FormDocument $document): ?FormCotizacionEnvio
+    {
+        try {
+            return FormCotizacionEnvio::ultimoDe($document->id);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /** true si está activo el envío de la cotización a la API Emisión Póliza (api.habilitado). */
+    private function envioHabilitado(): bool
+    {
+        try {
+            return app(EmisionPolizaApi::class)->habilitada();
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /** Estado del flujo de revisiones para la vista. */
