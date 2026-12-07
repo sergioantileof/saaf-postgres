@@ -7,6 +7,7 @@ use App\Services\FormReader\Catalogos\CatalogoRepositorio;
 use App\Services\FormReader\Catalogos\FormCatalogResolver;
 use Illuminate\Console\Command;
 use Throwable;
+use App\Services\FormReader\Catalogos\IndiceEmpresa;
 
 /**
  * Recalcula la asociación campo → catálogo de los campos ya transcritos
@@ -40,9 +41,12 @@ class AplicarCatalogosOcr extends Command
         $asociados = 0;
 
         try {
-            $query->select(['id', 'key', 'value', 'catalogo', 'catalogo_id'])->chunkById(500, function ($campos) use ($resolver, &$total, &$asociados) {
+            $indiceEmpresa = app(IndiceEmpresa::class);
+            $query->select(['id', 'form_document_id', 'key', 'value', 'catalogo', 'catalogo_id'])->chunkById(500, function ($campos) use ($resolver, $indiceEmpresa, &$total, &$asociados) {
                 foreach ($campos as $campo) {
-                    $cols = $resolver->columnas($campo->key, $campo->value);
+                    $cols = IndiceEmpresa::esCampo($campo->key)
+                        ? $indiceEmpresa->columnasDelDocumento((int) $campo->form_document_id, $campo->value)
+                        : $resolver->columnas($campo->key, $campo->value);
                     // Actualización directa: no marca el campo como editado ni dispara eventos.
                     FormField::whereKey($campo->id)->update($cols);
                     $total++;

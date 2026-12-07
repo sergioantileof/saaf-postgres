@@ -11,6 +11,7 @@ use App\Support\FormReader\Texto;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Throwable;
+use App\Services\FormReader\Catalogos\IndiceEmpresa;
 
 /**
  * Arma el JSON "Cotización" (estructura del modelo de cotización OCR) a partir de los
@@ -30,6 +31,9 @@ class CotizacionJsonBuilder
     /** Observaciones del armado (dato sin coincidencia en catálogo, formato inválido, etc.). */
     private array $avisos = [];
 
+    /** Campo "Indice Empresa" del documento (null en documentos anteriores a ese campo). */
+    private ?FormField $campoIndiceEmpresa = null;
+
     public function __construct(
         private readonly CatalogoMatcher $matcher,
         private readonly FormCatalogResolver $resolver,
@@ -42,7 +46,11 @@ class CotizacionJsonBuilder
         // Parámetros desde la tabla configuraciones (antes config/form_reader_cotizacion.php).
         $this->cfg = $this->configuracion->cargar();
         $this->avisos = [];
-        $this->campos = $document->fields()->orderBy('page_number')->orderBy('position')->get()
+        $todos = $document->fields()->orderBy('page_number')->orderBy('position')->get();
+        // Campo adicional "Indice Empresa" (aunque esté vacío): define ViaCobro.Indice.
+        $this->campoIndiceEmpresa = $todos->first(fn (FormField $f) => IndiceEmpresa::esCampo($f->key));
+        $this->campos = $todos
+            ->reject(fn (FormField $f) => IndiceEmpresa::esCampo($f->key))
             ->map(fn (FormField $f) => [
                 'key'   => (string) $f->key,
                 'norm'  => Texto::normalizar($f->key),
@@ -206,13 +214,22 @@ class CotizacionJsonBuilder
      * Los valores escritos mandan; el catálogo via_cobro (key = RUT, valor_2 = índice,
      * valor_3 = DV) completa lo que falte y valida que la combinación exista.
      *
+     * Índice: el del campo "Indice Empresa" (lo revisa el usuario en el editor); en documentos
+     * sin ese campo, el escrito en el formulario o, si el RUT tiene una sola fila, el de esa
+     * fila. Si queda vacío se usa 1.
+     *
      * @return array{0: ?int, 1: ?string, 2: ?int}
      */
     private function empleador(): array
     {
         [$rutTexto, $indiceTexto] = $this->separarRutIndice($this->valor('rut_empleador'));
         $indiceTexto ??= $this->valor('indice_empleador');
-        $indice = $this->entero(preg_replace('/\D+/', '', (string) $indiceTexto) ?: null);
+        $indiceEmpresa = $this->indiceEmpresa();
+        if ($indiceEmpresa !== null) {
+            $indiceTexto = (string) $indiceEmpresa;
+        }
+        $digitos = preg_replace('/\D+/', '', (string) $indiceTexto) ?? '';
+        $indice = $digitos === '' ? null : (int) $digitos;   // "00" → 0 (el índice 0 es válido)
 
         [$rut, $dv] = $this->rut($rutTexto, 'ViaCobro.Rut', false);
 
@@ -235,11 +252,19 @@ class CotizacionJsonBuilder
                 if ($fila === null) {
                     $this->avisos[] = "ViaCobro: el RUT {$rutTexto} existe en el catálogo via_cobro, pero no con el índice {$indice}.";
                 }
-            } else {
+            } elseif (count($filas) === 1) {
                 $fila = $filas[0];
-                if (count($filas) > 1) {
-                    $this->avisos[] = "ViaCobro: el RUT {$rutTexto} tiene ".count($filas).' índices en el catálogo; se usó el índice '.(int) $fila['valor_2'].' porque el formulario no lo indica.';
+            } else {
+                // Varios índices y ninguno indicado: se usa el índice por defecto (1).
+                foreach ($filas as $f) {
+                    if ((int) $f['valor_2'] === 1) {
+                        $fila = $f;
+                        break;
+                    }
                 }
+                $fila ??= $filas[0];
+                $this->avisos[] = "ViaCobro: el RUT {$rutTexto} tiene ".count($filas).' índices en el catálogo y no se indicó cuál; se usó el índice 1.';
+                $indice = 1;
             }
         } elseif ($rut !== null) {
             $this->avisos[] = "ViaCobro: el RUT {$rutTexto} no está en el catálogo via_cobro; se usan el RUT y el índice escritos.";
@@ -251,7 +276,38 @@ class CotizacionJsonBuilder
             $indice ??= $this->entero($fila['valor_2'] ?? null);
         }
 
-        return [$rut, $dv !== null ? (string) $dv : null, $indice];
+        // Sin índice: 1 por defecto.
+        return [$rut, $dv !== null ? (string) $dv : null, $indice ?? 1];
+    }
+
+    /**
+     * Índice del campo "Indice Empresa": el de la fila de via_cobro elegida en el editor o el
+     * número escrito; 1 si el campo está vacío. null si el documento no tiene ese campo.
+     */
+    private function indiceEmpresa(): ?int
+    {
+        $campo = $this->campoIndiceEmpresa;
+        if ($campo === null) {
+            return null;
+        }
+
+        try {
+            if ($campo->catalogo_id !== null && $campo->catalogo_id !== ''
+                && ($fila = app(IndiceEmpresa::class)->filaPorId((string) $campo->catalogo_id))) {
+                return (int) $fila['valor_2'];
+            }
+        } catch (Throwable) {
+            // Sin catálogo disponible: se usa el valor escrito.
+        }
+
+        $indice = $this->entero($campo->value);
+        if ($indice === null) {
+            $this->avisos[] = 'ViaCobro.Indice: el campo "'.IndiceEmpresa::KEY.'" está vacío; se usó 1.';
+
+            return 1;
+        }
+
+        return $indice;
     }
 
     /**

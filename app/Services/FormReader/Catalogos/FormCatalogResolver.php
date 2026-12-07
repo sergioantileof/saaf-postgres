@@ -32,6 +32,9 @@ class FormCatalogResolver
         if ($titulo === '') {
             return null;
         }
+        if (IndiceEmpresa::esCampo($key)) {
+            return IndiceEmpresa::CATALOGO;
+        }
 
         foreach ((array) config('form_reader_catalogos.reglas', []) as $regla) {
             foreach ((array) ($regla['patrones'] ?? []) as $patron) {
@@ -54,6 +57,10 @@ class FormCatalogResolver
             $catalogo = $this->catalogoPara($key);
             if (! $catalogo) {
                 return self::VACIO;
+            }
+            // "Indice Empresa" necesita el RUT de la empresa (otro campo): lo resuelve IndiceEmpresa.
+            if (IndiceEmpresa::esCampo($key)) {
+                return ['catalogo' => $catalogo] + self::VACIO;
             }
 
             $m = $this->buscarEn($catalogo, $key, $value);

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\FormReader\Catalogos\FormCatalogResolver;
+use App\Services\FormReader\Catalogos\IndiceEmpresa;
 use App\Services\FormReader\FormFieldMatcher;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -48,7 +49,10 @@ class FormField extends Model
                 $esManual = $field->catalogo_metodo === FormCatalogResolver::MANUAL
                     && $field->catalogo === $resolver->catalogoPara((string) $field->key);
                 if (! $esManual) {
-                    $field->fill($resolver->columnas((string) $field->key, $field->value));
+                    // "Indice Empresa": se busca por RUT de la empresa + índice, no por el valor solo.
+                    $field->fill(IndiceEmpresa::esCampo((string) $field->key) && $field->form_document_id
+                        ? app(IndiceEmpresa::class)->columnasDelDocumento((int) $field->form_document_id, $field->value)
+                        : $resolver->columnas((string) $field->key, $field->value));
                 }
             }
         });

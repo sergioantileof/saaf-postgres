@@ -19,6 +19,7 @@ use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
+use App\Services\FormReader\Catalogos\IndiceEmpresa;
 
 /**
  * Procesa un documento completo en segundo plano:
@@ -116,6 +117,9 @@ class ProcessFormDocumentJob implements ShouldQueue
                 foreach (array_chunk($rows, 500) as $chunk) {
                     DB::table('form_fields')->insert($chunk);
                 }
+
+                // Campo adicional "Indice Empresa" (índice del empleador en via_cobro).
+                app(IndiceEmpresa::class)->asegurar($document);
 
                 $document->forceFill([
                     'form_title'       => $result->title,

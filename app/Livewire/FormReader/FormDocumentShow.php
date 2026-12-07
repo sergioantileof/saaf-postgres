@@ -18,6 +18,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Throwable;
+use App\Services\FormReader\Catalogos\IndiceEmpresa;
 
 /**
  * Detalle de un documento: visor de la imagen a la izquierda y campos
@@ -236,6 +237,14 @@ class FormDocumentShow extends Component
                         }
 
                         $this->aplicarCatalogoManual($field, $i, (string) ($campo['catalogo_id'] ?? ''), $userId);
+
+                        // "Indice Empresa": si se escribió otro índice a mano (sin elegir en la lista),
+                        // se vuelve a buscar con el RUT de la empresa que está en pantalla.
+                        if (IndiceEmpresa::esCampo($key) && $changed
+                            && (string) ($campo['catalogo_id'] ?? '') === (string) ($field->getOriginal('catalogo_id') ?? '')) {
+                            $indice = app(IndiceEmpresa::class);
+                            $field->fill($indice->columnas($indice->rutDeCampos($this->campos), $value));
+                        }
                         $field->save();
                     } elseif (! $campo['id']) {
                         FormField::create([
@@ -306,9 +315,13 @@ class FormDocumentShow extends Component
 
         $resolver = app(FormCatalogResolver::class);
 
+        $esIndiceEmpresa = IndiceEmpresa::esCampo((string) $field->key);
+
         if ($seleccion === '') {
             if ($field->catalogo_metodo === FormCatalogResolver::MANUAL) {
-                $field->fill($resolver->columnas((string) $field->key, $field->value));
+                $field->fill($esIndiceEmpresa
+                    ? app(IndiceEmpresa::class)->columnas(app(IndiceEmpresa::class)->rutDeCampos($this->campos), (string) $field->value)
+                    : $resolver->columnas((string) $field->key, $field->value));
             }
 
             return;
@@ -329,6 +342,15 @@ class FormDocumentShow extends Component
             'edited_by'       => $userId,
             'edited_at'       => now(),
         ]);
+
+        // "Indice Empresa": el valor del campo pasa a ser el índice de la fila elegida.
+        if ($esIndiceEmpresa) {
+            $field->fill([
+                'value'          => (string) (int) $fila['valor_2'],
+                'catalogo_glosa'  => mb_substr(app(CatalogoRepositorio::class)->etiqueta(IndiceEmpresa::CATALOGO, $fila), 0, 60),
+                'is_edited'      => true,
+            ]);
+        }
     }
 
     /** Cambia la cantidad de revisiones que necesita este documento (1..n). */
@@ -438,8 +460,28 @@ class FormDocumentShow extends Component
         $grande = [];
         $completos = [];
 
+        $indiceEmpresa = null;
+
         foreach ($this->campos as $i => $campo) {
             $codigo = $campo['catalogo_codigo'] ?? null;
+
+            // "Indice Empresa": sólo las filas de via_cobro del RUT de la empresa que está en pantalla.
+            if (IndiceEmpresa::esCampo((string) ($campo['key'] ?? ''))) {
+                try {
+                    $indiceEmpresa ??= app(IndiceEmpresa::class);
+                    $lista = $indiceEmpresa->opciones($indiceEmpresa->rutDeCampos($this->campos));
+                    $actual = (string) ($campo['catalogo_id'] ?? '');
+                    if ($actual !== '' && ! isset($lista[$actual]) && ($fila = $indiceEmpresa->filaPorId($actual))) {
+                        $lista = [$actual => 'Índice '.(int) $fila['valor_2'].' · '.trim((string) $fila['valor_4']).' (otro RUT)'] + $lista;
+                    }
+                    $opciones[$i] = $lista;
+                } catch (Throwable $e) {
+                    Log::warning('[FormReader] No se pudieron cargar los índices de la empresa', ['error' => $e->getMessage()]);
+                    $opciones[$i] = [];
+                }
+                continue;
+            }
+
             if (! $codigo) {
                 continue;
             }
