@@ -114,7 +114,34 @@
 .fr-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .fr-thumb.is-active { border-color: var(--fr-primary); }
 
-.fr-fields { max-height: calc(100vh - 200px); overflow-y: auto; padding-right: .25rem; }
+.fr-fields { max-height: calc(100vh - 200px); overflow-y: auto; padding-right: .4rem; scrollbar-gutter: stable; overscroll-behavior: contain; }
+
+/*
+ * Barras de desplazamiento visibles en el detalle del documento.
+ * El tema de la plataforma (styles.css) deja todas las barras de 0.25rem y sólo muestra
+ * el control al pasar el mouse; en la lista de campos eso hace difícil saber que hay más
+ * contenido y bajar. Aquí se dejan siempre visibles, con los colores de la plataforma.
+ * ("body" sube la especificidad sobre "*:hover::-webkit-scrollbar-thumb" del tema.)
+ */
+body .fr-fields::-webkit-scrollbar,
+body .fr-viewer-stage::-webkit-scrollbar,
+body .fr-thumbs::-webkit-scrollbar { width: 10px; height: 10px; }
+body .fr-fields::-webkit-scrollbar-track,
+body .fr-viewer-stage::-webkit-scrollbar-track,
+body .fr-thumbs::-webkit-scrollbar-track { background: var(--fr-secondary-soft); border-radius: 10px; }
+body .fr-fields::-webkit-scrollbar-thumb,
+body .fr-viewer-stage::-webkit-scrollbar-thumb,
+body .fr-thumbs::-webkit-scrollbar-thumb { background: var(--fr-primary); border-radius: 10px; border: 2px solid var(--fr-secondary-soft); min-height: 40px; }
+body .fr-fields::-webkit-scrollbar-thumb:hover,
+body .fr-viewer-stage::-webkit-scrollbar-thumb:hover,
+body .fr-thumbs::-webkit-scrollbar-thumb:hover { background: var(--fr-navy); }
+body .fr-fields::-webkit-scrollbar-corner,
+body .fr-viewer-stage::-webkit-scrollbar-corner { background: transparent; }
+/* Firefox (no usa ::-webkit-scrollbar). Se limita a Firefox porque en Chrome/Edge
+   scrollbar-color reemplazaría el estilo anterior por una barra genérica. */
+@supports (-moz-appearance: none) {
+    .fr-fields, .fr-viewer-stage, .fr-thumbs { scrollbar-width: auto; scrollbar-color: var(--fr-primary) var(--fr-secondary-soft); }
+}
 .fr-field { border: 1px solid var(--fr-border); border-left: 3px solid var(--fr-success); border-radius: var(--fr-radius); padding: .7rem .8rem; margin-bottom: .7rem; background: #fff; transition: box-shadow .15s; }
 .fr-field:focus-within { box-shadow: 0 0 0 .15rem rgba(134, 115, 224, .15); }
 .fr-field.is-warning { border-left-color: var(--fr-warning); background: #fffdf8; }
