@@ -13,8 +13,6 @@
 *.key
 *.p12
 /storage/secrets
-/storage/app
-/storage/framework
 /storage/*.key
 laravel-gcs.json
 /auth.json
