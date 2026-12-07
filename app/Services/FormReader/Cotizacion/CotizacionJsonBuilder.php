@@ -16,7 +16,8 @@ use Throwable;
  * Arma el JSON "Cotización" (estructura del modelo de cotización OCR) a partir de los
  * campos transcritos de un documento y de los catálogos de la tabla auxiliares.
  *
- * Reglas configurables en config/form_reader_cotizacion.php. Los datos que no se
+ * Reglas configurables en la tabla configuraciones (grupo form_reader_cotizacion, ver
+ * CotizacionConfiguracion). Los datos que no se
  * encuentran quedan en null y, si son obligatorios, se informan en "Errores".
  */
 class CotizacionJsonBuilder
@@ -32,12 +33,14 @@ class CotizacionJsonBuilder
     public function __construct(
         private readonly CatalogoMatcher $matcher,
         private readonly FormCatalogResolver $resolver,
+        private readonly CotizacionConfiguracion $configuracion,
     ) {
     }
 
     public function build(FormDocument $document): array
     {
-        $this->cfg = (array) config('form_reader_cotizacion');
+        // Parámetros desde la tabla configuraciones (antes config/form_reader_cotizacion.php).
+        $this->cfg = $this->configuracion->cargar();
         $this->avisos = [];
         $this->campos = $document->fields()->orderBy('page_number')->orderBy('position')->get()
             ->map(fn (FormField $f) => [
@@ -55,16 +58,17 @@ class CotizacionJsonBuilder
         $fijos = $this->cfg['fijos'] ?? [];
         $defecto = $this->cfg['por_defecto'] ?? [];
 
-        // ---- Agente ----
-        $agente = $this->catalogo('agentes', 'agente');
+        // ---- Agente (AgenteID, RutAgente y RutDvAgente desde el catálogo "agentes") ----
+        $agente = $this->agente();
 
         // ---- Titular ----
+        [$nombreTitular, $paternoTitular, $maternoTitular] = $this->nombreTitular();
         [$rutTitular, $dvTitular] = $this->rut($this->valor('titular_rut'), 'Titular.Rut');
         $ocupacion = $this->catalogo('ocupaciones', 'titular_ocupacion');
 
         $json = [
             'IdOrigenCotizacion'          => $fijos['IdOrigenCotizacion'] ?? 1035,
-            'IdentificadorExterno'        => (string) $document->uuid,
+            'IdentificadorExterno'        => mb_strtoupper((string) $document->uuid), // siempre en mayúsculas
             'TipoFlujoID'                 => $this->idCatalogo('tipo_flujo', 'tipo_flujo') ?? $this->entero($defecto['TipoFlujoID'] ?? null),
             'TipoVentaID'                 => $this->idCatalogo('tipo_venta', 'tipo_venta') ?? $this->entero($defecto['TipoVentaID'] ?? null),
             'AgenteID'                    => $this->entero($agente['id'] ?? null),
@@ -81,9 +85,9 @@ class CotizacionJsonBuilder
                 'Rut'               => $rutTitular,
                 'RutDV'             => $dvTitular,
                 'NumeroDocumento'   => $this->valor('titular_documento'),
-                'Nombre'            => $this->valor('titular_nombres'),
-                'ApellidoPaterno'   => $this->valor('titular_apellido_paterno'),
-                'ApellidoMaterno'   => $this->valor('titular_apellido_materno'),
+                'Nombre'            => $nombreTitular,
+                'ApellidoPaterno'   => $paternoTitular,
+                'ApellidoMaterno'   => $maternoTitular,
                 'FechaNacimiento'   => $this->iso($this->fecha($this->valor('titular_fecha_nacimiento'), 'Titular.FechaNacimiento')),
                 'ActividadRiesgosa' => $fijos['ActividadRiesgosa'] ?? -1,
                 'Sexo'              => $this->tipo($this->catalogo('sexo', 'titular_sexo')),
@@ -91,7 +95,7 @@ class CotizacionJsonBuilder
                 'Ocupacion'         => $this->tipo($ocupacion) + ['CodigoMigra' => $ocupacion['fila']['valor_2'] ?? null],
             ],
             'Cotizacion' => [
-                'Capital'                => $this->numero($this->valor('capital')),
+                'Capital'                => $this->entero($this->valor('capital')), // sólo los dígitos: "25.000." → 25000
                 'Plan'                   => $this->plan(),
                 'AseguradosDependientes' => $this->dependientes($fechaCotizacion),
                 'Prima'                  => $this->numero($this->valor('prima')),
@@ -127,15 +131,60 @@ class CotizacionJsonBuilder
      | Secciones
      * ================================================================= */
 
+    /**
+     * Nombre y apellidos del titular.
+     *
+     * Si el formulario los trae en campos separados se usan esos. Lo que falte se completa
+     * desde el campo "Nombre Completo" (dato titular_nombre_completo), por ejemplo
+     * "1. Asegurable Titular › Nombre Completo" = "VICTORIA PAZ SALAS GONZALEZ.":
+     *   - se eliminan los puntos y se separa por espacios;
+     *   - apellidos: las dos últimas palabras. Cuál es el paterno lo define el parámetro
+     *     general.paterno_posicion ("ultima" o "penultima"); la otra es el materno;
+     *   - nombre: las palabras anteriores a los apellidos.
+     *   Con 2 palabras: nombre y apellido paterno. Con 1 palabra: sólo nombre.
+     *
+     * @return array{0: ?string, 1: ?string, 2: ?string}
+     */
+    private function nombreTitular(): array
+    {
+        $nombre = $this->valor('titular_nombres');
+        $paterno = $this->valor('titular_apellido_paterno');
+        $materno = $this->valor('titular_apellido_materno');
+
+        if ($nombre !== null && $paterno !== null && $materno !== null) {
+            return [$nombre, $paterno, $materno];
+        }
+
+        $completo = $this->valor('titular_nombre_completo');
+        if ($completo === null) {
+            return [$nombre, $paterno, $materno];
+        }
+
+        $limpio = trim(preg_replace('/\s+/u', ' ', str_replace('.', ' ', $completo)) ?? '');
+        $partes = $limpio === '' ? [] : explode(' ', $limpio);
+        $n = count($partes);
+
+        $dNombre = $dPaterno = $dMaterno = null;
+        if ($n >= 3) {
+            $ultima = $partes[$n - 1];
+            $penultima = $partes[$n - 2];
+            $paternoEsUltima = mb_strtolower((string) ($this->cfg['paterno_posicion'] ?? 'ultima')) !== 'penultima';
+            $dPaterno = $paternoEsUltima ? $ultima : $penultima;
+            $dMaterno = $paternoEsUltima ? $penultima : $ultima;
+            $dNombre = implode(' ', array_slice($partes, 0, $n - 2));
+        } elseif ($n === 2) {
+            [$dNombre, $dPaterno] = $partes;
+        } elseif ($n === 1) {
+            $dNombre = $partes[0];
+        }
+
+        return [$nombre ?? $dNombre, $paterno ?? $dPaterno, $materno ?? $dMaterno];
+    }
+
     private function viaCobro(): array
     {
         $tipo = $this->catalogo('tipo_via', 'forma_pago');
-        $empleador = $this->catalogo('via_cobro', 'rut_empleador');
-
-        // RUT del empleador: el del catálogo (más confiable) o el transcrito.
-        [$rut, $dv] = $empleador
-            ? [$this->entero($empleador['fila']['key']), $empleador['fila']['valor_3'] ?? null]
-            : $this->rut($this->valor('rut_empleador'), 'ViaCobro.Rut', false);
+        [$rut, $dv, $indice] = $this->empleador();
 
         return [
             'TipoVia'        => $this->tipo($tipo),
@@ -143,9 +192,84 @@ class CotizacionJsonBuilder
             'RutDv'          => $dv,
             'BancoID'        => $this->entero($this->valor('banco')), // catálogo de bancos pendiente: sólo si se escribió el código
             'NumeroCuenta'   => $this->valor('numero_cuenta'),
-            'Indice'         => $this->entero($empleador['fila']['valor_2'] ?? null),
+            'Indice'         => $indice,
             'NumeroEmpleado' => $this->valor('numero_empleado'),
         ];
+    }
+
+    /**
+     * RUT, DV e índice del empleador (vía de cobro por planilla).
+     *
+     * El formulario puede traerlos en un solo campo con el formato "Rut-Dv/Índice", por
+     * ejemplo "8. Identificación del lugar de cierre, empresa › Rut" = "61.981.240-9/01"
+     * (RUT 61981240, DV 9, índice 1), o el índice en un campo aparte (dato "indice_empleador").
+     * Los valores escritos mandan; el catálogo via_cobro (key = RUT, valor_2 = índice,
+     * valor_3 = DV) completa lo que falte y valida que la combinación exista.
+     *
+     * @return array{0: ?int, 1: ?string, 2: ?int}
+     */
+    private function empleador(): array
+    {
+        [$rutTexto, $indiceTexto] = $this->separarRutIndice($this->valor('rut_empleador'));
+        $indiceTexto ??= $this->valor('indice_empleador');
+        $indice = $this->entero(preg_replace('/\D+/', '', (string) $indiceTexto) ?: null);
+
+        [$rut, $dv] = $this->rut($rutTexto, 'ViaCobro.Rut', false);
+
+        $filas = [];
+        try {
+            $filas = $this->matcher->filasPorRut('via_cobro', $rutTexto);
+        } catch (Throwable) {
+            $filas = [];
+        }
+
+        $fila = null;
+        if ($filas !== []) {
+            if ($indice !== null) {
+                foreach ($filas as $f) {
+                    if ((int) $f['valor_2'] === $indice) {
+                        $fila = $f;
+                        break;
+                    }
+                }
+                if ($fila === null) {
+                    $this->avisos[] = "ViaCobro: el RUT {$rutTexto} existe en el catálogo via_cobro, pero no con el índice {$indice}.";
+                }
+            } else {
+                $fila = $filas[0];
+                if (count($filas) > 1) {
+                    $this->avisos[] = "ViaCobro: el RUT {$rutTexto} tiene ".count($filas).' índices en el catálogo; se usó el índice '.(int) $fila['valor_2'].' porque el formulario no lo indica.';
+                }
+            }
+        } elseif ($rut !== null) {
+            $this->avisos[] = "ViaCobro: el RUT {$rutTexto} no está en el catálogo via_cobro; se usan el RUT y el índice escritos.";
+        }
+
+        if ($fila !== null) {
+            $rut ??= $this->entero(Rut::normalize((string) $fila['key']) ?: null);
+            $dv = ($dv !== null && Rut::isValid($rut.$dv)) ? $dv : ($fila['valor_3'] ?? $dv);
+            $indice ??= $this->entero($fila['valor_2'] ?? null);
+        }
+
+        return [$rut, $dv !== null ? (string) $dv : null, $indice];
+    }
+
+    /**
+     * "61.981.240-9/01" → ["61.981.240-9", "01"]; "61.981.240-9" → ["61.981.240-9", null].
+     * Acepta como separador del índice "/", "\" o "|".
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function separarRutIndice(?string $valor): array
+    {
+        if ($valor === null || trim($valor) === '') {
+            return [null, null];
+        }
+        if (preg_match('/^\s*(.+?)\s*[\/\\\\|]\s*(\d{1,4})\s*$/u', $valor, $m)) {
+            return [$m[1], $m[2]];
+        }
+
+        return [trim($valor), null];
     }
 
     private function plan(): array
@@ -407,6 +531,87 @@ class CotizacionJsonBuilder
         return $m ?: null;
     }
 
+    /**
+     * Agente desde el catálogo "agentes" (key = código del agente; valor_1 = AgenteID,
+     * valor_2 = RUT, valor_3 = DV). Se prueba, en orden:
+     *  1. Campos cuyo título identifica al agente (dato "agente": "Código agente",
+     *     "Agente de ventas › Código", etc.).
+     *  2. Un campo con título genérico de código (dato "agente_codigo": "Código", "Cód.")
+     *     que esté en la sección del agente o justo después de un campo del agente
+     *     (dato "agente_contexto": "Agente de Ventas › Nombre Agente").
+     * Gana el primer candidato que exista en el catálogo.
+     */
+    private function agente(): ?array
+    {
+        $candidatos = array_merge($this->camposDe('agente', true), $this->camposCodigoAgente());
+
+        $vistos = [];
+        foreach ($candidatos as $c) {
+            $id = $c['field']->id ?? spl_object_id($c['field']);
+            if (isset($vistos[$id])) {
+                continue;
+            }
+            $vistos[$id] = true;
+
+            try {
+                $m = $this->resolver->buscarEn('agentes', $c['key'], $c['value']);
+            } catch (Throwable) {
+                $m = null;
+            }
+            if ($m) {
+                return $m;
+            }
+        }
+
+        if ($candidatos !== []) {
+            $c = $candidatos[0];
+            $this->avisos[] = "\"{$c['key']}\": el valor \"{$c['value']}\" no se encontró en el catálogo agentes.";
+        } else {
+            $this->avisos[] = 'No se encontró el código del agente en el formulario.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Campos "Código" que pertenecen al agente: su propio título trae la sección del agente,
+     * o alguno de los 2 campos anteriores de la misma página es del agente.
+     *
+     * @return array<int, array>
+     */
+    private function camposCodigoAgente(): array
+    {
+        $codigo = (array) ($this->cfg['datos']['agente_codigo']['patrones'] ?? []);
+        $contexto = (array) ($this->cfg['datos']['agente_contexto']['patrones'] ?? []);
+        if ($codigo === [] || $contexto === []) {
+            return [];
+        }
+
+        $lista = $this->campos->values()->all();
+        $encontrados = [];
+        foreach ($lista as $i => $c) {
+            $titulo = Texto::normalizar(FormCatalogResolver::ultimaParte($c['key']));
+            if (! $this->calzaAlguno($titulo, $codigo)) {
+                continue;
+            }
+
+            $esDelAgente = $this->calzaAlguno($c['norm'], $contexto);
+            for ($j = $i - 1; ! $esDelAgente && $j >= max(0, $i - 2); $j--) {
+                $previo = $lista[$j];
+                if (($previo['field']->page_number ?? null) !== ($c['field']->page_number ?? null)) {
+                    break;
+                }
+                $esDelAgente = $this->calzaAlguno($previo['norm'], $contexto);
+            }
+
+            if ($esDelAgente) {
+                $encontrados[] = $c;
+            }
+        }
+
+        return $encontrados;
+    }
+
     private function idCatalogo(string $catalogo, string $dato): ?int
     {
         return $this->entero($this->catalogo($catalogo, $dato)['id'] ?? null);
@@ -502,7 +707,8 @@ class CotizacionJsonBuilder
         if ($valor === null) {
             return null;
         }
-        $v = preg_replace('/[^0-9,.\-]/', '', $valor) ?? '';
+        // Sin puntos o comas sueltos al final o al inicio ("18.128." → "18.128").
+        $v = trim(preg_replace('/[^0-9,.\-]/', '', $valor) ?? '', '.,');
         if ($v === '' || ! preg_match('/\d/', $v)) {
             return null;
         }

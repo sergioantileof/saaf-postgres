@@ -119,6 +119,30 @@ class CatalogoMatcher
 
     /* ---------------------------------------------------------------- */
 
+    /**
+     * Todas las filas de un catálogo con clave RUT que corresponden al RUT indicado
+     * (con o sin dígito verificador), ordenadas por valor_2 (en via_cobro, el índice).
+     * Un mismo RUT puede tener varias filas: una por índice.
+     *
+     * @return array<int, array>
+     */
+    public function filasPorRut(string $catalogo, ?string $rut): array
+    {
+        $digitos = Rut::normalize($rut);
+        if (strlen($digitos) < 7) {
+            return [];
+        }
+        $candidatos = array_unique([$digitos, substr($digitos, 0, -1)]);
+
+        $hits = array_values(array_filter(
+            $this->repo->filas($catalogo),
+            fn ($f) => in_array(Rut::normalize((string) $f['key']), $candidatos, true)
+        ));
+        usort($hits, fn ($a, $b) => (int) $a['valor_2'] <=> (int) $b['valor_2']);
+
+        return $hits;
+    }
+
     private function buscarRut(array $filas, string $valor): ?array
     {
         $digitos = Rut::normalize($valor);
