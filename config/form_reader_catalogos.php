@@ -45,6 +45,8 @@ return [
     | difuso     : permitir coincidencia por similitud (no conviene en catálogos muy grandes).
     | reemplazos : palabras que se reemplazan en el valor transcrito antes de buscar
     |              (se comparan palabras completas, sin tildes ni mayúsculas).
+    | homologacion: columna con los nombres que usa el formulario para cada fila (varios separados
+    |              por "|"). Se revisa antes que todo lo demás. Ej.: plan, valor_2 = "PLAN MUJER A".
     |
     */
     'catalogos' => [
@@ -57,7 +59,8 @@ return [
         'tipo_venta'            => ['nombre' => 'Tipo de venta', 'columnas' => ['key' => 'Glosa', 'valor_1' => 'TipoVentaID'], 'buscar_en' => ['key']],
         'agentes'               => ['nombre' => 'Agentes', 'columnas' => ['key' => 'Código agente', 'valor_1' => 'AgenteID', 'valor_2' => 'RUT', 'valor_3' => 'DV', 'valor_4' => 'Email'],
                                     'buscar_en' => ['key', 'valor_2', 'valor_4'], 'difuso' => false],
-        'plan'                  => ['nombre' => 'Plan', 'columnas' => ['key' => 'Glosa', 'valor_1' => 'Plan ID'], 'buscar_en' => ['key'],
+        'plan'                  => ['nombre' => 'Plan', 'columnas' => ['key' => 'Glosa', 'valor_1' => 'Plan ID', 'valor_2' => 'Nombre en formulario'], 'buscar_en' => ['key'],
+                                    'homologacion' => 'valor_2',
                                     'reemplazos' => ['proteccion familiar' => 'pf', 'plan' => '']],
         'tipo_flujo'            => ['nombre' => 'Tipo de flujo', 'columnas' => ['key' => 'Glosa', 'valor_1' => 'TipoFlujoID'], 'buscar_en' => ['key']],
         'tipo_plan'             => ['nombre' => 'Tipo de plan', 'columnas' => ['key' => 'Glosa', 'valor_1' => 'TipoPlanID'], 'buscar_en' => ['key']],
