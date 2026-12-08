@@ -9,11 +9,15 @@ use App\Support\FormReader\Texto;
  * Busca el valor transcrito de un campo en su catálogo y devuelve el ID asociado.
  *
  * Orden de búsqueda (gana el primer nivel con una sola coincidencia):
+ *   0. homologación: el valor es uno de los nombres del formulario registrados en la fila del
+ *                   catálogo (columna indicada en 'homologacion'; varios separados por "|").
+ *                   Ej.: plan "PLAN MUJER A" → fila PF_MUJER (valor_2 = "PLAN MUJER A"). puntaje 1.00
  *   1. exacto     : el valor normalizado (sin tildes, mayúsculas ni puntuación) es igual al key
  *                   o a otra columna de búsqueda (código, RUT, ID).               puntaje 1.00
  *   2. palabras   : todas las palabras de uno están en el otro ("Prevision de salud - FONASA" / "FONASA"). 0.92
  *   3. prefijo    : uno empieza con el otro ("Masc" / "Masculino").                0.88
- *   4. similitud  : parecido de texto (errores de OCR: "Estacion Centrl").         0.82 a 0.99
+ *   4. similitud  : parecido de texto (errores de OCR: "Estacion Centrl"), también
+ *                   contra los nombres homologados ("PLAN MUJR A").                 0.82 a 0.99
  * Si en un nivel hay más de una coincidencia distinta, no se elige ninguna (ambiguo).
  */
 class CatalogoMatcher
@@ -50,7 +54,27 @@ class CatalogoMatcher
             return null;
         }
 
+        // 0) homologación: nombres del formulario registrados en el catálogo.
+        $reemplazos = $def['reemplazos'] ?? [];
+        $colHomologacion = $def['homologacion'] ?? null;
+        if ($colHomologacion) {
+            $hits = [];
+            foreach ($filas as $f) {
+                foreach ($this->homologados($f, $colHomologacion, $reemplazos) as $nombre) {
+                    if ($nombre === $buscado) {
+                        $hits[$f['valor_1']] = $f;
+                        break;
+                    }
+                }
+            }
+            if ($r = $this->unico($hits, 'homologacion', 1.0)) {
+                return $r;
+            }
+        }
+
         $columnas = array_values(array_unique(array_merge($def['buscar_en'] ?? ['key'], ['valor_1'])));
+        // La columna de homologación se compara arriba (con reemplazos y varios nombres).
+        $columnas = array_values(array_diff($columnas, $colHomologacion ? [$colHomologacion] : []));
 
         // 1) exacto
         $hits = [];
@@ -101,6 +125,9 @@ class CatalogoMatcher
             $segundo = 0.0;
             foreach ($filas as $f) {
                 $p = $this->similitud($buscado, $this->normalizar((string) $f['key']));
+                foreach ($colHomologacion ? $this->homologados($f, $colHomologacion, $reemplazos) : [] as $nombre) {
+                    $p = max($p, $this->similitud($buscado, $nombre));
+                }
                 if (! $mejor || $p > $mejor[1]) {
                     $segundo = $mejor[1] ?? 0.0;
                     $mejor = [$f, $p];
@@ -185,6 +212,25 @@ class CatalogoMatcher
             'metodo'  => $metodo,
             'puntaje' => $puntaje,
         ];
+    }
+
+    /**
+     * Nombres homologados de una fila (columna de homologación, separados por "|"), normalizados
+     * con los mismos reemplazos que el valor buscado.
+     *
+     * @return array<int, string>
+     */
+    private function homologados(array $fila, string $columna, array $reemplazos): array
+    {
+        $texto = trim((string) ($fila[$columna] ?? ''));
+        if ($texto === '') {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(
+            fn ($n) => $this->normalizar(trim($n), $reemplazos),
+            explode('|', $texto)
+        ), fn ($n) => $n !== ''));
     }
 
     /** Minúsculas, sin tildes ni puntuación; "_" como espacio; reemplazos de palabras completas. */
