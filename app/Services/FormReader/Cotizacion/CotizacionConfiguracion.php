@@ -314,7 +314,7 @@ class CotizacionConfiguracion
                 'titular_fecha_nacimiento' => ['patrones' => ['%fecha%nacimiento%', '%nacimiento%'], 'titular' => true],
                 'titular_sexo' => ['patrones' => ['%sexo%', '%genero%'], 'titular' => true],
                 'titular_estado_civil' => ['patrones' => ['%estado%civil%'], 'titular' => true],
-                'titular_ocupacion' => ['patrones' => ['%ocupacion%', '%profesion%', '%oficio%'], 'titular' => true],
+                'titular_ocupacion' => ['patrones' => ['%actividad%laboral%', '%ocupacion%', '%profesion%', '%oficio%'], 'titular' => true],
                 'telefono' => ['patrones' => ['%celular%', '%telefono%', '%fono%', '%movil%'], 'titular' => true],
                 'email' => ['patrones' => ['%email%', '%e mail%', '%correo%', '%mail%'], 'titular' => true],
                 'calle' => ['patrones' => ['%calle%', '%direccion%', '%domicilio%'], 'titular' => true,

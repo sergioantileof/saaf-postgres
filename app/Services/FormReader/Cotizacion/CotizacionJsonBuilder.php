@@ -122,7 +122,7 @@ class CotizacionJsonBuilder
                 'ActividadRiesgosa' => $this->enteroConSigno($fijos['ActividadRiesgosa'] ?? -1),
                 'Sexo'              => $this->tipo($this->catalogo('sexo', 'titular_sexo')),
                 'EstadoCivil'       => $this->tipo($this->catalogo('estado_civil', 'titular_estado_civil')),
-                'Ocupacion'         => $this->tipo($ocupacion) + ['CodigoMigra' => $ocupacion['fila']['valor_2'] ?? null],
+                'Ocupacion'         => $this->ocupacion($ocupacion),
             ],
             'Cotizacion' => [
                 'Capital'                 => $this->entero($this->valor('capital')), // sólo los dígitos: "25.000." → 25000
@@ -271,6 +271,27 @@ class CotizacionJsonBuilder
         }
 
         return [$partes[0] ?? null, null, null];
+    }
+
+    /**
+     * Titular.Ocupacion desde "Detalle Actividad Laboral" (dato titular_ocupacion):
+     *   TipoID      = ID del catálogo ocupaciones (incluye la homologación de valor_3, ej. DOCENTE → PROFESOR);
+     *   Glosa       = la ocupación tal como está escrita en el formulario (sin el punto final);
+     *   CodigoMigra = código migra del catálogo.
+     */
+    private function ocupacion(?array $catalogo): array
+    {
+        $texto = $this->valor('titular_ocupacion');
+        $glosa = $texto !== null ? trim(preg_replace('/\s+/u', ' ', rtrim($texto, " .\t")) ?? '') : null;
+        if ($glosa !== null && $glosa !== '' && ($this->cfg['glosa_mayusculas'] ?? true)) {
+            $glosa = mb_strtoupper($glosa);
+        }
+
+        return [
+            'TipoID'      => $this->entero($catalogo['id'] ?? null),
+            'Glosa'       => $glosa !== '' ? $glosa : ($this->tipo($catalogo)['Glosa'] ?? null),
+            'CodigoMigra' => $this->texto($catalogo['fila']['valor_2'] ?? null),
+        ];
     }
 
     private function viaCobro(): array
