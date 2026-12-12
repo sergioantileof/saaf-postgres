@@ -15,6 +15,7 @@ use App\Models\ColumnaNomina;
 use App\Models\Deuda;
 use App\Models\Indicadore;
 use App\Models\Subnomina;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB; // RRG: para batch insert en deudas - 02/12/2025
 use Maatwebsite\Excel\Concerns\Importable;
@@ -735,6 +736,50 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                     $valorUF = $this->ufs[$fecha];
                     $insert[$NombreCampo] = round($valorNeto / $valorUF, $decimales); 
 
+                }elseif($FormateoEntrada == 'ConvertirUFFecha')
+                {
+                    [$indiceColumnaValor, $indiceColumnaFecha, $decimales] = explode(":", $ValorMatriz);
+                    $indiceValor = (!empty($indiceColumnaValor) && is_numeric($indiceColumnaValor)) ? $row[$indiceColumnaValor] : NULL;                    
+                    $fecha = (!empty($indiceColumnaFecha) && is_numeric($indiceColumnaFecha)) ? $row[$indiceColumnaFecha] : NULL;
+                    $valorUF = (!empty($fecha) && array_key_exists($fecha, $this->ufs)) ? $this->ufs[$fecha] : NULL;
+
+                    if(!empty($valorUF))
+                    {
+                        $insert[$NombreCampo] = round($indiceValor / $valorUF, $decimales);                        
+                    
+                    }else{
+
+                        $insert[$NombreCampo] = NULL;
+                    }
+
+                }elseif($FormateoEntrada == 'CalcularFecha')
+                {
+                    [$indiceColumnaFechaInicial, $sumar, $queSumar] = explode(":", $ValorMatriz);
+
+                    $indiceValor = (!empty($indiceColumnaFechaInicial) && is_numeric($indiceColumnaFechaInicial)) ? $row[$indiceColumnaFechaInicial] : NULL;                    
+
+                    if(!empty($indiceValor))
+                    {
+                        $fechaReeal = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($indiceValor);
+
+                        if($queSumar === "dias")
+                        {
+                            $insert[$NombreCampo] = Carbon::parse($fechaReeal)->addDays($sumar);                            
+                        
+                        }elseif($queSumar === "meses")
+                        {
+                            $insert[$NombreCampo] = Carbon::parse($fechaReeal)->addMonths($sumar);
+                        
+                        }elseif($queSumar === "años")
+                        {
+                            $insert[$NombreCampo] = Carbon::parse($fechaReeal)->addYears($sumar);
+                        }
+                    
+                    }else{
+
+                        $insert[$NombreCampo] = NULL;
+                    }
+                                        
                 }elseif($FormateoEntrada == 'ConvertirCLP')
                 {
 

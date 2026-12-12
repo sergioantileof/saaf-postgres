@@ -240,6 +240,7 @@
                                                                             <option value="DD-MM-AAAA" @selected($columnaNomina->formateo_entrada == "DD-MM-AAAA")>DD-MM-AAAA</option>
                                                                             <option value="DD/MM/AAAA" @selected($columnaNomina->formateo_entrada == "DD/MM/AAAA")>DD/MM/AAAA</option>
                                                                             <option value="DiasEntreFechas" @selected($columnaNomina->formateo_entrada == 'DiasEntreFechas')>Días Entre Fechas</option>
+                                                                            <option value="CalcularFecha" @selected($columnaNomina->formateo_entrada == 'CalcularFecha')>Calcular Fecha</option>
                                                                         </optgroup>
                                                                         <optgroup label="Rut">
                                                                             <option value="9999999" @selected($columnaNomina->formateo_entrada == "9999999")>9999999</option>
@@ -260,6 +261,7 @@
                                                                             <option value="Entero" @selected($columnaNomina->formateo_entrada == 'Entero')>Entero</option>
                                                                             <option value="Division100" @selected($columnaNomina->formateo_entrada == 'Division100')>Eliminar Decimal</option>
                                                                             <option value="ConvertirUF" @selected($columnaNomina->formateo_entrada == 'ConvertirUF')>Convertir UF</option>
+                                                                            <option value="ConvertirUFFecha" @selected($columnaNomina->formateo_entrada == 'ConvertirUFFecha')>Convertir UF Fecha</option>
                                                                             <option value="ConvertirCLP" @selected($columnaNomina->formateo_entrada == 'ConvertirCLP')>Convertir CLP</option>
                                                                         </optgroup>
                                                                         <optgroup label="Fórmulas">
@@ -471,6 +473,7 @@
                                                                             <option value="DD-MM-AAAA">DD-MM-AAAA</option>
                                                                             <option value="DD/MM/AAAA">DD/MM/AAAA</option>
                                                                             <option value="DiasEntreFechas">Días Entre Fechas</option>
+                                                                            <option value="CalcularFecha">Calcular Fecha</option>
                                                                         </optgroup>
                                                                         <optgroup label="Rut">
                                                                             <option value="9999999">9999999</option>
@@ -489,6 +492,7 @@
                                                                             <option value="Entero">Entero</option>
                                                                             <option value="Division100">Eliminar Decimal</option>
                                                                             <option value="ConvertirUF">Convertir UF</option>
+                                                                            <option value="ConvertirUFFecha">Convertir UF Fecha</option>
                                                                             <option value="ConvertirCLP">Convertir CLP</option>
                                                                         </optgroup>                                                                        
                                                                         <optgroup label="Fórmulas">
