@@ -1,4 +1,4 @@
-// Utilizado en https://kleupos.saaf-spa.com/bitacoras/{id}
+// Utilizado en https://dominio.com/bitacoras/{id}
 function exportarCSV(nombreTabla)
 {
     const tabla = document.getElementById(nombreTabla);
