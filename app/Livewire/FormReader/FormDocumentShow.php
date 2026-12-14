@@ -9,6 +9,7 @@ use App\Models\FormDocument;
 use App\Models\FormField;
 use App\Services\FormReader\Catalogos\CatalogoRepositorio;
 use App\Services\FormReader\Catalogos\FormCatalogResolver;
+use App\Services\FormReader\Cotizacion\CotizacionJsonBuilder;
 use App\Services\FormReader\Cotizacion\EmisionPolizaApi;
 use App\Services\FormReader\Exceptions\FormReaderException;
 use App\Services\FormReader\FormIngestService;
@@ -486,10 +487,33 @@ class FormDocumentShow extends Component
             'revision'   => $this->datosRevision($document),
             'envioCotizacion' => $this->ultimoEnvioCotizacion($document),
             'envioHabilitado' => $bloqueado && $this->envioHabilitado(),
+            'validacionJson' => $this->validacionJson($document),
             ...($bloqueado ? ['opcionesCatalogo' => [], 'catalogoGrande' => []] : $this->opcionesCatalogo()),
         ])
             ->layout(config('form_reader.ui.layout'))
             ->title($titulo.' · '.$document->original_name);
+    }
+
+    /**
+     * Errores del JSON Cotización con los datos guardados: bloqueantes (impiden el envío a la API)
+     * y avisos. null si el documento aún no tiene datos o no se pudo armar.
+     *
+     * @return array{bloqueantes: array<int, string>, avisos: array<int, string>}|null
+     */
+    private function validacionJson(FormDocument $document): ?array
+    {
+        if (! $document->status->hasData()) {
+            return null;
+        }
+        try {
+            $armado = app(CotizacionJsonBuilder::class)->armar($document);
+
+            return ['bloqueantes' => $armado['bloqueantes'], 'avisos' => $armado['avisos']];
+        } catch (Throwable $e) {
+            Log::warning('[FormReader] No se pudo validar el JSON de cotización', ['document' => $document->id, 'error' => $e->getMessage()]);
+
+            return null;
+        }
     }
 
     /** Último envío de la cotización a la API Emisión Póliza (null si nunca se envió o falta la migración). */

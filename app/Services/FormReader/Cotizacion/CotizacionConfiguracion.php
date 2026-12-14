@@ -146,6 +146,11 @@ class CotizacionConfiguracion
         $agregar('por_defecto', 'TipoPlanID', 'number', 'Tipo plan por defecto (ej. 648 tradicional)', $cfg['por_defecto']['TipoPlanID']);
         $agregar('por_defecto', 'IdOperaciones', 'number', 'Id operaciones por defecto', $cfg['por_defecto']['IdOperaciones']);
         $agregar('por_defecto', 'NumeroDocumento', 'text', 'N° documento del titular si no viene', $cfg['por_defecto']['NumeroDocumento']);
+        $agregar('por_defecto', 'agente_codigo', 'text', 'Código del agente si no se reconoce', $cfg['por_defecto']['agente_codigo']);
+        $agregar('por_defecto', 'tipo_via_id', 'number', 'TipoVia si no se reconoce (366 planilla)', $cfg['por_defecto']['tipo_via_id']);
+        $agregar('por_defecto', 'ocupacion_id', 'number', 'Ocupación si no se reconoce (697)', $cfg['por_defecto']['ocupacion_id']);
+        $agregar('por_defecto', 'parentesco_id', 'number', 'Parentesco si no se reconoce (4 Otro)', $cfg['por_defecto']['parentesco_id']);
+        $agregar('por_defecto', 'comuna_id', 'number', 'Comuna si no se lee (348 Santiago)', $cfg['por_defecto']['comuna_id']);
 
         // Generales
         $agregar('general', 'glosa_mayusculas', 'boolean', 'Glosas de los objetos {TipoID, Glosa} en mayúsculas', $cfg['glosa_mayusculas']);
@@ -191,13 +196,14 @@ class CotizacionConfiguracion
         $agregar('api', 'timeout', 'number', 'Segundos de espera de la respuesta', $a['timeout']);
         $agregar('api', 'modo', 'text', 'sincrono: al guardar; cola: en segundo plano', $a['modo'], 'sincrono,cola');
         $agregar('api', 'reintentos', 'number', 'Reintentos en cola ante error 5xx o de conexión', $a['reintentos']);
-        $agregar('api', 'enviar_con_errores', 'boolean', 'Enviar aunque el JSON tenga datos faltantes', $a['enviar_con_errores']);
+        $agregar('api', 'enviar_con_errores', 'boolean', 'Enviar aunque haya errores bloqueantes', $a['enviar_con_errores']);
 
         // Declaración de salud (DSS)
         $agregar('dss', 'prevision_pregunta', 'text', 'DSS: pregunta de previsión', $cfg['dss']['prevision_pregunta']);
         $agregar('dss', 'tramo_pregunta', 'text', 'DSS: pregunta de tramo Fonasa', $cfg['dss']['tramo_pregunta']);
         $agregar('dss', 'marcado', 'text', 'DSS: texto de alternativa marcada', $cfg['dss']['marcado']);
         $agregar('dss', 'isapre_id', 'number', 'DSS: id alternativa ISAPRE (previsión no encontrada)', $cfg['dss']['isapre_id']);
+        $agregar('dss', 'fonasa_id', 'number', 'DSS: id alternativa FONASA (exige tramo)', $cfg['dss']['fonasa_id']);
         foreach (['peso' => 'peso', 'estatura' => 'estatura'] as $clave => $nombre) {
             $agregar('dss', $clave.'_id', 'number', "DSS: id alternativa de {$nombre}", $cfg['dss'][$clave]['id']);
             $agregar('dss', $clave.'_pregunta', 'text', "DSS: pregunta de {$nombre}", $cfg['dss'][$clave]['pregunta']);
@@ -242,20 +248,29 @@ class CotizacionConfiguracion
                 'IdOperaciones' => null,
                 // Titular.NumeroDocumento si el formulario no trae el número de serie de la cédula.
                 'NumeroDocumento' => '0',
+                // Valores por defecto cuando el dato no se lee o no está en el catálogo (validación del cliente).
+                'agente_codigo' => '5102',   // catálogo agentes (agente de QA)
+                'tipo_via_id' => 366,        // DESCUENTO_PLANILLA
+                'ocupacion_id' => 697,       // ACTIVIDAD NO ESPECIFICADA
+                'parentesco_id' => 4,        // Otro
+                'comuna_id' => 348,          // Santiago (Región Metropolitana)
             ],
             'glosa_mayusculas' => true,
             'dss' => [
                 'prevision_pregunta' => 'Previsión de salud',
                 'tramo_pregunta' => 'Tramo Fonasa',
                 'marcado' => ':selected:',
-                'peso' => ['id' => 1, 'pregunta' => 'IMC', 'alternativa' => 'Cm'],
-                'estatura' => ['id' => 2, 'pregunta' => 'IMC', 'alternativa' => 'Kg'],
+                // Hoja "Alternativa DSS" corregida: 1 = estatura en centímetros, 2 = peso en kilos.
+                'estatura' => ['id' => 1, 'pregunta' => 'IMC', 'alternativa' => 'Cm'],
+                'peso' => ['id' => 2, 'pregunta' => 'IMC', 'alternativa' => 'Kg'],
                 'isapre_id' => 30,
+                'fonasa_id' => 31,
             ],
             // La guía de integración pide los beneficiarios (la suma de porcentajes debe ser 100).
             'incluir_beneficiarios' => true,
             // Nombre completo del titular: posición del apellido paterno ("ultima" o "penultima").
-            'paterno_posicion' => 'ultima',
+            // Validación del cliente (20 JSON): el paterno es la penúltima palabra ("TOMAS FREDES AVILA").
+            'paterno_posicion' => 'penultima',
             // Medios de cobro que acepta la API (ViaCobro.TipoVia.TipoID).
             'tipo_via_validas' => ['365', '366'],
             // Planes que pueden requerir la DPS oncológica (el formulario no la trae: se avisa).
@@ -264,7 +279,7 @@ class CotizacionConfiguracion
             // nombre comercial y si lleva CoberturasSeleccionadas (sólo el 241; el resto envía null).
             'planes' => [
                 '241' => ['TipoFlujoID' => 1009, 'TipoPlanID' => 649, 'Nombre' => 'PF A Medida', 'Coberturas' => true],
-                '106' => ['TipoFlujoID' => 1011, 'TipoPlanID' => 0, 'Nombre' => 'Protección Familiar Dos', 'Coberturas' => false],
+                '106' => ['TipoFlujoID' => 1011, 'TipoPlanID' => 648, 'Nombre' => 'Protección Familiar Dos', 'Coberturas' => false],
                 '1' => ['TipoFlujoID' => 1011, 'TipoPlanID' => 648, 'Nombre' => 'Protección Familiar Mujer', 'Coberturas' => false],
                 '2' => ['TipoFlujoID' => 1011, 'TipoPlanID' => 648, 'Nombre' => 'Protección Familiar Top', 'Coberturas' => false],
                 '252' => ['TipoFlujoID' => 1025, 'TipoPlanID' => 1023, 'Nombre' => 'Oncológico Familiar', 'Coberturas' => false],
@@ -299,7 +314,8 @@ class CotizacionConfiguracion
                 'timeout' => 30,
                 'modo' => 'sincrono',
                 'reintentos' => 3,
-                'enviar_con_errores' => true,
+                // Con errores bloqueantes no se envía (validación del cliente: "exigir ausencia de errores bloqueantes").
+                'enviar_con_errores' => false,
             ],
             'excluir_titular' => ['%dependiente%', '%beneficiario%', '%empleador%', '%empresa%', '%agente%', '%fila%',
                 '%conyuge%', '%hijo%', '%carga%', '%asegurado%adicional%', '%grupo%familiar%'],
@@ -377,7 +393,7 @@ class CotizacionConfiguracion
                     'RutAgente', 'RutDvAgente', 'FechaCotizacion', 'ViaCobro.TipoVia.TipoID', 'ViaCobro.TipoVia.Glosa'],
                 'titular' => ['Titular.Rut', 'Titular.RutDV', 'Titular.NumeroDocumento', 'Titular.Nombre', 'Titular.FechaNacimiento',
                     'Titular.Sexo.TipoID', 'Titular.EstadoCivil.TipoID', 'Titular.Ocupacion.TipoID'],
-                'cotizacion' => ['Cotizacion.Capital', 'Cotizacion.Plan.ID', 'Cotizacion.Plan.Nombre', 'Cotizacion.Prima'],
+                'cotizacion' => ['Cotizacion.Capital', 'Cotizacion.Plan.ID', 'Cotizacion.Plan.Nombre', 'Cotizacion.Prima', 'Cotizacion.TipoPlanID'],
                 'contacto' => ['Direccion.Calle', 'Direccion.ComunaID', 'Direccion.RegionID', 'DatosContacto.Telefono', 'DatosContacto.Email'],
             ],
         ];
@@ -491,7 +507,7 @@ class CotizacionConfiguracion
         $cfg['api']['habilitado'] = (bool) $cfg['api']['habilitado'];
         $cfg['api']['enviar_con_errores'] = (bool) $cfg['api']['enviar_con_errores'];
 
-        foreach (['prevision_pregunta', 'tramo_pregunta', 'marcado', 'isapre_id'] as $a) {
+        foreach (['prevision_pregunta', 'tramo_pregunta', 'marcado', 'isapre_id', 'fonasa_id'] as $a) {
             $cfg['dss'][$a] = $tomar('dss', $a, $defaults['dss'][$a]);
         }
         foreach (['peso', 'estatura'] as $m) {

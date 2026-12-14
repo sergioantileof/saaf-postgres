@@ -33,8 +33,17 @@ class CotizacionJsonBuilder
 
     private array $cfg;
 
-    /** Observaciones del armado (dato sin coincidencia en catálogo, formato inválido, etc.). */
+    /** Observaciones del armado (dato sin coincidencia en catálogo, valor por defecto aplicado, etc.). No impiden el envío. */
     private array $avisos = [];
+
+    /**
+     * Errores bloqueantes: datos obligatorios vacíos o inválidos que el revisor debe corregir a mano.
+     * Con alguno de estos, la cotización no se envía a la API Emisión Póliza.
+     */
+    private array $bloqueantes = [];
+
+    /** Prefijo de los errores bloqueantes dentro de "Errores". */
+    public const PREFIJO_BLOQUEANTE = 'BLOQUEANTE: ';
 
     /** Campo "Indice Empresa" del documento (null en documentos anteriores a ese campo). */
     private ?FormField $campoIndiceEmpresa = null;
@@ -47,11 +56,26 @@ class CotizacionJsonBuilder
     ) {
     }
 
+    /** JSON Cotización (descarga JSON/Excel y envío a la API). */
     public function build(FormDocument $document): array
+    {
+        return $this->armar($document)['json'];
+    }
+
+    /**
+     * Arma el JSON y separa los errores:
+     *   json        → el JSON; "Errores" lista primero los bloqueantes (con el prefijo "BLOQUEANTE: ") y luego los avisos.
+     *   bloqueantes → datos que hay que corregir antes de enviar a la API.
+     *   avisos      → observaciones que no impiden el envío.
+     *
+     * @return array{json: array, bloqueantes: array<int, string>, avisos: array<int, string>}
+     */
+    public function armar(FormDocument $document): array
     {
         // Parámetros desde la tabla configuraciones (antes config/form_reader_cotizacion.php).
         $this->cfg = $this->configuracion->cargar();
         $this->avisos = [];
+        $this->bloqueantes = [];
         $todos = $document->fields()->orderBy('page_number')->orderBy('position')->get();
         // Campo adicional "Indice Empresa" (aunque esté vacío): define ViaCobro.Indice.
         $this->campoIndiceEmpresa = $todos->first(fn (FormField $f) => IndiceEmpresa::esCampo($f->key));
@@ -60,14 +84,21 @@ class CotizacionJsonBuilder
             ->map(fn (FormField $f) => [
                 'key'   => (string) $f->key,
                 'norm'  => Texto::normalizar($f->key),
-                'value' => trim((string) $f->value),
+                'value' => self::limpiarOcr((string) $f->value),
                 'field' => $f,
             ])
             ->filter(fn ($c) => $c['value'] !== '' && $c['value'] !== '[Firma]')
             ->values();
 
-        $fechaCotizacion = $this->fecha($this->valor('fecha_cotizacion'))
-            ?? CarbonImmutable::parse($document->created_at ?? 'now')->startOfDay();
+        $fechaLeida = $this->fecha($this->valor('fecha_cotizacion'), 'FechaCotizacion');
+        if ($fechaLeida === null) {
+            $this->avisos[] = 'FechaCotizacion: no se leyó en el formulario; se usó la fecha de carga del documento.';
+        } elseif ($fechaLeida->greaterThan(CarbonImmutable::now()->startOfDay())) {
+            $this->avisos[] = 'FechaCotizacion: '.$fechaLeida->format('d-m-Y').' es una fecha futura; revise el formulario.';
+        } elseif ($fechaLeida->lessThan(CarbonImmutable::now()->subYear()->startOfDay())) {
+            $this->avisos[] = 'FechaCotizacion: '.$fechaLeida->format('d-m-Y').' tiene más de un año de antigüedad; revise el formulario.';
+        }
+        $fechaCotizacion = $fechaLeida ?? CarbonImmutable::parse($document->created_at ?? 'now')->startOfDay();
 
         $fijos = $this->cfg['fijos'] ?? [];
         $defecto = $this->cfg['por_defecto'] ?? [];
@@ -89,7 +120,8 @@ class CotizacionJsonBuilder
         // ---- Titular ----
         [$nombreTitular, $paternoTitular, $maternoTitular] = $this->nombreTitular();
         [$rutTitular, $dvTitular] = $this->rut($this->valor('titular_rut'), 'Titular.Rut');
-        $ocupacion = $this->catalogo('ocupaciones', 'titular_ocupacion');
+        $ocupacion = $this->catalogo('ocupaciones', 'titular_ocupacion')
+            ?? $this->porDefecto('ocupaciones', 'ocupacion_id', 'Titular.Ocupacion');
         $emailTitular = $this->email($this->valor('email'));
 
         // ---- Personas: beneficiarios y dependientes (asegurados adicionales) ----
@@ -156,16 +188,62 @@ class CotizacionJsonBuilder
         foreach ((array) ($this->cfg['obligatorios_guia'] ?? []) as $rutas) {
             $obligatorios = array_merge($obligatorios, (array) $rutas);
         }
-        $errores = [];
+        $faltantes = [];
         foreach (array_unique($obligatorios) as $ruta) {
             if (data_get($json, $ruta) === null || data_get($json, $ruta) === '') {
-                $errores[] = "Falta el dato {$ruta}.";
+                $faltantes[] = "Falta el dato {$ruta}.";
             }
         }
-        $errores = array_values(array_unique(array_merge($errores, $this->avisos)));
+        $bloqueantes = array_values(array_unique(array_merge($faltantes, $this->bloqueantes)));
+        $avisos = array_values(array_diff(array_unique($this->avisos), $bloqueantes));
+
+        $errores = array_merge(array_map(fn ($e) => self::PREFIJO_BLOQUEANTE.$e, $bloqueantes), $avisos);
         $json['Errores'] = $errores ?: null;
 
-        return $json;
+        return ['json' => $json, 'bloqueantes' => $bloqueantes, 'avisos' => $avisos];
+    }
+
+    /** Registra un error bloqueante (dato que se debe corregir a mano antes de enviar). */
+    private function bloquear(string $mensaje): void
+    {
+        $this->bloqueantes[] = $mensaje;
+    }
+
+    /**
+     * Fila de un catálogo indicada como valor por defecto en configuraciones (subgrupo por_defecto),
+     * con el mismo formato que devuelve el buscador ({id, glosa, fila}). Agrega un aviso.
+     */
+    private function porDefecto(string $catalogo, string $parametro, string $dato): ?array
+    {
+        $id = $this->cfg['por_defecto'][$parametro] ?? null;
+        if ($id === null || $id === '') {
+            return null;
+        }
+        try {
+            $fila = $this->repositorio->porId($catalogo, (string) $id);
+        } catch (Throwable) {
+            $fila = null;
+        }
+        if ($fila === null) {
+            $this->avisos[] = "{$dato}: el valor por defecto {$id} (por_defecto.{$parametro}) no existe en el catálogo {$catalogo}.";
+
+            return null;
+        }
+        $this->avisos[] = "{$dato}: no se reconoció en el formulario; se usó el valor por defecto \"{$fila['key']}\" ({$id}).";
+
+        return ['id' => (string) $fila['valor_1'], 'glosa' => (string) $fila['key'], 'fila' => $fila, 'por_defecto' => true];
+    }
+
+    /**
+     * Limpia el texto leído por el OCR: quita caracteres invisibles (espacio de ancho cero,
+     * BOM, guiones suaves) y espacios repetidos.
+     */
+    public static function limpiarOcr(string $valor): string
+    {
+        $v = preg_replace('/[\x{200B}-\x{200D}\x{2060}\x{FEFF}\x{00AD}]/u', '', $valor) ?? $valor;
+        $v = preg_replace('/[\x{00A0}\s]+/u', ' ', $v) ?? $v;
+
+        return trim($v);
     }
 
     /**
@@ -180,22 +258,23 @@ class CotizacionJsonBuilder
             $this->avisos[] = "ViaCobro.TipoVia.TipoID: {$tipoVia} no es un medio de cobro válido para la API (".implode(' o ', $validas).').';
         }
 
-        foreach (['Cotizacion.Capital', 'Cotizacion.Prima'] as $ruta) {
+        // Montos e IDs que no pueden ir en 0.
+        foreach (['Cotizacion.Capital', 'Cotizacion.Prima', 'Cotizacion.TipoPlanID'] as $ruta) {
             $v = data_get($json, $ruta);
             if ($v !== null && $v <= 0) {
-                $this->avisos[] = "{$ruta}: debe ser mayor a 0.";
+                $this->bloquear("{$ruta}: no puede ser 0; ingrese el valor del formulario.");
             }
         }
 
         if (($rut = $json['Titular']['Rut'] ?? null) !== null && $rut < 1000000) {
-            $this->avisos[] = 'Titular.Rut: debe ser mayor o igual a 1.000.000.';
+            $this->bloquear('Titular.Rut: debe ser mayor o igual a 1.000.000.');
         }
 
         // Beneficiarios: la suma de los porcentajes debe ser 100.
         if ($json['beneficiarios'] !== []) {
             $suma = array_sum(array_map(fn ($b) => (int) ($b['porcentaje'] ?? 0), $json['beneficiarios']));
             if ($suma !== 100) {
-                $this->avisos[] = "Beneficiarios: la suma de los porcentajes es {$suma}; debe ser 100.";
+                $this->bloquear("Beneficiarios: la suma de los porcentajes es {$suma}; debe ser 100.");
             }
         }
 
@@ -287,16 +366,21 @@ class CotizacionJsonBuilder
             $glosa = mb_strtoupper($glosa);
         }
 
+        // Ocupación por defecto (no reconocida): se envía la glosa del catálogo ("ACTIVIDAD NO ESPECIFICADA").
+        if (! empty($catalogo['por_defecto'])) {
+            $glosa = null;
+        }
+
         return [
             'TipoID'      => $this->entero($catalogo['id'] ?? null),
-            'Glosa'       => $glosa !== '' ? $glosa : ($this->tipo($catalogo)['Glosa'] ?? null),
+            'Glosa'       => ($glosa !== null && $glosa !== '') ? $glosa : ($this->tipo($catalogo)['Glosa'] ?? null),
             'CodigoMigra' => $this->texto($catalogo['fila']['valor_2'] ?? null),
         ];
     }
 
     private function viaCobro(): array
     {
-        $tipo = $this->catalogo('tipo_via', 'forma_pago');
+        $tipo = $this->catalogo('tipo_via', 'forma_pago') ?? $this->porDefecto('tipo_via', 'tipo_via_id', 'ViaCobro.TipoVia');
         [$rut, $dv, $indice] = $this->empleador();
 
         return [
@@ -444,19 +528,78 @@ class CotizacionJsonBuilder
         ];
     }
 
+    /**
+     * Dirección del titular.
+     *  - Calle y número: si el número viene vacío y la calle lo trae ("pasaje las Hualtatas Nº 16479"),
+     *    se separan. Sin número (o "S/N") se envía "0". Se quita el punto final ("1525." → "1525").
+     *  - Comuna: catálogo comunas (valor_4 = RegionID). Si no se lee o no se encuentra, se usa la
+     *    comuna por defecto (por_defecto.comuna_id, 348 Santiago).
+     *  - Región: la de la comuna (RegionID del catálogo comunas y nombre del catálogo regiones).
+     *    Si la comuna no trae región, se usa el campo región del formulario.
+     */
     private function direccion(): array
     {
-        $comuna = $this->catalogo('comunas', 'comuna');
-        $region = $this->catalogo('regiones', 'region');
+        [$calle, $numero] = $this->calleNumero($this->valor('calle'), $this->valor('numero'));
+
+        $comuna = $this->catalogo('comunas', 'comuna') ?? $this->porDefecto('comunas', 'comuna_id', 'Direccion.Comuna');
+
+        $regionId = $this->entero($comuna['fila']['valor_4'] ?? null);
+        $regionNombre = $regionId !== null ? $this->glosaPorId('regiones', $regionId) : null;
+        if ($regionId === null) {
+            $region = $this->catalogo('regiones', 'region');
+            $regionId = $this->entero($region['id'] ?? null);
+            $regionNombre = $region['glosa'] ?? $this->valor('region');
+        }
 
         return [
-            'Calle'    => $this->valor('calle'),
-            'Numero'   => $this->valor('numero'),
+            'Calle'    => $calle,
+            'Numero'   => $numero,
             'ComunaID' => $this->entero($comuna['id'] ?? null),
             'Comuna'   => $comuna['glosa'] ?? $this->valor('comuna'),
-            'RegionID' => $this->entero($region['id'] ?? null),
-            'Region'   => $region['glosa'] ?? $this->valor('region'),
+            'RegionID' => $regionId,
+            'Region'   => $regionNombre,
         ];
+    }
+
+    /**
+     * Separa calle y número.
+     *   ("pasaje las Hualtatas Nº 16479", null) → ["pasaje las Hualtatas", "16479"]
+     *   ("Batalla de Maipú # 208", null)        → ["Batalla de Maipú", "208"]
+     *   ("Los Aromos S/N", null)                 → ["Los Aromos", "0"]
+     *   ("Av. Francia", "1525.")                 → ["Av. Francia", "1525"]
+     *
+     * @return array{0: ?string, 1: string}
+     */
+    private function calleNumero(?string $calle, ?string $numero): array
+    {
+        $calle = $calle !== null ? trim($calle, " ,.\t") : null;
+        $numero = $numero !== null ? trim($numero, " ,.\t") : null;
+        $sinNumero = '/\bs\s*\/\s*n\b\.?|\bsin\s+n(?:u|ú)mero\b/iu';
+
+        if (($numero === null || $numero === '') && $calle !== null) {
+            if (preg_match($sinNumero, $calle)) {
+                $calle = trim(preg_replace($sinNumero, '', $calle) ?? $calle, " ,.\t");
+                $numero = '0';
+            } elseif (preg_match('/^(.*?\S)\s*(?:,\s*)?(?:n\s*[º°o]\.?|n[uú]mero|nro\.?|#)\s*(\d+[a-z]?)\b(.*)$/iu', $calle, $m)
+                || preg_match('/^(.*?\D)\s+(\d{1,6}[a-z]?)(?=\s*(?:,|$|depto|dpto|departamento|casa|block|torre|of\b|oficina))(.*)$/iu', $calle, $m)) {
+                // Lo que sigue al número (depto, block) se mantiene en la calle.
+                $resto = trim($m[3] ?? '', " ,\t");
+                $calle = trim($m[1], " ,\t").($resto !== '' ? ', '.$resto : '');
+                $numero = $m[2];
+            }
+        }
+
+        if ($numero !== null && preg_match($sinNumero, $numero)) {
+            $numero = '0';
+        }
+        if ($numero === null || $numero === '') {
+            $numero = '0';
+            if ($calle !== null) {
+                $this->avisos[] = 'Direccion.Numero: no viene en el formulario; se envía "0".';
+            }
+        }
+
+        return [$calle !== '' ? $calle : null, $numero];
     }
 
     /**
@@ -624,43 +767,98 @@ class CotizacionJsonBuilder
         return $fila['key'] ?? null;
     }
 
+    /**
+     * Respuestas DSS (hoja "Alternativa DSS" del catálogo):
+     *  - Previsión de salud: 30 Isapre / 31 Fonasa. Obligatoria: sin previsión es un error bloqueante.
+     *  - Tramo Fonasa: 32 A, 33 B, 34 C, 35 D. Obligatorio cuando la previsión es Fonasa.
+     *  - IMC: 1 = estatura en centímetros ("Cm", sin puntos ni comas: 1,78 → 178); 2 = peso ("Kg").
+     * DescripcionPregunta y DescripcionAlternativa salen del catálogo (valor_2 y valor_3), con un
+     * texto legible ("Isapre", "Fonasa", "D"), no el marcador ":selected:" del OCR.
+     */
     private function respuestasDss(): array
     {
         $dss = $this->cfg['dss'] ?? [];
-        $marcado = $dss['marcado'] ?? ':selected:';
         $respuestas = [];
 
         // Previsión (FONASA / ISAPRE)
+        $prevision = null;
         if (($campo = $this->campo('prevision')) !== null) {
             $m = $this->resolver->buscarEn('alternativa_dss', $campo['key'], $campo['value']);
-            if ($m === null && ! str_contains(Texto::normalizar($campo['value']), 'fonasa')) {
+            if ($m === null && ! str_contains(Texto::normalizar($campo['key'].' '.$campo['value']), 'fonasa')) {
                 $m = ['id' => (string) ($dss['isapre_id'] ?? 30)]; // nombre de una isapre → ISAPRE
             }
             if ($m) {
-                $respuestas[] = $this->respuesta((int) $m['id'], 'true', $dss['prevision_pregunta'] ?? 'Previsión de salud', $marcado);
+                $prevision = (int) $m['id'];
+                $respuestas[] = $this->respuestaCatalogo($prevision, 'true', $dss['prevision_pregunta'] ?? 'Previsión de salud');
             }
+        }
+        if ($prevision === null) {
+            $this->bloquear('RespuestasDss: el formulario no indica el sistema de salud (Isapre o Fonasa); ingréselo en la revisión.');
         }
 
         // Tramo Fonasa (A-D)
-        if (($tramo = $this->valor('tramo_fonasa')) !== null) {
-            $letra = strtoupper(trim(preg_replace('/^\s*tramo\s*/i', '', $tramo) ?? ''));
+        $letra = $this->tramoFonasa();
+        if ($letra !== null) {
             $m = $this->matcher->buscar('alternativa_dss', 'Tramo '.$letra);
             if ($m) {
-                $respuestas[] = $this->respuesta((int) $m['id'], 'true', $dss['tramo_pregunta'] ?? 'Tramo Fonasa', $marcado);
-            } else {
-                $this->avisos[] = "Tramo Fonasa \"{$tramo}\" no reconocido.";
+                $respuestas[] = $this->respuestaCatalogo((int) $m['id'], 'true', $dss['tramo_pregunta'] ?? 'Tramo Fonasa', $letra);
             }
+        } elseif ($prevision === (int) ($dss['fonasa_id'] ?? 31)) {
+            $this->bloquear('RespuestasDss: previsión Fonasa sin tramo (A, B, C o D); ingréselo en la revisión.');
         }
 
-        // Peso y estatura (IMC): sólo el número.
-        foreach (['peso', 'estatura'] as $dato) {
+        // IMC: estatura (cm) y peso (kg), en ese orden.
+        foreach (['estatura', 'peso'] as $dato) {
             $valor = $this->numero($this->valor($dato));
-            if ($valor !== null && isset($dss[$dato])) {
-                $respuestas[] = $this->respuesta((int) $dss[$dato]['id'], $this->textoNumero($valor), $dss[$dato]['pregunta'], $dss[$dato]['alternativa']);
+            if ($valor === null || ! isset($dss[$dato])) {
+                continue;
             }
+            if ($dato === 'estatura') {
+                // En centímetros y sin decimales: 1,78 → 178; 178 → 178.
+                $valor = (int) round($valor < 3 ? $valor * 100 : $valor);
+            }
+            $respuestas[] = $this->respuesta((int) $dss[$dato]['id'], $this->textoNumero($valor), $dss[$dato]['pregunta'], $dss[$dato]['alternativa']);
         }
 
         return $respuestas;
+    }
+
+    /**
+     * Letra del tramo Fonasa. Acepta el valor escrito ("D", "Tramo D") o una casilla marcada
+     * cuyo título termina en la letra ("Tramo Fonasa › D" = ":selected:" / "X" / "Marcado").
+     */
+    private function tramoFonasa(): ?string
+    {
+        $marcado = array_map(fn ($v) => Texto::normalizar((string) $v), (array) ($this->cfg['coberturas']['marcado'] ?? ['marcado', 'x', 'si', 'selected']));
+
+        foreach ($this->camposDe('tramo_fonasa', true) as $c) {
+            if (preg_match('/^\s*(?:tramo\s*)?([A-D])\s*\.?\s*$/i', $c['value'], $m)) {
+                return strtoupper($m[1]);
+            }
+            $titulo = FormCatalogResolver::ultimaParte($c['key']);
+            if (in_array(Texto::normalizar($c['value']), $marcado, true)
+                && preg_match('/(?:^|\s)(?:tramo\s*)?([A-D])\s*\.?\s*$/i', $titulo, $m)) {
+                return strtoupper($m[1]);
+            }
+        }
+
+        return null;
+    }
+
+    /** Respuesta con pregunta y alternativa tomadas del catálogo alternativa_dss (valor_2 y valor_3). */
+    private function respuestaCatalogo(int $id, string $valor, string $pregunta, ?string $alternativa = null): array
+    {
+        try {
+            $fila = $this->repositorio->porId('alternativa_dss', (string) $id);
+        } catch (Throwable) {
+            $fila = null;
+        }
+        $texto = $this->texto($fila['valor_3'] ?? null);
+        if ($texto === null || str_contains($texto, ':selected:')) {
+            $texto = $alternativa ?? $this->texto($fila['key'] ?? null) ?? (string) $id;
+        }
+
+        return $this->respuesta($id, $valor, $this->texto($fila['valor_2'] ?? null) ?? $pregunta, $texto);
     }
 
     private function respuesta(int $id, string $valor, string $pregunta, string $alternativa): array
@@ -692,15 +890,12 @@ class CotizacionJsonBuilder
             [$nombre, $paterno, $materno] = $this->nombrePersona($fila);
             $nacimiento = $this->fecha($fila['fecha_nacimiento'] ?? null, "{$etiqueta}: FechaNacimiento");
             [$rut, $dv] = $this->rut($fila['rut'] ?? null, "{$etiqueta}: Rut", false);
-            $sexo = $this->buscarEn('sexo', $fila['sexo'] ?? null, "{$etiqueta}: Sexo");
-            $parentesco = $this->buscarEn('parentesco', $fila['parentesco'] ?? null, "{$etiqueta}: Parentesco");
+            $sexo = $this->sexoPersona($fila['sexo'] ?? null, $etiqueta);
+            $parentesco = $this->parentescoPersona($fila['parentesco'] ?? null, $etiqueta);
             $sexoObj = $this->tipo($sexo, false);
 
             if ($nacimiento === null) {
-                $this->avisos[] = "{$etiqueta}: falta la fecha de nacimiento (obligatoria).";
-            }
-            if ($parentesco === null && empty($fila['parentesco'])) {
-                $this->avisos[] = "{$etiqueta}: falta la relación o parentesco (obligatorio).";
+                $this->bloquear("{$etiqueta}: falta la fecha de nacimiento (obligatoria).");
             }
 
             $lista[] = [
@@ -755,15 +950,15 @@ class CotizacionJsonBuilder
             $etiqueta = "Beneficiario {$n}";
             [$nombre, $paterno, $materno] = $this->nombrePersona($fila);
             [$rut, $dv] = $this->rut($fila['rut'] ?? null, "{$etiqueta}: Rut", false);
-            $sexo = $this->buscarEn('sexo', $fila['sexo'] ?? null, "{$etiqueta}: Sexo");
-            $parentesco = $this->buscarEn('parentesco', $fila['parentesco'] ?? null, "{$etiqueta}: Parentesco");
+            $sexo = $this->sexoPersona($fila['sexo'] ?? null, $etiqueta);
+            $parentesco = $this->parentescoPersona($fila['parentesco'] ?? null, $etiqueta);
             $porcentaje = $this->numero($fila['porcentaje'] ?? null);
 
             if ($nombre === null || $paterno === null) {
-                $this->avisos[] = "{$etiqueta}: faltan el nombre o el apellido paterno (obligatorios).";
+                $this->bloquear("{$etiqueta}: faltan el nombre o el apellido paterno (obligatorios).");
             }
             if ($porcentaje === null || $porcentaje < 1 || $porcentaje > 100) {
-                $this->avisos[] = "{$etiqueta}: el porcentaje debe estar entre 1 y 100.";
+                $this->bloquear("{$etiqueta}: el porcentaje debe estar entre 1 y 100.");
             }
 
             $lista[] = [
@@ -819,6 +1014,44 @@ class CotizacionJsonBuilder
         }
 
         return [$nombre !== null ? trim(str_replace('.', ' ', $nombre)) : null, $paterno, $materno];
+    }
+
+    /** Sexo de un beneficiario o dependiente: obligatorio; vacío o no reconocido es un error bloqueante. */
+    private function sexoPersona(?string $valor, string $etiqueta): ?array
+    {
+        if ($valor === null || trim($valor) === '') {
+            $this->bloquear("{$etiqueta}: falta el sexo (obligatorio).");
+
+            return null;
+        }
+        $m = $this->buscarEn('sexo', $valor, "{$etiqueta}: Sexo");
+        if ($m === null) {
+            $this->bloquear("{$etiqueta}: el sexo \"{$valor}\" no es válido (Femenino o Masculino).");
+        }
+
+        return $m;
+    }
+
+    /**
+     * Parentesco de un beneficiario o dependiente.
+     *  - Vacío: error bloqueante (se ingresa a mano).
+     *  - Escrito pero no reconocido (ni con la homologación de valor_3): parentesco por defecto
+     *    (por_defecto.parentesco_id, 4 "Otro").
+     */
+    private function parentescoPersona(?string $valor, string $etiqueta): ?array
+    {
+        if ($valor === null || trim($valor) === '') {
+            $this->bloquear("{$etiqueta}: falta el parentesco (obligatorio).");
+
+            return null;
+        }
+        try {
+            $m = $this->matcher->buscar('parentesco', $valor);
+        } catch (Throwable) {
+            $m = null;
+        }
+
+        return $m ?? $this->porDefecto('parentesco', 'parentesco_id', "{$etiqueta}: Parentesco \"{$valor}\"");
     }
 
     /** Búsqueda en un catálogo con aviso si el valor escrito no se encuentra. */
@@ -1006,6 +1239,22 @@ class CotizacionJsonBuilder
             $this->avisos[] = "\"{$c['key']}\": el valor \"{$c['value']}\" no se encontró en el catálogo agentes.";
         } else {
             $this->avisos[] = 'No se encontró el código del agente en el formulario.';
+        }
+
+        // Agente por defecto (por_defecto.agente_codigo), que debe existir en el catálogo agentes.
+        $codigo = trim((string) ($this->cfg['por_defecto']['agente_codigo'] ?? ''));
+        if ($codigo !== '') {
+            try {
+                $m = $this->matcher->buscar('agentes', $codigo);
+            } catch (Throwable) {
+                $m = null;
+            }
+            if ($m) {
+                $this->avisos[] = "AgenteID: se usó el agente por defecto {$codigo}.";
+
+                return $m;
+            }
+            $this->avisos[] = "AgenteID: el agente por defecto {$codigo} (por_defecto.agente_codigo) no existe en el catálogo agentes.";
         }
 
         return null;
@@ -1210,7 +1459,7 @@ class CotizacionJsonBuilder
             return null;
         }
         if ($dato !== null && strlen($d) !== 9) {
-            $this->avisos[] = "{$dato}: \"{$valor}\" debe tener 9 dígitos (ej. 912345678).";
+            $this->bloquear("{$dato}: \"{$valor}\" debe tener 9 dígitos (ej. 912345678).");
         }
 
         return (int) $d;
@@ -1221,12 +1470,13 @@ class CotizacionJsonBuilder
         if ($valor === null) {
             return null;
         }
-        $e = mb_strtolower(preg_replace('/\s+/', '', $valor) ?? '');
+        // Sin espacios ni caracteres invisibles del OCR.
+        $e = mb_strtolower(preg_replace('/\s+/u', '', self::limpiarOcr($valor)) ?? '');
         if ($e === '') {
             return null;
         }
         if (! filter_var($e, FILTER_VALIDATE_EMAIL)) {
-            $this->avisos[] = "{$dato}: \"{$valor}\" no parece un correo válido.";
+            $this->bloquear("{$dato}: \"{$e}\" no es un correo válido; corríjalo en la revisión.");
         }
 
         return $e;

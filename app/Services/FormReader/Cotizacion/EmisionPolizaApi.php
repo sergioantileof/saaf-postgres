@@ -22,7 +22,7 @@ use Throwable;
  *
  * Parámetros en configuraciones (grupo form_reader_cotizacion, subgrupo api):
  *   habilitado, boveda_id, recurso, esquema_auth, timeout, modo (sincrono|cola), reintentos,
- *   enviar_con_errores.
+ *   enviar_con_errores (false: con errores bloqueantes no se envía).
  * Credenciales en la tabla bovedas (registro api.boveda_id):
  *   url_externa = URL base (https://www12.chilena.cl/Corporate/Web/PF/ApiPartnerPF/api/)
  *   secret_key  = token que entrega el proveedor de la API (se guarda cifrado).
@@ -115,7 +115,8 @@ class EmisionPolizaApi
         try {
             // 1) JSON actualizado (mismo armado que la descarga "JSON Personalizado").
             try {
-                $cotizacion = $this->builder->build($document);
+                $armado = $this->builder->armar($document);
+                $cotizacion = $armado['json'];
             } catch (Throwable $e) {
                 Log::error('[FormReader] API Emisión Póliza: no se pudo armar el JSON', ['document_id' => $document->id, 'error' => $e->getMessage()]);
 
@@ -124,15 +125,20 @@ class EmisionPolizaApi
             }
 
             $errores = (array) ($cotizacion['Errores'] ?? []);
+            $bloqueantes = (array) ($armado['bloqueantes'] ?? []);
             // La API no recibe nuestros avisos: "Errores" va en null, como en los ejemplos de la guía.
             // (Se asigna sobre la clave existente: el orden de las propiedades no cambia.)
             $payload = $cotizacion;
             $payload['Errores'] = null;
             $cuerpo = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR);
 
-            if ($errores !== [] && ! ($p['enviar_con_errores'] ?? true) && ! $forzar) {
+            // Errores bloqueantes (datos obligatorios vacíos o inválidos): no se envía hasta corregirlos.
+            // Los avisos (valores por defecto aplicados, etc.) no impiden el envío.
+            if ($bloqueantes !== [] && ! ($p['enviar_con_errores'] ?? false) && ! $forzar) {
+                $detalle = implode(' | ', array_slice($bloqueantes, 0, 3)).(count($bloqueantes) > 3 ? ' | …' : '');
+
                 return $this->registrar($document, $guid, $origen, $userId, FormCotizacionEnvio::OMITIDO,
-                    mensaje: 'No se envió: el JSON tiene '.count($errores).' dato(s) faltante(s) o con observaciones (api.enviar_con_errores = false).',
+                    mensaje: 'No se envió: '.count($bloqueantes).' error(es) bloqueante(s). '.$detalle,
                     payload: $cuerpo, erroresJson: count($errores));
             }
 

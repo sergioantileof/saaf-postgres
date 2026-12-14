@@ -1,9 +1,24 @@
 key;valor_1;valor_2;valor_3;valor_4
-Prevision de salud - ISAPRE;30;Previsión de salud;:selected:;
-Prevision de salud - FONASA;31;Previsión de salud;:selected:;
-IMC - Peso;1;IMC;Kg;
-IMC - Estatura;2;IMC;Cm;
+Prevision de salud - ISAPRE;30;Previsión de salud;Isapre;
+Prevision de salud - FONASA;31;Previsión de salud;Fonasa;
 Tramo A;32;Tramo Fonasa;A;
 Tramo B;33;Tramo Fonasa;B;
 Tramo C;34;Tramo Fonasa;C;
 Tramo D;35;Tramo Fonasa;D;
+IMC - Estatura;1;IMC;Cm;
+IMC - Peso;2;IMC;Kg;
+Presion Arterial;4;Presión Arterial;Normal;
+I - TUMORES;7;I - TUMORES;NO;
+A - CARDIVASCULAR;9;A - CARDIVASCULAR;NO;
+B - RESPIRATORIO;11;B - RESPIRATORIO;NO;
+C - OSTEOARTICULAR;13;C - OSTEOARTICULAR;NO;
+K- OJOS Y OIDO;15;K- OJOS Y OIDO;NO;
+D - NEUROLOGICO;17;D - NEUROLOGICO;NO;
+G - METABOLICO;19;G - METABOLICO;NO;
+T - OTRAS ENFERMEDADES;21;T - OTRAS ENFERMEDADES;NO;
+J - INMUNOLOGICO;23;J - INMUNOLOGICO;NO;
+P - EMBARAZO;25;P - EMBARAZO;NO;
+R- Ha o han sido hospitalizado por COVID;547;R- Ha o han sido hospitalizado por COVID;NO;
+S - CÁNCER;841;S - CÁNCER;NO;
+Q - Ha o han padecido alguna enfermedad oncológica por la cu;843;Q - Ha o han padecido alguna enfermedad oncológica por la cu;NO;
+U - Tú o tus dependientes realizan algún deporte o hobby rie;29;U - Tú o tus dependientes realizan algún deporte o hobby rie;NO;

@@ -2,7 +2,7 @@
     Tarjeta de campos transcritos editables (usada por el detalle combinado y por el
     modo "dos pantallas"). Requiere las variables del componente FormDocumentShow:
     $campos, $soloAlertas, $document, $conteo, $umbrales, $bloqueado, $revision,
-    $opcionesCatalogo, $catalogoGrande.
+    $opcionesCatalogo, $catalogoGrande, $validacionJson (errores del JSON Cotización).
     Con $bloqueado = true (última revisión cerrada) todo queda sólo para visualizar.
     Parámetro opcional: $enGrilla (true = campos en varias columnas, para pantallas anchas).
     Cada campo lleva data-fr-page: al enfocarlo, el visor (en la misma página o en la
@@ -18,6 +18,35 @@
 
     <div class="fr-card-body pb-2">
         @include('livewire.form-reader.partials.revisiones')
+
+        {{-- Validación del JSON Cotización con los datos guardados (se actualiza al guardar). --}}
+        @if (! empty($validacionJson))
+            @php
+                $bloq = $validacionJson['bloqueantes'] ?? [];
+                $avis = $validacionJson['avisos'] ?? [];
+            @endphp
+            @if ($bloq)
+                <details class="fr-alert fr-alert-danger fr-alert-block mb-2" open>
+                    <summary><strong>⛔ {{ count($bloq) }} error(es) bloqueante(s) para el proceso de emisión</strong>
+                        <span class="fr-help"> · Corríjalos antes de cerrar la última revisión: con estos errores la cotización no se envía a la API Emisión Póliza.</span></summary>
+                    <ul class="mb-0 mt-1">
+                        @foreach ($bloq as $e) <li>{{ $e }}</li> @endforeach
+                    </ul>
+                </details>
+            @else
+                <div class="fr-alert fr-alert-success mb-2">✓ JSON Cotización sin errores bloqueantes.</div>
+            @endif
+            @if ($avis)
+                <details class="fr-alert fr-alert-warning fr-alert-block mb-3">
+                    <summary><strong>⚠ {{ count($avis) }} aviso(s)</strong>
+                        <span class="fr-help"> · No impiden el envío (valores por defecto aplicados, datos a revisar).</span></summary>
+                    <ul class="mb-0 mt-1">
+                        @foreach ($avis as $e) <li>{{ $e }}</li> @endforeach
+                    </ul>
+                </details>
+            @endif
+            <p class="fr-help mb-3">La validación usa los datos guardados: presione "Guardar cambios" para actualizarla.</p>
+        @endif
 
         <div class="fr-legend mb-3">
             <span class="ok">Confiable</span>
@@ -118,11 +147,15 @@
                         @disabled($document->status->isInProgress())>
                     <span wire:loading wire:target="guardar" class="fr-spinner"></span> Guardar cambios
                 </button>
-                @php $esUltima = $revision['en_curso'] >= $revision['requeridas']; @endphp
+                @php
+                    $esUltima = $revision['en_curso'] >= $revision['requeridas'];
+                    $nBloq = count($validacionJson['bloqueantes'] ?? []);
+                    $avisoBloq = $nBloq > 0 ? " ATENCIÓN: el JSON tiene {$nBloq} error(es) bloqueante(s); la cotización NO se enviará a la API Emisión Póliza." : '';
+                @endphp
                 <button type="button" class="fr-btn fr-btn-success" wire:click="guardar(true)" wire:loading.attr="disabled" wire:target="guardar"
                         @disabled($document->status->isInProgress() || $revision['motivo'])
                         title="{{ $revision['motivo'] ?? ($esUltima ? 'Cierra la última revisión: el documento quedará bloqueado' : 'Cierra su revisión y pasa a la siguiente') }}"
-                        @if ($esUltima) wire:confirm="Esta es la última revisión ({{ $revision['en_curso'] }} de {{ $revision['requeridas'] }}). Al cerrarla el documento quedará bloqueado y sólo se podrá visualizar. ¿Continuar?" @endif>
+                        @if ($esUltima) wire:confirm="Esta es la última revisión ({{ $revision['en_curso'] }} de {{ $revision['requeridas'] }}). Al cerrarla el documento quedará bloqueado y sólo se podrá visualizar.{{ $avisoBloq }} ¿Continuar?" @endif>
                     ✓ Guardar y marcar revisado
                     <span class="fr-btn-sub">{{ $esUltima ? 'Finaliza' : 'Revisión' }} {{ $revision['en_curso'] }}/{{ $revision['requeridas'] }}</span>
                 </button>
