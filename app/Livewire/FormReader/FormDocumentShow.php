@@ -3,7 +3,6 @@
 namespace App\Livewire\FormReader;
 
 use App\Enums\FormDocumentStatus;
-use App\Helpers\Rut;
 use App\Jobs\FormReader\GenerateFormJsonJob;
 use App\Models\Bitacora;
 use App\Models\BitacoraTipo;
@@ -12,14 +11,15 @@ use App\Models\FormDocument;
 use App\Models\FormField;
 use App\Services\FormReader\Catalogos\CatalogoRepositorio;
 use App\Services\FormReader\Catalogos\FormCatalogResolver;
+use App\Services\FormReader\Cotizacion\CotizacionConfiguracion;
 use App\Services\FormReader\Cotizacion\CotizacionJsonBuilder;
 use App\Services\FormReader\Cotizacion\EmisionPolizaApi;
 use App\Services\FormReader\Exceptions\FormReaderException;
 use App\Services\FormReader\FormIngestService;
 use App\Services\FormReader\Revisiones\FormReviewWorkflow;
+use App\Support\FormReader\Rut;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -221,10 +221,11 @@ class FormDocumentShow extends Component
         try {
             $document = $this->documento();
             $review = null;
+            $cambios = 0;   // campos modificados, agregados o eliminados en este guardado (para la bitácora)
 
-            DB::transaction(function () use ($document, $userId, $marcarRevisado, $flujo, &$review) {
+            DB::transaction(function () use ($document, $userId, $marcarRevisado, $flujo, &$review, &$cambios) {
                 if ($this->eliminados) {
-                    FormField::where('form_document_id', $document->id)->whereIn('id', $this->eliminados)->delete();
+                    $cambios += FormField::where('form_document_id', $document->id)->whereIn('id', $this->eliminados)->delete();
                 }
 
                 $existentes = FormField::where('form_document_id', $document->id)->get()->keyBy('id');
@@ -241,6 +242,7 @@ class FormDocumentShow extends Component
 
                         if ($changed) {
                             $field->fill(['is_edited' => true, 'edited_by' => $userId, 'edited_at' => now()]);
+                            $cambios++;
                         }
 
                         $this->aplicarCatalogoManual($field, $i, (string) ($campo['catalogo_id'] ?? ''), $userId);
@@ -254,6 +256,7 @@ class FormDocumentShow extends Component
                         }
                         $field->save();
                     } elseif (! $campo['id']) {
+                        $cambios++;
                         FormField::create([
                             'form_document_id' => $document->id,
                             'page_number'      => $page,
@@ -290,107 +293,12 @@ class FormDocumentShow extends Component
             GenerateFormJsonJob::dispatch(documentId: $document->id);
 
             /*
-            14-12 SAF: Se agrega proceso para registrar las bitácoras de los documentos revisados, para poder tener un registro de los cambios realizados en los documentos y poder auditar los cambios realizados por los usuarios. 
+            14-12 SAF: Se agrega proceso para registrar las bitácoras de los documentos revisados, para poder tener un registro de los cambios realizados en los documentos y poder auditar los cambios realizados por los usuarios.
+            Se registra cuando hubo cambios en este guardado o se cerró una revisión. Un error de la bitácora
+            no afecta el guardado (ya confirmado) ni el envío a la API Emisión Póliza.
             */
-
-            $cantidadCampos = 0;
-            $cantidadCamposActualizados = 0;
-            $camposActualizados = FormField::where('form_document_id', $document->id)->get()->keyBy('id');
-            $cantidadCampos = $camposActualizados->count();
-            $busqueda = "Rut";
-            $busquedaRuts = $camposActualizados->filter(function ($item) use ($busqueda) {
-                if(Str::contains($item['key'], $busqueda, true) && $item['value'] !== '' )
-                {
-                    return Str::contains($item['key'], $busqueda, true);                
-                }
-            });
-            $rutsUnicos = $busquedaRuts->unique('value');
-
-            $tablaHtml = NULL;
-            $tablaHtml .= "<div class='table-responsive tabla-scroll table-hover mb-0'>";
-            $tablaHtml .= "<table id='tablaContenido' class='table table-striped'>";
-            $tablaHtml .= "<thead>";
-            $tablaHtml .= "<tr>";
-            $tablaHtml .= "<th>Key</th>";
-            $tablaHtml .= "<th>Original</th>";
-            $tablaHtml .= "<th>Actualizado</th>";
-            $tablaHtml .= "<th>Página</th>";
-            $tablaHtml .= "</tr>";
-            $tablaHtml .= "</thead>";
-            $tablaHtml .= "<tbody>";
-
-            foreach($camposActualizados as $campoActualizado)
-            {
-                if($campoActualizado->is_edited)
-                {
-                    $cantidadCamposActualizados++;
-                }
-
-                if($campoActualizado->is_edited)
-                {
-                    $tablaHtml .= "<tr class='table-success'>";
-                }else
-                {
-                    $tablaHtml .= "<tr>";
-                }
-
-                $tablaHtml .= "<td>".$campoActualizado->key."</td>";
-                $tablaHtml .= "<td>".$campoActualizado->original_value."</td>";
-                $tablaHtml .= "<td>".$campoActualizado->value."</td>";
-                $tablaHtml .= "<td>".$campoActualizado->page_number."</td>";                
-                $tablaHtml .= "</tr>";
-            }
-
-            $tablaHtml .= "</tbody>";
-            $tablaHtml .= "</table>";
-            $tablaHtml .= "</div>";
-
-            $documentoId = $document->id;
-            $documentoName = $document->original_name;
-
-            foreach($rutsUnicos as $rutUnico)
-            {
-                $rutString = $rutUnico->value;
-                $rutArray = Rut::dividirRut($rutString);
-                $rut = $rutArray["rut"];
-                $dv = $rutArray["dv"];
-                            
-                $cobroId = 1;
-                $glosa = "Documento: $documentoName Id: $documentoId Rut: $rut-$dv";
-                $parametro1 = "Total Campos: " . $cantidadCampos;
-                $parametro2 = "Total Actualizados: " . $cantidadCamposActualizados;
-                $parametro3 = "Documento Id: ". $documentoId;
-                $parametro4 = "Documento: " . $documentoName;
-                $rut = $rut;
-                $texto = $tablaHtml;
-                $clasificacion = 'proceso';
-                $modulo = 'deuda';
-                $modulo_id = $documentoId;
-                $modulo_type = FormDocument::class;
-                $empresa_id = 1;
-
-                //INICIO Generar registro de bitácora
-                $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "proceso-ocr-digitacion")->where("cobro_id", "=", $cobroId)->first();
-                $datoBitacora = [
-                    'bitacora_tipo_id' => $bitacoraTipo->id,
-                    'categoria' => $bitacoraTipo->descripcion,
-                    'fecha' => now(),
-                    'glosa' => $glosa,
-                    'parametro1' => $parametro1,
-                    'parametro2' => $parametro2,
-                    'parametro3' => $parametro3,
-                    'parametro4' => $parametro4,
-                    'rut' => $rut,
-                    'texto' => $texto,
-                    'clasificacion' => $clasificacion,
-                    'modulo' => $modulo_type,
-                    'modulo_id' => $modulo_id,
-                    'modulo_type' => $modulo_type,
-                    'empresa_id' => $empresa_id
-                ];
-                Bitacora::createBitacora($datoBitacora);
-                //FIN Generar registro de bitácora
-
+            if ($cambios > 0 || $review !== null) {
+                $this->registrarBitacora($document, $cambios, $review);
             }
 
             $this->cargarCampos();
@@ -468,6 +376,105 @@ class FormDocumentShow extends Component
                 'is_edited'      => true,
             ]);
         }
+    }
+
+    /**
+     * 14-12 SAF: bitácora de trazabilidad de la digitación (tipo "proceso-ocr-digitacion").
+     *
+     * Registra UNA bitácora por guardado, asociada al RUT del titular (o, si no hay, al primer RUT
+     * válido del documento). El texto lleva la tabla de todos los campos (los editados en verde),
+     * con los valores escapados. Nómina y empresa: las del proceso OCR (proceso_seleccionados,
+     * proceso 50); si no hay, la empresa del usuario y la nómina 1.
+     * Nunca lanza excepciones: un error queda en el log.
+     */
+    private function registrarBitacora(FormDocument $document, int $cambios, $review): void
+    {
+        try {
+            [$cobroId, $empresaId] = CotizacionConfiguracion::nominasAsociadas()[0]
+                ?? [1, (int) (auth()->user()->empresa_id ?? 1)];
+
+            $bitacoraTipo = BitacoraTipo::where('clasificacion', 'proceso-ocr-digitacion')
+                ->where('cobro_id', $cobroId)
+                ->first();
+            if (! $bitacoraTipo) {
+                Log::warning('[FormReader] Bitácora: no existe el tipo "proceso-ocr-digitacion" para la nómina', ['cobro_id' => $cobroId, 'document' => $document->id]);
+
+                return;
+            }
+
+            $campos = FormField::where('form_document_id', $document->id)
+                ->orderBy('page_number')->orderBy('position')->get();
+            $cantidadCampos = $campos->count();
+            $cantidadCamposActualizados = $campos->where('is_edited', true)->count();
+
+            [$rut, $dv] = $this->rutBitacora($campos) ?? [null, null];
+
+            $tablaHtml = "<div class='table-responsive tabla-scroll table-hover mb-0'>"
+                ."<table id='tablaContenido' class='table table-striped'>"
+                .'<thead><tr><th>Key</th><th>Original</th><th>Actualizado</th><th>Página</th></tr></thead><tbody>';
+            foreach ($campos as $campo) {
+                $tablaHtml .= ($campo->is_edited ? "<tr class='table-success'>" : '<tr>')
+                    .'<td>'.e($campo->key).'</td>'
+                    .'<td>'.e((string) $campo->original_value).'</td>'
+                    .'<td>'.e((string) $campo->value).'</td>'
+                    .'<td>'.e((string) $campo->page_number).'</td>'
+                    .'</tr>';
+            }
+            $tablaHtml .= '</tbody></table></div>';
+
+            $accion = $review !== null
+                ? "Revisión {$review->numero} de {$review->de} cerrada"
+                : "Cambios guardados ({$cambios})";
+
+            Bitacora::createBitacora([
+                'bitacora_tipo_id' => $bitacoraTipo->id,
+                'categoria'        => $bitacoraTipo->descripcion,
+                'fecha'            => now(),
+                'glosa'            => "Documento: {$document->original_name} Id: {$document->id}"
+                    .($rut !== null ? " Rut: {$rut}-{$dv}" : '')." · {$accion}",
+                'parametro1'       => 'Total Campos: '.$cantidadCampos,
+                'parametro2'       => 'Total Actualizados: '.$cantidadCamposActualizados,
+                'parametro3'       => 'Documento Id: '.$document->id,
+                'parametro4'       => 'Documento: '.$document->original_name,
+                'rut'              => $rut,
+                'texto'            => $tablaHtml,
+                'clasificacion'    => 'proceso',
+                'modulo'           => 'deuda',
+                'modulo_id'        => $document->id,
+                'modulo_type'      => FormDocument::class,
+                'empresa_id'       => $empresaId,
+                'cobro_id'         => $cobroId,
+            ]);
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Bitácora: no se pudo registrar', [
+                'document' => $document->id, 'error' => $e->getMessage(), 'linea' => $e->getLine(), 'archivo' => $e->getFile(),
+            ]);
+        }
+    }
+
+    /**
+     * RUT para la bitácora: el del titular ("Asegurable Titular › Rut") o el primer RUT válido.
+     * Sólo RUT con guion y dígito verificador correcto; se ignora el índice ("61.981.240-9/01").
+     *
+     * @return array{0: int, 1: string}|null
+     */
+    private function rutBitacora($campos): ?array
+    {
+        $candidatos = $campos->filter(fn (FormField $f) => stripos((string) $f->key, 'rut') !== false && trim((string) $f->value) !== '');
+        // Titular primero.
+        $ordenados = $candidatos->sortBy(fn (FormField $f) => stripos((string) $f->key, 'titular') !== false ? 0 : 1);
+
+        foreach ($ordenados as $campo) {
+            $texto = trim(explode('/', (string) $campo->value)[0]);
+            if (! str_contains($texto, '-') || ! Rut::isValid($texto)) {
+                continue;
+            }
+            $limpio = Rut::normalize($texto);
+
+            return [(int) substr($limpio, 0, -1), substr($limpio, -1)];
+        }
+
+        return null;
     }
 
     /**
