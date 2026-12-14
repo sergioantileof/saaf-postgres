@@ -889,7 +889,7 @@ class CotizacionJsonBuilder
             $etiqueta = "Dependiente {$n}";
             [$nombre, $paterno, $materno] = $this->nombrePersona($fila);
             $nacimiento = $this->fecha($fila['fecha_nacimiento'] ?? null, "{$etiqueta}: FechaNacimiento");
-            [$rut, $dv] = $this->rut($fila['rut'] ?? null, "{$etiqueta}: Rut", false);
+            [$rut, $dv] = $this->rut($fila['rut'] ?? null, "{$etiqueta}: Rut");
             $sexo = $this->sexoPersona($fila['sexo'] ?? null, $etiqueta);
             $parentesco = $this->parentescoPersona($fila['parentesco'] ?? null, $etiqueta);
             $sexoObj = $this->tipo($sexo, false);
@@ -949,7 +949,7 @@ class CotizacionJsonBuilder
         foreach ($this->filas('beneficiarios') as $n => $fila) {
             $etiqueta = "Beneficiario {$n}";
             [$nombre, $paterno, $materno] = $this->nombrePersona($fila);
-            [$rut, $dv] = $this->rut($fila['rut'] ?? null, "{$etiqueta}: Rut", false);
+            [$rut, $dv] = $this->rut($fila['rut'] ?? null, "{$etiqueta}: Rut");
             $sexo = $this->sexoPersona($fila['sexo'] ?? null, $etiqueta);
             $parentesco = $this->parentescoPersona($fila['parentesco'] ?? null, $etiqueta);
             $porcentaje = $this->numero($fila['porcentaje'] ?? null);
@@ -1339,12 +1339,16 @@ class CotizacionJsonBuilder
         $dv = $tieneDv ? substr($n, -1) : Rut::verifier($cuerpo);
 
         if (! ctype_digit($cuerpo)) {
-            $this->avisos[] = "{$dato}: \"{$valor}\" no es un RUT válido.";
+            $this->bloquear("{$dato}: \"{$valor}\" no es un RUT válido.");
 
             return [null, null];
         }
+        // Integridad del RUT: un dígito verificador incorrecto es un error bloqueante.
         if ($tieneDv && ! Rut::isValid($n) && $avisar) {
-            $this->avisos[] = "{$dato}: el dígito verificador de \"{$valor}\" no es correcto.";
+            $this->bloquear("{$dato}: el dígito verificador de \"{$valor}\" no es correcto (corresponde ".Rut::verifier($cuerpo).').');
+        }
+        if (! $tieneDv && $avisar) {
+            $this->avisos[] = "{$dato}: \"{$valor}\" no trae dígito verificador; se calculó {$dv}.";
         }
 
         return [(int) $cuerpo, $dv];

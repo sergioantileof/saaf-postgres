@@ -18,6 +18,7 @@ use App\Services\FormReader\Exceptions\FormReaderException;
 use App\Services\FormReader\FormIngestService;
 use App\Services\FormReader\Revisiones\FormReviewWorkflow;
 use App\Support\FormReader\Rut;
+use App\Support\FormReader\ValidadorRut;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -208,6 +209,18 @@ class FormDocumentShow extends Component
             'campos.*.key.required' => 'El nombre del campo es obligatorio.',
         ]);
 
+        // Integridad de los RUT (formato y dígito verificador). Con errores no se puede cerrar la
+        // revisión; "Guardar cambios" sí guarda, pero avisa qué campos corregir.
+        $rutInvalidos = ValidadorRut::errores($this->campos);
+        foreach ($rutInvalidos as $i => $mensaje) {
+            $this->addError("campos.$i.value", $mensaje);
+        }
+        if ($rutInvalidos && $marcarRevisado) {
+            $this->dispatch('fr-toast', type: 'warning', message: 'Hay '.count($rutInvalidos).' RUT con errores (formato o dígito verificador). Corríjalos antes de marcar la revisión.');
+
+            return;
+        }
+
         $flujo = app(FormReviewWorkflow::class);
         $userId = auth()->id();
 
@@ -310,6 +323,14 @@ class FormDocumentShow extends Component
                 default          => "Revisión {$review->numero} de {$review->de} cerrada. Queda pendiente la revisión ".($review->numero + 1).'.',
             };
             $this->dispatch('fr-toast', type: 'success', message: $mensaje);
+            if ($rutInvalidos) {
+                $this->dispatch('fr-toast', type: 'warning', message: 'Se guardó, pero hay '.count($rutInvalidos).' RUT con errores (formato o dígito verificador). Revise los campos marcados.');
+                // cargarCampos() puede reordenar: se vuelven a marcar sobre la lista recargada.
+                $this->resetErrorBag();
+                foreach (ValidadorRut::errores($this->campos) as $i => $m) {
+                    $this->addError("campos.$i.value", $m);
+                }
+            }
 
             // Última revisión cerrada: se arma de nuevo el JSON Cotización con los cambios guardados
             // y se envía a la API Emisión Póliza. Un error del envío no revierte la revisión.

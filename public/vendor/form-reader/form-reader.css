@@ -332,3 +332,6 @@ body .fr-viewer-stage::-webkit-scrollbar-corner { background: transparent; }
 .fr-btn-sub{display:inline-block;margin-left:.35rem;padding:0 .35rem;border-radius:3px;background:rgba(255,255,255,.25);font-size:.7rem;font-weight:600}
 .fr-sticky-locked{justify-content:center;color:#23805f;font-weight:500;background:rgba(63,182,139,.10)}
 .fr-input[readonly],.fr-field-key[readonly]{background:#f8f9fa;cursor:default}
+
+/* Campo con RUT inválido (formato o dígito verificador) */
+.fr-input.is-invalid { border-color: var(--fr-danger); box-shadow: 0 0 0 .15rem var(--fr-danger-soft); }

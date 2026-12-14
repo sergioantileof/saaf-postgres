@@ -77,6 +77,9 @@
                     $clase = $campo['is_edited'] || $campo['manual'] ? 'is-edited' : ($nivel !== 'ok' ? 'is-'.$nivel : '');
                     $pct = $campo['confidence'] !== null ? (int) round($campo['confidence'] * 100) : null;
                     $largo = mb_strlen($campo['value']) > 70;
+                    // Campo de RUT: se valida al salir del campo (formato y dígito verificador).
+                    $esRut = \App\Support\FormReader\ValidadorRut::esCampoRut($campo['key']);
+                    $errorRut = $esRut ? \App\Support\FormReader\ValidadorRut::error($campo['value']) : null;
                 @endphp
                 <div class="fr-field {{ $clase }}" wire:key="campo-{{ $campo['id'] ?? 'nuevo-'.$i }}"
                      data-fr-page="{{ $campo['page'] }}">
@@ -94,7 +97,9 @@
                     @if ($largo)
                         <textarea class="fr-input" rows="3" wire:model="campos.{{ $i }}.value" aria-label="{{ $campo['key'] }}" @readonly($bloqueado)></textarea>
                     @else
-                        <input type="text" class="fr-input" wire:model="campos.{{ $i }}.value" aria-label="{{ $campo['key'] }}" @readonly($bloqueado)>
+                        <input type="text" class="fr-input {{ $errorRut ? 'is-invalid' : '' }}"
+                               @if ($esRut) wire:model.blur="campos.{{ $i }}.value" placeholder="12.345.678-9" @else wire:model="campos.{{ $i }}.value" @endif
+                               aria-label="{{ $campo['key'] }}" @if ($errorRut) aria-invalid="true" @endif @readonly($bloqueado)>
                     @endif
 
                     @include('livewire.form-reader.partials.catalogo-chip', ['campo' => $campo])
@@ -108,7 +113,11 @@
                     @endif
 
                     @error("campos.$i.key") <div class="fr-invalid">{{ $message }}</div> @enderror
-                    @error("campos.$i.value") <div class="fr-invalid">{{ $message }}</div> @enderror
+                    @error("campos.$i.value")
+                        <div class="fr-invalid">{{ $message }}</div>
+                    @else
+                        @if ($errorRut) <div class="fr-field-msg is-danger">⛔ <span><strong>RUT inválido.</strong> {{ $errorRut }}</span></div> @endif
+                    @enderror
 
                     @if ($campo['is_edited'] && ! $campo['manual'])
                         <div class="fr-field-msg is-edited">✎ Corregido manualmente · lectura original: “{{ \Illuminate\Support\Str::limit($campo['original_value'] ?? '', 80) }}”</div>
