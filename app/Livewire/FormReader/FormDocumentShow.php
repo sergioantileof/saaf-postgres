@@ -3,7 +3,10 @@
 namespace App\Livewire\FormReader;
 
 use App\Enums\FormDocumentStatus;
+use App\Helpers\Rut;
 use App\Jobs\FormReader\GenerateFormJsonJob;
+use App\Models\Bitacora;
+use App\Models\BitacoraTipo;
 use App\Models\FormCotizacionEnvio;
 use App\Models\FormDocument;
 use App\Models\FormField;
@@ -16,6 +19,7 @@ use App\Services\FormReader\FormIngestService;
 use App\Services\FormReader\Revisiones\FormReviewWorkflow;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -285,6 +289,110 @@ class FormDocumentShow extends Component
             // Regenera el JSON de salida con los datos corregidos.
             GenerateFormJsonJob::dispatch(documentId: $document->id);
 
+            /*
+            14-12 SAF: Se agrega proceso para registrar las bitácoras de los documentos revisados, para poder tener un registro de los cambios realizados en los documentos y poder auditar los cambios realizados por los usuarios. 
+            */
+
+            $cantidadCampos = 0;
+            $cantidadCamposActualizados = 0;
+            $camposActualizados = FormField::where('form_document_id', $document->id)->get()->keyBy('id');
+            $cantidadCampos = $camposActualizados->count();
+            $busqueda = "Rut";
+            $busquedaRuts = $camposActualizados->filter(function ($item) use ($busqueda) {
+                if(Str::contains($item['key'], $busqueda, true) && $item['value'] !== '' )
+                {
+                    return Str::contains($item['key'], $busqueda, true);                
+                }
+            });
+            $rutsUnicos = $busquedaRuts->unique('value');
+
+            $tablaHtml = NULL;
+            $tablaHtml .= "<div class='table-responsive tabla-scroll table-hover mb-0'>";
+            $tablaHtml .= "<table id='tablaContenido' class='table table-striped'>";
+            $tablaHtml .= "<thead>";
+            $tablaHtml .= "<tr>";
+            $tablaHtml .= "<th>Key</th>";
+            $tablaHtml .= "<th>Original</th>";
+            $tablaHtml .= "<th>Actualizado</th>";
+            $tablaHtml .= "<th>Página</th>";
+            $tablaHtml .= "</tr>";
+            $tablaHtml .= "</thead>";
+            $tablaHtml .= "<tbody>";
+
+            foreach($camposActualizados as $campoActualizado)
+            {
+                if($campoActualizado->is_edited)
+                {
+                    $cantidadCamposActualizados++;
+                }
+
+                if($campoActualizado->is_edited)
+                {
+                    $tablaHtml .= "<tr class='table-success'>";
+                }else
+                {
+                    $tablaHtml .= "<tr>";
+                }
+
+                $tablaHtml .= "<td>".$campoActualizado->key."</td>";
+                $tablaHtml .= "<td>".$campoActualizado->original_value."</td>";
+                $tablaHtml .= "<td>".$campoActualizado->value."</td>";
+                $tablaHtml .= "<td>".$campoActualizado->page_number."</td>";                
+                $tablaHtml .= "</tr>";
+            }
+
+            $tablaHtml .= "</tbody>";
+            $tablaHtml .= "</table>";
+            $tablaHtml .= "</div>";
+
+            $documentoId = $document->id;
+            $documentoName = $document->original_name;
+
+            foreach($rutsUnicos as $rutUnico)
+            {
+                $rutString = $rutUnico->value;
+                $rutArray = Rut::dividirRut($rutString);
+                $rut = $rutArray["rut"];
+                $dv = $rutArray["dv"];
+                            
+                $cobroId = 1;
+                $glosa = "Documento: $documentoName Id: $documentoId Rut: $rut-$dv";
+                $parametro1 = "Total Campos: " . $cantidadCampos;
+                $parametro2 = "Total Actualizados: " . $cantidadCamposActualizados;
+                $parametro3 = "Documento Id: ". $documentoId;
+                $parametro4 = "Documento: " . $documentoName;
+                $rut = $rut;
+                $texto = $tablaHtml;
+                $clasificacion = 'proceso';
+                $modulo = 'deuda';
+                $modulo_id = $documentoId;
+                $modulo_type = FormDocument::class;
+                $empresa_id = 1;
+
+                //INICIO Generar registro de bitácora
+                $bitacoraTipo = BitacoraTipo::where("clasificacion", "=", "proceso-ocr-digitacion")->where("cobro_id", "=", $cobroId)->first();
+                $datoBitacora = [
+                    'bitacora_tipo_id' => $bitacoraTipo->id,
+                    'categoria' => $bitacoraTipo->descripcion,
+                    'fecha' => now(),
+                    'glosa' => $glosa,
+                    'parametro1' => $parametro1,
+                    'parametro2' => $parametro2,
+                    'parametro3' => $parametro3,
+                    'parametro4' => $parametro4,
+                    'rut' => $rut,
+                    'texto' => $texto,
+                    'clasificacion' => $clasificacion,
+                    'modulo' => $modulo_type,
+                    'modulo_id' => $modulo_id,
+                    'modulo_type' => $modulo_type,
+                    'empresa_id' => $empresa_id
+                ];
+                Bitacora::createBitacora($datoBitacora);
+                //FIN Generar registro de bitácora
+
+            }
+
             $this->cargarCampos();
             $this->comentarioRevision = '';
 
@@ -305,7 +413,7 @@ class FormDocumentShow extends Component
         } catch (FormReaderException $e) {
             $this->dispatch('fr-toast', type: 'warning', message: $e->getMessage());
         } catch (Throwable $e) {
-            Log::error('[FormReader] Error guardando correcciones', ['document' => $this->documentId, 'error' => $e->getMessage()]);
+            Log::error('[FormReader] Error guardando correcciones', ['document' => $this->documentId, 'error' => $e->getMessage(), 'Linea' => $e->getLine(), 'archivo' => $e->getFile()]);
             $this->dispatch('fr-toast', type: 'danger', message: 'No se pudieron guardar los cambios. Intente nuevamente.');
         }
     }
