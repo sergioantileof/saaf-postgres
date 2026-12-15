@@ -154,6 +154,7 @@
                             $esUltimo = ($ultimoPorDocumento[$envio->form_document_id] ?? null) == $envio->id;
                             $puedeReenviar = $esUltimo && $api['habilitado'] && ! $envio->exitoso()
                                 && $envio->document && $envio->document->estaBloqueado();
+                            $puedeReabrir = $esUltimo && ! $envio->exitoso() && $envio->document && $envio->document->estaBloqueado();
                             $json = $envio->payload ? json_decode($envio->payload, true) : null;
                             $respuesta = $envio->respuesta;
                             $respuestaJson = $respuesta ? json_decode($respuesta, true) : null;
@@ -187,6 +188,16 @@
                                             x-text="etiqueta">Detalle</button>
                                     @if ($envio->document)
                                         <a href="{{ route('form-reader.show', $envio->document) }}" class="fr-btn fr-btn-sm fr-btn-soft-primary">Documento →</a>
+                                    @endif
+                                    @if ($puedeReabrir)
+                                        @can('nominas.digitacion.reabrir.formulario')
+                                            <button type="button" class="fr-btn fr-btn-sm fr-btn-soft-info"
+                                                    wire:click="reabrir({{ $envio->id }})" wire:loading.attr="disabled" wire:target="reabrir({{ $envio->id }})"
+                                                    wire:confirm="Se anulará la última revisión cerrada y el formulario quedará editable para corregir los errores. Quedará registrado en la bitácora a su nombre. ¿Continuar?">
+                                                <span wire:loading wire:target="reabrir({{ $envio->id }})" class="fr-spinner"></span>
+                                                ✎ Reabrir para corregir
+                                            </button>
+                                        @endcan
                                     @endif
                                     @if ($puedeReenviar)
                                         <button type="button" class="fr-btn fr-btn-sm fr-btn-soft-danger"

@@ -6,6 +6,8 @@ use App\Enums\FormDocumentStatus;
 use App\Models\FormCotizacionEnvio;
 use App\Models\FormDocument;
 use App\Services\FormReader\Cotizacion\EmisionPolizaApi;
+use App\Services\FormReader\Exceptions\FormReaderException;
+use App\Services\FormReader\Revisiones\ReaperturaCorreccion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Url;
@@ -129,6 +131,39 @@ class FormEmisionPolizaIndex extends Component
         } catch (Throwable $e) {
             Log::error('[FormReader] Error reenviando a la API Emisión Póliza', ['envio' => $envioId, 'error' => $e->getMessage()]);
             $this->avisar('danger', 'No se pudo reenviar la cotización. Revise el log.');
+        }
+    }
+
+    /**
+     * Reabre el formulario de un envío fallido o no enviado para corregir los errores y lleva al
+     * usuario a la pantalla de edición. Queda en la bitácora un registro por cada RUT del formulario.
+     */
+    public function reabrir(int $envioId): void
+    {
+        try {
+            $user = auth()->user();
+            if (! $user || ! $user->can('nominas.digitacion.reabrir.formulario')) {
+                $this->avisar('warning', 'No tiene permiso para reabrir formularios.');
+
+                return;
+            }
+
+            $envio = FormCotizacionEnvio::with('document')->findOrFail($envioId);
+            if (! $envio->document) {
+                $this->avisar('warning', 'El documento de este envío ya no existe.');
+
+                return;
+            }
+
+            $registros = app(ReaperturaCorreccion::class)->reabrir($envio->document, (int) $user->id, (string) $user->name);
+
+            session()->flash('fr-reabierto', "Formulario reabierto para corregir errores. Se registraron {$registros} entrada(s) en la bitácora.");
+            $this->redirectRoute('form-reader.show', $envio->document);
+        } catch (FormReaderException $e) {
+            $this->avisar('warning', $e->getMessage());
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Error reabriendo el formulario para corregir', ['envio' => $envioId, 'error' => $e->getMessage()]);
+            $this->avisar('danger', 'No se pudo reabrir el formulario. Revise el log.');
         }
     }
 

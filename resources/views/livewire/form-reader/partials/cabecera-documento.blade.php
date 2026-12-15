@@ -37,6 +37,18 @@
                     <span wire:loading wire:target="reenviarCotizacion">Enviando…</span>
                 </button>
             @endif
+            {{-- Envío fallido o no enviado: reabrir el formulario para corregir los errores. --}}
+            @if (($bloqueado ?? false) && ($envioCotizacion ?? null) && ! $envioCotizacion->exitoso())
+                @can('nominas.digitacion.reabrir.formulario')
+                    <button type="button" class="fr-btn fr-btn-sm fr-btn-soft-info" wire:click="reabrirParaCorregir"
+                            wire:loading.attr="disabled" wire:target="reabrirParaCorregir"
+                            wire:confirm="Se anulará la última revisión cerrada y el formulario quedará editable para corregir los errores. Quedará registrado en la bitácora a su nombre. ¿Continuar?"
+                            title="Reabrir el formulario para corregir los errores del envío">
+                        <span wire:loading.remove wire:target="reabrirParaCorregir">✎ Reabrir para corregir</span>
+                        <span wire:loading wire:target="reabrirParaCorregir">Reabriendo…</span>
+                    </button>
+                @endcan
+            @endif
             <a href="{{ route('form-reader.original', $document) }}" class="fr-btn fr-btn-sm fr-btn-soft-secondary">⬇ Original</a>
             @if ($document->json_path)
                 <a href="{{ route('form-reader.json', $document) }}" class="fr-btn fr-btn-sm fr-btn-soft-info">⬇ JSON</a>

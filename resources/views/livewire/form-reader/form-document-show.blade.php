@@ -11,6 +11,10 @@
     {{-- Cabecera del documento --}}
     @include('livewire.form-reader.partials.cabecera-documento', ['modo' => 'combinado'])
 
+    {{-- Formulario reabierto para corregir errores del envío a la API Emisión Póliza --}}
+    @if (session('fr-reabierto'))
+        <div class="fr-alert fr-alert-info">✎ {{ session('fr-reabierto') }} Corrija los errores (ver el panel de validación del JSON) y cierre la revisión: la cotización se enviará nuevamente.</div>
+    @endif
     @if ($document->status === \App\Enums\FormDocumentStatus::Error)
         <div class="fr-alert fr-alert-danger"><strong>Error en la lectura:</strong>&nbsp;{{ $document->error_message }}</div>
     @endif

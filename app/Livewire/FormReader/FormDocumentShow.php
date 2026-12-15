@@ -17,6 +17,7 @@ use App\Services\FormReader\Cotizacion\EmisionPolizaApi;
 use App\Services\FormReader\Exceptions\FormReaderException;
 use App\Services\FormReader\FormIngestService;
 use App\Services\FormReader\Revisiones\FormReviewWorkflow;
+use App\Services\FormReader\Revisiones\ReaperturaCorreccion;
 use App\Support\FormReader\Rut;
 use App\Support\FormReader\ValidadorRut;
 use Illuminate\Support\Facades\DB;
@@ -496,6 +497,35 @@ class FormDocumentShow extends Component
         }
 
         return null;
+    }
+
+    /**
+     * Reabre un formulario finalizado cuyo envío a la API Emisión Póliza falló o no se hizo, para
+     * corregir los errores. Anula la última revisión cerrada y registra en la bitácora un registro
+     * por cada RUT del formulario. Requiere el permiso nominas.digitacion.reabrir.formulario.
+     */
+    public function reabrirParaCorregir(): void
+    {
+        try {
+            $user = auth()->user();
+            if (! $user || ! $user->can('nominas.digitacion.reabrir.formulario')) {
+                $this->dispatch('fr-toast', type: 'warning', message: 'No tiene permiso para reabrir formularios.');
+
+                return;
+            }
+
+            $document = $this->documento();
+            $registros = app(ReaperturaCorreccion::class)->reabrir($document, (int) $user->id, (string) $user->name);
+
+            session()->flash('fr-reabierto', "Formulario reabierto para corregir errores. Se registraron {$registros} entrada(s) en la bitácora.");
+            // Se recarga la página para que el formulario quede editable con el nuevo estado.
+            $this->redirect(url()->previous() ?: route('form-reader.show', $document));
+        } catch (FormReaderException $e) {
+            $this->dispatch('fr-toast', type: 'warning', message: $e->getMessage());
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Error reabriendo el formulario para corregir', ['document' => $this->documentId, 'error' => $e->getMessage(), 'linea' => $e->getLine(), 'archivo' => $e->getFile()]);
+            $this->dispatch('fr-toast', type: 'danger', message: 'No se pudo reabrir el formulario.');
+        }
     }
 
     /**
