@@ -331,6 +331,11 @@
                                 <a href="{{ route('form-reader.imports') }}"  class="side-menu__item">Importaciones</a>
                             </li>
                         @endcan
+                        @can('nominas.digitacion.emision.poliza')
+                            <li class="slide">
+                                <a href="{{ route('form-reader.emision-poliza') }}" class="side-menu__item">Envíos Emisión Póliza</a>
+                            </li>
+                        @endcan
                         @can('nominas.modificar')
                             <li class="slide">
                                 <a href="{{ route('digitacion.modificar') }}" class="side-menu__item">Modificar</a>

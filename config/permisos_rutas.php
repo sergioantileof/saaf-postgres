@@ -105,6 +105,7 @@ return [
         'digitacion.modificar' => ['nominas.modificar'],
         'emails.subnomina' => ['notificaciones.email.empresas'],
         'empresas' => ['empresas.lateral'],
+        'form-reader.emision-poliza' => ['nominas.digitacion.emision.poliza'],
         'form-reader.generar.despacho' => ['nominas.digitacion.generar.despacho'],
         'form-reader.imports' => ['nominas.digitacion.visualizar.importaciones'],
         'form-reader.index' => ['nominas.digitacion.grilla'],

@@ -649,6 +649,9 @@ Route::middleware(['auth:sanctum'])->prefix('digitacion/formularios')->name('for
         
         Route::livewire('/relacion-deuda', App\Livewire\FormReader\FormMappingConfig::class)->name('mapping');
 
+        // Seguimiento de los envíos a la API Emisión Póliza
+        Route::livewire('/emision-poliza', App\Livewire\FormReader\FormEmisionPolizaIndex::class)->name('emision-poliza');
+
 
         Route::livewire('/consulta/{document}', App\Livewire\FormReader\FormDocumentView::class)->name('view')->whereUuid('document');
 

@@ -68,7 +68,12 @@ class EmisionPolizaApi
     {
         $p = $this->parametros();
         if (! ($p['habilitado'] ?? false)) {
-            return ['estado' => 'deshabilitado', 'mensaje' => 'El envío a la API Emisión Póliza está deshabilitado (configuraciones: api.habilitado).', 'envio' => null];
+            $mensaje = 'El envío a la API Emisión Póliza está deshabilitado (configuraciones: api.habilitado).';
+            // Queda registrado para el seguimiento: el documento se finalizó pero no se envió.
+            $envio = $this->registrar($document, mb_strtoupper((string) $document->uuid), $origen, $userId,
+                FormCotizacionEnvio::OMITIDO, mensaje: $mensaje);
+
+            return ['estado' => 'deshabilitado', 'mensaje' => $mensaje, 'envio' => $envio];
         }
 
         if (($p['modo'] ?? 'sincrono') === 'cola') {
@@ -206,6 +211,31 @@ class EmisionPolizaApi
             FormCotizacionEnvio::ERROR     => 'No se pudo enviar la cotización a la API Emisión Póliza'.$detalle,
             default                        => 'La cotización no se envió a la API Emisión Póliza'.$detalle,
         };
+    }
+
+    /**
+     * Estado de la configuración, para la pantalla de seguimiento. Nunca devuelve el token.
+     *
+     * @return array{habilitado: bool, modo: string, reintentos: int, enviar_con_errores: bool, boveda_id: ?int, url: ?string, problema: ?string}
+     */
+    public function diagnostico(): array
+    {
+        $p = $this->parametros();
+        try {
+            [$url, , $problema] = $this->credenciales($p);
+        } catch (Throwable $e) {
+            [$url, $problema] = [null, 'No se pudo revisar la configuración: '.mb_substr($e->getMessage(), 0, 200)];
+        }
+
+        return [
+            'habilitado'         => (bool) ($p['habilitado'] ?? false),
+            'modo'               => (string) ($p['modo'] ?? 'sincrono'),
+            'reintentos'         => (int) ($p['reintentos'] ?? 0),
+            'enviar_con_errores' => (bool) ($p['enviar_con_errores'] ?? false),
+            'boveda_id'          => ($p['boveda_id'] ?? null) !== null ? (int) $p['boveda_id'] : null,
+            'url'                => $url,
+            'problema'           => $problema,
+        ];
     }
 
     /* ---------------------------------------------------------------- */
