@@ -768,19 +768,41 @@ class CotizacionJsonBuilder
     }
 
     /**
-     * Respuestas DSS (hoja "Alternativa DSS" del catálogo):
-     *  - Previsión de salud: 30 Isapre / 31 Fonasa. Obligatoria: sin previsión es un error bloqueante.
-     *  - Tramo Fonasa: 32 A, 33 B, 34 C, 35 D. Obligatorio cuando la previsión es Fonasa.
-     *  - IMC: 1 = estatura en centímetros ("Cm", sin puntos ni comas: 1,78 → 178); 2 = peso ("Kg").
-     * DescripcionPregunta y DescripcionAlternativa salen del catálogo (valor_2 y valor_3), con un
-     * texto legible ("Isapre", "Fonasa", "D"), no el marcador ":selected:" del OCR.
+     * RespuestasDss, en el orden de los ejemplos del cliente:
+     *  1. IMC: 1 = estatura en centímetros ("Cm", 1,78 → 178) y 2 = peso ("Kg").
+     *  2. Presión arterial: 4 "Normal" (el formulario no la pregunta).
+     *  3. Previsión de salud: 30 Isapre / 31 Fonasa (obligatoria: sin previsión es bloqueante).
+     *  4. Tramo Fonasa: 32 A, 33 B, 34 C, 35 D (obligatorio con Fonasa).
+     *  5. Preguntas de la Declaración Personal de Salud: SIEMPRE todas (la API rechaza con
+     *     "No ingresó las respuestas de la DSS"). Por cada una: AlternativaID del catálogo,
+     *     ValorRespuesta "true", DescripcionPregunta (texto de la pregunta) y DescripcionAlternativa
+     *     = lo marcado en el formulario ("NO" / "SI"). Si la pregunta no se leyó, "NO" por defecto
+     *     (dss.respuesta_por_defecto) y un aviso.
      */
     private function respuestasDss(): array
     {
         $dss = $this->cfg['dss'] ?? [];
         $respuestas = [];
 
-        // Previsión (FONASA / ISAPRE)
+        // 1) IMC: estatura (cm) y peso (kg), en ese orden.
+        foreach (['estatura', 'peso'] as $dato) {
+            $valor = $this->numero($this->valor($dato));
+            if ($valor === null || ! isset($dss[$dato])) {
+                continue;
+            }
+            if ($dato === 'estatura') {
+                // En centímetros y sin decimales: 1,78 → 178; 178 → 178.
+                $valor = (int) round($valor < 3 ? $valor * 100 : $valor);
+            }
+            $respuestas[] = $this->respuesta((int) $dss[$dato]['id'], $this->textoNumero($valor), $dss[$dato]['pregunta'], $dss[$dato]['alternativa']);
+        }
+
+        // 2) Presión arterial
+        if (! empty($dss['presion']['id'])) {
+            $respuestas[] = $this->respuesta((int) $dss['presion']['id'], 'true', (string) $dss['presion']['pregunta'], (string) $dss['presion']['alternativa']);
+        }
+
+        // 3) Previsión (FONASA / ISAPRE)
         $prevision = null;
         if (($campo = $this->campo('prevision')) !== null) {
             $m = $this->resolver->buscarEn('alternativa_dss', $campo['key'], $campo['value']);
@@ -796,7 +818,7 @@ class CotizacionJsonBuilder
             $this->bloquear('RespuestasDss: el formulario no indica el sistema de salud (Isapre o Fonasa); ingréselo en la revisión.');
         }
 
-        // Tramo Fonasa (A-D)
+        // 4) Tramo Fonasa (A-D)
         $letra = $this->tramoFonasa();
         if ($letra !== null) {
             $m = $this->matcher->buscar('alternativa_dss', 'Tramo '.$letra);
@@ -807,20 +829,91 @@ class CotizacionJsonBuilder
             $this->bloquear('RespuestasDss: previsión Fonasa sin tramo (A, B, C o D); ingréselo en la revisión.');
         }
 
-        // IMC: estatura (cm) y peso (kg), en ese orden.
-        foreach (['estatura', 'peso'] as $dato) {
-            $valor = $this->numero($this->valor($dato));
-            if ($valor === null || ! isset($dss[$dato])) {
-                continue;
-            }
-            if ($dato === 'estatura') {
-                // En centímetros y sin decimales: 1,78 → 178; 178 → 178.
-                $valor = (int) round($valor < 3 ? $valor * 100 : $valor);
-            }
-            $respuestas[] = $this->respuesta((int) $dss[$dato]['id'], $this->textoNumero($valor), $dss[$dato]['pregunta'], $dss[$dato]['alternativa']);
+        // 5) Preguntas de la declaración de salud
+        if ($dss['incluir_preguntas'] ?? true) {
+            array_push($respuestas, ...$this->preguntasDss($dss));
         }
 
         return $respuestas;
+    }
+
+    /**
+     * Preguntas de la DSS con la respuesta del formulario ("A CARDIOVASCULAR" = "No" → "NO").
+     * Las preguntas no leídas van con la respuesta por defecto y se avisa en un solo mensaje.
+     */
+    private function preguntasDss(array $dss): array
+    {
+        $porDefecto = mb_strtoupper((string) ($dss['respuesta_por_defecto'] ?? 'NO')) === 'SI' ? 'SI' : 'NO';
+        $lista = [];
+        $noLeidas = [];
+        $usados = [];
+
+        foreach ((array) ($dss['preguntas'] ?? []) as $p) {
+            $campo = $this->campoDss((array) ($p['patrones'] ?? []), $usados);
+            $respuesta = null;
+            if ($campo !== null) {
+                $usados[] = $campo['key'];
+                $respuesta = $this->siNo($campo['value']);
+                if ($respuesta === null) {
+                    $this->bloquear("RespuestasDss: la pregunta \"{$campo['key']}\" tiene la respuesta \"{$campo['value']}\"; debe ser Sí o No.");
+                }
+            }
+            if ($respuesta === null) {
+                $respuesta = $porDefecto;
+                if ($campo === null) {
+                    $noLeidas[] = ($p['letra'] ?? null) ? $p['letra'] : (string) $p['id'];
+                }
+            }
+            if ($respuesta === 'SI') {
+                $this->avisos[] = 'RespuestasDss: '.(($p['letra'] ?? null) ? "pregunta {$p['letra']}" : "pregunta {$p['id']}").' respondida "SI"; revise el detalle de la declaración de salud.';
+            }
+
+            $lista[] = $this->respuesta((int) $p['id'], 'true', (string) $p['pregunta'], $respuesta);
+        }
+
+        if ($noLeidas !== []) {
+            $this->avisos[] = 'RespuestasDss: no se leyó la respuesta de las preguntas '.implode(', ', $noLeidas).'; se envían con "'.$porDefecto.'".';
+        }
+
+        // Preguntas del formulario sin AlternativaID en el catálogo: si vienen en "Sí", avisar.
+        foreach ((array) ($dss['sin_alternativa'] ?? []) as $titulo) {
+            $c = $this->campoDss(['%'.str_replace(' ', '%', Texto::normalizar($titulo)).'%'], $usados);
+            if ($c !== null && $this->siNo($c['value']) === 'SI') {
+                $this->avisos[] = "RespuestasDss: \"{$c['key']}\" está respondida \"Sí\", pero esa pregunta no tiene AlternativaID en el catálogo; no se envía.";
+            }
+        }
+
+        return $lista;
+    }
+
+    /**
+     * Campo de una pregunta DSS: título sin "›" (las preguntas son campos sueltos: "I TUMORES")
+     * que calce con alguno de los patrones. Se omiten los ya usados por otra pregunta.
+     */
+    private function campoDss(array $patrones, array $usados): ?array
+    {
+        foreach ($this->campos as $c) {
+            if (str_contains($c['key'], '›') || in_array($c['key'], $usados, true)) {
+                continue;
+            }
+            if ($this->calzaAlguno($c['norm'], $patrones)) {
+                return $c;
+            }
+        }
+
+        return null;
+    }
+
+    /** "No" / "Sí" / "X" / "Marcado"… → "NO" / "SI"; null si no se reconoce. */
+    private function siNo(?string $valor): ?string
+    {
+        $v = Texto::normalizar((string) $valor);
+
+        return match (true) {
+            in_array($v, ['no', 'n', 'no marcado', 'false', '0'], true) => 'NO',
+            in_array($v, ['si', 's', 'x', 'marcado', 'selected', 'true', '1', 'yes'], true) => 'SI',
+            default => null,
+        };
     }
 
     /**

@@ -204,7 +204,9 @@ class CotizacionConfiguracion
         $agregar('dss', 'marcado', 'text', 'DSS: texto de alternativa marcada', $cfg['dss']['marcado']);
         $agregar('dss', 'isapre_id', 'number', 'DSS: id alternativa ISAPRE (previsión no encontrada)', $cfg['dss']['isapre_id']);
         $agregar('dss', 'fonasa_id', 'number', 'DSS: id alternativa FONASA (exige tramo)', $cfg['dss']['fonasa_id']);
-        foreach (['peso' => 'peso', 'estatura' => 'estatura'] as $clave => $nombre) {
+        $agregar('dss', 'incluir_preguntas', 'boolean', 'DSS: enviar siempre las preguntas de salud (SI/NO)', $cfg['dss']['incluir_preguntas']);
+        $agregar('dss', 'respuesta_por_defecto', 'text', 'DSS: respuesta si la pregunta no se leyó', $cfg['dss']['respuesta_por_defecto'], 'NO,SI');
+        foreach (['peso' => 'peso', 'estatura' => 'estatura', 'presion' => 'presión arterial'] as $clave => $nombre) {
             $agregar('dss', $clave.'_id', 'number', "DSS: id alternativa de {$nombre}", $cfg['dss'][$clave]['id']);
             $agregar('dss', $clave.'_pregunta', 'text', "DSS: pregunta de {$nombre}", $cfg['dss'][$clave]['pregunta']);
             $agregar('dss', $clave.'_alternativa', 'text', "DSS: descripción de la alternativa de {$nombre}", $cfg['dss'][$clave]['alternativa']);
@@ -265,6 +267,51 @@ class CotizacionConfiguracion
                 'peso' => ['id' => 2, 'pregunta' => 'IMC', 'alternativa' => 'Kg'],
                 'isapre_id' => 30,
                 'fonasa_id' => 31,
+                // Presión arterial: el formulario no la pregunta; la API la exige (ejemplos del cliente: 4 "Normal").
+                'presion' => ['id' => 4, 'pregunta' => 'Presión Arterial', 'alternativa' => 'Normal'],
+                // Preguntas de la Declaración Personal de Salud: se envían SIEMPRE (la API rechaza con
+                // "No ingresó las respuestas de la DSS"). AlternativaID del catálogo "Alternativa DSS";
+                // ValorRespuesta "true"; DescripcionAlternativa = lo marcado en el formulario ("NO"/"SI").
+                // Pregunta: texto de los ejemplos del cliente (algunos superan los 255 caracteres de
+                // configuraciones.valor, por eso se definen aquí). Orden = el de los ejemplos.
+                'incluir_preguntas' => true,
+                'respuesta_por_defecto' => 'NO',   // pregunta que no se leyó en el formulario
+                'preguntas' => [
+                    ['id' => 7, 'letra' => 'I', 'patrones' => ['%tumores%'],
+                        'pregunta' => 'Tumor benigno, nódulos, quistes, pólipos u otro tipo de lesiones benignas'],
+                    ['id' => 9, 'letra' => 'A', 'patrones' => ['%cardiovascular%', '%cardiaca%'],
+                        'pregunta' => 'Cardiacas, cardiovasculares, cerebrovasculares, aneurisma, hipertensión'],
+                    ['id' => 11, 'letra' => 'B', 'patrones' => ['%respiratorio%'],
+                        'pregunta' => 'Respiratorias, broncopulmonares, renales, digestivas, urinarias, genitales, del sistema reproductor'],
+                    ['id' => 13, 'letra' => 'C', 'patrones' => ['%osteoarticular%'],
+                        'pregunta' => 'Reumatológicas, autoinmunes, osteoarticulares, musculares'],
+                    ['id' => 15, 'letra' => 'K', 'patrones' => ['%ojos%oido%', '%ojos%'],
+                        'pregunta' => 'Dermatológicas, oftalmológicas, de oído, nariz y/o garganta'],
+                    ['id' => 17, 'letra' => 'D', 'patrones' => ['%neurologico%'],
+                        'pregunta' => 'Neurológicas, psiquiátricas, en tratamiento por consumo de alcohol y/o drogas'],
+                    ['id' => 19, 'letra' => 'G', 'patrones' => ['%metabolico%'],
+                        'pregunta' => 'Endocrinológicas, metabólicas, resistencia a la insulina, intolerancia a la glucosa, diabetes, colesterol elevado'],
+                    ['id' => 21, 'letra' => 'T', 'patrones' => ['%otras%enfermedades%'],
+                        'pregunta' => 'En tratamiento, estudio, cirugías, procedimientos, hospitalizaciones pendientes'],
+                    ['id' => 23, 'letra' => 'J', 'patrones' => ['%inmunologico%'],
+                        'pregunta' => 'Diagnosticado como positivo en enfermedades infecciosas (VIH, venéreas, hepatitis B o C)'],
+                    ['id' => 25, 'letra' => 'P', 'patrones' => ['%embarazo%', '%embarazada%'],
+                        'pregunta' => 'Se encuentra embarazada'],
+                    ['id' => 547, 'letra' => 'R', 'patrones' => ['%covid%'],
+                        'pregunta' => '¿Ha sido hospitalizado por diagnóstico de Covid?'],
+                    ['id' => 841, 'letra' => 'S', 'patrones' => ['%cancer%'],
+                        'pregunta' => '¿Ha o han padecido algún cáncer o tumor maligno (incluye leucemia, linfoma, melanoma, mieloma múltiple) el cual se encuentre actualmente en tratamiento?'],
+                    ['id' => 843, 'letra' => 'Q', 'patrones' => ['%oncologica%tratamiento%', '%enfermedad%oncologica%'],
+                        'pregunta' => '¿Ha o han padecido alguna enfermedad oncológica por la cual ha recibido tratamiento? Considere que no es obligatoria la declaración de patologías oncológicas, respecto de las cuáles hayan transcurrido cinco años desde la finalización del tratamiento radical sin recaída posterior, en virtud de lo dispuesto en el artículo 8° bis de la Ley N° 21.258'],
+                    ['id' => 29, 'letra' => 'U', 'patrones' => ['%deporte%', '%hobby%riesgoso%'],
+                        'pregunta' => 'Tú o tus dependientes realizan algún deporte o hobby riesgoso tales como: paracaidismo, parapente, alas delta, bungee, andinismo, surf, automovilismo, motociclismo, uso de moto, bicicleta, scooter eléctrico como transporte, buceo, motonáutica, canopy, navegación a vela, boxeo, artes marciales, hípica, rodeo, piloto, estudiante de piloto, pasajero de línea área no regular.  (No considerar running, pilates, spinning, yoga, zumba, futbol, basquetball, tenis).'],
+                    ['id' => 333, 'letra' => null, 'patrones' => ['%actividad%laboral%riesgosa%', '%oficio%riesgoso%', '%laboral%riesgoso%'],
+                        'pregunta' => 'Realizas alguna actividad laboral u oficio riesgoso, por ejemplo: bombero, soldador, construcción, refinería, minería, trabajos en altura, transportista, alto voltaje, orden y seguridad con uso de armas, manejo de explosivos, sustancias peligrosas u otros. (No considerar actividades laborales realizadas mayormente en oficina).'],
+                ],
+                // Letras de la DSS del formulario que no tienen AlternativaID en el catálogo: si vienen
+                // en "Sí" se avisa (no se pueden enviar).
+                'sin_alternativa' => ['E GASTROINTESTINAL', 'F UROLOGICO', 'H HORMONAL', 'L REPRODUCTOR', 'M DE LA INFANCIA',
+                    'N ACCIDENTES', 'Ñ SALUD MENTAL', 'O PROTESIS'],
             ],
             // La guía de integración pide los beneficiarios (la suma de porcentajes debe ser 100).
             'incluir_beneficiarios' => true,
@@ -507,10 +554,13 @@ class CotizacionConfiguracion
         $cfg['api']['habilitado'] = (bool) $cfg['api']['habilitado'];
         $cfg['api']['enviar_con_errores'] = (bool) $cfg['api']['enviar_con_errores'];
 
-        foreach (['prevision_pregunta', 'tramo_pregunta', 'marcado', 'isapre_id', 'fonasa_id'] as $a) {
+        foreach (['prevision_pregunta', 'tramo_pregunta', 'marcado', 'isapre_id', 'fonasa_id', 'incluir_preguntas', 'respuesta_por_defecto'] as $a) {
             $cfg['dss'][$a] = $tomar('dss', $a, $defaults['dss'][$a]);
         }
-        foreach (['peso', 'estatura'] as $m) {
+        // Preguntas DSS (textos largos): sólo en el código.
+        $cfg['dss']['preguntas'] = $defaults['dss']['preguntas'];
+        $cfg['dss']['sin_alternativa'] = $defaults['dss']['sin_alternativa'];
+        foreach (['peso', 'estatura', 'presion'] as $m) {
             foreach (['id', 'pregunta', 'alternativa'] as $a) {
                 $cfg['dss'][$m][$a] = $tomar('dss', $m.'_'.$a, $defaults['dss'][$m][$a]);
             }
