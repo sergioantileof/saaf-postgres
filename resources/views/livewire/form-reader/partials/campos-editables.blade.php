@@ -4,10 +4,16 @@
     $campos, $soloAlertas, $document, $conteo, $umbrales, $bloqueado, $revision,
     $opcionesCatalogo, $catalogoGrande, $validacionJson (errores del JSON Cotización).
     Con $bloqueado = true (última revisión cerrada) todo queda sólo para visualizar.
+    Con $soloLectura = true (otro usuario lo tiene tomado para editar, o está libre y este
+    usuario aún no lo toma) también queda sólo para visualizar.
     Parámetro opcional: $enGrilla (true = campos en varias columnas, para pantallas anchas).
     Cada campo lleva data-fr-page: al enfocarlo, el visor (en la misma página o en la
     otra ventana) salta a esa página.
 --}}
+@php
+    // No editable: documento finalizado o sin la reserva de edición de este usuario.
+    $noEditable = $bloqueado || ($soloLectura ?? false);
+@endphp
 <div class="fr-card">
     <div class="fr-card-header">
         <h5 class="fr-card-title">Datos transcritos ({{ count($campos) }})</h5>
@@ -55,7 +61,7 @@
             <span class="edit">Corregido</span>
         </div>
         <p class="fr-help mb-3">La etiqueta <span class="fr-cat is-ok fr-cat-inline"><span class="fr-cat-id">ID</span></span> indica el valor encontrado en el catálogo (tabla auxiliares).
-            @unless ($bloqueado) Si no es correcto, elija la alternativa en la lista “Dato de catálogo” del campo. @endunless</p>
+            @unless ($noEditable) Si no es correcto, elija la alternativa en la lista “Dato de catálogo” del campo. @endunless</p>
 
         @if (($conteo['danger'] ?? 0) + ($conteo['warning'] ?? 0) > 0)
             <div class="fr-alert fr-alert-warning">
@@ -84,26 +90,26 @@
                 <div class="fr-field {{ $clase }}" wire:key="campo-{{ $campo['id'] ?? 'nuevo-'.$i }}"
                      data-fr-page="{{ $campo['page'] }}">
                     <div class="fr-field-head">
-                        <input type="text" class="fr-field-key" wire:model="campos.{{ $i }}.key" placeholder="Nombre del campo" aria-label="Nombre del campo" @readonly($bloqueado)>
+                        <input type="text" class="fr-field-key" wire:model="campos.{{ $i }}.key" placeholder="Nombre del campo" aria-label="Nombre del campo" @readonly($noEditable)>
                         <button type="button" class="fr-page-chip" data-fr-page="{{ $campo['page'] }}" title="Ver en la imagen">Pág. {{ $campo['page'] }}</button>
                         @if ($pct !== null)
                             <span class="fr-conf" title="Confianza de la lectura">{{ $pct }}%</span>
                         @endif
-                        @unless ($bloqueado)
+                        @unless ($noEditable)
                             <button type="button" class="fr-icon-btn" title="Eliminar campo" wire:click="eliminarCampo({{ $i }})">✕</button>
                         @endunless
                     </div>
 
                     @if ($largo)
-                        <textarea class="fr-input" rows="3" wire:model="campos.{{ $i }}.value" aria-label="{{ $campo['key'] }}" @readonly($bloqueado)></textarea>
+                        <textarea class="fr-input" rows="3" wire:model="campos.{{ $i }}.value" aria-label="{{ $campo['key'] }}" @readonly($noEditable)></textarea>
                     @else
                         <input type="text" class="fr-input {{ $errorRut ? 'is-invalid' : '' }}"
                                @if ($esRut) wire:model.blur="campos.{{ $i }}.value" placeholder="12.345.678-9" @else wire:model="campos.{{ $i }}.value" @endif
-                               aria-label="{{ $campo['key'] }}" @if ($errorRut) aria-invalid="true" @endif @readonly($bloqueado)>
+                               aria-label="{{ $campo['key'] }}" @if ($errorRut) aria-invalid="true" @endif @readonly($noEditable)>
                     @endif
 
                     @include('livewire.form-reader.partials.catalogo-chip', ['campo' => $campo])
-                    @if (! $bloqueado && ! empty($campo['catalogo_codigo']))
+                    @if (! $noEditable && ! empty($campo['catalogo_codigo']))
                         @include('livewire.form-reader.partials.catalogo-select', [
                             'i'        => $i,
                             'campo'    => $campo,
@@ -138,7 +144,7 @@
             @endforeach
         </div>
 
-        @unless ($bloqueado)
+        @unless ($noEditable)
             <button type="button" class="fr-btn fr-btn-sm fr-btn-soft-primary mt-1 mb-2" wire:click="agregarCampo()">＋ Agregar campo</button>
         @endunless
     </div>
@@ -146,6 +152,10 @@
     @if ($bloqueado)
         <div class="fr-sticky-actions fr-sticky-locked">
             🔒 Documento finalizado: completó sus {{ $revision['requeridas'] }} revisión(es). Sólo visualización.
+        </div>
+    @elseif ($soloLectura ?? false)
+        <div class="fr-sticky-actions fr-sticky-locked">
+            🔒 Sólo visualización: para editar, el formulario debe estar tomado por usted (ver el aviso de arriba).
         </div>
     @else
         <div class="fr-sticky-actions fr-sticky-review">

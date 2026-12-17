@@ -335,3 +335,7 @@ body .fr-viewer-stage::-webkit-scrollbar-corner { background: transparent; }
 
 /* Campo con RUT inválido (formato o dígito verificador) */
 .fr-input.is-invalid { border-color: var(--fr-danger); box-shadow: 0 0 0 .15rem var(--fr-danger-soft); }
+
+/* Reserva de edición del formulario (partial reserva.blade.php) */
+.fr-reserva{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.fr-reserva strong[x-text]{font-variant-numeric:tabular-nums}

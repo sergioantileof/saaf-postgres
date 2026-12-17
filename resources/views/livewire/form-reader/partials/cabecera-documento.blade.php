@@ -61,7 +61,7 @@
                 {{-- El mismo contenido del JSON Personalizado, en Excel (hojas Cotización, Errores y JSON). --}}
                 <a href="{{ route('form-reader.cotizacion-excel', $document) }}" class="fr-btn fr-btn-sm fr-btn-soft-success" title="Descargar el JSON Personalizado en Excel">⬇ Excel Personalizado</a>
             @endif
-            @unless ($bloqueado ?? false)
+            @unless (($bloqueado ?? false) || ($soloLectura ?? false))
                 <button type="button" class="fr-btn fr-btn-sm fr-btn-soft-danger" wire:click="reprocesar"
                         wire:confirm="Se volverá a leer el documento con Claude: se perderán las correcciones manuales y se anularán las revisiones cerradas. ¿Continuar?"
                         @disabled($document->status->isInProgress())>↻ Releer</button>

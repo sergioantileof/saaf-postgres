@@ -669,6 +669,9 @@ Route::middleware(['auth:sanctum'])->prefix('digitacion/formularios')->name('for
         Route::get('/{document}/cotizacion', [\App\Http\Controllers\FormReaderFileController::class, 'cotizacion'])->name('cotizacion')->whereUuid('document');
         Route::get('/{document}/cotizacion-excel', [\App\Http\Controllers\FormReaderFileController::class, 'cotizacionExcel'])->name('cotizacion-excel')->whereUuid('document');
 
+        // Reserva de edición: el navegador la libera al salir de la página (navigator.sendBeacon)
+        Route::post('/{document}/liberar-reserva', [\App\Http\Controllers\FormReaderReservaController::class, 'liberar'])->name('liberar-reserva')->whereUuid('document');
+
 });
 
 Route::middleware(config('callbot.ui.middleware'))->prefix(config('callbot.ui.prefix'))->name('callbot.')->group(function () {

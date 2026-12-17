@@ -11,6 +11,9 @@
     {{-- Cabecera del documento --}}
     @include('livewire.form-reader.partials.cabecera-documento', ['modo' => 'combinado'])
 
+    {{-- Reserva de edición: un solo usuario edita el formulario a la vez --}}
+    @include('livewire.form-reader.partials.reserva')
+
     {{-- Formulario reabierto para corregir errores del envío a la API Emisión Póliza --}}
     @if (session('fr-reabierto'))
         <div class="fr-alert fr-alert-info">✎ {{ session('fr-reabierto') }} Corrija los errores (ver el panel de validación del JSON) y cierre la revisión: la cotización se enviará nuevamente.</div>

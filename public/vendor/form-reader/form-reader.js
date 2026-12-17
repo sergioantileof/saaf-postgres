@@ -537,6 +537,100 @@
         });
 
         /* ================================================================
+         * Reserva de edición del formulario (partial reserva.blade.php)
+         *
+         * Sólo se usa cuando el formulario está tomado por este usuario:
+         *  - muestra la cuenta regresiva hasta que se libere por falta de cambios;
+         *  - cada cambio en la página (input/change) renueva el plazo en el servidor,
+         *    como máximo cada 30 s (o antes si falta menos de 1 minuto);
+         *  - al llegar a 0 pide al servidor el estado (la página pasa a sólo lectura);
+         *  - al salir de la página libera la reserva con navigator.sendBeacon.
+         * Atributos: data-segundos, data-clave, data-url, data-token, data-csrf.
+         * Cuando el servidor renueva la reserva, el elemento cambia de wire:key y este
+         * componente se vuelve a crear con el nuevo plazo.
+         * ================================================================ */
+        Alpine.data('frReserva', function () {
+            return {
+                restante: 0,
+                clave: '',
+                ultimoAviso: 0,
+                enviando: false,
+                liberada: false,
+                reloj: null,
+                reintento: null,
+
+                get tiempo() {
+                    var s = Math.max(0, this.restante);
+                    var m = Math.floor(s / 60);
+                    var r = s % 60;
+                    return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+                },
+
+                init: function () {
+                    var self = this;
+                    this.restante = parseInt(this.$el.dataset.segundos, 10) || 0;
+                    this.clave = this.$el.dataset.clave || '';
+                    this.ultimoAviso = Date.now();
+                    this.reloj = setInterval(function () { self.tic(); }, 1000);
+                },
+
+                destroy: function () {
+                    clearInterval(this.reloj);
+                    clearInterval(this.reintento);
+                },
+
+                tic: function () {
+                    if (this.restante > 0) {
+                        this.restante--;
+                        return;
+                    }
+                    // Plazo cumplido: el servidor decide (sólo redibuja si la reserva cambió).
+                    // Se reintenta cada 10 s por si el reloj del navegador va adelantado.
+                    clearInterval(this.reloj);
+                    this.verificar();
+                    var self = this;
+                    this.reintento = setInterval(function () { self.verificar(); }, 10000);
+                },
+
+                verificar: function () {
+                    if (this.$wire) { this.$wire.verificarReserva(this.clave); }
+                },
+
+                /** Un cambio en la página: renueva la reserva (con límite de frecuencia). */
+                actividad: function () {
+                    if (this.enviando || this.liberada || !this.$wire || this.restante <= 0) { return; }
+                    var ahora = Date.now();
+                    if (ahora - this.ultimoAviso < 30000 && this.restante > 60) { return; }
+
+                    var self = this;
+                    this.enviando = true;
+                    this.ultimoAviso = ahora;
+                    Promise.resolve(this.$wire.renovarReserva()).then(function (r) {
+                        if (r && r.estado === 'propia' && r.segundos > 0) { self.restante = r.segundos; }
+                    }).catch(function () { /* sin acción: el plazo sigue corriendo */ })
+                      .then(function () { self.enviando = false; });
+                },
+
+                /** Al cerrar la pestaña, recargar o navegar: libera la reserva de esta pestaña. */
+                salir: function () {
+                    if (this.liberada || !navigator.sendBeacon) { return; }
+                    var datos = new FormData();
+                    datos.append('_token', this.$el.dataset.csrf || '');
+                    datos.append('token', this.$el.dataset.token || '');
+                    this.liberada = navigator.sendBeacon(this.$el.dataset.url, datos);
+                },
+
+                /** Volvió a la página desde la caché del navegador (botón Atrás): revisa la reserva. */
+                volver: function (e) {
+                    if (e && e.persisted) {
+                        this.liberada = false;
+                        this.verificar();
+                    }
+                },
+            };
+        });
+
+        /* ================================================================
          * Notificación (evento Livewire "fr-toast" con type y message)
          * ================================================================ */
         Alpine.data('frToast', function () {

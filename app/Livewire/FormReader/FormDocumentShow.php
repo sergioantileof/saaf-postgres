@@ -18,10 +18,12 @@ use App\Services\FormReader\Exceptions\FormReaderException;
 use App\Services\FormReader\FormIngestService;
 use App\Services\FormReader\Revisiones\FormReviewWorkflow;
 use App\Services\FormReader\Revisiones\ReaperturaCorreccion;
+use App\Services\FormReader\Revisiones\ReservaFormulario;
 use App\Support\FormReader\Rut;
 use App\Support\FormReader\ValidadorRut;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -67,11 +69,141 @@ class FormDocumentShow extends Component
     #[Url(as: 'pagina', except: 1)]
     public int $paginaActual = 1;
 
+    /**
+     * Identifica esta pestaña en la reserva de edición: al salir de la página sólo se libera
+     * la reserva si la última renovación fue de esta pestaña.
+     */
+    #[Locked]
+    public string $reservaToken = '';
+
     public function mount(FormDocument $document): void
     {
         $this->documentId = $document->id;
         $this->paginaActual = $this->paginaValida($this->paginaActual, $document->page_count);
         $this->cargarCampos();
+
+        // Reserva de edición: el primer usuario que abre el formulario lo toma.
+        $this->reservaToken = (string) Str::uuid();
+        if (! $document->estaBloqueado()) {
+            app(ReservaFormulario::class)->tomar($document->id, (int) auth()->id(), $this->reservaToken);
+        }
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* Reserva de edición (un usuario a la vez)                          */
+    /* ---------------------------------------------------------------- */
+
+    /**
+     * Toma o renueva la reserva antes de un cambio. Si la tiene otro usuario avisa, recarga
+     * los datos guardados (los cambios sin guardar no se aplican) y devuelve false.
+     */
+    protected function asegurarReserva(): bool
+    {
+        $estado = app(ReservaFormulario::class)->tomar($this->documentId, (int) auth()->id(), $this->reservaToken);
+
+        if ($estado['estado'] === ReservaFormulario::PROPIA) {
+            return true;
+        }
+
+        $this->cargarCampos();
+        $this->resetErrorBag();
+        $this->dispatch('fr-toast', type: 'warning', message: 'El formulario está siendo editado por '.($estado['usuario'] ?? 'otro usuario')
+            .'. Se mostrarán los datos guardados; podrá editarlo cuando quede libre.');
+
+        return false;
+    }
+
+    /**
+     * Llamado desde el navegador mientras el usuario escribe (como máximo cada 30 segundos):
+     * renueva el plazo sin volver a dibujar la página. Si otro usuario tomó el formulario,
+     * se vuelve a dibujar en modo sólo lectura.
+     *
+     * @return array{estado: string, segundos: int}
+     */
+    public function renovarReserva(): array
+    {
+        try {
+            $doc = FormDocument::select('id', 'status')->find($this->documentId);
+            if (! $doc || $doc->estaBloqueado()) {
+                return ['estado' => 'bloqueado', 'segundos' => 0];
+            }
+
+            $estado = app(ReservaFormulario::class)->tomar($this->documentId, (int) auth()->id(), $this->reservaToken);
+
+            if ($estado['estado'] === ReservaFormulario::PROPIA) {
+                $this->skipRender();
+
+                return ['estado' => $estado['estado'], 'segundos' => $estado['segundos']];
+            }
+
+            $this->asegurarReserva();
+
+            return ['estado' => $estado['estado'], 'segundos' => 0];
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Reserva: error al renovar', ['document' => $this->documentId, 'error' => $e->getMessage()]);
+            $this->skipRender();
+
+            return ['estado' => 'error', 'segundos' => 0];
+        }
+    }
+
+    /**
+     * Revisa si cambió la reserva (wire:poll mientras otro usuario lo edita o está libre, y al
+     * terminar la cuenta regresiva del dueño). Sólo vuelve a dibujar la página si cambió.
+     */
+    public function verificarReserva(string $clave = ''): void
+    {
+        try {
+            $doc = FormDocument::select('id', 'status')->find($this->documentId);
+            if ($doc && ! $doc->estaBloqueado()) {
+                $estado = app(ReservaFormulario::class)->estado($this->documentId, (int) auth()->id());
+                if ($estado['clave'] === $clave) {
+                    $this->skipRender();
+                }
+            }
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Reserva: error al verificar', ['document' => $this->documentId, 'error' => $e->getMessage()]);
+            $this->skipRender();
+        }
+    }
+
+    /** Botón "Tomar para editar" cuando el formulario quedó libre. */
+    public function tomarReserva(): void
+    {
+        try {
+            if ($this->avisarSiBloqueado(false)) {
+                return;
+            }
+
+            $anterior = app(ReservaFormulario::class)->estado($this->documentId, (int) auth()->id());
+            if (! $this->asegurarReserva()) {
+                return;
+            }
+
+            // Si el último en editarlo fue otro usuario, se muestran los datos que dejó guardados.
+            if (! $anterior['era_mia']) {
+                $this->cargarCampos();
+                $this->resetErrorBag();
+            }
+            $this->dispatch('fr-toast', type: 'success', message: 'Tomó el formulario para editarlo.');
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Reserva: error al tomar', ['document' => $this->documentId, 'error' => $e->getMessage()]);
+            $this->dispatch('fr-toast', type: 'danger', message: 'No se pudo tomar el formulario.');
+        }
+    }
+
+    /** Botón "Liberar": deja el formulario disponible para otro usuario (descarta lo no guardado). */
+    public function liberarReserva(): void
+    {
+        try {
+            app(ReservaFormulario::class)->liberar($this->documentId, (int) auth()->id());
+            $this->cargarCampos();
+            $this->resetErrorBag();
+            $this->dispatch('fr-toast', type: 'info', message: 'Liberó el formulario: otro usuario puede tomarlo.');
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Reserva: error al liberar', ['document' => $this->documentId, 'error' => $e->getMessage()]);
+            $this->dispatch('fr-toast', type: 'danger', message: 'No se pudo liberar el formulario.');
+        }
     }
 
     /* ---------------------------------------------------------------- */
@@ -318,10 +450,16 @@ class FormDocumentShow extends Component
             $this->cargarCampos();
             $this->comentarioRevision = '';
 
+            // Revisión cerrada: el formulario queda libre para el siguiente revisor
+            // (la misma persona no puede cerrar dos revisiones del documento).
+            if ($review !== null) {
+                app(ReservaFormulario::class)->liberar($document->id, (int) $userId);
+            }
+
             $mensaje = match (true) {
                 $review === null => 'Cambios guardados correctamente.',
                 $review->final   => "Revisión {$review->numero} de {$review->de} cerrada. El documento quedó finalizado y bloqueado para edición.",
-                default          => "Revisión {$review->numero} de {$review->de} cerrada. Queda pendiente la revisión ".($review->numero + 1).'.',
+                default          => "Revisión {$review->numero} de {$review->de} cerrada. Queda pendiente la revisión ".($review->numero + 1).'; el formulario quedó libre para el siguiente revisor.',
             };
             $this->dispatch('fr-toast', type: 'success', message: $mensaje);
             if ($rutInvalidos) {
@@ -582,6 +720,9 @@ class FormDocumentShow extends Component
     /** Cambia la cantidad de revisiones que necesita este documento (1..n). */
     public function cambiarRevisionesRequeridas(int $cantidad): void
     {
+        if ($this->avisarSiBloqueado()) {
+            return;
+        }
         try {
             app(FormReviewWorkflow::class)->cambiarRequeridas($this->documento(), $cantidad);
             $this->dispatch('fr-toast', type: 'info', message: "El documento requerirá {$cantidad} revisión(es).");
@@ -593,8 +734,11 @@ class FormDocumentShow extends Component
         }
     }
 
-    /** true (y avisa) si el documento ya terminó su flujo de revisiones. */
-    private function avisarSiBloqueado(): bool
+    /**
+     * true (y avisa) si el documento ya terminó su flujo de revisiones o si otro usuario lo tiene
+     * tomado para editar. Con $reserva = true además toma o renueva la reserva de este usuario.
+     */
+    private function avisarSiBloqueado(bool $reserva = true): bool
     {
         $doc = FormDocument::select('id', 'status')->find($this->documentId);
         if ($doc?->estaBloqueado()) {
@@ -603,12 +747,15 @@ class FormDocumentShow extends Component
             return true;
         }
 
-        return false;
+        return $reserva && ! $this->asegurarReserva();
     }
 
     /** Vuelve a leer el documento con Claude (reemplaza los campos actuales). */
     public function reprocesar(): void
     {
+        if ($this->avisarSiBloqueado()) {
+            return;
+        }
         try {
             app(FormIngestService::class)->reprocess($this->documento());
             $this->campos = [];
@@ -644,17 +791,23 @@ class FormDocumentShow extends Component
         $conteo = collect($this->campos)->countBy('level');
         $bloqueado = $document->estaBloqueado();
 
+        // Reserva de edición: si no es de este usuario, el formulario se muestra sólo para lectura.
+        $reserva = $bloqueado ? null : app(ReservaFormulario::class)->estado($document->id, (int) auth()->id());
+        $soloLectura = $reserva !== null && $reserva['estado'] !== ReservaFormulario::PROPIA;
+
         return view($vista, [
             'document'   => $document,
             'paginas'    => $paginas,
             'conteo'     => $conteo,
             'umbrales'   => config('form_reader.confidence'),
             'bloqueado'  => $bloqueado,
+            'reserva'    => $reserva,
+            'soloLectura' => $soloLectura,
             'revision'   => $this->datosRevision($document),
             'envioCotizacion' => $this->ultimoEnvioCotizacion($document),
             'envioHabilitado' => $bloqueado && $this->envioHabilitado(),
             'validacionJson' => $this->validacionJson($document),
-            ...($bloqueado ? ['opcionesCatalogo' => [], 'catalogoGrande' => []] : $this->opcionesCatalogo()),
+            ...(($bloqueado || $soloLectura) ? ['opcionesCatalogo' => [], 'catalogoGrande' => []] : $this->opcionesCatalogo()),
         ])
             ->layout(config('form_reader.ui.layout'))
             ->title($titulo.' · '.$document->original_name);

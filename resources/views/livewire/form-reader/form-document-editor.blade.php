@@ -22,6 +22,9 @@
     {{-- Cabecera con estado del visor, "Abrir visor" y "Vista combinada" --}}
     @include('livewire.form-reader.partials.cabecera-documento', ['modo' => 'editor'])
 
+    {{-- Reserva de edición: un solo usuario edita el formulario a la vez --}}
+    @include('livewire.form-reader.partials.reserva')
+
     {{-- Aviso cuando la ventana del visor no está abierta --}}
     <div class="fr-alert fr-alert-info fr-alert-block" x-show="visorCerrado" x-cloak>
         🖵 Las imágenes se muestran en otra ventana. Si no se abrió o la cerró, presione
