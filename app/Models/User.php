@@ -212,11 +212,18 @@ class User extends Authenticatable
         return $est;
     }
 
-    static public function actualizarDobleFactor(int $id, bool $doble_factor, string $metodo_doble_factor)
+    /**
+     * doble_factor es ENUM('0','1'): debe guardarse como texto '0'/'1'. Si se envía un número
+     * (bool false/true -> 0/1), MySQL lo interpreta como posición del ENUM (0 = valor vacío,
+     * 1 = '0') y en modo estricto falla con "Data truncated for column 'doble_factor'".
+     */
+    static public function actualizarDobleFactor(int $id, bool|int|string $doble_factor, string $metodo_doble_factor)
     {
+        $activo = in_array($doble_factor, [true, 1, '1'], true);
+
         $est = User::where('id', $id)
-                    ->update([		
-                        'doble_factor' => $doble_factor,
+                    ->update([
+                        'doble_factor' => $activo ? '1' : '0',
                         'metodo_doble_factor' => $metodo_doble_factor,
                         'updated_at' => NOW()
                     ]);
