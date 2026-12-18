@@ -5,7 +5,11 @@
     <x-web.script.meta />
     <x-web.script.css />
     @livewireStyles
-    @vite(['resources/js/echo.js'])
+    {{-- WebSocket (Laravel Echo + Reverb): sólo se carga si el broadcasting está activo.
+         Con BROADCAST_CONNECTION=null en el .env el navegador no intenta conectarse. --}}
+    @if (config('broadcasting.default') === 'reverb')
+        @vite(['resources/js/echo.js'])
+    @endif
 </head>
 
 <body onload="UTIF.replaceIMG()">

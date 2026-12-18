@@ -296,7 +296,18 @@ class RequerimientosListado extends Component
         }
     }
 
-    #[On('echo:RequerimientoNuevo,Requerimiento\NuevoRequerimientoEvent')]
+    /**
+     * Escucha el evento de nuevo requerimiento por WebSocket sólo si Reverb está activo
+     * (BROADCAST_CONNECTION=reverb). Sin Reverb no se registra: así Livewire no muestra
+     * "Laravel Echo cannot be found" en la consola.
+     */
+    protected function getListeners(): array
+    {
+        return config('broadcasting.default') === 'reverb'
+            ? ['echo:RequerimientoNuevo,Requerimiento\NuevoRequerimientoEvent' => 'actualizar']
+            : [];
+    }
+
     public function actualizar()
     {
         $this->render();
