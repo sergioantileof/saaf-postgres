@@ -53,7 +53,10 @@ class UserPerfil extends Component
         $this->name = $user->name;
         $this->rut = (!empty($user->rut)) ? $user->rut.'-'.$user->dv : NULL;
         $this->profile_photo_path = $user->profile_photo_path;
-        $this->doble_factor = $user->doble_factor;
+        // doble_factor llega de la base como texto '0'/'1'. Se convierte a booleano: el checkbox
+        // con wire:model marca cualquier valor "verdadero" en JavaScript, y el texto '0' lo es,
+        // por eso el switch aparecía activo aunque el doble factor estuviera desactivado.
+        $this->doble_factor = ((string) $user->doble_factor === '1');
         $this->metodo_doble_factor = $user->metodo_doble_factor;
         $this->google2fa_secret = $user->google2fa_secret;
 
