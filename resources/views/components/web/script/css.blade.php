@@ -1,35 +1,8 @@
 <link href="{{ asset('assets/images/brand-logos/favicon.ico') }}" type="image/x-icon" rel="icon">
-<script src="{{ asset('assets/js/main.js') }}"></script>
 <link href="{{ asset('assets/libs/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet" id="style">
-<link href="{{ asset('assets/css/datatables.min.css') }}" rel="stylesheet" type="text/css">
+<link href="{{ asset('assets/css/datatables.min.css') }}" rel="stylesheet">
 <link href="{{ asset('assets/css/icons.css') }}" rel="stylesheet">
 <link href="{{ asset('assets/libs/sweetalert2/sweetalert2.min.css') }}" rel="stylesheet">
 <link href="{{ asset('assets/css/styles.min.css') }}" rel="stylesheet" >
-<link href="{{ asset('assets/css/select2.min.css') }}" rel="stylesheet" type="text/css">
+<link href="{{ asset('assets/css/select2.min.css') }}" rel="stylesheet">
 {{-- <link href="https://cdn.ckeditor.com/ckeditor5/43.1.1/ckeditor5.css" rel="stylesheet"> --}}
-{{-- <style>
-    .custom-scrollbar-all {
-        height: 100%; /* Altura del div */
-        overflow-y: auto; /* Scroll vertical */
-    }
-
-    /* Cambiar el color de la barra (solo navegadores Webkit: Chrome, Safari, Edge) */
-    .custom-scrollbar-all::-webkit-scrollbar {
-        width: 12px; /* Ancho de la barra */
-        cursor: pointer;
-    }
-
-    .custom-scrollbar-all::-webkit-scrollbar-track {
-        background: #FFFFFF; /* Color del fondo de la barra */
-        border-radius: 10px;
-    }
-
-    .custom-scrollbar-all::-webkit-scrollbar-thumb {
-        background: #080938; /* Color de la barra (ej: azul Bootstrap) */
-        border-radius: 10px;
-    }
-
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-        background: #080938; /* Color al pasar el mouse */
-    }
-</style> --}}

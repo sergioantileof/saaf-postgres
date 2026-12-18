@@ -41,10 +41,10 @@ class ProcesosUsersCreate extends Component
     {
         $this->user = Auth::user();
         $this->resetValidation();
-        $this->procesos = Proceso::all();
-        $this->nominas = Cobro::all();
-        $this->users = User::all();
-        $this->emailsBandejas = EmailBandeja::all();
+        $this->procesos = Proceso::orderByRaw('LOWER(titulo)')->get(); // orden alfabético
+        $this->nominas = Cobro::orderByRaw('LOWER(titulo)')->get(); // orden alfabético
+        $this->users = User::orderByRaw('LOWER(name)')->orderByRaw('LOWER(lastname)')->get(); // orden alfabético
+        $this->emailsBandejas = EmailBandeja::orderByRaw('LOWER(titulo)')->get(); // orden alfabético
 
         //Inicializo en 1 = activo
         $this->estadoId = 1;

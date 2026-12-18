@@ -63,11 +63,11 @@ class ProcesosUsersListado extends Component
     public function mount()
     {
         $this->user = Auth::user();
-        $this->nominas = Cobro::all();
+        $this->nominas = Cobro::orderByRaw('LOWER(titulo)')->get(); // orden alfabético
         $this->nominasFiltros = $this->nominas;
-        $this->procesos = Proceso::all();
-        $this->users = User::all();
-        $this->emailsBandejas = EmailBandeja::all();
+        $this->procesos = Proceso::orderByRaw('LOWER(titulo)')->get(); // orden alfabético
+        $this->users = User::orderByRaw('LOWER(name)')->orderByRaw('LOWER(lastname)')->get(); // orden alfabético
+        $this->emailsBandejas = EmailBandeja::orderByRaw('LOWER(titulo)')->get(); // orden alfabético
 
         $this->procesosUsers = ProcesoUser::with(['estado', 'user', 'proceso', 'email_bandeja', 'procesousersable'])
                     ->when(!empty($this->procesoIdFiltro), fn ($query) => 

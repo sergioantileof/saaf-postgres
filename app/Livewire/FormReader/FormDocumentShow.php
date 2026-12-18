@@ -82,7 +82,7 @@ class FormDocumentShow extends Component
         $this->paginaActual = $this->paginaValida($this->paginaActual, $document->page_count);
         $this->cargarCampos();
 
-        // Reserva de edición: el primer usuario que abre el formulario lo toma.
+        // Reserva de edición: el primer usuario habilitado (proceso_users) que abre el formulario lo toma.
         $this->reservaToken = (string) Str::uuid();
         if (! $document->estaBloqueado()) {
             app(ReservaFormulario::class)->tomar($document->id, (int) auth()->id(), $this->reservaToken);
@@ -103,6 +103,20 @@ class FormDocumentShow extends Component
 
         if ($estado['estado'] === ReservaFormulario::PROPIA) {
             return true;
+        }
+
+        if ($estado['estado'] === ReservaFormulario::SIN_PERMISO) {
+            $this->dispatch('fr-toast', type: 'warning', message: 'Su usuario no está habilitado para editar formularios: sólo puede visualizarlos. '
+                .'Para habilitarlo, asígnelo al proceso '.$estado['proceso'].' en el menú Usuarios Procesos.');
+
+            return false;
+        }
+
+        if ($estado['estado'] === ReservaFormulario::ERROR) {
+            $this->dispatch('fr-toast', type: 'danger', message: 'No se pudo registrar la reserva de edición del formulario. '
+                .'Revise storage/logs/laravel.log (líneas "[FormReader] Reserva").');
+
+            return false;
         }
 
         $this->cargarCampos();
@@ -156,7 +170,7 @@ class FormDocumentShow extends Component
         try {
             $doc = FormDocument::select('id', 'status')->find($this->documentId);
             if ($doc && ! $doc->estaBloqueado()) {
-                $estado = app(ReservaFormulario::class)->estado($this->documentId, (int) auth()->id());
+                $estado = app(ReservaFormulario::class)->estadoPara($this->documentId, (int) auth()->id());
                 if ($estado['clave'] === $clave) {
                     $this->skipRender();
                 }
@@ -792,7 +806,8 @@ class FormDocumentShow extends Component
         $bloqueado = $document->estaBloqueado();
 
         // Reserva de edición: si no es de este usuario, el formulario se muestra sólo para lectura.
-        $reserva = $bloqueado ? null : app(ReservaFormulario::class)->estado($document->id, (int) auth()->id());
+        // Usuarios sin la atribución de editar (proceso_users) quedan siempre en sólo lectura.
+        $reserva = $bloqueado ? null : app(ReservaFormulario::class)->estadoPara($document->id, (int) auth()->id());
         $soloLectura = $reserva !== null && $reserva['estado'] !== ReservaFormulario::PROPIA;
 
         return view($vista, [

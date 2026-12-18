@@ -4,6 +4,7 @@ namespace App\Services\FormReader\Revisiones;
 
 use App\Models\Configuracion;
 use App\Models\FormDocumentReserva;
+use App\Models\ProcesoUser;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -19,8 +20,12 @@ use Throwable;
  * Tomar es atómico (UPDATE condicionado + índice único), así dos usuarios que entran al mismo
  * tiempo no pueden quedar ambos como dueños.
  *
- * Plazo: tabla configuraciones, grupo form_reader_reserva, atributo minutos_inactividad
- * (de la empresa del usuario). Por defecto 5 minutos.
+ * Sólo pueden tomar el formulario los usuarios habilitados en la tabla proceso_users
+ * (proceso_id configurable, estado_id = 1, empresa del usuario). El resto sólo lo visualiza.
+ *
+ * Parámetros en la tabla configuraciones, grupo form_reader_reserva (empresa del usuario):
+ *   - minutos_inactividad  Minutos sin cambios antes de liberar (1 a 120). Por defecto 5.
+ *   - proceso_editores     proceso_id de proceso_users que habilita a editar. Por defecto 50.
  */
 class ReservaFormulario
 {
@@ -28,11 +33,23 @@ class ReservaFormulario
 
     public const MINUTOS_DEFECTO = 5;
 
+    /** Proceso de proceso_users que habilita a editar si no hay configuración (50 = OCR). */
+    public const PROCESO_EDITORES_DEFECTO = 50;
+
     public const PROPIA = 'propia';
     public const OTRO = 'otro';
     public const LIBRE = 'libre';
+    /** No se pudo leer o grabar la reserva (tabla sin migrar, error de base de datos, etc.). */
+    public const ERROR = 'error';
+    /** El usuario no está habilitado en proceso_users para editar formularios. */
+    public const SIN_PERMISO = 'sin_permiso';
 
     private static ?int $minutos = null;
+
+    private static ?int $procesoEditores = null;
+
+    /** @var array<int, bool> Permiso de edición por usuario (caché de la petición). */
+    private static array $permisos = [];
 
     /**
      * Toma o renueva la reserva del documento para el usuario y devuelve el estado resultante.
@@ -42,6 +59,10 @@ class ReservaFormulario
      */
     public function tomar(int $documentoId, int $userId, ?string $token = null): array
     {
+        if (! $this->puedeEditar($userId)) {
+            return $this->sinPermiso($documentoId, $userId);
+        }
+
         try {
             $ahora = now();
             $expira = $ahora->copy()->addMinutes($this->minutos());
@@ -76,7 +97,9 @@ class ReservaFormulario
                 }
             }
         } catch (Throwable $e) {
-            Log::error('[FormReader] Reserva: error al tomar el formulario. '.$e->getMessage(), ['document' => $documentoId, 'user_id' => $userId]);
+            Log::error('[FormReader] Reserva: error al tomar el formulario. '.get_class($e).': '.$e->getMessage(), ['document' => $documentoId, 'user_id' => $userId]);
+
+            return ['estado' => self::ERROR, 'usuario' => null, 'segundos' => 0, 'minutos' => $this->minutos(), 'expira' => null, 'era_mia' => false, 'clave' => 'error'];
         }
 
         return $this->estado($documentoId, $userId);
@@ -118,10 +141,90 @@ class ReservaFormulario
                 'clave' => $reserva->user_id.'-'.$reserva->expira_at->getTimestamp(),
             ];
         } catch (Throwable $e) {
-            Log::error('[FormReader] Reserva: error al leer el estado. '.$e->getMessage(), ['document' => $documentoId]);
+            Log::error('[FormReader] Reserva: error al leer el estado. '.get_class($e).': '.$e->getMessage(), ['document' => $documentoId]);
 
-            return $base;
+            return ['estado' => self::ERROR, 'clave' => 'error'] + $base;
         }
+    }
+
+    /**
+     * Estado para mostrar en pantalla: como estado(), pero SIN_PERMISO si el usuario no está
+     * habilitado para editar (en ese caso 'editando' indica quién lo tiene tomado, si alguien).
+     *
+     * @return array<string, mixed>
+     */
+    public function estadoPara(int $documentoId, int $userId): array
+    {
+        return $this->puedeEditar($userId)
+            ? $this->estado($documentoId, $userId)
+            : $this->sinPermiso($documentoId, $userId);
+    }
+
+    /**
+     * true si el usuario está habilitado para tomar formularios y editarlos: tiene una fila activa
+     * (estado_id = 1) en proceso_users con el proceso configurado, en su empresa.
+     * Ante un error de base de datos devuelve false (nadie edita sin verificar el permiso).
+     */
+    public function puedeEditar(int $userId): bool
+    {
+        if ($userId <= 0) {
+            return false;
+        }
+
+        if (array_key_exists($userId, self::$permisos)) {
+            return self::$permisos[$userId];
+        }
+
+        try {
+            // ProcesoUser filtra por la empresa del usuario conectado.
+            $puede = ProcesoUser::where('proceso_id', $this->procesoEditores())
+                ->where('user_id', $userId)
+                ->where('estado_id', 1)
+                ->exists();
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Reserva: error al verificar el permiso de edición. '.get_class($e).': '.$e->getMessage(), ['user_id' => $userId]);
+            $puede = false;
+        }
+
+        return self::$permisos[$userId] = $puede;
+    }
+
+    /** proceso_id de proceso_users que habilita a editar formularios. */
+    public function procesoEditores(): int
+    {
+        if (self::$procesoEditores !== null) {
+            return self::$procesoEditores;
+        }
+
+        $proceso = self::PROCESO_EDITORES_DEFECTO;
+
+        try {
+            $valor = Configuracion::query()
+                ->where('grupo', self::GRUPO)
+                ->where('atributo', 'proceso_editores')
+                ->value('valor');
+
+            if (is_numeric($valor) && (int) $valor > 0) {
+                $proceso = (int) $valor;
+            }
+        } catch (Throwable $e) {
+            Log::warning('[FormReader] Reserva: no se pudo leer proceso_editores; se usa '.self::PROCESO_EDITORES_DEFECTO.'. '.$e->getMessage());
+        }
+
+        return self::$procesoEditores = $proceso;
+    }
+
+    /** Estado SIN_PERMISO, con el nombre de quien lo está editando (si alguien lo tiene tomado). */
+    private function sinPermiso(int $documentoId, int $userId): array
+    {
+        $estado = $this->estado($documentoId, $userId);
+
+        return [
+            'estado' => self::SIN_PERMISO,
+            'editando' => $estado['estado'] === self::OTRO ? $estado['usuario'] : null,
+            'proceso' => $this->procesoEditores(),
+            'clave' => 'sin-permiso',
+        ] + $estado;
     }
 
     /**

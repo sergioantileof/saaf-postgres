@@ -23,7 +23,7 @@
 <script src="https://cdn.datatables.net/buttons/2.2.3/js/buttons.html5.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script> --}}
 <!-- Select2 Cdn -->
-{{-- <script src="{{ asset('assets/js/select2.min.js') }}"></script> --}}
+<script src="{{ asset('assets/js/select2.min.js') }}"></script>
 
 <!-- Internal Select-2.js -->
 <script src="{{ asset('assets/js/select2.js') }}"></script>
@@ -41,6 +41,9 @@
 <script src="{{ asset('assets/js-app/main.js') }}"></script>
 {{-- <script src="https://cdn.ckeditor.com/ckeditor5/18.0.0/classic/ckeditor.js"></script> --}}
 
+<script src="{{ asset('assets/js/main.js') }}"></script>
 <script src="{{ asset('assets/js/UTIF.js') }}"></script>
 <script src="{{ asset('assets/js/eventos.js') }}"></script>
 <script src="{{ asset('assets/js/script.js') }}"></script>
+<script src="{{ asset('assets/js/livewire-select2.js') }}?v={{ @filemtime(public_path('assets/js/livewire-select2.js')) }}"></script>
+  

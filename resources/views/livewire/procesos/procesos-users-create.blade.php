@@ -15,58 +15,68 @@
                         <div class="row">
                             <div class="col-xl-12 my-2">
                                 <label for="userId" class="form-label">Usuario</label>
-                                <select class="form-select" wire:model="userId" {{$disabled}}>
+                                <div wire:ignore>
+                                <select class="form-select" data-buscador data-model="userId" data-disabled-model="disabled" {{$disabled}}>
                                     <option value="">Elegir...</option>
                                     @foreach($users as $user)
                                         <option value="{{$user->id}}">{{Str::ucfirst($user->name)}} {{Str::ucfirst($user->lastname)}}</option>
                                     @endforeach
                                 </select>
+                                </div>
                                 @error('userId')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>         
                             <div class="col-xl-12 my-2">
                                 <label for="nominaId" class="form-label">Nómina</label>
-                                <select class="form-select" wire:model="nominaId" {{$disabled}}>
+                                <div wire:ignore>
+                                <select class="form-select" data-buscador data-model="nominaId" data-disabled-model="disabled" {{$disabled}}>
                                     <option value="">Elegir...</option>
                                     @foreach($nominas as $nomina)
-                                        <option value="{{$nomina->id}}">{{Str::ucfirst($nomina->titulo)}}</option>
+                                        <option value="{{$nomina->id}}">{{$nomina->id}} - {{Str::ucfirst($nomina->titulo)}}</option>
                                     @endforeach
                                 </select>
+                                </div>
                                 @error('nominaId')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>
                             <div class="col-xl-12 my-2">
                                 <label for="procesoId" class="form-label">Proceso</label>
-                                <select class="form-select" wire:model="procesoId" {{$disabled}}>
+                                <div wire:ignore>
+                                <select class="form-select" data-buscador data-model="procesoId" data-disabled-model="disabled" {{$disabled}}>
                                     <option value="">Elegir...</option>
                                     @foreach($procesos as $proceso)
-                                        <option value="{{$proceso->id}}">{{Str::ucfirst($proceso->titulo)}}</option>
+                                        <option value="{{$proceso->id}}">{{$proceso->id}} - {{Str::ucfirst($proceso->titulo)}}</option>
                                     @endforeach
                                 </select>
+                                </div>
                                 @error('procesoId')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>
                             <div class="col-xl-12 my-2">
                                 <label for="emailBandejaId" class="form-label">Email Bandejas</label>
-                                <select class="form-select" wire:model="emailBandejaId" {{$disabled}}>
+                                <div wire:ignore>
+                                <select class="form-select" data-buscador data-model="emailBandejaId" data-disabled-model="disabled" {{$disabled}}>
                                     <option value="">Elegir...</option>
                                     @foreach($emailsBandejas as $emailBandeja)
                                         <option value="{{$emailBandeja->id}}">{{Str::ucfirst($emailBandeja->titulo)}}</option>
                                     @endforeach
                                 </select>
+                                </div>
                                 @error('emailBandejaId')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
                             </div>
                             <div class="col-xl-12 my-2">
                                 <label for="estadoId" class="form-label">Estado</label>
-                                <select class="form-select" wire:model="estadoId" {{$disabled}}>
+                                <div wire:ignore>
+                                <select class="form-select" data-buscador data-model="estadoId" data-disabled-model="disabled" data-allow-clear="false" {{$disabled}}>
                                     <option value="1">Activo</option>
                                     <option value="2">Inactivo</option>
                                 </select>
+                                </div>
                                 @error('estadoId')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
