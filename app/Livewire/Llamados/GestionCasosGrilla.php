@@ -22,15 +22,17 @@ class GestionCasosGrilla extends Component
 
     private int $registrosPagina = 15;
 
-    public ?int $rut;
-    public ?string $poliza;
-    public ?string $razonSocial;
+    // Las propiedades tipadas deben tener valor inicial: si no, PHP lanza
+    // "must not be accessed before initialization" al leerlas antes de que se asignen.
+    public ?int $rut = null;
+    public ?string $poliza = null;
+    public ?string $razonSocial = null;
 
     #[Url(as: 'e', except: NULL)]
-    public ?string $estado;
+    public ?string $estado = null;
 
     #[Url(as: 'm', except: NULL)]
-    public ?string $motivo;
+    public ?string $motivo = null;
 
     #[Url(as: 'ni', except: NULL)]
     public ?int $nominaId = NULL;
@@ -41,8 +43,8 @@ class GestionCasosGrilla extends Component
     public object $estados;
     public object $motivos;
     public object $nominas;
-    public ?object $subnominas;
-    public ?object $bitacoras;
+    public ?object $subnominas = null;
+    public ?object $bitacoras = null;
 
     public array $deudasIds = [];
 
@@ -51,7 +53,11 @@ class GestionCasosGrilla extends Component
 
     }
 
-    public function boot()
+    /**
+     * Listas de los filtros. booted() (y no boot()) para que en la primera carga ya estén
+     * aplicados los filtros que vienen en la URL (?ni=, ?sni=, ?e=).
+     */
+    public function booted()
     {
         $this->nominas = Cobro::where("categoria", "=", "campaña")->get();
         $this->estados = Deuda::select("deudas.estado")->distinct("deudas.estado")->orderBy("deudas.estado", "asc")->get();
@@ -121,7 +127,7 @@ class GestionCasosGrilla extends Component
     }    
 
     /* QUERIES */
-    public function generarQueryMotivos(int $nomina, ?int $subnomina, ?string $estado)
+    public function generarQueryMotivos(?int $nomina, ?int $subnomina, ?string $estado)
     {
         return Deuda::select("deudas.motivo")
                         ->when(!empty($nomina), function($query) use($nomina){
