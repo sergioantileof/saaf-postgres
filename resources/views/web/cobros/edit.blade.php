@@ -98,6 +98,7 @@
                                                 <option value="clientes-directos" @selected($cobro->categoria == "clientes-directos")>Clientes Directos</option>
                                                 <option value="colectivo" @selected($cobro->categoria == "colectivo")>Colectivo Asegurados</option>
                                                 <option value="colectivo-facturas" @selected($cobro->categoria == "colectivo-facturas")>Colectivo Facturas</option>
+                                                <option value="empresa" @selected($cobro->categoria == "digitacion")>Digitación</option>
                                                 <option value="empresa" @selected($cobro->categoria == "empresa")>Empresa</option>
                                                 <option value="empresa-apv" @selected($cobro->categoria == "empresa-apv")>Empresa APV</option>
                                                 <option value="generico" @selected($cobro->categoria == "generico")>Genérico</option>
