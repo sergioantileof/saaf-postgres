@@ -126,12 +126,15 @@
                                 <div class="col-sm-12 col-md-6 col-lg-4 my-2">
                                     <label for="input-placeholder" class="form-label">Nómina</label>
                                     <br />
-                                    <select name="cobro_id" wire:model="cobro_id" class="select-basico-multiple form-select">
+                                    {{-- Select2 con buscador: wire:ignore + data-buscador (ver public/assets/js/livewire-select2.js) --}}
+                                    <div wire:ignore>
+                                    <select name="cobro_id" class="form-select" data-buscador data-model="cobro_id" data-placeholder="Elegir nómina">
                                         <option value="">Elegir nómina</option>
                                         @foreach ($cobros as $cobro)
                                             <option value="{{ $cobro->id }}">{{ ucwords($cobro->titulo) }}</option>
                                         @endforeach
                                     </select>
+                                    </div>
                                     @error('cobro_id')
                                         <span class="text-danger">{{$message}}</span>
                                     @enderror
@@ -141,12 +144,14 @@
                                 <div class="col-sm-12 col-md-6 col-lg-4 my-2">
                                     <label for="input-placeholder" class="form-label">Cajero Principal</label>
                                     <br />
-                                    <select name="user_cajero_id" wire:model="user_cajero_id" class="select-basico-multiple form-select" required>
-                                        <option value="" selected disabled>Elegir Usuario</option>
+                                    <div wire:ignore>
+                                    <select name="user_cajero_id" class="form-select" data-buscador data-model="user_cajero_id" data-placeholder="Elegir Usuario" required>
+                                        <option value="">Elegir Usuario</option>
                                         @foreach ($users as $user)
                                             <option value="{{ $user->id }}">{{ ucwords($user->name) }} {{ ucwords($user->lastname) }}</option>
                                         @endforeach
                                     </select>
+                                    </div>
                                     @error('user_cajero_id')
                                         <span class="text-danger">{{$message}}</span>
                                     @enderror
@@ -154,12 +159,13 @@
                                 <div class="col-sm-12 col-md-6 col-lg-4 my-2">
                                     <label for="input-placeholder" class="form-label">Usuarios</label>
                                     <br />
-                                    <select name="usersCartola" wire:model="usersCartola" class="select-basico-multiple form-select" multiple>
-                                        <option value="" selected disabled>Elegir Usuarios</option>
+                                    <div wire:ignore>
+                                    <select name="usersCartola" class="form-select" data-buscador data-model="usersCartola" data-placeholder="Elegir Usuarios" multiple>
                                         @foreach ($users as $user)
                                             <option value="{{ $user->id }}">{{ ucwords($user->name) }} {{ ucwords($user->lastname) }}</option>
                                         @endforeach
                                     </select>
+                                    </div>
                                     @error('usersCartola')
                                         <span class="text-danger">{{$message}}</span>
                                     @enderror
@@ -181,15 +187,7 @@
                 Swal.fire('Mensaje', msj.titulo, 'info')
                 $('#crearUsuarioModal').modal('hide');
             });
-            
-            $(document).ready(function(){
-                $('.select-basico-multiple').select2({
-                    dropdownParent: $('#crearUsuarioModal'),
-                    placeholder: "Elegir...",
-                });
-
-            });
-            
+            // Los selects con buscador (Select2) los inicia public/assets/js/livewire-select2.js.
         </script>
     @endpush
 </div>

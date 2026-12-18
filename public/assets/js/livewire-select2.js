@@ -9,6 +9,7 @@
  *   </div>
  *
  * - data-model: propiedad Livewire que se actualiza al elegir (diferida, igual que wire:model).
+ *   En un select multiple la propiedad recibe un arreglo (vacío si no hay nada elegido).
  * - data-disabled-model: propiedad que vale 'disabled' cuando el select debe quedar deshabilitado.
  * - El contenedor con wire:ignore evita que Livewire borre el HTML que genera Select2; los
  *   valores que cambie el servidor (editar, limpiar filtros, reset) se copian al select después
@@ -35,6 +36,26 @@
         return raiz ? window.Livewire.find(raiz.getAttribute('wire:id')) : null;
     }
 
+    /** Valor del select para Livewire: arreglo en los multiple, null si está vacío. */
+    function valorSelect(el) {
+        var valor = window.jQuery(el).val();
+        if (el.multiple) {
+            return Array.isArray(valor) ? valor : [];
+        }
+        return (valor === '' || valor === undefined) ? null : valor;
+    }
+
+    /** Valor de Livewire normalizado para comparar y asignar al select. */
+    function valorServidor(el, valor) {
+        if (el.multiple) {
+            if (valor === null || valor === undefined || valor === '') {
+                return [];
+            }
+            return (Array.isArray(valor) ? valor : Object.values(valor)).map(String);
+        }
+        return (valor === null || valor === undefined) ? '' : String(valor);
+    }
+
     function iniciar(el) {
         var $el = window.jQuery(el);
         if ($el.data('select2')) {
@@ -56,8 +77,7 @@
             $el.on('change', function () {
                 var wire = componente(el);
                 if (wire && el.dataset.model) {
-                    var valor = $el.val();
-                    wire.set(el.dataset.model, (valor === '' || valor === undefined) ? null : valor, false);
+                    wire.set(el.dataset.model, valorSelect(el), false);
                 }
             });
         } catch (e) {
@@ -83,9 +103,9 @@
                 var $el = window.jQuery(el);
 
                 if (el.dataset.model) {
-                    var valor = wire.get(el.dataset.model);
-                    valor = (valor === null || valor === undefined) ? '' : String(valor);
-                    if (String($el.val() == null ? '' : $el.val()) !== valor) {
+                    var valor = valorServidor(el, wire.get(el.dataset.model));
+                    var actual = el.multiple ? valorSelect(el).map(String) : String($el.val() == null ? '' : $el.val());
+                    if (JSON.stringify(actual) !== JSON.stringify(valor)) {
                         $el.val(valor).trigger('change.select2'); // sólo redibuja Select2, no vuelve a avisar a Livewire
                     }
                 }
