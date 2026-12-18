@@ -5,7 +5,7 @@
 <!-- Bootstrap JS -->
 <script src="{{ asset('assets/libs/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
 <!-- Defaultmenu JS -->
-<script src="{{ asset('assets/js/defaultmenu.min.js') }}"></script>
+<script src="{{ asset('assets/js/defaultmenu.min.js') }}?v={{ @filemtime(public_path('assets/js/defaultmenu.min.js')) }}"></script>
 <!-- Apex Charts JS -->
 <script src="{{ asset('assets/libs/apexcharts/apexcharts.min.js') }}"></script>
 <!-- Sweetalerts JS -->

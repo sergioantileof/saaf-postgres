@@ -13,7 +13,5 @@
   }
 })();
 
-window.addEventListener('unload', () => {
-  // removing the scroll function
-  window.removeEventListener('scroll', stickyFn);
-})
+// Se eliminó el listener de "unload": Chrome lo bloquea (aviso en la consola) y además
+// stickyFn no existe fuera de la función de arriba, así que fallaba al salir de la página.

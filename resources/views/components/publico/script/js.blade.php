@@ -17,7 +17,7 @@
 <script src="{{asset('assets/libs/node-waves/waves.min.js')}}"></script>
 
 <!-- Sticky JS -->
-<script src="{{asset('assets/js/sticky.js')}}"></script>
+<script src="{{asset('assets/js/sticky.js')}}?v={{ @filemtime(public_path('assets/js/sticky.js')) }}"></script>
 
 <!-- Sweetalerts JS -->
 <script src="{{ asset('assets/libs/sweetalert2/sweetalert2.min.js') }}"></script>
