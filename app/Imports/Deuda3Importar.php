@@ -144,6 +144,7 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
         //Declaro matrices para tratamiento de validaciones
         $matrizValidacion = array();
         $fechaini = $this->ufPeriodoAnterior . "-01";
+        $fechaini = date('Y-m-d', strtotime($fechaini . ' -180 day'));
         $fechafin = $this->ufPeriodoSiguiente . "-" . $ultimoDiaPeriodoSiguiente;
         
         //Obtiene las columnas definidas con valores Fijos
@@ -739,9 +740,18 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                 }elseif($FormateoEntrada == 'ConvertirUFFecha')
                 {
                     [$indiceColumnaValor, $indiceColumnaFecha, $decimales] = explode(":", $ValorMatriz);
-                    $indiceValor = (!empty($indiceColumnaValor) && is_numeric($indiceColumnaValor)) ? $row[$indiceColumnaValor] : NULL;                    
-                    $fecha = (!empty($indiceColumnaFecha) && is_numeric($indiceColumnaFecha)) ? $row[$indiceColumnaFecha] : NULL;
+                    $indiceValor = (!empty($indiceColumnaValor) && is_numeric($indiceColumnaValor)) ? $row[$indiceColumnaValor-1] : NULL;                    
+                    $fecha = (!empty($indiceColumnaFecha) && is_numeric($indiceColumnaFecha)) ? $row[$indiceColumnaFecha-1] : NULL;
+                    
+                    if(!empty($fecha))
+                    {
+                        $fechaReeal = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($fecha);
+                        $fecha = \Carbon\Carbon::parse($fechaReeal)->format("Y-m-d");
+                    }
+
                     $valorUF = (!empty($fecha) && array_key_exists($fecha, $this->ufs)) ? $this->ufs[$fecha] : NULL;
+
+                    echo "indiceValor: $indiceValor, fecha: $fecha, valorUF: $valorUF\n";
 
                     if(!empty($valorUF))
                     {
@@ -756,7 +766,8 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
                 {
                     [$indiceColumnaFechaInicial, $sumar, $queSumar] = explode(":", $ValorMatriz);
 
-                    $indiceValor = (!empty($indiceColumnaFechaInicial) && is_numeric($indiceColumnaFechaInicial)) ? $row[$indiceColumnaFechaInicial] : NULL;                    
+                    $indiceValor = (!empty($indiceColumnaFechaInicial) && is_numeric($indiceColumnaFechaInicial)) ? $row[$indiceColumnaFechaInicial-1] : NULL;                    
+                    $sumar = (!empty($sumar) && is_numeric($sumar)) ? (int) $sumar : 0;
 
                     if(!empty($indiceValor))
                     {

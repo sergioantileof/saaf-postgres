@@ -36,7 +36,7 @@
                         <form method="POST" action="{{ route('agenda.reportes.form.proceso') }}" enctype="multipart/form-data">
                             @csrf
                             
-                            <input type="hidden" name="url" value="{{ URL::current() }}">
+                            <input type="hidden" name="url" value="{{URL::current()}}">
                             <input type="hidden" name="informeId" value="{{$informe->id}}">
 
                             <div class="row">

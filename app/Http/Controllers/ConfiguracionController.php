@@ -499,6 +499,7 @@ class ConfiguracionController extends Controller
                         'columnable_id' => $columna_ide,
                         'columnable_type' => $columnable_type,
                         'categoria' => $categoria,
+                        'empresa_id' => $empresa_id,
                         'created_at' => NOW(),
                         'updated_at' => NOW()
                     ]);

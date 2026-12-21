@@ -30,7 +30,7 @@
             </div>
         </div>
     </div>
-    <script src="{{ asset('assets/js/jquery-4.0.0.slim.min.js') }}"></script>
+    <script src="{{ asset('assets/js/jquery.4.1.min.js') }}"></script>
     <script src="{{ asset('assets/js/timer.jquery.min.js') }}"></script>
     {{-- <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-timer/1.2.0/jquery.timer.min.js"></script> --}}
     @livewireScripts

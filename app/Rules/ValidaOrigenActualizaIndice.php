@@ -8,10 +8,10 @@ use Illuminate\Contracts\Validation\ValidationRule;
 class ValidaOrigenActualizaIndice implements ValidationRule
 {
     
-    public $Origen;
-    public $FormateoEntrada;
+    public string $Origen;
+    public string $FormateoEntrada;
 
-    public function __construct($Origen, $FormateoEntrada)
+    public function __construct(string $Origen, string $FormateoEntrada)
     {
         $this->Origen = $Origen;
         $this->FormateoEntrada = $FormateoEntrada;
@@ -35,6 +35,16 @@ class ValidaOrigenActualizaIndice implements ValidationRule
             {
                 $fail('Debes configurar los valores para el procesamiento, formato de llenado: Indice:DiaUF:Decimales');
             }
+
+            if($this->FormateoEntrada == 'ConvertirUFFecha' && empty($value))
+            {
+                $fail('Debes configurar los valores para el procesamiento, formato de llenado: IndiceMonto:IndiceFechaUF:Decimales');
+            } 
+                 
+            if($this->FormateoEntrada == 'CalcularFecha' && empty($value))
+            {
+                $fail('Debes configurar los valores para el procesamiento, formato de llenado: IndiceFecha:Sumar,TipoTiempo');
+            }  
 
             if($this->FormateoEntrada == 'ConvertirCLP' && empty($value))
             {
@@ -165,7 +175,92 @@ class ValidaOrigenActualizaIndice implements ValidationRule
                 {
                     $fail('El Índice Auxiliar "'.$indiceAuxiliar.'" es erróneo, valores posibles "valor_1", "valor_2", "valor_3" o "valor_4"');
                 }                
-                
+
+            }elseif($this->FormateoEntrada == 'ConvertirUFFecha')
+            {
+
+                $formatoLlenado = "IndiceMonto:IndiceFechaUF:Decimales";
+                $indice = (isset($variables[0])) ? $variables[0] : NULL;
+                $diaUf = (isset($variables[1])) ? $variables[1] : NULL;
+                $decimales = (isset($variables[2])) ? $variables[2] : NULL;
+
+                if(empty($indice))
+                {
+                    $fail('Índice columna monto es obligatorio, formato de llenado: '.$formatoLlenado );
+                }
+
+                if(empty($diaUf))
+                {
+                    $fail('Fecha del día UF es obligatorio, formato de llenado: '.$formatoLlenado );
+                }
+
+                if(empty($decimales))
+                {
+                    $fail('Decimales es obligatorio, formato de llenado: '.$formatoLlenado );
+                }
+
+                if(!is_numeric($indice))
+                {
+                    $fail('Índice columna monto debe ser un número, formato de llenado: '.$formatoLlenado );
+                }
+
+                if(is_numeric($indice) && ($indice < 0))
+                {
+                    $fail('Índice columna monto debe ser un número mayor que cero, formato de llenado: '.$formatoLlenado );                    
+                }
+
+                if(!is_numeric($diaUf) && (strtolower($diaUf) != 'd30'))
+                {
+                    $fail('La fecha del día UF debe ser un número, formato de llenado: '.$formatoLlenado );                    
+                }
+
+                if(!is_numeric($decimales))
+                {
+                    $fail('Decimales debe ser un número, formato de llenado: '.$formatoLlenado );                    
+                }
+
+                if(is_numeric($decimales) && (($decimales <= 0) || ($decimales > 7)))
+                {
+                    $fail('Decimales debe ser un número entre 1 y 7, formato de llenado: '.$formatoLlenado );                    
+                }
+
+            }elseif($this->FormateoEntrada == 'CalcularFecha')
+            {
+
+                $formatoLlenado = "IndiceFecha:Sumar,TipoTiempo";
+                $indice = (isset($variables[0])) ? $variables[0] : NULL;
+                $sumar = (isset($variables[1])) ? $variables[1] : NULL;
+                $tipoTiempo = (isset($variables[2])) ? $variables[2] : NULL;
+
+                if(empty($indice))
+                {
+                    $fail('Índice columna monto es obligatorio, formato de llenado: '.$formatoLlenado );
+                }
+
+                if(empty($sumar))
+                {
+                    $fail('Tiempo a sumar es obligatorio, formato de llenado: '.$formatoLlenado );
+                }
+
+                if(empty($tipoTiempo))
+                {
+                    $fail('Tipo de tiempo es obligatorio, valores posibles: días, meses, años, formato de llenado: '.$formatoLlenado );
+                }
+
+                if(!is_numeric($indice))
+                {
+                    $fail('Índice columna fecha debe ser un número, formato de llenado: '.$formatoLlenado );
+                }
+
+                if(is_numeric($indice) && ($indice < 0))
+                {
+                    $fail('Índice columna fecha debe ser un número mayor que cero, formato de llenado: '.$formatoLlenado );                    
+                }
+
+                if(!is_numeric($sumar))
+                {
+                    $fail('Tiempo a sumar debe ser un número, formato de llenado: '.$formatoLlenado );                    
+                }
 
             }elseif($this->FormateoEntrada == 'ConvertirCLP')
             {

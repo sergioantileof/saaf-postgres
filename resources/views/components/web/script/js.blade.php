@@ -1,4 +1,4 @@
-<script src="{{ asset('assets/js/jquery-4.0.0.slim.min.js') }}"></script>
+<script src="{{ asset('assets/js/jquery.4.1.min.js') }}"></script>
 
 <!-- Popper JS -->
 <script src="{{ asset('assets/libs/@popperjs/core/umd/popper.min.js') }}"></script>

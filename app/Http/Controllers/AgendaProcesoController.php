@@ -38,8 +38,8 @@ class AgendaProcesoController extends Controller
                                                 ->where('columna_informe_filtros.estado_id', '=', 1)
                                                 ->get();
         $subnominas = Subnomina::where("subnominas.cobro_id", "=", $cobroId)->orderBy("subnominas.id", "desc")->get();
-
         return view('web.agenda-procesos.agenda-reportes', compact('informe', 'informeFiltros', 'cobroId', 'subnominas', 'nomina'));
+
     }
 
     public function agendaReportesProceso(Request $request)
@@ -48,20 +48,28 @@ class AgendaProcesoController extends Controller
         $idColumnaFijos = [1, 113];
 
         $agendasMatriz = [];
-        $informeId = $request->input('informeId');
-        $subnominaId = $request->input('subnomina_id');
-        $limiteDescarga = $request->input('limite_descarga');
+        $informeId = (int) $request->input('informeId');
+        $subnominaId = (int) $request->input('subnomina_id');
+        $limiteDescarga = (int) $request->input('limite_descarga');
         $volumen = (empty($limiteDescarga)) ? 25000 : $limiteDescarga;
         $matrizWhere = [];
         $informe = ColumnaInforme::find($informeId);
         $informeCobroId = $informe->cobro_id;
         $validarCamposFijos = ColumnaNomina::where("cobro_id", "=", $informeCobroId)->where("tipo", "=", "reporte")->where("origen", "!=", "fijo")->whereIn("columna_id", $idColumnaFijos)->count();
-
+        $pendientes = Deuda::where("deudas.estado_id", "=", "4")->where("deudas.cobro_id", "=", $informeCobroId)->where("deudas.subnomina_id", "=", $subnominaId)->count();
+       
         if($validarCamposFijos > 0)
         {
             
             return redirect()->route('agenda.reportes.form', $informeId)
                     ->with('mensaje', 'Existen campos configurados como valor Fijo y con origen distinto a Fijo')
+                    ->with('alerta', 'danger');
+
+        }elseif($pendientes > 0)
+        {
+            
+            return redirect()->route('agenda.reportes.form', $informeId)
+                    ->with('mensaje', 'Existen ' . $pendientes . ' registro(s) en estado pendiente, debes esperar a que se procese el poblamiento de datos.')
                     ->with('alerta', 'danger');
 
         }elseif($validarCamposFijos == 0)

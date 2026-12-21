@@ -1846,7 +1846,7 @@ class ImportadorController extends Controller
 
     public function importarDebito(int $IdAgenda, string $email_user, string|null $archivo, int $cobro_id, string $periodo, string|null $fecha_entrega = NULL, string $accion, $matrizConfig = [])
     {
-        ini_set('memory_limit', '3024M');
+        ini_set('memory_limit', '2024M');
 
         $userAgenda = AgendaProceso::getEmailUserAgendaId($IdAgenda);
         // $userEmail = $userAgenda["email"];
