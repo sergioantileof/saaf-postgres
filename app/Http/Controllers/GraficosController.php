@@ -520,7 +520,7 @@ class GraficosController extends Controller
         }else
         {
 
-            $periodoActual = (!empty($periodos->first())) ? $periodos->first()->periodo : NULL;
+            $periodoActual = (!empty($periodos->first())) ? $periodos->first()->periodo : date("Y-m-d");
             $periodoAnterior = (!empty($periodos->skip(1)->first())) ? $periodos->skip(1)->first()->periodo : date("Y-m-d");
             $periodoFiltroCall = $periodoActual;
 

@@ -63,7 +63,7 @@
             @endif
             @unless (($bloqueado ?? false) || ($soloLectura ?? false))
                 <button type="button" class="fr-btn fr-btn-sm fr-btn-soft-danger" wire:click="reprocesar"
-                        wire:confirm="Se volverá a leer el documento con Claude: se perderán las correcciones manuales y se anularán las revisiones cerradas. ¿Continuar?"
+                        wire:confirm="Se volverá a leer el documento con OCR: se perderán las correcciones manuales y se anularán las revisiones cerradas. ¿Continuar?"
                         @disabled($document->status->isInProgress())>↻ Releer</button>
             @endunless
             @if (($modo ?? 'combinado') === 'editor')

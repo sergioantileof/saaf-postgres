@@ -125,7 +125,7 @@
                         wire:click="procesar" wire:loading.attr="disabled" wire:target="procesar"
                         x-bind:disabled="subiendo">
                     <span wire:loading wire:target="procesar" class="fr-spinner"></span>
-                    Procesar {{ $this->documentos->count() }} documento(s) con Claude
+                    Procesar {{ $this->documentos->count() }} documento(s) con OCR
                 </button>
             </div>
         @endif

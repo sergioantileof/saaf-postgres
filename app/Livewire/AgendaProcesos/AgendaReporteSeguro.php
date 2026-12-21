@@ -19,6 +19,7 @@ class AgendaReporteSeguro extends Component
     public array $periodos = [];
     public int|null $anios = null;
 
+    public string $fechaUF;
     public $fecha_entrega;
     public string $proceso = "exportar-reporte-seguros";
     public $fecha_ejecucion;
@@ -50,10 +51,22 @@ class AgendaReporteSeguro extends Component
 
         $this->validate($reglas, $mensajes);
 
+        $uf = DB::table('indicadores')->where('codigo', '=', 'uf')->where('fecha', '=', $this->fechaUF)->first();
+
+        if(empty($uf))
+        {
+            $this->dispatch('alerta', titulo: 'El valor de la la UF para la fecha seleccionada no está configurada.', icono:'error');
+            return;
+        }
+
+        $fechaUf = $uf->fecha;
+        $valorUf = $uf->valor;
+
         $nominaIds = $this->nominaIds;
         $corredoresRuts = $this->corredoresRuts;
         $periodos = $this->periodos;
         $anio = $this->anios;
+        $matrizProceso = [];
 
         $polizas = Poliza::select("codigo")->where("estado_id", "=", 1)->whereIn("intermediario_rut", $corredoresRuts)->get();
         $pol = [];
@@ -98,6 +111,16 @@ class AgendaReporteSeguro extends Component
             if(!empty($anio))
             {
                 $matrizProceso['anio'] = $anio;
+            }
+
+            if(!empty($fechaUf))
+            {
+                $matrizProceso['fecha_uf'] = $fechaUf;
+            }
+
+            if(!empty($valorUf))
+            {
+                $matrizProceso['valor_uf'] = $valorUf;
             }
 
             $fecha_entrega = date("Y-m-d");

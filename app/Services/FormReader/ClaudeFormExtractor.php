@@ -140,9 +140,9 @@ class ClaudeFormExtractor
                 ->timeout((int) $cfg['timeout'])
                 ->post('/v1/messages', $payload);
         } catch (ConnectionException $e) {
-            throw new ClaudeApiException('No se pudo conectar con la API de Claude: '.$e->getMessage(), retryable: true, previous: $e);
+            throw new ClaudeApiException('No se pudo conectar con la API del OCR: '.$e->getMessage(), retryable: true, previous: $e);
         } catch (Throwable $e) {
-            throw new ClaudeApiException('Error inesperado llamando a Claude: '.$e->getMessage(), retryable: true, previous: $e);
+            throw new ClaudeApiException('Error inesperado llamando  del OCR: '.$e->getMessage(), retryable: true, previous: $e);
         }
 
         if ($response->failed()) {
@@ -151,12 +151,12 @@ class ClaudeFormExtractor
 
         $json = $response->json();
         if (! is_array($json)) {
-            throw new ClaudeApiException('La API de Claude devolvió una respuesta no JSON.', retryable: true);
+            throw new ClaudeApiException('OCR devolvió una respuesta no JSON.', retryable: true);
         }
 
         if (($json['stop_reason'] ?? null) === 'max_tokens') {
             throw new ClaudeApiException(
-                'La respuesta de Claude se cortó por max_tokens. Aumente ANTHROPIC_MAX_TOKENS o reduzca FORM_READER_PAGES_PER_REQUEST.',
+                'La respuesta de OCR se cortó por máximos. Revise FORM_READER_PAGES_PER_REQUEST.',
                 retryable: false
             );
         }
@@ -188,7 +188,7 @@ class ClaudeFormExtractor
         // 408 timeout, 409 conflicto, 429 límite de tasa, 5xx error del servidor, 529 sobrecarga.
         $retryable = in_array($status, [408, 409, 429, 500, 502, 503, 504, 529], true);
 
-        Log::warning('[FormReader] Error de la API de Claude', [
+        Log::warning('[FormReader] Error de la API de ORC', [
             'status' => $status, 'type' => $type, 'message' => $message,
             'request_id' => $response->header('request-id'),
         ]);
@@ -229,7 +229,7 @@ class ClaudeFormExtractor
             return $json;
         }
 
-        Log::warning('[FormReader] Claude no usó la herramienta ni devolvió JSON', [
+        Log::warning('[FormReader] ORC no usó la herramienta ni devolvió JSON', [
             'stop_reason' => $response['stop_reason'] ?? null,
             'texto'       => Str::limit($text, 500),
         ]);

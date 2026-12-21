@@ -175,7 +175,18 @@
                                 @error('anios')
                                     <span class="text-danger">{{$message}}</span>
                                 @enderror
-                            </div>                                                                                   
+                            </div>
+                            <div class="col-2">
+                                <label for="anios" class="form-label">Fecha UF</label>
+                                <div class="row">
+                                    <div class="col-12">
+                                        <input type="date" class="form-control" wire:model="fechaUF">
+                                    </div>
+                                </div>
+                                @error('fechaUF')
+                                    <span class="text-danger">{{$message}}</span>
+                                @enderror
+                            </div>                                                                                                               
                         </div>
                         <br>
                         <br>

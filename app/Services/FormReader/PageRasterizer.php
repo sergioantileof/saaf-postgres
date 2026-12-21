@@ -159,7 +159,7 @@ class PageRasterizer
 
             return $im->getImageBlob();
         } catch (Throwable $e) {
-            throw new FormReaderException('No se pudo preparar la imagen para Claude: '.$e->getMessage(), previous: $e);
+            throw new FormReaderException('No se pudo preparar la imagen para el OCR: '.$e->getMessage(), previous: $e);
         } finally {
             $im->clear();
         }

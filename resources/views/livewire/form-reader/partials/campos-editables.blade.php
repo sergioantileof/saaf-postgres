@@ -70,7 +70,7 @@
         @endif
 
         @if ($document->status->isInProgress())
-            <div class="fr-empty"><span class="fr-spinner"></span> Claude está leyendo el documento… esta vista se actualizará sola.</div>
+            <div class="fr-empty"><span class="fr-spinner"></span> Se está aplicando el OCR al documento… esta vista se actualizará sola.</div>
         @elseif (empty($campos))
             <div class="fr-empty">No se detectaron campos. Puede agregarlos manualmente.</div>
         @endif
