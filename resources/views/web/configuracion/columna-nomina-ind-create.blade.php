@@ -548,8 +548,7 @@
                                                                         <li><strong>StringSeparador</strong>:caracter para separar, en el ejemplo es el guión medio.</li>
                                                                         <li><strong>ValorDefault</strong>:definir un valor por defecto en caso que la columna del archivo evaluadaesté vacía.</li>
                                                                     </ol>
-                                                                </p>
-                                                                
+                                                                </p>                                                                
                                                                 <p>
                                                                     <strong>Días Entre Fechas</strong>
                                                                 </p>
@@ -588,6 +587,34 @@
                                                                         <li><strong>OperadorFiltroActual</strong>: Operador de comparación para el campo definido con anterioridad.</li>
                                                                         <li><strong>ValorFiltroActual</strong>: Condifición de comparación para el campo definido con anterioridad.</li>
                                                                     </ol>
+                                                                </p>       
+                                                                
+                                                                <p>
+                                                                    <strong>Convertir monto a UF con fecha dinámica</strong>
+                                                                </p>
+                                                                <p>
+                                                                    IndiceMonto:IndiceFechaUF:Decimales
+                                                                </p>
+                                                                <p>
+                                                                    <ol>
+                                                                        <li><strong>IndiceMonto</strong>: Índice del campo de la base que contenga el monto a convertir.</li>
+                                                                        <li><strong>IndiceFechaUF</strong>: Índice del campo de la base que contenga la fecha para la conversión.</li>
+                                                                        <li><strong>Decimales</strong>: Número de decimales para redondear el resultado.</li>
+                                                                    </ol>
+                                                                </p>
+
+                                                                <p>
+                                                                    <strong>Calcular nueva fecha sumando tramo de tiempo</strong>
+                                                                </p>
+                                                                <p>
+                                                                    IndiceFecha:Sumar:TipoTiempo
+                                                                </p>
+                                                                <p>
+                                                                    <ol>
+                                                                        <li><strong>IndiceFecha</strong>: Índice del campo de la base que contenga la fecha para la conversión.</li>
+                                                                        <li><strong>Sumar</strong>: Cantidad de tiempo a sumar.</li>
+                                                                        <li><strong>TipoTiempo</strong>: Tipo de tiempo a sumar, valores posibles (dias, meses, años).</li>
+                                                                    </ol>
                                                                 </p>
                                                             </div>
                                                         </div>
@@ -596,7 +623,7 @@
                                                         </div>
                                                     </div>
                                                 </div>
-                                            </div>
+                                            </div>                                            
                                         </div>
                                         <div class="row border my-2 py-2">
                                             <div class="col-sm-12 col-md-12 col-lg-12 my-2">

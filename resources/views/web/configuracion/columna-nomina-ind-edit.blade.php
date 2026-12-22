@@ -615,7 +615,35 @@
                                                                         <li><strong>OperadorFiltroActual</strong>: Operador de comparación para el campo definido con anterioridad.</li>
                                                                         <li><strong>ValorFiltroActual</strong>: Condifición de comparación para el campo definido con anterioridad.</li>
                                                                     </ol>
-                                                                </p>                                                                
+                                                                </p>       
+                                                                
+                                                                <p>
+                                                                    <strong>Convertir monto a UF con fecha dinámica</strong>
+                                                                </p>
+                                                                <p>
+                                                                    IndiceMonto:IndiceFechaUF:Decimales
+                                                                </p>
+                                                                <p>
+                                                                    <ol>
+                                                                        <li><strong>IndiceMonto</strong>: Índice del campo de la base que contenga el monto a convertir.</li>
+                                                                        <li><strong>IndiceFechaUF</strong>: Índice del campo de la base que contenga la fecha para la conversión.</li>
+                                                                        <li><strong>Decimales</strong>: Número de decimales para redondear el resultado.</li>
+                                                                    </ol>
+                                                                </p>
+
+                                                                <p>
+                                                                    <strong>Calcular nueva fecha sumando tramo de tiempo</strong>
+                                                                </p>
+                                                                <p>
+                                                                    IndiceFecha:Sumar:TipoTiempo
+                                                                </p>
+                                                                <p>
+                                                                    <ol>
+                                                                        <li><strong>IndiceFecha</strong>: Índice del campo de la base que contenga la fecha para la conversión.</li>
+                                                                        <li><strong>Sumar</strong>: Cantidad de tiempo a sumar.</li>
+                                                                        <li><strong>TipoTiempo</strong>: Tipo de tiempo a sumar, valores posibles (dias, meses, años).</li>
+                                                                    </ol>
+                                                                </p>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer">

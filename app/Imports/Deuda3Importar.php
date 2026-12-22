@@ -751,8 +751,6 @@ class Deuda3Importar implements ToCollection, WithBatchInserts, WithChunkReading
 
                     $valorUF = (!empty($fecha) && array_key_exists($fecha, $this->ufs)) ? $this->ufs[$fecha] : NULL;
 
-                    echo "indiceValor: $indiceValor, fecha: $fecha, valorUF: $valorUF\n";
-
                     if(!empty($valorUF))
                     {
                         $insert[$NombreCampo] = round($indiceValor / $valorUF, $decimales);                        

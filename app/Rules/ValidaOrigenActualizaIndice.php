@@ -227,7 +227,7 @@ class ValidaOrigenActualizaIndice implements ValidationRule
             }elseif($this->FormateoEntrada == 'CalcularFecha')
             {
 
-                $formatoLlenado = "IndiceFecha:Sumar,TipoTiempo";
+                $formatoLlenado = "IndiceFecha:Sumar:TipoTiempo";
                 $indice = (isset($variables[0])) ? $variables[0] : NULL;
                 $sumar = (isset($variables[1])) ? $variables[1] : NULL;
                 $tipoTiempo = (isset($variables[2])) ? $variables[2] : NULL;
