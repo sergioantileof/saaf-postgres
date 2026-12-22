@@ -4077,7 +4077,7 @@ class ExportarExcelController extends Controller
 
     public function exportarReporteSeguro(int $IdAgenda, string|null $MatrizWhere)
     {
-        ini_set('memory_limit', '8024M');
+        ini_set('memory_limit', '2024M');
 
         AgendaProceso::updateAgenda($IdAgenda, 16, 'Inicia proceso.');
 
@@ -4110,6 +4110,8 @@ class ExportarExcelController extends Controller
         $polizas = (isset($MatrizWhere->polizas)) ? $MatrizWhere->polizas : [];
         $periodos = (isset($MatrizWhere->periodos)) ? $MatrizWhere->periodos : [];
         $anio = (isset($MatrizWhere->anio)) ? $MatrizWhere->anio : NULL;
+        $fechaUf = (isset($MatrizWhere->fecha_uf)) ? $MatrizWhere->fecha_uf : NULL;
+        $valorUf = (isset($MatrizWhere->valor_uf)) ? $MatrizWhere->valor_uf : 1;
 
         $select = [
             "deudas.id", 
@@ -4403,6 +4405,8 @@ class ExportarExcelController extends Controller
                 
                 }
 
+                $montoAsegurado = round($montoAsegurado / $valorUf, 2);
+                $importePrima = round($importePrima / $valorUf, 4);
 
                 if(in_array($cobroId, $var_fecha2))
                 {
