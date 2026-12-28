@@ -8,6 +8,7 @@ use App\Models\FormCotizacionEnvio;
 use App\Models\FormDocument;
 use App\Models\FormField;
 use App\Services\FormReader\Cotizacion\CotizacionConfiguracion;
+use App\Services\FormReader\Cotizacion\EmisionPolizaApi;
 use App\Services\FormReader\Exceptions\FormReaderException;
 use App\Support\FormReader\Rut;
 use App\Support\FormReader\ValidadorRut;
@@ -18,7 +19,11 @@ use Throwable;
  * Reapertura de un formulario finalizado para corregir los errores que impidieron enviarlo a la
  * API Emisión Póliza (envío rechazado, con error o no enviado).
  *
- *  1. Verifica que el documento esté finalizado y que su último envío no haya sido exitoso.
+ *  1. Verifica que el documento esté finalizado y que su último envío permita reabrir (punto 3.4):
+ *     respuesta HTTP 4xx o 5xx, o no se pudo enviar (sin conexión, bloqueantes, configuración,
+ *     API deshabilitada, o el documento se finalizó y no tiene envíos). Con HTTP 2xx no se reabre.
+ *     Si había un reintento automático programado, se cancela: el reintento no envía un documento
+ *     que volvió a estar en revisión.
  *  2. Anula la última revisión cerrada (FormReviewWorkflow::reabrir): el documento vuelve a quedar
  *     editable en esa revisión. Al cerrarla de nuevo, la cotización se arma y se envía otra vez
  *     con el mismo IdentificadorExterno (para la API es un reintento de la misma venta).
@@ -40,13 +45,46 @@ class ReaperturaCorreccion
         }
         $ultimo = FormCotizacionEnvio::ultimoDe($document->id);
         if ($ultimo === null) {
-            return 'El documento no tiene envíos a la API Emisión Póliza.';
+            // Finalizado sin ningún envío registrado: no se pudo enviar (sólo con el envío activo).
+            return $this->envioActivo()
+                ? null
+                : 'El documento no tiene envíos a la API Emisión Póliza y el envío está deshabilitado.';
         }
-        if ($ultimo->exitoso()) {
-            return 'El documento ya fue enviado correctamente a la API Emisión Póliza.';
+        if (! $ultimo->permiteReabrir()) {
+            $http = (int) ($ultimo->http_status ?? 0);
+
+            return $http >= 200 && $http < 300
+                ? "La API Emisión Póliza recibió la cotización (HTTP {$http}): no se puede reabrir."
+                : 'El documento ya fue enviado correctamente a la API Emisión Póliza.';
         }
 
         return null;
+    }
+
+    /** true si el envío a la API Emisión Póliza está activo (api.habilitado). */
+    private function envioActivo(): bool
+    {
+        try {
+            return app(EmisionPolizaApi::class)->habilitada();
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** Cancela el reintento automático pendiente del envío (lo deja sin hora programada). */
+    private function cancelarReintento(?FormCotizacionEnvio $envio): void
+    {
+        if ($envio === null || $envio->proximo_reintento_at === null) {
+            return;
+        }
+        try {
+            $envio->forceFill([
+                'proximo_reintento_at' => null,
+                'mensaje'              => mb_substr(trim((string) $envio->mensaje).' · Reintento automático cancelado: el formulario se reabrió para corregir.', 0, 500),
+            ])->save();
+        } catch (Throwable $e) {
+            Log::warning('[FormReader] No se pudo cancelar el reintento automático al reabrir', ['envio' => $envio->id, 'error' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -63,6 +101,8 @@ class ReaperturaCorreccion
         $ultimo = FormCotizacionEnvio::ultimoDe($document->id);
         $this->flujo->reabrir($document);
         $document->refresh();
+        // El job de reintento también revisa que el documento siga finalizado; esto limpia la pantalla.
+        $this->cancelarReintento($ultimo);
 
         Log::info('[FormReader] Formulario reabierto para corregir errores de envío', [
             'document' => $document->id, 'user_id' => $userId, 'envio' => $ultimo?->id,
@@ -99,8 +139,8 @@ class ReaperturaCorreccion
 
             $fecha = now();
             $motivo = $envio
-                ? 'Último envío: '.$envio->etiqueta().($envio->mensaje ? ' – '.$envio->mensaje : '')
-                : 'Sin envíos';
+                ? 'Último envío: '.$envio->motivoReapertura().($envio->mensaje ? ' – '.$envio->mensaje : '')
+                : 'Sin envíos: el formulario se finalizó y la cotización no se envió.';
             $texto = '<p>El formulario <strong>'.e($document->original_name).'</strong> (Id '.$document->id.') fue reabierto por <strong>'
                 .e($usuario).'</strong> el '.$fecha->format('d-m-Y H:i').' para corregir errores.</p>'
                 .'<p>'.e($motivo).'</p>'

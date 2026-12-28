@@ -157,7 +157,7 @@
                             $esUltimo = ($ultimoPorDocumento[$envio->form_document_id] ?? null) == $envio->id;
                             $puedeReenviar = $esUltimo && $api['habilitado'] && ! $envio->exitoso()
                                 && $envio->document && $envio->document->estaBloqueado();
-                            $puedeReabrir = $esUltimo && ! $envio->exitoso() && $envio->document && $envio->document->estaBloqueado();
+                            $puedeReabrir = $esUltimo && $envio->permiteReabrir() && $envio->document && $envio->document->estaBloqueado();
                             $json = $envio->payload ? json_decode($envio->payload, true) : null;
                             $respuesta = $envio->respuesta;
                             $respuestaJson = $respuesta ? json_decode($respuesta, true) : null;

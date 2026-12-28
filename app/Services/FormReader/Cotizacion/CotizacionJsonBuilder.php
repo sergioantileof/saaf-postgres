@@ -50,12 +50,278 @@ class CotizacionJsonBuilder
     /** Campo "Indice Empresa" del documento (null en documentos anteriores a ese campo). */
     private ?FormField $campoIndiceEmpresa = null;
 
+    /**
+     * Todos los campos del último armado (también los vacíos), para ubicar la página de cada
+     * error o aviso (paginasDeMensajes()).
+     *
+     * @var array<int, array{key: string, norm: string, value: string, page: int}>
+     */
+    private array $todosCampos = [];
+
     public function __construct(
         private readonly CatalogoMatcher $matcher,
         private readonly FormCatalogResolver $resolver,
         private readonly CotizacionConfiguracion $configuracion,
         private readonly CatalogoRepositorio $repositorio,
     ) {
+    }
+
+    /**
+     * Campos de la pantalla de revisión (arrays key/value/page/catalogo_id/id, en el orden en que se
+     * muestran) como FormField sin guardar, para armar() en vivo. No toca la base de datos.
+     *
+     * @return array<int, FormField>
+     */
+    public static function camposDePantalla(array $campos): array
+    {
+        $lista = [];
+        $posicion = 0;
+        foreach ($campos as $c) {
+            $f = new FormField;
+            $f->forceFill([
+                'id'          => $c['id'] ?? null,
+                'key'         => trim((string) ($c['key'] ?? '')),
+                'value'       => (string) ($c['value'] ?? ''),
+                'page_number' => (int) ($c['page'] ?? 0),
+                'position'    => $posicion++,
+                'catalogo_id' => ($c['catalogo_id'] ?? '') !== '' ? (string) $c['catalogo_id'] : null,
+            ]);
+            $lista[] = $f;
+        }
+
+        return $lista;
+    }
+
+    /**
+     * Ruta del JSON (o etiqueta del mensaje) → datos de configuraciones cuyos campos la originan.
+     * Se usa para ubicar en qué página del formulario está cada error o aviso.
+     */
+    private const DATOS_POR_RUTA = [
+        'fechacotizacion'             => ['fecha_cotizacion'],
+        'idoperaciones'               => ['id_operaciones'],
+        'tipoventaid'                 => ['tipo_venta'],
+        'tipoflujoid'                 => ['tipo_flujo', 'plan'],
+        'agenteid'                    => ['agente', 'agente_codigo'],
+        'rutagente'                   => ['agente', 'agente_codigo'],
+        'consentimientosegundapoliza' => ['consentimiento_segunda_poliza'],
+        'titular rut'                 => ['titular_rut'],
+        'titular numerodocumento'     => ['titular_documento'],
+        'titular nombre'              => ['titular_nombres', 'titular_nombre_completo'],
+        'titular apellidopaterno'     => ['titular_apellido_paterno', 'titular_nombre_completo'],
+        'titular apellidomaterno'     => ['titular_apellido_materno', 'titular_nombre_completo'],
+        'titular fechanacimiento'     => ['titular_fecha_nacimiento'],
+        'titular sexo'                => ['titular_sexo'],
+        'titular estadocivil'         => ['titular_estado_civil'],
+        'titular ocupacion'           => ['titular_ocupacion'],
+        'cotizacion capital'          => ['capital'],
+        'cotizacion prima'            => ['prima'],
+        'cotizacion plan'             => ['plan'],
+        'cotizacion tipoplanid'       => ['tipo_plan', 'plan'],
+        'cotizacion coberturas'       => ['cobertura'],
+        'dpsoncologica'               => ['plan'],
+        'datoscontacto email'         => ['email'],
+        'datoscontacto telefono'      => ['telefono'],
+        'direccion calle'             => ['calle'],
+        'direccion numero'            => ['numero', 'calle'],
+        'direccion comuna'            => ['comuna'],
+        'direccion region'            => ['region', 'comuna'],
+        'direccion'                   => ['calle', 'comuna'],
+        'viacobro tipovia'            => ['forma_pago'],
+        'viacobro bancoid'            => ['banco'],
+        'viacobro numerocuenta'       => ['numero_cuenta'],
+        'viacobro numeroempleado'     => ['numero_empleado'],
+        'viacobro indice'             => ['indice_empleador', 'rut_empleador'],
+        'viacobro'                    => ['rut_empleador'],
+    ];
+
+    /**
+     * Páginas del formulario de cada mensaje (bloqueante o aviso) del último armado, para que el
+     * revisor sepa dónde mirar. Se buscan, en este orden:
+     *  1. el campo citado entre comillas (nombre o valor) en el mensaje;
+     *  2. la fila del grupo ("Beneficiario 2: …", "Dependiente 1: …"), y su columna si se nombra;
+     *  3. el dato de la ruta del JSON ("Cotizacion.Prima", "Falta el dato Titular.Rut").
+     * Se consideran también los campos vacíos ("Falta el dato…" apunta al campo sin valor).
+     *
+     * @param  array<int, string>  $mensajes
+     * @return array<int, array<int, int>>  [índice del mensaje => páginas ordenadas]
+     */
+    public function paginasDeMensajes(array $mensajes): array
+    {
+        $resultado = [];
+        foreach ($mensajes as $i => $mensaje) {
+            try {
+                $resultado[$i] = $this->paginasDeMensaje((string) $mensaje);
+            } catch (Throwable) {
+                $resultado[$i] = [];
+            }
+        }
+
+        return $resultado;
+    }
+
+    /** @return array<int, int> */
+    private function paginasDeMensaje(string $mensaje): array
+    {
+        $campos = $this->todosCampos;
+        // Texto antes del primer ":" (o tras "Falta el dato"): "Beneficiario 1", "Cotizacion.Prima"…
+        $prefijo = preg_match('/^falta el dato\s+([^\s.,;]+(?:\.[^\s.,;]+)*)/iu', $mensaje, $m)
+            ? $m[1]
+            : (string) strtok($mensaje, ':');
+        $ruta = Texto::normalizar(str_replace('.', ' ', $prefijo));
+
+        // 1) Citas entre comillas que corresponden a un nombre o valor de campo.
+        $citados = [];
+        if (preg_match_all('/"([^"]{2,200})"/u', $mensaje, $mm)) {
+            foreach ($mm[1] as $cita) {
+                $n = Texto::normalizar($cita);
+                $nSinIndice = Texto::normalizar(explode('/', $cita)[0]);
+                if (mb_strlen($n) < 3) {
+                    continue;
+                }
+                foreach ($campos as $k => $c) {
+                    $v = Texto::normalizar($c['value']);
+                    if ($c['norm'] === $n || ($v !== '' && ($v === $n || Texto::normalizar(explode('/', $c['value'])[0]) === $nSinIndice))) {
+                        $citados[$k] = $c;
+                    }
+                }
+            }
+        }
+
+        // 2) Fila de un grupo: "Beneficiario 2", "Dependiente 1".
+        $grupo = null;
+        $fila = null;
+        if (preg_match('/^(beneficiario|dependiente)s?\s+(\d+)/u', Texto::normalizar($prefijo), $g)) {
+            $grupo = $g[1] === 'beneficiario' ? 'beneficiarios' : 'dependientes';
+            $fila = (int) $g[2];
+        } elseif (str_starts_with($ruta, 'beneficiarios')) {
+            $grupo = 'beneficiarios';
+        }
+        $delGrupo = [];
+        if ($grupo !== null) {
+            $patrones = (array) ($this->cfg['grupos'][$grupo] ?? []);
+            foreach ($campos as $k => $c) {
+                if (! $this->calzaAlguno($c['norm'], $patrones)) {
+                    continue;
+                }
+                if ($fila !== null) {
+                    $n = preg_match('/\bfila (\d+)\b/', $c['norm'], $mf) || preg_match('/\b(?:dependientes?|asegurados?|cargas?|beneficiarios?)\s+(\d+)\b/', $c['norm'], $mf)
+                        ? (int) $mf[1] : null;
+                    if ($n !== $fila) {
+                        continue;
+                    }
+                }
+                $delGrupo[$k] = $c;
+            }
+            // Si el mensaje nombra la columna (FechaNacimiento, Rut, porcentaje…), sólo esa.
+            $columna = $this->columnaDeMensaje($mensaje);
+            if ($columna !== null) {
+                $patronesCol = (array) ($this->cfg['columnas_grupo'][$columna] ?? []);
+                $soloColumna = array_filter($delGrupo, fn ($c) => $this->calzaAlguno(Texto::normalizar(FormCatalogResolver::ultimaParte($c['key'])), $patronesCol)
+                    || ($columna === 'porcentaje' && str_contains(FormCatalogResolver::ultimaParte($c['key']), '%')));
+                $delGrupo = $soloColumna ?: $delGrupo;
+            }
+            // Las citas ambiguas (mismo valor en beneficiario y dependiente) se quedan con las del grupo.
+            if ($citados !== [] && ($comunes = array_intersect_key($citados, $delGrupo)) !== []) {
+                $citados = $comunes;
+            }
+        }
+
+        $elegidos = $citados ?: $delGrupo;
+
+        // 3) Declaración de salud: previsión/tramo o las preguntas nombradas ("pregunta A").
+        if ($elegidos === [] && str_starts_with($ruta, 'respuestasdss')) {
+            $texto = Texto::normalizar($mensaje);
+            if (preg_match('/prevision|tramo|salud|isapre|fonasa/', $texto)) {
+                $elegidos = $this->camposDelDato('prevision', $campos) + $this->camposDelDato('tramo_fonasa', $campos);
+            } elseif (preg_match('/preguntas?\s+([A-Z0-9][A-Z0-9 ,y]*)/u', $mensaje, $mp)) {
+                $nombradas = array_filter(array_map('trim', preg_split('/[,\s]+|\by\b/u', $mp[1]) ?: []));
+                foreach ((array) ($this->cfg['dss']['preguntas'] ?? []) as $pregunta) {
+                    if (! in_array((string) ($pregunta['letra'] ?? ''), $nombradas, true) && ! in_array((string) ($pregunta['id'] ?? ''), $nombradas, true)) {
+                        continue;
+                    }
+                    foreach ($campos as $k => $c) {
+                        if ($this->calzaAlguno($c['norm'], (array) ($pregunta['patrones'] ?? []))) {
+                            $elegidos[$k] = $c;
+                        }
+                    }
+                }
+            }
+
+            return $this->paginasOrdenadas($elegidos);   // una pregunta que no está en el formulario no tiene página
+        }
+
+        // 4) Dato de la ruta del JSON.
+        if ($elegidos === []) {
+            foreach (self::DATOS_POR_RUTA as $clave => $datos) {
+                if ($ruta === $clave || str_starts_with($ruta, $clave.' ')) {
+                    foreach ($datos as $dato) {
+                        $elegidos += $this->camposDelDato($dato, $campos);
+                    }
+                    if ($elegidos !== []) {
+                        break;
+                    }
+                }
+            }
+        }
+
+        return $this->paginasOrdenadas($elegidos);
+    }
+
+    /** @return array<int, int> páginas distintas, ordenadas (máximo 5) */
+    private function paginasOrdenadas(array $campos): array
+    {
+        $paginas = array_values(array_unique(array_filter(array_map(fn ($c) => (int) $c['page'], $campos))));
+        sort($paginas);
+
+        return array_slice($paginas, 0, 5);
+    }
+
+    /** Columna de grupo que nombra el mensaje ("FechaNacimiento" → fecha_nacimiento). */
+    private function columnaDeMensaje(string $mensaje): ?string
+    {
+        $t = Texto::normalizar($mensaje);
+
+        return match (true) {
+            str_contains($t, 'fechanacimiento') || str_contains($t, 'fecha de nacimiento') => 'fecha_nacimiento',
+            str_contains($t, 'porcentaje')                                                => 'porcentaje',
+            str_contains($t, 'parentesco')                                                => 'parentesco',
+            str_contains($t, 'sexo')                                                      => 'sexo',
+            (bool) preg_match('/\brut\b/', $t)                                           => 'rut',
+            str_contains($t, 'nombre') || str_contains($t, 'apellido')                    => 'nombre',
+            str_contains($t, 'email') || str_contains($t, 'correo')                       => 'email',
+            str_contains($t, 'telefono')                                                  => 'telefono',
+            default                                                                       => null,
+        };
+    }
+
+    /**
+     * Campos (también vacíos) que calzan con los patrones de un dato de configuraciones.
+     *
+     * @return array<int, array{key: string, norm: string, value: string, page: int}>
+     */
+    private function camposDelDato(string $dato, array $campos): array
+    {
+        $def = $this->cfg['datos'][$dato] ?? null;
+        if (! is_array($def)) {
+            return [];
+        }
+        $excluir = (array) ($def['excluir'] ?? []);
+        if ($def['titular'] ?? false) {
+            $excluir = array_merge($excluir, (array) ($this->cfg['excluir_titular'] ?? []));
+        }
+        $encontrados = [];
+        foreach ((array) ($def['patrones'] ?? []) as $patron) {
+            foreach ($campos as $k => $c) {
+                if ($c['norm'] !== '' && FormCatalogResolver::calza($c['norm'], (string) $patron) && ! $this->calzaAlguno($c['norm'], $excluir)) {
+                    $encontrados[$k] = $c;
+                }
+            }
+            if ($encontrados !== []) {
+                break;   // el primer patrón que encuentra algo manda (como campo())
+            }
+        }
+
+        return $encontrados;
     }
 
     /** JSON Cotización (descarga JSON/Excel y envío a la API). */
@@ -70,15 +336,27 @@ class CotizacionJsonBuilder
      *   bloqueantes → datos que hay que corregir antes de enviar a la API.
      *   avisos      → observaciones que no impiden el envío.
      *
+     * Con $campos (FormField sin guardar, ver camposDePantalla()) se arma con lo que el revisor tiene
+     * en pantalla en vez de lo guardado: validación en vivo del editor (punto 3.5).
+     *
+     * @param  iterable<FormField>|null  $campos
      * @return array{json: array, bloqueantes: array<int, string>, avisos: array<int, string>}
      */
-    public function armar(FormDocument $document): array
+    public function armar(FormDocument $document, ?iterable $campos = null): array
     {
         // Parámetros desde la tabla configuraciones (antes config/form_reader_cotizacion.php).
         $this->cfg = $this->configuracion->cargar();
         $this->avisos = [];
         $this->bloqueantes = [];
-        $todos = $document->fields()->orderBy('page_number')->orderBy('position')->get();
+        $todos = $campos !== null
+            ? collect($campos)->values()
+            : $document->fields()->orderBy('page_number')->orderBy('position')->get();
+        $this->todosCampos = $todos->map(fn (FormField $f) => [
+            'key'   => (string) $f->key,
+            'norm'  => Texto::normalizar($f->key),
+            'value' => (string) $f->value,
+            'page'  => (int) ($f->page_number ?? 0),
+        ])->values()->all();
         // Campo adicional "Indice Empresa" (aunque esté vacío): define ViaCobro.Indice.
         $this->campoIndiceEmpresa = $todos->first(fn (FormField $f) => IndiceEmpresa::esCampo($f->key));
         $this->campos = $todos
@@ -99,9 +377,9 @@ class CotizacionJsonBuilder
         if ($fechaLeida === null) {
             $this->avisos[] = 'FechaCotizacion: no se leyó en el formulario; se usó la fecha de carga del documento.';
         } elseif ($fechaLeida->greaterThan(CarbonImmutable::now()->startOfDay())) {
-            $this->avisos[] = 'FechaCotizacion: '.$fechaLeida->format('d-m-Y').' es una fecha futura; revise el formulario.';
+            $this->avisos[] = 'FechaCotizacion: '.$fechaLeida->format('d/m/Y').' es una fecha futura; revise el formulario.';
         } elseif ($fechaLeida->lessThan(CarbonImmutable::now()->subYear()->startOfDay())) {
-            $this->avisos[] = 'FechaCotizacion: '.$fechaLeida->format('d-m-Y').' tiene más de un año de antigüedad; revise el formulario.';
+            $this->avisos[] = 'FechaCotizacion: '.$fechaLeida->format('d/m/Y').' tiene más de un año de antigüedad; revise el formulario.';
         }
         $fechaCotizacion = $fechaLeida ?? CarbonImmutable::parse($document->created_at ?? 'now')->startOfDay();
 
@@ -141,7 +419,7 @@ class CotizacionJsonBuilder
                 ?? $this->entero($defecto['TipoFlujoID'] ?? null),
             'TipoVentaID'                 => $this->idCatalogo('tipo_venta', 'tipo_venta') ?? $this->entero($defecto['TipoVentaID'] ?? null),
             'AgenteID'                    => $this->entero($agente['id'] ?? null),
-            'IdOperaciones'               => $this->entero($this->valor('id_operaciones')) ?? $this->entero($defecto['IdOperaciones'] ?? null),
+            'IdOperaciones'               => $this->enteroLeido($this->valor('id_operaciones'), 'IdOperaciones') ?? $this->entero($defecto['IdOperaciones'] ?? null),
             'RutAgente'                   => $this->entero($agente['fila']['valor_2'] ?? null),
             'RutDvAgente'                 => $agente['fila']['valor_3'] ?? null,
             'FechaCotizacion'             => $this->iso($fechaCotizacion),
@@ -162,10 +440,11 @@ class CotizacionJsonBuilder
                 'Ocupacion'         => $this->ocupacion($ocupacion),
             ],
             'Cotizacion' => [
-                'Capital'                 => $this->entero($this->valor('capital')), // sólo los dígitos: "25.000." → 25000
+                // Número con formato chileno: "25.000." → 25000; "25.000,50" → bloqueante (la API recibe enteros).
+                'Capital'                 => $this->enteroLeido($this->valor('capital'), 'Cotizacion.Capital'),
                 'Plan'                    => $plan,
                 'AseguradosDependientes'  => array_map(fn ($d) => $d['asegurado'], $dependientes),
-                'Prima'                   => $this->numero($this->valor('prima')),
+                'Prima'                   => $this->decimalLeido($this->valor('prima'), 'Cotizacion.Prima'),
                 'TipoPlanID'              => $this->idCatalogo('tipo_plan', 'tipo_plan')
                     ?? $this->entero($planCfg['TipoPlanID'] ?? null)
                     ?? $this->entero($defecto['TipoPlanID'] ?? null),
@@ -426,10 +705,10 @@ class CotizacionJsonBuilder
             'TipoVia'        => $this->tipo($tipo),
             'Rut'            => $rut,
             'RutDv'          => $dv,
-            'BancoID'        => $this->entero($this->valor('banco')) ?? 0, // catálogo de bancos pendiente: sólo si se escribió el código
+            'BancoID'        => $this->enteroLeido($this->valor('banco'), 'ViaCobro.BancoID') ?? 0, // catálogo de bancos pendiente: sólo si se escribió el código
             'NumeroCuenta'   => $this->valor('numero_cuenta'),
             'Indice'         => $indice,
-            'NumeroEmpleado' => $this->entero($this->valor('numero_empleado')) ?? 0,
+            'NumeroEmpleado' => $this->enteroLeido($this->valor('numero_empleado'), 'ViaCobro.NumeroEmpleado') ?? 0,
         ];
     }
 
@@ -479,7 +758,7 @@ class CotizacionJsonBuilder
                 }
                 if ($fila === null) {
                     $indices = implode(', ', array_map(fn ($f) => (int) $f['valor_2'], $filas));
-                    $this->viaCobroFueraDeCatalogo("ViaCobro: el RUT {$rutTexto} existe en el catálogo via_cobro, pero no con el índice {$indice} (índices de la empresa: {$indices}).");
+                    $this->viaCobroFueraDeCatalogo("ViaCobro: el RUT \"{$rutTexto}\" existe en el catálogo via_cobro, pero no con el índice {$indice} (índices de la empresa: {$indices}).");
                 }
             } elseif (count($filas) === 1) {
                 $fila = $filas[0];
@@ -496,7 +775,7 @@ class CotizacionJsonBuilder
                 $indice = 1;
             }
         } elseif ($rut !== null) {
-            $this->viaCobroFueraDeCatalogo("ViaCobro: el RUT {$rutTexto} no existe en el catálogo de vía de cobro (via_cobro); revise el RUT de la empresa.");
+            $this->viaCobroFueraDeCatalogo("ViaCobro: el RUT \"{$rutTexto}\" no existe en el catálogo de vía de cobro (via_cobro); revise el RUT de la empresa.");
         }
 
         if ($fila !== null) {
@@ -1618,6 +1897,8 @@ class CotizacionJsonBuilder
         if ($valor === null) {
             return null;
         }
+        // Cierre de monto chileno ".-" ("$ 22.976.-" → "22.976"): no es un signo negativo.
+        $valor = preg_replace('/[.,]\s*-+\s*$/u', '', trim($valor)) ?? $valor;
         // Sin puntos o comas sueltos al final o al inicio ("18.128." → "18.128").
         $v = trim(preg_replace('/[^0-9,.\-]/', '', $valor) ?? '', '.,');
         if ($v === '' || ! preg_match('/\d/', $v)) {
@@ -1634,6 +1915,77 @@ class CotizacionJsonBuilder
         $n = (float) $v;
 
         return floor($n) == $n ? (int) $n : $n;
+    }
+
+    /**
+     * Entero escrito en el formulario (punto 2.5). Antes se borraba todo lo que no era dígito
+     * ("25.000,50" → 2500050); ahora se lee como número con formato chileno:
+     *   "25.000" / "25.000." / "$ 25.000" / "25000" → 25000
+     *   "25.000,00"                                  → 25000
+     *   "25.000,50" / "25,5"                         → bloqueante: la API recibe un entero
+     *   "-5"                                         → bloqueante: no puede ser negativo
+     *   texto sin número ("no aplica")               → bloqueante: no es un número
+     * Un valor que sólo es "0" se devuelve como 0 (las reglas de la guía deciden si sirve).
+     */
+    private function enteroLeido(?string $valor, string $dato): ?int
+    {
+        $n = $this->numeroLeido($valor, $dato);
+        if ($n === null) {
+            return null;
+        }
+        if (is_float($n)) {
+            $this->bloquear("{$dato}: \"{$valor}\" tiene decimales; la API recibe un número entero.");
+
+            return (int) round($n);
+        }
+
+        return $n;
+    }
+
+    /** Decimal escrito en el formulario (Prima): mismo lector, admite decimales (máx. 2). */
+    private function decimalLeido(?string $valor, string $dato): int|float|null
+    {
+        $n = $this->numeroLeido($valor, $dato);
+        if (is_float($n) && round($n, 2) != $n) {
+            $this->avisos[] = "{$dato}: \"{$valor}\" tiene más de 2 decimales; se redondeó a ".number_format($n, 2, ',', '.').'.';
+
+            return round($n, 2);
+        }
+
+        return $n;
+    }
+
+    /** Número leído con validación de signo y de contenido (ver enteroLeido()). */
+    private function numeroLeido(?string $valor, string $dato): int|float|null
+    {
+        if ($valor === null || trim($valor) === '') {
+            return null;
+        }
+        if (! preg_match('/\d/', $valor)) {
+            $this->bloquear("{$dato}: \"{$valor}\" no es un número.");
+
+            return null;
+        }
+        // Dos números separados ("25.000 / 30.000") o letras mezcladas con dígitos ("25O00").
+        $sinMoneda = preg_replace('/\b(uf|clp|pesos?|us\$|usd)\b|\$/iu', '', $valor) ?? $valor;
+        if (preg_match('/\d[\s.,]*[^\d\s.,\-]+[\s.,]*\d/u', $sinMoneda) || preg_match('/\d\s+\d/u', trim($sinMoneda))) {
+            $this->bloquear("{$dato}: \"{$valor}\" no es un número válido (hay letras o espacios entre los dígitos).");
+
+            return null;
+        }
+        $n = $this->numero($valor);
+        if ($n === null) {
+            $this->bloquear("{$dato}: \"{$valor}\" no es un número válido.");
+
+            return null;
+        }
+        if ($n < 0) {
+            $this->bloquear("{$dato}: \"{$valor}\" no puede ser negativo.");
+
+            return null;
+        }
+
+        return $n;
     }
 
     private function textoNumero(int|float $n): string

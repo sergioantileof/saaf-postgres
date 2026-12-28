@@ -41,8 +41,8 @@
                     <span wire:loading wire:target="reenviarCotizacion">Enviando…</span>
                 </button>
             @endif
-            {{-- Envío fallido o no enviado: reabrir el formulario para corregir los errores. --}}
-            @if (($bloqueado ?? false) && ($envioCotizacion ?? null) && ! $envioCotizacion->exitoso())
+            {{-- Reabrir para corregir (punto 3.4): respuesta 4xx/5xx o no se pudo enviar. Con 2xx no. --}}
+            @if (($bloqueado ?? false) && (($envioCotizacion ?? null) ? $envioCotizacion->permiteReabrir() : ($envioHabilitado ?? false)))
                 @can('nominas.digitacion.reabrir.formulario')
                     <button type="button" class="fr-btn fr-btn-sm fr-btn-soft-info" wire:click="reabrirParaCorregir"
                             wire:loading.attr="disabled" wire:target="reabrirParaCorregir"

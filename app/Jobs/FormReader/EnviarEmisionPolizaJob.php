@@ -61,6 +61,15 @@ class EnviarEmisionPolizaJob implements ShouldQueue
             return;
         }
 
+        // Se reabrió para corregir (punto 3.4) mientras esperaba: se enviará al cerrar la revisión.
+        if (! $document->estaBloqueado()) {
+            Log::info('[FormReader] API Emisión Póliza: reintento descartado (el formulario se reabrió para corregir)', [
+                'document_id' => $document->id, 'intento' => $intento,
+            ]);
+
+            return;
+        }
+
         $ultimo = FormCotizacionEnvio::ultimoDe($document->id);
 
         // Ya quedó enviado (por ejemplo, un reenvío manual mientras esperaba en la cola).

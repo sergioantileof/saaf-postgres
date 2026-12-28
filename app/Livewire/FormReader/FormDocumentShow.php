@@ -22,6 +22,7 @@ use App\Services\FormReader\Revisiones\ReaperturaCorreccion;
 use App\Services\FormReader\Revisiones\ReservaFormulario;
 use App\Support\FormReader\Rut;
 use App\Support\FormReader\CamposDuplicados;
+use App\Support\FormReader\MensajesPorCampo;
 use App\Support\FormReader\ValidadorFecha;
 use App\Support\FormReader\ValidadorRut;
 use Illuminate\Support\Facades\DB;
@@ -278,6 +279,9 @@ class FormDocumentShow extends Component
                 // Fechas en pantalla con un solo formato: dd/mm/aaaa (punto 2.3). Si el valor guardado
                 // es la misma fecha escrita de otra forma, al guardar no cuenta como corrección.
                 'value'          => ValidadorFecha::esCampoFecha($f->key) ? ValidadorFecha::formatear((string) $f->value) : (string) $f->value,
+                // Lo guardado, para saber en pantalla qué se corrigió y aún no se guarda (punto 3.5).
+                'guardado'       => (string) $f->value,
+                'guardado_key'   => (string) $f->key,
                 'page'           => $f->page_number,
                 'confidence'     => $f->confidence,
                 'legible'        => $f->legible,
@@ -1038,14 +1042,56 @@ class FormDocumentShow extends Component
             return null;
         }
         try {
-            $armado = app(CotizacionJsonBuilder::class)->armar($document);
+            // Validación en vivo (punto 3.5): se arma con lo que está en pantalla, sin guardar.
+            // Los campos se actualizan al salir de cada uno (wire:model.blur), así el panel y las
+            // marcas de cada campo reflejan la corrección apenas se escribe.
+            $builder = app(CotizacionJsonBuilder::class);
+            $armado = $builder->armar($document, CotizacionJsonBuilder::camposDePantalla($this->campos));
 
-            return ['bloqueantes' => $armado['bloqueantes'], 'avisos' => $armado['avisos']];
+            return [
+                'bloqueantes' => $armado['bloqueantes'],
+                'avisos'      => $armado['avisos'],
+                // Página del formulario de cada error y aviso, para orientar al revisor.
+                'paginasBloqueantes' => $builder->paginasDeMensajes($armado['bloqueantes']),
+                'paginasAvisos'      => $builder->paginasDeMensajes($armado['avisos']),
+                'porCampo'    => MensajesPorCampo::relacionar($this->campos, $armado['bloqueantes'], $armado['avisos']),
+                'sinGuardar'  => $this->hayCambiosSinGuardar(),
+            ];
         } catch (Throwable $e) {
             Log::warning('[FormReader] No se pudo validar el JSON de cotización', ['document' => $document->id, 'error' => $e->getMessage()]);
 
             return null;
         }
+    }
+
+    /** true si algún campo en pantalla difiere de lo guardado (o hay campos nuevos o eliminados). */
+    private function hayCambiosSinGuardar(): bool
+    {
+        if ($this->eliminados !== []) {
+            return true;
+        }
+        foreach ($this->campos as $c) {
+            if (self::campoCambiado($c)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** true si el campo en pantalla no es igual a lo guardado (campo nuevo, nombre o valor distinto). */
+    public static function campoCambiado(array $c): bool
+    {
+        if (empty($c['id']) || ! array_key_exists('guardado', $c)) {
+            return trim((string) ($c['value'] ?? '')) !== '';   // campo nuevo: cuenta si ya tiene valor
+        }
+        $valor = (string) ($c['value'] ?? '');
+        $guardado = (string) ($c['guardado'] ?? '');
+        if (ValidadorFecha::esCampoFecha($c['key'] ?? null) && ValidadorFecha::mismaFecha($valor, $guardado)) {
+            return (string) ($c['key'] ?? '') !== (string) ($c['guardado_key'] ?? $c['key'] ?? '');
+        }
+
+        return $valor !== $guardado || (string) ($c['key'] ?? '') !== (string) ($c['guardado_key'] ?? $c['key'] ?? '');
     }
 
     /** Último envío de la cotización a la API Emisión Póliza (null si nunca se envió o falta la migración). */

@@ -105,6 +105,35 @@ class FormCotizacionEnvio extends Model
         return $this->estado === self::ERROR;
     }
 
+    /**
+     * true si con este envío como último se puede reabrir el formulario para corregir (punto 3.4):
+     *  - la API respondió con error: cualquier HTTP 4xx o 5xx;
+     *  - no se pudo enviar: sin conexión, timeout, errores bloqueantes, configuración incompleta,
+     *    API deshabilitada (sin código HTTP).
+     * Con HTTP 2xx (recibido por la API) NO se reabre, aunque el cuerpo de la respuesta traiga
+     * un rechazo de negocio: por ahora no se interpreta (pendiente de ejemplos reales de la API).
+     */
+    public function permiteReabrir(): bool
+    {
+        $http = (int) ($this->http_status ?? 0);
+        if ($this->exitoso() || ($http >= 200 && $http < 300)) {
+            return false;
+        }
+
+        return $http >= 400 || in_array($this->estado, [self::RECHAZADO, self::ERROR, self::OMITIDO], true);
+    }
+
+    /** Motivo de la reapertura para la bitácora: "Rechazado (HTTP 400)", "No enviado: sin conexión"… */
+    public function motivoReapertura(): string
+    {
+        $http = (int) ($this->http_status ?? 0);
+        if ($http >= 400) {
+            return $this->etiqueta().' (HTTP '.$http.($http >= 500 ? ', error de la API' : ', datos rechazados').')';
+        }
+
+        return 'No se pudo enviar'.($this->tipoErrorTexto() ? ': '.$this->tipoErrorTexto() : '');
+    }
+
     /** true si hay un reintento automático programado y aún no se ejecuta. */
     public function reintentoPendiente(): bool
     {

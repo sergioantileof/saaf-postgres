@@ -30,7 +30,8 @@
     <div class="fr-card-body pb-2">
         @include('livewire.form-reader.partials.revisiones')
 
-        {{-- Validación del JSON Cotización con los datos guardados (se actualiza al guardar). --}}
+        {{-- Validación del JSON Cotización en vivo: se arma con lo que está en pantalla y se actualiza
+             al salir de cada campo (punto 3.5). Los campos relacionados se marcan en rojo/ámbar. --}}
         @if (! empty($validacionJson))
             @php
                 $bloq = $validacionJson['bloqueantes'] ?? [];
@@ -41,7 +42,9 @@
                     <summary><strong>⛔ {{ count($bloq) }} error(es) bloqueante(s) para el proceso de emisión</strong>
                         <span class="fr-help"> · Corríjalos antes de cerrar la última revisión: con estos errores la cotización no se envía a la API Emisión Póliza.</span></summary>
                     <ul class="mb-0 mt-1">
-                        @foreach ($bloq as $e) <li>{{ $e }}</li> @endforeach
+                        @foreach ($bloq as $k => $e)
+                            <li>{{ $e }} @include('livewire.form-reader.partials.paginas-mensaje', ['paginas' => $validacionJson['paginasBloqueantes'][$k] ?? []])</li>
+                        @endforeach
                     </ul>
                 </details>
             @else
@@ -52,11 +55,18 @@
                     <summary><strong>⚠ {{ count($avis) }} aviso(s)</strong>
                         <span class="fr-help"> · No impiden el envío (valores por defecto aplicados, datos a revisar).</span></summary>
                     <ul class="mb-0 mt-1">
-                        @foreach ($avis as $e) <li>{{ $e }}</li> @endforeach
+                        @foreach ($avis as $k => $e)
+                            <li>{{ $e }} @include('livewire.form-reader.partials.paginas-mensaje', ['paginas' => $validacionJson['paginasAvisos'][$k] ?? []])</li>
+                        @endforeach
                     </ul>
                 </details>
             @endif
-            <p class="fr-help mb-3">La validación usa los datos guardados: presione "Guardar cambios" para actualizarla.</p>
+            <p class="fr-help mb-3">
+                La validación se actualiza al salir de cada campo, con lo que está en pantalla.
+                @if ($validacionJson['sinGuardar'] ?? false)
+                    <strong class="fr-text-warning">Hay cambios sin guardar:</strong> presione "Guardar cambios" para conservarlos.
+                @endif
+            </p>
         @endif
 
         <div class="fr-legend mb-3">
@@ -100,13 +110,22 @@
                     // RUT de la empresa (vía de cobro) contra el catálogo (punto 3.1).
                     $esRutEmpresa = $viaCobro && $viaCobro['indice'] === $i;
                     $duplicado = $duplicados[$i] ?? null;
-                    $alBlur = $esRut || $esFecha || $esPrevision;
                     $errorCampo = $errorRut ?? $errorFecha;
+                    // Validación en vivo (punto 3.5): errores/avisos del JSON relacionados con este campo
+                    // y marca verde si se corrigió en pantalla y quedó sin errores.
+                    $json = $validacionJson['porCampo'][$i] ?? null;
+                    $cambiado = ! $noEditable && \App\Livewire\FormReader\FormDocumentShow::campoCambiado($campo);
+                    $claseJson = match (true) {
+                        $errorCampo !== null || ($json['nivel'] ?? null) === 'error' => 'fr-json-error',
+                        ($json['nivel'] ?? null) === 'aviso'                         => 'fr-json-aviso',
+                        $cambiado                                                    => 'fr-json-ok',
+                        default                                                      => '',
+                    };
                 @endphp
-                <div class="fr-field {{ $clase }}" wire:key="campo-{{ $campo['id'] ?? 'nuevo-'.$i }}"
+                <div class="fr-field {{ $clase }} {{ $claseJson }}" wire:key="campo-{{ $campo['id'] ?? 'nuevo-'.$i }}"
                      data-fr-page="{{ $campo['page'] }}">
                     <div class="fr-field-head">
-                        <input type="text" class="fr-field-key" wire:model="campos.{{ $i }}.key" placeholder="Nombre del campo" aria-label="Nombre del campo" @readonly($noEditable)>
+                        <input type="text" class="fr-field-key" wire:model.blur="campos.{{ $i }}.key" placeholder="Nombre del campo" aria-label="Nombre del campo" @readonly($noEditable)>
                         <button type="button" class="fr-page-chip" data-fr-page="{{ $campo['page'] }}" title="Ver en la imagen">Pág. {{ $campo['page'] }}</button>
                         @if ($pct !== null)
                             <span class="fr-conf" title="Confianza de la lectura">{{ $pct }}%</span>
@@ -120,7 +139,7 @@
                     </div>
 
                     @if ($largo)
-                        <textarea class="fr-input" rows="3" wire:model="campos.{{ $i }}.value" aria-label="{{ $campo['key'] }}" @readonly($noEditable)></textarea>
+                        <textarea class="fr-input" rows="3" wire:model.blur="campos.{{ $i }}.value" aria-label="{{ $campo['key'] }}" @readonly($noEditable)></textarea>
                     @elseif ($esTramo && ! $noEditable)
                         {{-- Tramo Fonasa: lista cerrada A-D (se conserva un valor leído distinto para corregirlo). --}}
                         <select class="fr-select" wire:model.live="campos.{{ $i }}.value" aria-label="{{ $campo['key'] }}">
@@ -134,7 +153,7 @@
                         </select>
                     @else
                         <input type="text" class="fr-input {{ $errorCampo ? 'is-invalid' : '' }}"
-                               @if ($alBlur) wire:model.blur="campos.{{ $i }}.value" @else wire:model="campos.{{ $i }}.value" @endif
+                               wire:model.blur="campos.{{ $i }}.value"
                                @if ($esRut) placeholder="12.345.678-9" @elseif ($esFecha) placeholder="dd/mm/aaaa" @endif
                                aria-label="{{ $campo['key'] }}" @if ($errorCampo) aria-invalid="true" @endif @readonly($noEditable)>
                     @endif
@@ -156,6 +175,15 @@
                         @if ($errorRut) <div class="fr-field-msg is-danger">⛔ <span><strong>RUT inválido.</strong> {{ $errorRut }}</span></div> @endif
                         @if ($errorFecha) <div class="fr-field-msg is-danger">⛔ <span><strong>Fecha inválida.</strong> {{ $errorFecha }}</span></div> @endif
                     @enderror
+
+                    {{-- Errores del JSON Cotización relacionados con este campo (validación en vivo, punto 3.5) --}}
+                    @if ($json && ! $errorCampo)
+                        @foreach ($json['mensajes'] as $mensajeJson)
+                            <div class="fr-field-msg {{ $json['nivel'] === 'error' ? 'is-danger' : 'is-warning' }}">{{ $json['nivel'] === 'error' ? '⛔' : '⚠' }} <span>{{ $mensajeJson }}</span></div>
+                        @endforeach
+                    @elseif ($claseJson === 'fr-json-ok')
+                        <div class="fr-field-msg is-ok">✓ <span>Corregido sin errores (falta guardar).</span></div>
+                    @endif
 
                     {{-- Campo repetido (punto 3.3) --}}
                     @if ($duplicado)
