@@ -89,8 +89,6 @@ class ConfiguracionController extends Controller
             'base_campo' => ['required_if:origen,base-poliza', 'required_if:origen,base-cliente', 'required_if:origen,base-recaudador'],
             'auxiliar_nombre' => ['required_if:origen,tabla-auxiliar'],
             'auxiliar_campo' => ['required_if:origen,tabla-auxiliar'],
-            'auxiliar_nombre' => ['required_if:origen,tabla-auxiliar-actualiza'],
-            'auxiliar_campo' => ['required_if:origen,tabla-auxiliar-actualiza'],
             'actualizar' => ['required'],
             'actualizar_campo' => ['required_if:actualizar,1'],
             'valor_matriz' => new ValidaOrigenActualizaIndice($request->input('origen'), $request->input('formateo_entrada'))
@@ -136,6 +134,7 @@ class ConfiguracionController extends Controller
         $actualizar = $request['actualizar'];
         $actualizar_campo = $request['actualizar_campo'];
         $estado_id = $request['estado_id'];
+        $ancho_dato = $request['ancho_dato'];
 
         ColumnaNomina::where('id', $id)
                 ->update([
@@ -167,6 +166,7 @@ class ConfiguracionController extends Controller
                     'proceso' => $proceso,
                     'filtro_exportar' => $filtro_exportar,
                     'estado_id' => $estado_id,
+                    'ancho_dato' => $ancho_dato,
                     'updated_at' => now()
                 ]);
 

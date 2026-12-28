@@ -180,7 +180,14 @@
                                                 @error('estado_id')
                                                     <span class="text-danger">{{$message}}</span>
                                                 @enderror                                            
-                                            </div>                                            
+                                            </div>
+                                            <div class="col-sm-12 col-md-6 col-lg-3 my-2">
+                                                <label for="estado_id" class="form-label">Largo del Texto (exportación)</label>
+                                                <input type="number" class="form-control" size="6" name="ancho_dato" value="{{old('ancho_dato', $columna->ancho_dato)}}" />
+                                                @error('ancho_dato')
+                                                    <span class="text-danger">{{$message}}</span>
+                                                @enderror                                           
+                                            </div>                                                                                        
                                         </div>
 
                                         <div class="row border my-3 py-2">

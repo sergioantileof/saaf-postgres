@@ -1614,7 +1614,8 @@ class ExportarExcelController extends Controller
                         $matrizValidacion[$indice]['auxiliar_nombre'] = trim($columna->auxiliar_nombre);
                         $matrizValidacion[$indice]['auxiliar_campo'] = trim($columna->auxiliar_campo);
                         $matrizValidacion[$indice]['valor_matriz'] = trim($columna->valor_matriz);
-                        
+                        $matrizValidacion[$indice]['ancho_dato'] = trim($columna->ancho_dato);
+
                         if($iSe == 1)
                         {
                             if($columna->origen == 'fijo' || $columna->origen == 'tabla-auxiliar')
@@ -1750,6 +1751,7 @@ class ExportarExcelController extends Controller
                             $AuxiliarCampo = $matrizValidacion[$i]['auxiliar_campo'];
                             $ValorFijo = $matrizValidacion[$i]['valor_fijo'];
                             $ValorMatriz = $matrizValidacion[$i]['valor_matriz'];
+                            $AnchoDato = $matrizValidacion[$i]['ancho_dato'];
 
                             if(array_key_exists($Nombre, $detalles[$d]) == 1)
                             {
@@ -1801,24 +1803,28 @@ class ExportarExcelController extends Controller
                                 {
 
                                     $valor = strtoupper($detalles[$d][$Nombre]);
+                                    $valor = (!empty($AnchoDato) && is_numeric($AnchoDato)) ? substr($valor, 0, $AnchoDato) : $valor;
                                     $hoja->setCellValueExplicit(ExcelHelpers::columnaFila($i, $fila), $valor, 's');
 
                                 }elseif($FormateoSalida == 'Minúscula')
                                 {
 
                                     $valor = strtolower($detalles[$d][$Nombre]);
+                                    $valor = (!empty($AnchoDato) && is_numeric($AnchoDato)) ? substr($valor, 0, $AnchoDato) : $valor;
                                     $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
 
                                 }elseif($FormateoSalida == 'Primera-Mayúscula')
                                 {
 
                                     $valor = ucfirst($detalles[$d][$Nombre]);
+                                    $valor = (!empty($AnchoDato) && is_numeric($AnchoDato)) ? substr($valor, 0, $AnchoDato) : $valor;
                                     $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
 
                                 }elseif($FormateoSalida == 'Primeras-Mayúsculas')
                                 {
 
                                     $valor = ucwords($detalles[$d][$Nombre]);
+                                    $valor = (!empty($AnchoDato) && is_numeric($AnchoDato)) ? substr($valor, 0, $AnchoDato) : $valor;
                                     $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
 
 
@@ -2076,6 +2082,8 @@ class ExportarExcelController extends Controller
                                     {
                                         $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), "");
                                     }else{
+                                        
+                                        $valor = (!empty($AnchoDato) && is_numeric($AnchoDato)) ? substr($valor, 0, $AnchoDato) : $valor;
                                         $hoja->setCellValue(ExcelHelpers::columnaFila($i, $fila), $valor);
                                     }
 
