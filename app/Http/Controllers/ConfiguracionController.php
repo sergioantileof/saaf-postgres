@@ -87,10 +87,11 @@ class ConfiguracionController extends Controller
             'formateo_entrada' => ['required_if:tipo,entrada', 'required_if:tipo,respuesta'],
             'formateo_salida' => ['required_if:tipo,salida'],
             'base_campo' => ['required_if:origen,base-poliza', 'required_if:origen,base-cliente', 'required_if:origen,base-recaudador'],
-            'auxiliar_nombre' => ['required_if:origen,tabla-auxiliar'],
-            'auxiliar_campo' => ['required_if:origen,tabla-auxiliar'],
+            'auxiliar_nombre' => ['required_if:origen,tabla-auxiliar', 'required_if:origen,tabla-auxiliar-actualiza'],
+            'auxiliar_campo'  => ['required_if:origen,tabla-auxiliar', 'required_if:origen,tabla-auxiliar-actualiza'],
             'actualizar' => ['required'],
             'actualizar_campo' => ['required_if:actualizar,1'],
+            'ancho_dato' => ['nullable', 'integer', 'min:1', 'max:4000'],
             'valor_matriz' => new ValidaOrigenActualizaIndice($request->input('origen'), $request->input('formateo_entrada'))
         ];
 
