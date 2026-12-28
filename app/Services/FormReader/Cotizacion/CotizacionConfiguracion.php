@@ -160,6 +160,8 @@ class CotizacionConfiguracion
         $agregar('general', 'paterno_posicion', 'text', 'Nombre completo: posición del apellido paterno', $cfg['paterno_posicion'], 'ultima,penultima');
         $agregar('general', 'tipo_via_validas', 'textArray', 'ViaCobro.TipoVia.TipoID aceptados por la API', $cfg['tipo_via_validas']);
         $agregar('general', 'planes_con_dps', 'textArray', 'Planes que pueden requerir DPS oncológica', $cfg['planes_con_dps']);
+        $agregar('general', 'via_cobro_estricto', 'boolean', 'RUT/índice vía cobro fuera del catálogo = bloqueante', $cfg['via_cobro_estricto']);
+        $agregar('general', 'duplicados_bloquean', 'boolean', 'Campos duplicados con valores distintos = bloqueante', $cfg['duplicados_bloquean']);
 
         // Datos obligatorios de la guía de integración, por sección (cada lista cabe en 255 caracteres).
         foreach ($cfg['obligatorios_guia'] as $seccion => $rutas) {
@@ -196,6 +198,9 @@ class CotizacionConfiguracion
         $agregar('api', 'timeout', 'number', 'Segundos de espera de la respuesta', $a['timeout']);
         $agregar('api', 'modo', 'text', 'sincrono: al guardar; cola: en segundo plano', $a['modo'], 'sincrono,cola');
         $agregar('api', 'reintentos', 'number', 'Reintentos en cola ante error 5xx o de conexión', $a['reintentos']);
+        $agregar('api', 'espera_reintentos', 'textArray', 'Minutos de espera antes de cada reintento', $a['espera_reintentos']);
+        $agregar('api', 'connect_timeout', 'number', 'Segundos de espera para conectar con la API', $a['connect_timeout']);
+        $agregar('api', 'reintento_inmediato', 'boolean', 'Repetir una vez en el acto si no hubo conexión', $a['reintento_inmediato']);
         $agregar('api', 'enviar_con_errores', 'boolean', 'Enviar aunque haya errores bloqueantes', $a['enviar_con_errores']);
 
         // Declaración de salud (DSS)
@@ -322,6 +327,11 @@ class CotizacionConfiguracion
             'tipo_via_validas' => ['365', '366'],
             // Planes que pueden requerir la DPS oncológica (el formulario no la trae: se avisa).
             'planes_con_dps' => ['252'],
+            // Vía de cobro: un RUT de empresa que no está en el catálogo via_cobro, o un índice que ese
+            // RUT no tiene, es un error bloqueante (false: sólo aviso, se envía lo escrito).
+            'via_cobro_estricto' => true,
+            // Campos con el mismo nombre y valores distintos: error bloqueante (false: sólo aviso).
+            'duplicados_bloquean' => true,
             // Parámetros por plan de la guía (sección 7): TipoFlujoID y TipoPlanID de los ejemplos,
             // nombre comercial y si lleva CoberturasSeleccionadas (sólo el 241; el resto envía null).
             'planes' => [
@@ -361,6 +371,12 @@ class CotizacionConfiguracion
                 'timeout' => 30,
                 'modo' => 'sincrono',
                 'reintentos' => 3,
+                // Minutos antes de cada reintento automático (el último valor se repite si hay más reintentos).
+                'espera_reintentos' => ['2', '10', '30', '60'],
+                // Segundos para establecer la conexión (antes fijo en 10).
+                'connect_timeout' => 10,
+                // Sin conexión: se repite una vez a los 2 segundos antes de dejarlo para la cola.
+                'reintento_inmediato' => true,
                 // Con errores bloqueantes no se envía (validación del cliente: "exigir ausencia de errores bloqueantes").
                 'enviar_con_errores' => false,
             ],
@@ -497,9 +513,12 @@ class CotizacionConfiguracion
         foreach (array_keys($defaults['por_defecto']) as $a) {
             $cfg['por_defecto'][$a] = $tomar('por_defecto', $a, $defaults['por_defecto'][$a]);
         }
-        foreach (['glosa_mayusculas', 'incluir_beneficiarios', 'excluir_titular', 'obligatorios', 'paterno_posicion', 'tipo_via_validas', 'planes_con_dps'] as $a) {
+        foreach (['glosa_mayusculas', 'incluir_beneficiarios', 'excluir_titular', 'obligatorios', 'paterno_posicion', 'tipo_via_validas', 'planes_con_dps',
+            'via_cobro_estricto', 'duplicados_bloquean'] as $a) {
             $cfg[$a] = $tomar('general', $a, $defaults[$a]);
         }
+        $cfg['via_cobro_estricto'] = (bool) $cfg['via_cobro_estricto'];
+        $cfg['duplicados_bloquean'] = (bool) $cfg['duplicados_bloquean'];
         $cfg['tipo_via_validas'] = (array) ($cfg['tipo_via_validas'] ?? []);
         $cfg['planes_con_dps'] = (array) ($cfg['planes_con_dps'] ?? []);
         $cfg['glosa_mayusculas'] = (bool) $cfg['glosa_mayusculas'];
@@ -553,6 +572,7 @@ class CotizacionConfiguracion
         }
         $cfg['api']['habilitado'] = (bool) $cfg['api']['habilitado'];
         $cfg['api']['enviar_con_errores'] = (bool) $cfg['api']['enviar_con_errores'];
+        $cfg['api']['espera_reintentos'] = (array) ($cfg['api']['espera_reintentos'] ?? []);
 
         foreach (['prevision_pregunta', 'tramo_pregunta', 'marcado', 'isapre_id', 'fonasa_id', 'incluir_preguntas', 'respuesta_por_defecto'] as $a) {
             $cfg['dss'][$a] = $tomar('dss', $a, $defaults['dss'][$a]);

@@ -258,12 +258,23 @@ class IndiceEmpresa
     /** Primer campo con valor que calza con los patrones del dato "rut_empleador". */
     private function campoRut(array $campos): ?array
     {
+        $i = $this->indiceCampoRut($campos);
+
+        return $i === null ? null : $campos[$i];
+    }
+
+    /**
+     * Posición (índice del arreglo) del campo con el RUT de la empresa, o null. Sirve para la
+     * pantalla: validar ese campo contra el catálogo al salir de él (puntos 3.1 y 3.2).
+     */
+    public function indiceCampoRut(array $campos): int|string|null
+    {
         $def = $this->datos()['rut_empleador'] ?? [];
         $patrones = (array) ($def['patrones'] ?? []);
         $excluir = (array) ($def['excluir'] ?? []);
 
         foreach ($patrones as $patron) {
-            foreach ($campos as $c) {
+            foreach ($campos as $i => $c) {
                 $valor = trim((string) ($c['value'] ?? ''));
                 if ($valor === '') {
                     continue;
@@ -278,11 +289,66 @@ class IndiceEmpresa
                     }
                 }
 
-                return $c;
+                return $i;
             }
         }
 
         return null;
+    }
+
+    /**
+     * Resumen del RUT de la empresa contra el catálogo via_cobro, para la pantalla.
+     *
+     * @return array{rut: ?int, existe: bool, nombre: ?string, indices: array<int, int>, indice_escrito: ?string}
+     */
+    public function resumen(?string $valorRut): array
+    {
+        $rut = self::rutSinDv($valorRut);
+        $filas = $this->filas($rut);
+        $escrito = ($valorRut !== null && preg_match('/[\/\\\\|]\s*(\d{1,4})\s*$/u', $valorRut, $m)) ? (string) (int) $m[1] : null;
+
+        return [
+            'rut'            => $rut,
+            'existe'         => $filas !== [],
+            'nombre'         => $filas !== [] ? (trim((string) ($filas[0]['valor_4'] ?? '')) ?: null) : null,
+            'indices'        => array_map(fn ($f) => (int) $f['valor_2'], $filas),
+            'indice_escrito' => $escrito,
+        ];
+    }
+
+    /**
+     * Selección del campo "Indice Empresa" que corresponde al RUT en pantalla (punto 3.2):
+     *  - índice escrito en el RUT ("/02") que existe en el catálogo → esa fila;
+     *  - una sola fila para el RUT                                    → esa fila;
+     *  - varias filas o RUT fuera del catálogo                        → sin selección.
+     *
+     * @return array{catalogo_id: string, value: string}|null  null = no hay una fila única.
+     */
+    public function seleccionPara(?string $valorRut): ?array
+    {
+        $rut = self::rutSinDv($valorRut);
+        $filas = $this->filas($rut);
+        if ($filas === []) {
+            return null;
+        }
+        $escrito = $this->resumen($valorRut)['indice_escrito'];
+        foreach ($filas as $f) {
+            if ($escrito !== null && (int) $f['valor_2'] === (int) $escrito) {
+                return ['catalogo_id' => (string) $f['valor_1'], 'value' => (string) (int) $f['valor_2']];
+            }
+        }
+
+        return count($filas) === 1
+            ? ['catalogo_id' => (string) $filas[0]['valor_1'], 'value' => (string) (int) $filas[0]['valor_2']]
+            : null;
+    }
+
+    /** true si la fila elegida (ID vía cobro) es del RUT indicado. */
+    public function filaEsDelRut(?string $catalogoId, ?int $rut): bool
+    {
+        $fila = $this->filaPorId($catalogoId);
+
+        return $fila !== null && $rut !== null && (int) Rut::normalize((string) $fila['key']) === $rut;
     }
 
     private function datos(): array

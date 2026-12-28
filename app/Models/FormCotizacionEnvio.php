@@ -30,9 +30,36 @@ class FormCotizacionEnvio extends Model
     public const ORIGEN_MANUAL = 'manual';
     public const ORIGEN_COMANDO = 'comando';
 
+    // Tipo de error (columna tipo_error, punto 4.2).
+    public const TIPO_TIMEOUT = 'timeout';
+    public const TIPO_DNS = 'dns';
+    public const TIPO_CONEXION = 'conexion';
+    public const TIPO_SSL = 'ssl';
+    public const TIPO_VALIDACION = 'validacion';
+    public const TIPO_SERVIDOR = 'servidor';
+    public const TIPO_CONFIGURACION = 'configuracion';
+    public const TIPO_DATOS = 'datos';
+    public const TIPO_INTERNO = 'interno';
+
+    public const TIPOS_ERROR = [
+        self::TIPO_TIMEOUT       => 'Tiempo de espera agotado',
+        self::TIPO_DNS           => 'No se encontró el servidor (DNS)',
+        self::TIPO_CONEXION      => 'Sin conexión con la API',
+        self::TIPO_SSL           => 'Error de certificado / SSL',
+        self::TIPO_VALIDACION    => 'Datos rechazados por la API (4xx)',
+        self::TIPO_SERVIDOR      => 'Error interno de la API (5xx)',
+        self::TIPO_CONFIGURACION => 'Configuración incompleta',
+        self::TIPO_DATOS         => 'Errores bloqueantes en el formulario',
+        self::TIPO_INTERNO       => 'Error interno de la plataforma',
+    ];
+
+    /** Columnas agregadas por la migración de trazabilidad (2026_12_26). */
+    public const COLUMNAS_TRAZABILIDAD = ['intento', 'max_intentos', 'proximo_reintento_at', 'tipo_error', 'detalle_errores'];
+
     protected $fillable = [
         'form_document_id', 'identificador_externo', 'origen', 'estado', 'http_status', 'mensaje',
         'respuesta', 'payload', 'errores_json', 'duracion_ms', 'user_id',
+        'intento', 'max_intentos', 'proximo_reintento_at', 'tipo_error', 'detalle_errores',
     ];
 
     /** El JSON enviado no se incluye al serializar el modelo (contiene datos personales). */
@@ -40,7 +67,15 @@ class FormCotizacionEnvio extends Model
 
     protected function casts(): array
     {
-        return ['http_status' => 'integer', 'errores_json' => 'integer', 'duracion_ms' => 'integer'];
+        return [
+            'http_status'          => 'integer',
+            'errores_json'         => 'integer',
+            'duracion_ms'          => 'integer',
+            'intento'              => 'integer',
+            'max_intentos'         => 'integer',
+            'proximo_reintento_at' => 'datetime',
+            'detalle_errores'      => 'array',
+        ];
     }
 
     public function document(): BelongsTo
@@ -68,6 +103,41 @@ class FormCotizacionEnvio extends Model
     public function reintentable(): bool
     {
         return $this->estado === self::ERROR;
+    }
+
+    /** true si hay un reintento automático programado y aún no se ejecuta. */
+    public function reintentoPendiente(): bool
+    {
+        return $this->estado === self::ERROR
+            && $this->proximo_reintento_at !== null
+            && $this->proximo_reintento_at->isFuture();
+    }
+
+    /** "Intento 2 de 4" (o "Intento 2" si no se conoce el máximo). */
+    public function textoIntento(): string
+    {
+        $n = max(1, (int) ($this->intento ?? 1));
+
+        return 'Intento '.$n.($this->max_intentos ? ' de '.$this->max_intentos : '');
+    }
+
+    /** "Reintento automático: intento 3 de 4 a las 14:32" o null si no hay uno programado. */
+    public function textoReintento(): ?string
+    {
+        if (! $this->reintentoPendiente()) {
+            return null;
+        }
+        $siguiente = max(1, (int) ($this->intento ?? 1)) + 1;
+        $hora = $this->proximo_reintento_at->isToday()
+            ? $this->proximo_reintento_at->format('H:i')
+            : $this->proximo_reintento_at->format('d-m-Y H:i');
+
+        return 'Reintento automático: intento '.$siguiente.($this->max_intentos ? ' de '.$this->max_intentos : '').' a las '.$hora;
+    }
+
+    public function tipoErrorTexto(): ?string
+    {
+        return $this->tipo_error ? (self::TIPOS_ERROR[$this->tipo_error] ?? $this->tipo_error) : null;
     }
 
     /** Clase del badge en la cabecera del documento. */

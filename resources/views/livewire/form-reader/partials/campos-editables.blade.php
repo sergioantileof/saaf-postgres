@@ -2,7 +2,9 @@
     Tarjeta de campos transcritos editables (usada por el detalle combinado y por el
     modo "dos pantallas"). Requiere las variables del componente FormDocumentShow:
     $campos, $soloAlertas, $document, $conteo, $umbrales, $bloqueado, $revision,
-    $opcionesCatalogo, $catalogoGrande, $validacionJson (errores del JSON Cotización).
+    $opcionesCatalogo, $catalogoGrande, $validacionJson (errores del JSON Cotización),
+    $duplicados (campos con el mismo nombre), $previsionSalud (previsión y tramo Fonasa) y
+    $viaCobro (RUT de la empresa contra el catálogo via_cobro).
     Con $bloqueado = true (última revisión cerrada) todo queda sólo para visualizar.
     Con $soloLectura = true (otro usuario lo tiene tomado para editar, o está libre y este
     usuario aún no lo toma) también queda sólo para visualizar.
@@ -13,6 +15,9 @@
 @php
     // No editable: documento finalizado o sin la reserva de edición de este usuario.
     $noEditable = $bloqueado || ($soloLectura ?? false);
+    $duplicados = $duplicados ?? [];
+    $salud = $previsionSalud ?? null;
+    $viaCobro = $viaCobro ?? null;
 @endphp
 <div class="fr-card">
     <div class="fr-card-header">
@@ -86,6 +91,17 @@
                     // Campo de RUT: se valida al salir del campo (formato y dígito verificador).
                     $esRut = \App\Support\FormReader\ValidadorRut::esCampoRut($campo['key']);
                     $errorRut = $esRut ? \App\Support\FormReader\ValidadorRut::error($campo['value']) : null;
+                    // Campo de fecha: dd/mm/aaaa; se ajusta y valida al salir del campo (punto 2.3).
+                    $esFecha = ! $esRut && \App\Support\FormReader\ValidadorFecha::esCampoFecha($campo['key']);
+                    $errorFecha = $esFecha ? \App\Support\FormReader\ValidadorFecha::error($campo['value']) : null;
+                    // Previsión del titular y tramo Fonasa (punto 1.2).
+                    $esPrevision = $salud && $salud['indice_prevision'] === $i;
+                    $esTramo = $salud && $salud['indice_tramo'] === $i;
+                    // RUT de la empresa (vía de cobro) contra el catálogo (punto 3.1).
+                    $esRutEmpresa = $viaCobro && $viaCobro['indice'] === $i;
+                    $duplicado = $duplicados[$i] ?? null;
+                    $alBlur = $esRut || $esFecha || $esPrevision;
+                    $errorCampo = $errorRut ?? $errorFecha;
                 @endphp
                 <div class="fr-field {{ $clase }}" wire:key="campo-{{ $campo['id'] ?? 'nuevo-'.$i }}"
                      data-fr-page="{{ $campo['page'] }}">
@@ -95,6 +111,9 @@
                         @if ($pct !== null)
                             <span class="fr-conf" title="Confianza de la lectura">{{ $pct }}%</span>
                         @endif
+                        @if ($duplicado)
+                            <span class="fr-badge {{ $duplicado['distintos'] ? 'fr-badge-danger' : 'fr-badge-warning' }}" title="{{ $duplicado['texto'] }}">Duplicado</span>
+                        @endif
                         @unless ($noEditable)
                             <button type="button" class="fr-icon-btn" title="Eliminar campo" wire:click="eliminarCampo({{ $i }})">✕</button>
                         @endunless
@@ -102,10 +121,22 @@
 
                     @if ($largo)
                         <textarea class="fr-input" rows="3" wire:model="campos.{{ $i }}.value" aria-label="{{ $campo['key'] }}" @readonly($noEditable)></textarea>
+                    @elseif ($esTramo && ! $noEditable)
+                        {{-- Tramo Fonasa: lista cerrada A-D (se conserva un valor leído distinto para corregirlo). --}}
+                        <select class="fr-select" wire:model.live="campos.{{ $i }}.value" aria-label="{{ $campo['key'] }}">
+                            <option value="">Elegir tramo…</option>
+                            @if ($campo['value'] !== '' && ! in_array($campo['value'], \App\Services\FormReader\Cotizacion\PrevisionSalud::TRAMOS, true))
+                                <option value="{{ $campo['value'] }}">{{ $campo['value'] }} (leído; elija A-D)</option>
+                            @endif
+                            @foreach (\App\Services\FormReader\Cotizacion\PrevisionSalud::TRAMOS as $t)
+                                <option value="{{ $t }}">Tramo {{ $t }}</option>
+                            @endforeach
+                        </select>
                     @else
-                        <input type="text" class="fr-input {{ $errorRut ? 'is-invalid' : '' }}"
-                               @if ($esRut) wire:model.blur="campos.{{ $i }}.value" placeholder="12.345.678-9" @else wire:model="campos.{{ $i }}.value" @endif
-                               aria-label="{{ $campo['key'] }}" @if ($errorRut) aria-invalid="true" @endif @readonly($noEditable)>
+                        <input type="text" class="fr-input {{ $errorCampo ? 'is-invalid' : '' }}"
+                               @if ($alBlur) wire:model.blur="campos.{{ $i }}.value" @else wire:model="campos.{{ $i }}.value" @endif
+                               @if ($esRut) placeholder="12.345.678-9" @elseif ($esFecha) placeholder="dd/mm/aaaa" @endif
+                               aria-label="{{ $campo['key'] }}" @if ($errorCampo) aria-invalid="true" @endif @readonly($noEditable)>
                     @endif
 
                     @include('livewire.form-reader.partials.catalogo-chip', ['campo' => $campo])
@@ -123,7 +154,46 @@
                         <div class="fr-invalid">{{ $message }}</div>
                     @else
                         @if ($errorRut) <div class="fr-field-msg is-danger">⛔ <span><strong>RUT inválido.</strong> {{ $errorRut }}</span></div> @endif
+                        @if ($errorFecha) <div class="fr-field-msg is-danger">⛔ <span><strong>Fecha inválida.</strong> {{ $errorFecha }}</span></div> @endif
                     @enderror
+
+                    {{-- Campo repetido (punto 3.3) --}}
+                    @if ($duplicado)
+                        <div class="fr-field-msg {{ $duplicado['distintos'] ? 'is-danger' : 'is-warning' }}">⧉ <span>{{ $duplicado['texto'] }}</span></div>
+                    @endif
+
+                    {{-- RUT de la empresa contra el catálogo de vía de cobro (puntos 3.1 y 3.2) --}}
+                    @if ($esRutEmpresa)
+                        @php $vc = $viaCobro['resumen']; @endphp
+                        @if ($vc['existe'])
+                            <div class="fr-field-msg is-ok">✓ <span><strong>Empresa en el catálogo de vía de cobro:</strong>
+                                {{ $vc['nombre'] ?? 'sin nombre' }} · {{ count($vc['indices']) }} índice(s): {{ implode(', ', $vc['indices']) }}
+                                @if ($vc['indice_escrito'] !== null && ! in_array((int) $vc['indice_escrito'], $vc['indices'], true))
+                                    <br><span class="is-danger">⛔ El índice escrito ({{ $vc['indice_escrito'] }}) no existe para esta empresa.</span>
+                                @endif
+                            </span></div>
+                        @elseif ($vc['rut'] !== null)
+                            <div class="fr-field-msg is-danger">⛔ <span><strong>RUT no existe en el catálogo de vía de cobro.</strong> Revise el RUT de la empresa: con este valor la cotización no se envía.</span></div>
+                        @endif
+                    @endif
+
+                    {{-- Previsión Fonasa sin tramo: se pide aquí mismo (punto 1.2) --}}
+                    @if ($esPrevision && $salud['falta_tramo'])
+                        <div class="fr-field-msg is-danger fr-field-msg-block">
+                            ⛔ <span><strong>Previsión Fonasa sin tramo.</strong> La API exige el tramo (A, B, C o D).
+                            @unless ($noEditable)
+                                <select class="fr-select fr-select-sm mt-1" wire:model.live="tramoNuevo" aria-label="Tramo Fonasa">
+                                    <option value="">Elegir tramo Fonasa…</option>
+                                    @foreach (\App\Services\FormReader\Cotizacion\PrevisionSalud::TRAMOS as $t)
+                                        <option value="{{ $t }}">Tramo {{ $t }}</option>
+                                    @endforeach
+                                </select>
+                            @endunless
+                            </span>
+                        </div>
+                    @elseif ($esTramo && $salud['tramo_no_aplica'])
+                        <div class="fr-field-msg is-warning">⚠ <span>La previsión es Isapre: el tramo Fonasa no se envía.</span></div>
+                    @endif
 
                     @if ($campo['is_edited'] && ! $campo['manual'])
                         <div class="fr-field-msg is-edited">✎ Corregido manualmente · lectura original: “{{ \Illuminate\Support\Str::limit($campo['original_value'] ?? '', 80) }}”</div>

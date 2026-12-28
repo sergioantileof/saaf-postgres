@@ -24,9 +24,13 @@
             {{-- Envío de la cotización a la API Emisión Póliza (al cerrar la última revisión). --}}
             @if ($envioCotizacion ?? null)
                 <span class="{{ $envioCotizacion->badgeClass() }}"
-                      title="{{ $envioCotizacion->created_at?->format('d-m-Y H:i') }}{{ $envioCotizacion->mensaje ? ' · '.$envioCotizacion->mensaje : '' }}">
+                      title="{{ $envioCotizacion->created_at?->format('d-m-Y H:i') }} · {{ $envioCotizacion->textoIntento() }}{{ $envioCotizacion->tipoErrorTexto() ? ' · '.$envioCotizacion->tipoErrorTexto() : '' }}{{ $envioCotizacion->mensaje ? ' · '.$envioCotizacion->mensaje : '' }}">
                     ⇪ {{ $envioCotizacion->etiqueta() }}
                 </span>
+                {{-- Reintento automático programado (5xx o sin conexión, punto 4.1). --}}
+                @if ($envioCotizacion->textoReintento())
+                    <span class="fr-badge fr-badge-info" title="La plataforma volverá a enviar la cotización automáticamente.">↻ {{ $envioCotizacion->textoReintento() }}</span>
+                @endif
             @endif
             @if (($envioHabilitado ?? false) && ! ($envioCotizacion ?? null)?->exitoso())
                 <button type="button" class="fr-btn fr-btn-sm fr-btn-soft-primary" wire:click="reenviarCotizacion"

@@ -14,12 +14,15 @@ use App\Services\FormReader\Catalogos\FormCatalogResolver;
 use App\Services\FormReader\Cotizacion\CotizacionConfiguracion;
 use App\Services\FormReader\Cotizacion\CotizacionJsonBuilder;
 use App\Services\FormReader\Cotizacion\EmisionPolizaApi;
+use App\Services\FormReader\Cotizacion\PrevisionSalud;
 use App\Services\FormReader\Exceptions\FormReaderException;
 use App\Services\FormReader\FormIngestService;
 use App\Services\FormReader\Revisiones\FormReviewWorkflow;
 use App\Services\FormReader\Revisiones\ReaperturaCorreccion;
 use App\Services\FormReader\Revisiones\ReservaFormulario;
 use App\Support\FormReader\Rut;
+use App\Support\FormReader\CamposDuplicados;
+use App\Support\FormReader\ValidadorFecha;
 use App\Support\FormReader\ValidadorRut;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -57,6 +60,9 @@ class FormDocumentShow extends Component
 
     /** Comentario opcional que el revisor deja al cerrar su revisión. */
     public string $comentarioRevision = '';
+
+    /** Tramo Fonasa elegido en el aviso "falta el tramo" (punto 1.2). Se aplica en updatedTramoNuevo(). */
+    public string $tramoNuevo = '';
 
     /**
      * Página que muestra el visor de imágenes.
@@ -269,7 +275,9 @@ class FormDocumentShow extends Component
             ->map(fn (FormField $f) => [
                 'id'             => $f->id,
                 'key'            => $f->key,
-                'value'          => (string) $f->value,
+                // Fechas en pantalla con un solo formato: dd/mm/aaaa (punto 2.3). Si el valor guardado
+                // es la misma fecha escrita de otra forma, al guardar no cuenta como corrección.
+                'value'          => ValidadorFecha::esCampoFecha($f->key) ? ValidadorFecha::formatear((string) $f->value) : (string) $f->value,
                 'page'           => $f->page_number,
                 'confidence'     => $f->confidence,
                 'legible'        => $f->legible,
@@ -299,6 +307,128 @@ class FormDocumentShow extends Component
             $this->cargarCampos();
             // Las imágenes recién generadas pueden reemplazar a las anteriores con la misma URL.
             $this->recargarVisor();
+        }
+    }
+
+    /**
+     * Al salir de un campo (wire:model.blur) se ajusta lo que está en pantalla (no se guarda):
+     *  - fecha  → se deja en dd/mm/aaaa si es una fecha válida con año de 4 dígitos (punto 2.3);
+     *  - RUT de la empresa → el campo "Indice Empresa" se ajusta al nuevo RUT (punto 3.2).
+     *
+     * @param  string  $ruta  "3.value", "3.key", ...
+     */
+    public function updatedCampos(mixed $valor, ?string $ruta = null): void
+    {
+        try {
+            if ($ruta === null || ! preg_match('/^(\d+)\.value$/', $ruta, $m) || ! isset($this->campos[(int) $m[1]])) {
+                return;
+            }
+            $i = (int) $m[1];
+            $key = (string) ($this->campos[$i]['key'] ?? '');
+
+            if (ValidadorFecha::esCampoFecha($key) && ($fecha = ValidadorFecha::aFecha((string) $valor))) {
+                $this->campos[$i]['value'] = $fecha->format(ValidadorFecha::FORMATO);
+
+                return;
+            }
+
+            $indiceEmpresa = app(IndiceEmpresa::class);
+            if ($indiceEmpresa->indiceCampoRut($this->campos) === $i) {
+                $this->ajustarIndiceEmpresa($indiceEmpresa, (string) $valor);
+            }
+        } catch (Throwable $e) {
+            // Sólo es una ayuda en pantalla: un error no debe impedir seguir editando.
+            Log::warning('[FormReader] No se pudo ajustar el campo editado', ['document' => $this->documentId, 'ruta' => $ruta, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * "Indice Empresa" según el RUT de la empresa escrito en pantalla (punto 3.2):
+     *  - la fila elegida es de otro RUT → se quita la selección (y el valor);
+     *  - el RUT tiene una sola fila, o se escribió "/NN" y esa fila existe → se selecciona;
+     *  - varias filas → queda vacío para que el revisor elija en la lista.
+     */
+    private function ajustarIndiceEmpresa(IndiceEmpresa $indiceEmpresa, string $valorRut): void
+    {
+        $j = null;
+        foreach ($this->campos as $k => $c) {
+            if (IndiceEmpresa::esCampo((string) ($c['key'] ?? ''))) {
+                $j = $k;
+                break;
+            }
+        }
+        if ($j === null) {
+            return;
+        }
+
+        $rut = IndiceEmpresa::rutSinDv($valorRut);
+        $actual = (string) ($this->campos[$j]['catalogo_id'] ?? '');
+        if ($actual !== '' && $indiceEmpresa->filaEsDelRut($actual, $rut)) {
+            return;   // la selección sigue siendo válida
+        }
+
+        $seleccion = $indiceEmpresa->seleccionPara($valorRut);
+        $this->campos[$j]['catalogo_id'] = $seleccion['catalogo_id'] ?? '';
+        $this->campos[$j]['value'] = $seleccion['value'] ?? '';
+        $this->dispatch('fr-toast', type: 'info', message: $seleccion
+            ? 'Índice de la empresa ajustado al nuevo RUT (índice '.$seleccion['value'].'). Guarde los cambios para confirmarlo.'
+            : 'Cambió el RUT de la empresa: elija el índice en el campo "'.IndiceEmpresa::KEY.'".');
+    }
+
+    /** Tramo elegido en el aviso de previsión Fonasa sin tramo (select enlazado a $tramoNuevo). */
+    public function updatedTramoNuevo(mixed $valor): void
+    {
+        $letra = strtoupper(trim((string) $valor));
+        $this->tramoNuevo = '';
+        if ($letra !== '') {
+            $this->asignarTramoFonasa($letra);
+        }
+    }
+
+    /**
+     * Tramo Fonasa (punto 1.2): si la previsión del titular es Fonasa y el formulario no trae el
+     * tramo, el revisor lo elige (A, B, C o D). Se escribe en el campo del tramo si existe; si no,
+     * se agrega el campo "Previsión › Tramo Fonasa" junto al de la previsión. Se guarda con
+     * "Guardar cambios" como cualquier otra corrección.
+     */
+    public function asignarTramoFonasa(string $letra): void
+    {
+        if ($this->avisarSiBloqueado()) {
+            return;
+        }
+        $letra = strtoupper(trim($letra));
+        if (! in_array($letra, PrevisionSalud::TRAMOS, true)) {
+            $this->dispatch('fr-toast', type: 'warning', message: 'Tramo Fonasa inválido: elija A, B, C o D.');
+
+            return;
+        }
+
+        try {
+            $estado = app(PrevisionSalud::class)->estado($this->campos);
+            if ($estado['indice_tramo'] !== null) {
+                $this->campos[$estado['indice_tramo']]['value'] = $letra;
+            } else {
+                $despues = $estado['indice_prevision'] ?? array_key_last($this->campos);
+                $pagina = (int) ($this->campos[$despues]['page'] ?? $this->paginaActual);
+                $nuevo = [
+                    'id' => null, 'key' => PrevisionSalud::KEY_TRAMO, 'value' => $letra, 'page' => $this->paginaValida($pagina),
+                    'confidence' => null, 'legible' => true, 'notes' => null, 'is_edited' => false,
+                    'original_value' => null, 'level' => 'ok', 'manual' => true,
+                    'catalogo' => null, 'catalogo_codigo' => null, 'catalogo_id' => '', 'catalogo_glosa' => null, 'catalogo_metodo' => null,
+                ];
+                $posicion = $despues === null ? count($this->campos) : ((int) $despues + 1);
+                array_splice($this->campos, $posicion, 0, [$nuevo]);
+                // Los buscadores de catálogo van por índice: se corren los que quedaron después.
+                $filtros = [];
+                foreach ($this->filtroCatalogo as $k => $texto) {
+                    $filtros[(int) $k >= $posicion ? (int) $k + 1 : (int) $k] = $texto;
+                }
+                $this->filtroCatalogo = $filtros;
+            }
+            $this->dispatch('fr-toast', type: 'info', message: "Tramo Fonasa {$letra} asignado. Guarde los cambios para confirmarlo.");
+        } catch (Throwable $e) {
+            Log::error('[FormReader] Error asignando el tramo Fonasa', ['document' => $this->documentId, 'error' => $e->getMessage()]);
+            $this->dispatch('fr-toast', type: 'danger', message: 'No se pudo asignar el tramo Fonasa.');
         }
     }
 
@@ -368,6 +498,19 @@ class FormDocumentShow extends Component
             return;
         }
 
+        // Fechas (punto 2.3): formato dd/mm/aaaa con año de 4 dígitos. Las fechas de nacimiento con
+        // error impiden cerrar la revisión; las demás fechas sólo se marcan.
+        $fechasInvalidas = array_diff_key(ValidadorFecha::errores($this->campos), $rutInvalidos);
+        foreach ($fechasInvalidas as $i => $mensaje) {
+            $this->addError("campos.$i.value", $mensaje);
+        }
+        $nacimientoInvalidas = array_filter($fechasInvalidas, fn ($m, $i) => ValidadorFecha::esFechaNacimiento($this->campos[$i]['key'] ?? null), ARRAY_FILTER_USE_BOTH);
+        if ($nacimientoInvalidas && $marcarRevisado) {
+            $this->dispatch('fr-toast', type: 'warning', message: 'Hay '.count($nacimientoInvalidas).' fecha(s) de nacimiento con errores. Escríbalas como dd/mm/aaaa antes de marcar la revisión.');
+
+            return;
+        }
+
         $flujo = app(FormReviewWorkflow::class);
         $userId = auth()->id();
 
@@ -397,6 +540,11 @@ class FormDocumentShow extends Component
                     $page = min(max(1, (int) $campo['page']), max(1, $document->page_count));
 
                     if ($campo['id'] && ($field = $existentes->get($campo['id']))) {
+                        // Fecha mostrada en dd/mm/aaaa que es la misma guardada (ej. "2000-03-02 00:00:00"):
+                        // se conserva lo guardado y no se marca como corregida.
+                        if ($field->key === $key && ValidadorFecha::esCampoFecha($key) && ValidadorFecha::mismaFecha((string) $field->value, $value)) {
+                            $value = (string) $field->value;
+                        }
                         $changed = $field->key !== $key || (string) $field->value !== $value;
                         $field->fill(['key' => $key, 'value' => $value, 'position' => $position]);
 
@@ -406,6 +554,14 @@ class FormDocumentShow extends Component
                         }
 
                         $this->aplicarCatalogoManual($field, $i, (string) ($campo['catalogo_id'] ?? ''), $userId);
+
+                        // "Indice Empresa" cuya selección se quitó en pantalla (cambió el RUT de la empresa,
+                        // punto 3.2): se vuelve a buscar con el RUT y el valor que están en pantalla.
+                        if (IndiceEmpresa::esCampo($key) && (string) ($campo['catalogo_id'] ?? '') === ''
+                            && (string) ($field->getOriginal('catalogo_id') ?? '') !== '') {
+                            $indice = app(IndiceEmpresa::class);
+                            $field->fill($indice->columnas($indice->rutDeCampos($this->campos), $value));
+                        }
 
                         // "Indice Empresa": si se escribió otro índice a mano (sin elegir en la lista),
                         // se vuelve a buscar con el RUT de la empresa que está en pantalla.
@@ -478,9 +634,14 @@ class FormDocumentShow extends Component
             $this->dispatch('fr-toast', type: 'success', message: $mensaje);
             if ($rutInvalidos) {
                 $this->dispatch('fr-toast', type: 'warning', message: 'Se guardó, pero hay '.count($rutInvalidos).' RUT con errores (formato o dígito verificador). Revise los campos marcados.');
+            }
+            if ($fechasInvalidas) {
+                $this->dispatch('fr-toast', type: 'warning', message: 'Se guardó, pero hay '.count($fechasInvalidas).' fecha(s) con errores. Use el formato dd/mm/aaaa.');
+            }
+            if ($rutInvalidos || $fechasInvalidas) {
                 // cargarCampos() puede reordenar: se vuelven a marcar sobre la lista recargada.
                 $this->resetErrorBag();
-                foreach (ValidadorRut::errores($this->campos) as $i => $m) {
+                foreach (ValidadorRut::errores($this->campos) + ValidadorFecha::errores($this->campos) as $i => $m) {
                     $this->addError("campos.$i.value", $m);
                 }
             }
@@ -822,10 +983,47 @@ class FormDocumentShow extends Component
             'envioCotizacion' => $this->ultimoEnvioCotizacion($document),
             'envioHabilitado' => $bloqueado && $this->envioHabilitado(),
             'validacionJson' => $this->validacionJson($document),
+            ...$this->ayudasRevision(),
             ...(($bloqueado || $soloLectura) ? ['opcionesCatalogo' => [], 'catalogoGrande' => []] : $this->opcionesCatalogo()),
         ])
             ->layout(config('form_reader.ui.layout'))
             ->title($titulo.' · '.$document->original_name);
+    }
+
+    /**
+     * Ayudas de la pantalla de revisión calculadas con los campos en pantalla (sin guardar):
+     *  - duplicados:     [índice => {texto, distintos}] campos con el mismo nombre (punto 3.3);
+     *  - previsionSalud: previsión del titular y tramo Fonasa (punto 1.2);
+     *  - viaCobro:       índice del campo RUT de la empresa y su resumen en el catálogo (punto 3.1).
+     * Un error en cualquiera de ellas no impide mostrar el documento.
+     */
+    private function ayudasRevision(): array
+    {
+        $ayudas = ['duplicados' => [], 'previsionSalud' => null, 'viaCobro' => null];
+
+        try {
+            $ayudas['duplicados'] = CamposDuplicados::porCampo($this->campos);
+        } catch (Throwable $e) {
+            Log::warning('[FormReader] No se pudieron revisar los campos duplicados', ['document' => $this->documentId, 'error' => $e->getMessage()]);
+        }
+
+        try {
+            $ayudas['previsionSalud'] = app(PrevisionSalud::class)->estado($this->campos);
+        } catch (Throwable $e) {
+            Log::warning('[FormReader] No se pudo revisar la previsión', ['document' => $this->documentId, 'error' => $e->getMessage()]);
+        }
+
+        try {
+            $indiceEmpresa = app(IndiceEmpresa::class);
+            $i = $indiceEmpresa->indiceCampoRut($this->campos);
+            if ($i !== null && ValidadorRut::error((string) $this->campos[$i]['value']) === null) {
+                $ayudas['viaCobro'] = ['indice' => $i, 'resumen' => $indiceEmpresa->resumen((string) $this->campos[$i]['value'])];
+            }
+        } catch (Throwable $e) {
+            Log::warning('[FormReader] No se pudo revisar el RUT de la empresa en el catálogo', ['document' => $this->documentId, 'error' => $e->getMessage()]);
+        }
+
+        return $ayudas;
     }
 
     /**

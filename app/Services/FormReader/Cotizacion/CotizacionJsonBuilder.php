@@ -7,8 +7,10 @@ use App\Models\FormField;
 use App\Services\FormReader\Catalogos\CatalogoMatcher;
 use App\Services\FormReader\Catalogos\CatalogoRepositorio;
 use App\Services\FormReader\Catalogos\FormCatalogResolver;
+use App\Support\FormReader\CamposDuplicados;
 use App\Support\FormReader\Rut;
 use App\Support\FormReader\Texto;
+use App\Support\FormReader\ValidadorFecha;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Throwable;
@@ -90,6 +92,9 @@ class CotizacionJsonBuilder
             ->filter(fn ($c) => $c['value'] !== '' && $c['value'] !== '[Firma]')
             ->values();
 
+        // Campos repetidos (mismo nombre): con valores distintos el JSON podría tomar el equivocado.
+        $this->validarDuplicados();
+
         $fechaLeida = $this->fecha($this->valor('fecha_cotizacion'), 'FechaCotizacion');
         if ($fechaLeida === null) {
             $this->avisos[] = 'FechaCotizacion: no se leyó en el formulario; se usó la fecha de carga del documento.';
@@ -150,7 +155,7 @@ class CotizacionJsonBuilder
                 'Nombre'            => $nombreTitular,
                 'ApellidoPaterno'   => $paternoTitular,
                 'ApellidoMaterno'   => $maternoTitular,
-                'FechaNacimiento'   => $this->iso($this->fecha($this->valor('titular_fecha_nacimiento'), 'Titular.FechaNacimiento')),
+                'FechaNacimiento'   => $this->iso($this->fechaNacimiento($this->valor('titular_fecha_nacimiento'), 'Titular.FechaNacimiento')),
                 'ActividadRiesgosa' => $this->enteroConSigno($fijos['ActividadRiesgosa'] ?? -1),
                 'Sexo'              => $this->tipo($this->catalogo('sexo', 'titular_sexo')),
                 'EstadoCivil'       => $this->tipo($this->catalogo('estado_civil', 'titular_estado_civil')),
@@ -207,6 +212,38 @@ class CotizacionJsonBuilder
     private function bloquear(string $mensaje): void
     {
         $this->bloqueantes[] = $mensaje;
+    }
+
+    /**
+     * Campos con el mismo nombre (punto 3.3). Mismo valor: aviso. Valores distintos: bloqueante
+     * (general.duplicados_bloquean = false lo deja como aviso).
+     */
+    private function validarDuplicados(): void
+    {
+        try {
+            $lista = $this->campos->map(fn ($c) => [
+                'key'   => $c['key'],
+                'value' => $c['value'],
+                'page'  => (int) ($c['field']->page_number ?? 0),
+            ])->all();
+
+            foreach (CamposDuplicados::grupos($lista) as $g) {
+                $paginas = 'pág. '.implode(', ', $g['paginas']);
+                if (! $g['distintos']) {
+                    $this->avisos[] = "Campo duplicado \"{$g['key']}\" ({$paginas}) con el mismo valor: elimine el que sobra.";
+                    continue;
+                }
+                $valores = implode(' / ', array_map(fn ($v) => '"'.mb_substr($v, 0, 40).'"', $g['valores']));
+                $mensaje = "Campo duplicado \"{$g['key']}\" ({$paginas}) con valores distintos: {$valores}. Elimine el que no corresponde.";
+                if ($this->cfg['duplicados_bloquean'] ?? true) {
+                    $this->bloquear($mensaje);
+                } else {
+                    $this->avisos[] = $mensaje;
+                }
+            }
+        } catch (Throwable $e) {
+            $this->avisos[] = 'No se pudieron revisar los campos duplicados: '.mb_substr($e->getMessage(), 0, 150);
+        }
     }
 
     /**
@@ -272,9 +309,11 @@ class CotizacionJsonBuilder
 
         // Beneficiarios: la suma de los porcentajes debe ser 100.
         if ($json['beneficiarios'] !== []) {
-            $suma = array_sum(array_map(fn ($b) => (int) ($b['porcentaje'] ?? 0), $json['beneficiarios']));
+            $porcentajes = array_map(fn ($b) => (int) ($b['porcentaje'] ?? 0), $json['beneficiarios']);
+            $suma = array_sum($porcentajes);
             if ($suma !== 100) {
-                $this->bloquear("Beneficiarios: la suma de los porcentajes es {$suma}; debe ser 100.");
+                $detalle = count($porcentajes) > 1 ? ' ('.implode(' + ', $porcentajes).')' : '';
+                $this->bloquear("Beneficiarios: la suma de los porcentajes es {$suma}{$detalle}; debe ser 100.");
             }
         }
 
@@ -413,7 +452,7 @@ class CotizacionJsonBuilder
     {
         [$rutTexto, $indiceTexto] = $this->separarRutIndice($this->valor('rut_empleador'));
         $indiceTexto ??= $this->valor('indice_empleador');
-        $indiceEmpresa = $this->indiceEmpresa();
+        $indiceEmpresa = $this->indiceEmpresa($rutTexto);
         if ($indiceEmpresa !== null) {
             $indiceTexto = (string) $indiceEmpresa;
         }
@@ -439,7 +478,8 @@ class CotizacionJsonBuilder
                     }
                 }
                 if ($fila === null) {
-                    $this->avisos[] = "ViaCobro: el RUT {$rutTexto} existe en el catálogo via_cobro, pero no con el índice {$indice}.";
+                    $indices = implode(', ', array_map(fn ($f) => (int) $f['valor_2'], $filas));
+                    $this->viaCobroFueraDeCatalogo("ViaCobro: el RUT {$rutTexto} existe en el catálogo via_cobro, pero no con el índice {$indice} (índices de la empresa: {$indices}).");
                 }
             } elseif (count($filas) === 1) {
                 $fila = $filas[0];
@@ -456,7 +496,7 @@ class CotizacionJsonBuilder
                 $indice = 1;
             }
         } elseif ($rut !== null) {
-            $this->avisos[] = "ViaCobro: el RUT {$rutTexto} no está en el catálogo via_cobro; se usan el RUT y el índice escritos.";
+            $this->viaCobroFueraDeCatalogo("ViaCobro: el RUT {$rutTexto} no existe en el catálogo de vía de cobro (via_cobro); revise el RUT de la empresa.");
         }
 
         if ($fila !== null) {
@@ -466,14 +506,33 @@ class CotizacionJsonBuilder
         }
 
         // Sin índice: 1 por defecto.
+        if ($indice === null && $rut !== null) {
+            $this->avisos[] = 'ViaCobro.Indice: no se indicó el índice de la empresa (campo "'.IndiceEmpresa::KEY.'" vacío); se usó 1.';
+        }
+
         return [$rut, $dv !== null ? (string) $dv : null, $indice ?? 1];
+    }
+
+    /**
+     * RUT o índice de la vía de cobro que no están en el catálogo via_cobro (punto 3.1).
+     * Bloqueante salvo general.via_cobro_estricto = false (entonces se envía lo escrito, con aviso).
+     */
+    private function viaCobroFueraDeCatalogo(string $mensaje): void
+    {
+        if ($this->cfg['via_cobro_estricto'] ?? true) {
+            $this->bloquear($mensaje);
+        } else {
+            $this->avisos[] = $mensaje.' Se usan el RUT y el índice escritos.';
+        }
     }
 
     /**
      * Índice del campo "Indice Empresa": el de la fila de via_cobro elegida en el editor o el
      * número escrito; 1 si el campo está vacío. null si el documento no tiene ese campo.
+     * Si la fila elegida es de otro RUT (se corrigió el RUT de la empresa después de elegir el
+     * índice), no se usa: vale el número escrito.
      */
-    private function indiceEmpresa(): ?int
+    private function indiceEmpresa(?string $rutEmpresa = null): ?int
     {
         $campo = $this->campoIndiceEmpresa;
         if ($campo === null) {
@@ -483,20 +542,19 @@ class CotizacionJsonBuilder
         try {
             if ($campo->catalogo_id !== null && $campo->catalogo_id !== ''
                 && ($fila = app(IndiceEmpresa::class)->filaPorId((string) $campo->catalogo_id))) {
-                return (int) $fila['valor_2'];
+                $rut = IndiceEmpresa::rutSinDv($rutEmpresa);
+                if ($rut === null || (int) Rut::normalize((string) $fila['key']) === $rut) {
+                    return (int) $fila['valor_2'];
+                }
+                $this->avisos[] = 'ViaCobro.Indice: el índice elegido en "'.IndiceEmpresa::KEY.'" es de otra empresa (RUT '.$fila['key'].'); vuelva a elegirlo.';
             }
         } catch (Throwable) {
             // Sin catálogo disponible: se usa el valor escrito.
         }
 
-        $indice = $this->entero($campo->value);
-        if ($indice === null) {
-            $this->avisos[] = 'ViaCobro.Indice: el campo "'.IndiceEmpresa::KEY.'" está vacío; se usó 1.';
-
-            return 1;
-        }
-
-        return $indice;
+        // Vacío: manda el índice escrito en el formulario ("/02" o campo "Índice"); si tampoco hay,
+        // empleador() usa la fila única del RUT o, con varias, el índice 1 (con aviso).
+        return $this->entero($campo->value);
     }
 
     /**
@@ -802,12 +860,20 @@ class CotizacionJsonBuilder
             $respuestas[] = $this->respuesta((int) $dss['presion']['id'], 'true', (string) $dss['presion']['pregunta'], (string) $dss['presion']['alternativa']);
         }
 
-        // 3) Previsión (FONASA / ISAPRE)
+        // 3) Previsión (FONASA / ISAPRE) del titular: se omiten los campos de dependientes y
+        //    beneficiarios ("Dependiente 1 › Sistema de salud") (ver PrevisionSalud).
         $prevision = null;
-        if (($campo = $this->campo('prevision')) !== null) {
+        $estadoSalud = app(PrevisionSalud::class)->estado(
+            $this->campos->map(fn ($c) => ['key' => $c['key'], 'value' => $c['value']])->all()
+        );
+        $campo = $estadoSalud['indice_prevision'] !== null ? ($this->campos[$estadoSalud['indice_prevision']] ?? null) : null;
+        if ($campo !== null) {
             $m = $this->resolver->buscarEn('alternativa_dss', $campo['key'], $campo['value']);
-            if ($m === null && ! str_contains(Texto::normalizar($campo['key'].' '.$campo['value']), 'fonasa')) {
-                $m = ['id' => (string) ($dss['isapre_id'] ?? 30)]; // nombre de una isapre → ISAPRE
+            if ($m === null) {
+                // Sin coincidencia en el catálogo: "Fonasa" → FONASA; nombre de una isapre → ISAPRE.
+                $m = ['id' => (string) ($estadoSalud['prevision'] === PrevisionSalud::FONASA
+                    ? ($dss['fonasa_id'] ?? 31)
+                    : ($dss['isapre_id'] ?? 30))];
             }
             if ($m) {
                 $prevision = (int) $m['id'];
@@ -818,12 +884,17 @@ class CotizacionJsonBuilder
             $this->bloquear('RespuestasDss: el formulario no indica el sistema de salud (Isapre o Fonasa); ingréselo en la revisión.');
         }
 
-        // 4) Tramo Fonasa (A-D)
+        // 4) Tramo Fonasa (A-D): sólo con previsión Fonasa.
         $letra = $this->tramoFonasa();
-        if ($letra !== null) {
+        if ($letra !== null && $prevision === (int) ($dss['isapre_id'] ?? 30)) {
+            $this->avisos[] = "RespuestasDss: el formulario indica tramo {$letra}, pero la previsión es Isapre; el tramo no se envía.";
+            $letra = null;
+        } elseif ($letra !== null) {
             $m = $this->matcher->buscar('alternativa_dss', 'Tramo '.$letra);
             if ($m) {
                 $respuestas[] = $this->respuestaCatalogo((int) $m['id'], 'true', $dss['tramo_pregunta'] ?? 'Tramo Fonasa', $letra);
+            } else {
+                $this->avisos[] = "RespuestasDss: \"Tramo {$letra}\" no está en el catálogo alternativa_dss; el tramo no se envía.";
             }
         } elseif ($prevision === (int) ($dss['fonasa_id'] ?? 31)) {
             $this->bloquear('RespuestasDss: previsión Fonasa sin tramo (A, B, C o D); ingréselo en la revisión.');
@@ -981,7 +1052,7 @@ class CotizacionJsonBuilder
         foreach ($this->filas('dependientes') as $n => $fila) {
             $etiqueta = "Dependiente {$n}";
             [$nombre, $paterno, $materno] = $this->nombrePersona($fila);
-            $nacimiento = $this->fecha($fila['fecha_nacimiento'] ?? null, "{$etiqueta}: FechaNacimiento");
+            $nacimiento = $this->fechaNacimiento($fila['fecha_nacimiento'] ?? null, "{$etiqueta}: FechaNacimiento");
             [$rut, $dv] = $this->rut($fila['rut'] ?? null, "{$etiqueta}: Rut");
             $sexo = $this->sexoPersona($fila['sexo'] ?? null, $etiqueta);
             $parentesco = $this->parentescoPersona($fila['parentesco'] ?? null, $etiqueta);
@@ -1039,23 +1110,21 @@ class CotizacionJsonBuilder
         $emailTitularDefecto = (bool) ($p['email_titular'] ?? true);
 
         $lista = [];
-        foreach ($this->filas('beneficiarios') as $n => $fila) {
+        $filasBeneficiarios = $this->filas('beneficiarios');
+        foreach ($filasBeneficiarios as $n => $fila) {
             $etiqueta = "Beneficiario {$n}";
             [$nombre, $paterno, $materno] = $this->nombrePersona($fila);
             [$rut, $dv] = $this->rut($fila['rut'] ?? null, "{$etiqueta}: Rut");
             $sexo = $this->sexoPersona($fila['sexo'] ?? null, $etiqueta);
             $parentesco = $this->parentescoPersona($fila['parentesco'] ?? null, $etiqueta);
-            $porcentaje = $this->numero($fila['porcentaje'] ?? null);
+            $porcentaje = $this->porcentajeBeneficiario($fila['porcentaje'] ?? null, $etiqueta, count($filasBeneficiarios) === 1);
 
             if ($nombre === null || $paterno === null) {
                 $this->bloquear("{$etiqueta}: faltan el nombre o el apellido paterno (obligatorios).");
             }
-            if ($porcentaje === null || $porcentaje < 1 || $porcentaje > 100) {
-                $this->bloquear("{$etiqueta}: el porcentaje debe estar entre 1 y 100.");
-            }
 
             $lista[] = [
-                'porcentaje' => $porcentaje !== null ? (int) round($porcentaje) : null,
+                'porcentaje' => $porcentaje,
                 'persona'    => [
                     'nombre'            => $nombre,
                     'apellidoPaterno'   => $paterno,
@@ -1063,7 +1132,7 @@ class CotizacionJsonBuilder
                     'rut'               => $rut ?? 0,
                     'rutDV'             => $dv,
                     'estadoCivil'       => null,
-                    'fechaNacimiento'   => $this->iso($this->fecha($fila['fecha_nacimiento'] ?? null, "{$etiqueta}: FechaNacimiento")),
+                    'fechaNacimiento'   => $this->iso($this->fechaNacimiento($fila['fecha_nacimiento'] ?? null, "{$etiqueta}: FechaNacimiento")),
                     'sexo'              => [
                         'tipoID'      => $this->entero($sexo['id'] ?? null),
                         'glosa'       => $sexo['glosa'] ?? null,
@@ -1093,6 +1162,54 @@ class CotizacionJsonBuilder
         }
 
         return $lista;
+    }
+
+    /**
+     * Porcentaje de un beneficiario (punto 2.4). La API recibe un entero entre 1 y 100.
+     *  - "50", "50%", "50 %", "50,0" → 50.
+     *  - Con decimales ("33,33")    → bloqueante: la API no acepta decimales y redondear cambiaría
+     *    la suma; el revisor debe dejar enteros que sumen 100 (por ejemplo 34, 33 y 33).
+     *  - Vacío con un solo beneficiario → 100 (aviso). Vacío con varios → bloqueante.
+     *  - Fuera de 1..100              → bloqueante.
+     */
+    private function porcentajeBeneficiario(?string $valor, string $etiqueta, bool $unico): ?int
+    {
+        $n = $this->numero($valor);
+
+        if ($n === null) {
+            if ($unico) {
+                $this->avisos[] = "{$etiqueta}: el porcentaje no se leyó; al ser el único beneficiario se usó 100.";
+
+                return 100;
+            }
+            $this->bloquear("{$etiqueta}: falta el porcentaje (entero entre 1 y 100).");
+
+            return null;
+        }
+        if (is_float($n)) {
+            $this->bloquear("{$etiqueta}: el porcentaje \"{$valor}\" tiene decimales; la API recibe enteros. Ajuste los porcentajes para que sumen 100 sin decimales.");
+
+            return (int) round($n);
+        }
+        if ($n < 1 || $n > 100) {
+            $this->bloquear("{$etiqueta}: el porcentaje {$n} debe estar entre 1 y 100.");
+        }
+
+        return (int) $n;
+    }
+
+    /**
+     * Fecha de nacimiento (punto 2.3): formato no reconocido, año de 2 dígitos o fecha futura
+     * son errores bloqueantes. El JSON la lleva en ISO 8601 (iso()).
+     */
+    private function fechaNacimiento(?string $valor, string $dato): ?CarbonImmutable
+    {
+        $fecha = $this->fecha($valor, $dato, true);
+        if ($fecha !== null && $fecha->greaterThan(CarbonImmutable::now()->startOfDay())) {
+            $this->bloquear("{$dato}: la fecha {$fecha->format('d/m/Y')} es posterior a hoy.");
+        }
+
+        return $fecha;
     }
 
     /** Nombre y apellidos de una fila: columnas separadas o, si faltan, el nombre completo separado. */
@@ -1448,29 +1565,28 @@ class CotizacionJsonBuilder
     }
 
     /** Fecha escrita (dd/mm/aaaa, dd-mm-aa, aaaa-mm-dd, "5 de marzo de 1980") → Carbon. */
-    private function fecha(?string $valor, ?string $dato = null): ?CarbonImmutable
+    private function fecha(?string $valor, ?string $dato = null, bool $bloquear = false): ?CarbonImmutable
     {
         if ($valor === null || trim($valor) === '') {
             return null;
         }
-        $v = Texto::normalizar($valor);
-        $meses = ['enero' => 1, 'febrero' => 2, 'marzo' => 3, 'abril' => 4, 'mayo' => 5, 'junio' => 6, 'julio' => 7,
-            'agosto' => 8, 'septiembre' => 9, 'setiembre' => 9, 'octubre' => 10, 'noviembre' => 11, 'diciembre' => 12];
 
         try {
-            // Se acepta la hora en 00:00 que agregan algunos campos de fecha ("2000-03-02 00:00:00").
-            $v = preg_replace('/ 0{1,2} 0{1,2}(?: 0{1,2})?$/', '', $v) ?? $v;
-            if (preg_match('/^(\d{4}) (\d{1,2}) (\d{1,2})$/', $v, $m)) {
-                [$a, $mes, $d] = [(int) $m[1], (int) $m[2], (int) $m[3]];
-            } elseif (preg_match('/^(\d{1,2}) (\d{1,2}) (\d{2,4})$/', $v, $m)) {
-                [$d, $mes, $a] = [(int) $m[1], (int) $m[2], (int) $m[3]];
-            } elseif (preg_match('/^(\d{1,2}) (?:de )?([a-z]+) (?:de |del )?(\d{2,4})$/', $v, $m) && isset($meses[$m[2]])) {
-                [$d, $mes, $a] = [(int) $m[1], $meses[$m[2]], (int) $m[3]];
-            } else {
+            // Mismo reconocimiento que la pantalla (ValidadorFecha): dd/mm/aaaa, aaaa-mm-dd [00:00:00],
+            // dd.mm.aaaa, ddmmaaaa y "5 de marzo de 1980".
+            $partes = ValidadorFecha::partes($valor);
+            if ($partes === null) {
                 throw new \InvalidArgumentException;
             }
+            [$d, $mes, $a] = $partes;
             if ($a < 100) { // año de 2 dígitos: siglo más cercano sin pasar el año actual
                 $a += ($a + 2000 > (int) date('Y')) ? 1900 : 2000;
+                // Ambiguo (ej. "02/03/25": ¿1925 o 2025?): en fechas obligatorias se pide el año completo.
+                if ($dato && $bloquear) {
+                    $this->bloquear("{$dato}: \"{$valor}\" tiene el año con 2 dígitos; escríbala como dd/mm/aaaa.");
+                } elseif ($dato) {
+                    $this->avisos[] = "{$dato}: \"{$valor}\" tiene el año con 2 dígitos; se interpretó como {$a}.";
+                }
             }
             if (! checkdate($mes, $d, $a)) {
                 throw new \InvalidArgumentException;
@@ -1479,7 +1595,12 @@ class CotizacionJsonBuilder
             return CarbonImmutable::create($a, $mes, $d, 0, 0, 0);
         } catch (Throwable) {
             if ($dato) {
-                $this->avisos[] = "{$dato}: la fecha \"{$valor}\" no tiene un formato reconocible.";
+                $mensaje = "{$dato}: \"{$valor}\" — ".(ValidadorFecha::error($valor) ?? 'fecha no reconocida: use dd/mm/aaaa.');
+                if ($bloquear) {
+                    $this->bloquear($mensaje);
+                } else {
+                    $this->avisos[] = $mensaje;
+                }
             }
 
             return null;

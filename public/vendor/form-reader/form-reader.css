@@ -339,3 +339,11 @@ body .fr-viewer-stage::-webkit-scrollbar-corner { background: transparent; }
 /* Reserva de edición del formulario (partial reserva.blade.php) */
 .fr-reserva{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
 .fr-reserva strong[x-text]{font-variant-numeric:tabular-nums}
+
+/* Revisión asistida (fechas, tramo Fonasa, vía de cobro, duplicados) */
+.fr-field-msg.is-ok { color: #1f8a5b; }
+.fr-field-msg.is-info { color: var(--fr-primary); }
+.fr-field-msg .is-danger { color: #c2434d; }
+.fr-field-msg-block > span { display: block; }
+.fr-select-sm { padding: .2rem .5rem; font-size: .78rem; max-width: 220px; display: block; }
+.fr-retry-list { margin: .25rem 0 0; padding-left: 1.1rem; }

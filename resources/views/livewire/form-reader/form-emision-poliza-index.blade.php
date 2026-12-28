@@ -39,7 +39,10 @@
                 <dt>Envío habilitado</dt>
                 <dd>{{ $api['habilitado'] ? 'Sí' : 'No — los documentos finalizados quedan "No enviado" (api.habilitado = false).' }}</dd>
                 <dt>Modo</dt>
-                <dd>{{ $api['modo'] === 'cola' ? 'En cola (worker form-reader)' : 'Al guardar (síncrono)' }} · reintentos ante 5xx/sin conexión: {{ $api['reintentos'] }}</dd>
+                <dd>{{ $api['modo'] === 'cola' ? 'En cola (worker form-reader)' : 'Al guardar (síncrono)' }} · reintentos ante 5xx/sin conexión: {{ $api['reintentos'] }}
+                    @if ($api['reintentos'] > 0) (esperas: {{ $api['espera_reintentos'] ?? '—' }}) @endif</dd>
+                <dt>Tiempos de espera</dt>
+                <dd>conexión {{ $api['connect_timeout'] ?? 10 }} s · respuesta {{ $api['timeout'] ?? 30 }} s</dd>
                 <dt>Con errores bloqueantes</dt>
                 <dd>{{ $api['enviar_con_errores'] ? 'Se envía igual' : 'No se envía (queda "No enviado" con el detalle)' }}</dd>
                 <dt>Bóveda</dt>
@@ -178,9 +181,19 @@
                                     @if ($envio->http_status)
                                         <div class="fr-sub">HTTP {{ $envio->http_status }}@if ($envio->duracion_ms) · {{ number_format($envio->duracion_ms / 1000, 1, ',', '.') }} s @endif</div>
                                     @endif
+                                    <div class="fr-sub">{{ $envio->textoIntento() }}</div>
+                                    @if ($esUltimo && $envio->textoReintento())
+                                        <div class="fr-sub text-info" title="Reintento automático programado">↻ {{ $envio->textoReintento() }}</div>
+                                    @endif
                                 </td>
                                 <td>
+                                    @if ($envio->tipoErrorTexto())
+                                        <div class="fr-sub"><strong>{{ $envio->tipoErrorTexto() }}</strong></div>
+                                    @endif
                                     <div class="fr-sub" style="max-width:340px" title="{{ $envio->mensaje }}">{{ \Illuminate\Support\Str::limit($envio->mensaje ?: '—', 110) }}</div>
+                                    @if (! empty($envio->detalle_errores))
+                                        <div class="fr-sub">{{ count($envio->detalle_errores) }} error(es) informados · ver Detalle</div>
+                                    @endif
                                 </td>
                                 <td class="text-center">{{ $envio->errores_json ?: '—' }}</td>
                                 <td class="text-end" style="white-space:nowrap">
@@ -214,7 +227,22 @@
                                 <td colspan="9">
                                     <dl class="fr-dl">
                                         <dt>GUID (IdentificadorExterno)</dt><dd>{{ $envio->identificador_externo }}</dd>
+                                        <dt>Intento</dt>
+                                        <dd>{{ $envio->textoIntento() }} · {{ $origenes[$envio->origen] ?? $envio->origen }}
+                                            @if ($envio->duracion_ms) · duración {{ number_format($envio->duracion_ms / 1000, 1, ',', '.') }} s @endif
+                                            @if ($envio->textoReintento()) <br>↻ {{ $envio->textoReintento() }} @endif</dd>
+                                        <dt>Tipo de error</dt><dd>{{ $envio->tipoErrorTexto() ?? ($envio->exitoso() ? '— (sin error)' : '—') }}</dd>
                                         <dt>Motivo / ReasonPhrase</dt><dd style="white-space:pre-wrap">{{ $envio->mensaje ?: '—' }}</dd>
+                                        <dt>Errores informados</dt>
+                                        <dd>
+                                            @if (! empty($envio->detalle_errores))
+                                                <ul class="fr-retry-list">
+                                                    @foreach ($envio->detalle_errores as $error) <li>{{ $error }}</li> @endforeach
+                                                </ul>
+                                            @else
+                                                —
+                                            @endif
+                                        </dd>
                                         <dt>Respuesta de la API</dt>
                                         <dd>
                                             @if ($respuesta)
