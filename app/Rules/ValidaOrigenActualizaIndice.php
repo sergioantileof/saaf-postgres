@@ -9,9 +9,9 @@ class ValidaOrigenActualizaIndice implements ValidationRule
 {
     
     public string $Origen;
-    public string $FormateoEntrada;
+    public ?string $FormateoEntrada;
 
-    public function __construct(string $Origen, string $FormateoEntrada)
+    public function __construct(string $Origen, ?string $FormateoEntrada)
     {
         $this->Origen = $Origen;
         $this->FormateoEntrada = $FormateoEntrada;
