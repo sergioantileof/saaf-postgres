@@ -235,6 +235,10 @@ return array(
          *
          * @var bool
          */
+        // SEGURIDAD (H-02): desactivado. Con true, DomPDF ejecuta el PHP de cualquier
+        // <script type="text/php"> del HTML, incluido el cuerpo de correos recibidos.
+        // Sólo las plantillas propias con numeración de páginas lo activan al generar
+        // (PdfController: ->setOption('isPhpEnabled', true)).
         "enable_php" => true,
 
         /**
@@ -245,7 +249,8 @@ return array(
          *
          * @var bool
          */
-        "enable_javascript" => true,
+        // SEGURIDAD (H-02): las plantillas no usan JavaScript dentro del PDF.
+        "enable_javascript" => false,
 
         /**
          * Enable remote file access

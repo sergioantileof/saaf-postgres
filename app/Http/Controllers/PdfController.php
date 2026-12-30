@@ -48,7 +48,8 @@ class PdfController extends Controller
         ->whereNotNull("comprobante_detalles.credito_id")
         ->get();
 
-        $pdf = Pdf::setpaper("A4", "portrait")->loadView("web.pdf.caja_pdf", compact("detallesCreditos"));
+        // isPhpEnabled sólo en plantillas propias: lo usa la numeración de páginas (H-02).
+        $pdf = Pdf::setpaper("A4", "portrait")->loadView("web.pdf.caja_pdf", compact("detallesCreditos"))->setOption('isPhpEnabled', true);
         $archivo = "Caja_".$caja_id.".pdf";
         //['print' => 4, 'modify' => 8, 'copy' => 16, 'add' => 32];
         //$pdf->setEncryption("154277277", "celestita", ['copy', 'print']);
@@ -254,7 +255,7 @@ class PdfController extends Controller
                 $archivo = $nombre."_".$polizaEmpresa."_".$rutEmpresa."_".$periodo.".pdf";
                 $rutaGuardar = $ruta.$archivo;
 
-                $pdf = Pdf::loadView("web.pdf.comprobante_cobro_pdf", compact("datos"));
+                $pdf = Pdf::loadView("web.pdf.comprobante_cobro_pdf", compact("datos"))->setOption('isPhpEnabled', true); // numeración de páginas (plantilla propia)
                 $pdf->save($rutaGuardar);
 
                 $tamano = (filesize($rutaGuardar) / 1024);
@@ -430,7 +431,7 @@ class PdfController extends Controller
                     $archivo = $nombre."_".$encabezadoId."_".$rutEmpresa.".pdf";
                     $rutaGuardar = $ruta.$archivo;
 
-                    $pdf = Pdf::loadView("web.pdf.comprobante_pago_pdf", compact("datos"));
+                    $pdf = Pdf::loadView("web.pdf.comprobante_pago_pdf", compact("datos"))->setOption('isPhpEnabled', true); // numeración de páginas (plantilla propia)
                     $pdf->save($rutaGuardar);
 
                     $existeArchivo = file_exists($rutaGuardar) ;
@@ -488,6 +489,9 @@ class PdfController extends Controller
             $pdf->setOption('margin-bottom', 3);
             $pdf->setOption('isRemoteEnabled', true);
             $pdf->setOption('isHtml5ParserEnabled', true);
+            // SEGURIDAD (H-02): el cuerpo viene de correos externos: nunca ejecutar PHP ni JavaScript.
+            $pdf->setOption('isPhpEnabled', false);
+            $pdf->setOption('isJavascriptEnabled', false);
             $pdf->save($rutaDescarga);
 
             $est = $disk->put($disco->ruta.$nombreArchivo, Storage::disk('raiz')->get($rutaCarga), 'public');
@@ -623,7 +627,7 @@ class PdfController extends Controller
             'logo' => $logo,
         ];
 
-        $pdf = Pdf::loadView("web.pdf.comprobante_descuento_planilla", compact("datos"))->setPaper('letter', 'portrait')->setOption(['dpi' => 180]);//landscape / portrait
+        $pdf = Pdf::loadView("web.pdf.comprobante_descuento_planilla", compact("datos"))->setPaper('letter', 'portrait')->setOption(['dpi' => 180])->setOption('isPhpEnabled', true); // numeración de páginas (plantilla propia)//landscape / portrait
         $pdf->save(storage_path("app/public/".$ruta));
 
     } 

@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
 use Exception;
 use Illuminate\Support\Facades\Crypt;
 use App\Support\SqlSeguro;
@@ -241,37 +242,65 @@ class DeudaController extends Controller
         return $disk->download($cobro->imagenes_ruta.$nombreArchivo);
     }
 
+    /** Extensiones que se pueden descargar o visualizar con descargar() (H-03). */
+    private const DESCARGA_EXTENSIONES = [
+        'pdf' => 'application/pdf',
+        'jpg' => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'gif' => 'image/gif',
+        'webp' => 'image/webp',
+        'tif' => 'image/tiff',
+        'tiff' => 'image/tiff',
+        'bmp' => 'image/bmp',
+    ];
+
+    /**
+     * Descarga o visualización de las imágenes de una deuda ({ruta} con "/" escritas como ";").
+     *
+     * SEGURIDAD (H-03 del informe de ethical hacking): antes {ruta} se pasaba tal cual a
+     * public_path() y readfile(), y con "..;" se leía cualquier archivo del servidor
+     * (por ejemplo /deudas/descargar/descarga/..;.env). Ahora:
+     *  - la ruta debe ser relativa, sin "..", sin caracteres de control y con una extensión de
+     *    imagen o PDF (DESCARGA_EXTENSIONES);
+     *  - en "descarga", el archivo real (realpath) debe quedar dentro de public/ o de
+     *    storage/app/public; se entrega con response()->file();
+     *  - en "visualizacion" (disco SFTP/S3) se aplican las mismas reglas a la ruta.
+     */
     public function descargar(string $metodo, string $ruta)
     {
+        $ruta = $this->rutaDescargaSegura($ruta);
+        if ($ruta === null) {
+            Log::warning('Deudas: descarga rechazada por ruta no permitida', [
+                'user_id' => Auth::id(),
+                'metodo' => $metodo,
+                'ip' => request()->ip(),
+            ]);
+            abort(404);
+        }
 
         if($metodo == 'descarga')
         {
-
-            $ruta = str_replace(';', '/', $ruta);
-            $rutaDescarga = public_path($ruta);
-            $existe = file_exists($rutaDescarga);
-            $nombre = basename($rutaDescarga);
-            $lugar = strpos($nombre, ".", -5);
-            $extension = substr($nombre, $lugar);
-
-            // Header content type
-            if($extension == '.pdf')
-            {
-                header("Content-type: application/pdf");
-            
-            }elseif($extension == '.jpeg' || $extension == '.jpg')
-            {
-                header("Content-type: image/jpg");
-            
-            }elseif($extension == '.png')
-            {
-                header("Content-type: image/png");
-            
+            $rutaReal = realpath(public_path($ruta));
+            $permitidas = array_filter([realpath(public_path()), realpath(storage_path('app/public'))]);
+            $dentro = false;
+            foreach ($permitidas as $base) {
+                if ($rutaReal !== false && str_starts_with($rutaReal, rtrim($base, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR)) {
+                    $dentro = true;
+                    break;
+                }
             }
 
-            header("Content-Length: " . filesize($rutaDescarga));
-            // Send the file to the browser.
-            readfile($rutaDescarga);
+            if (! $dentro || ! is_file($rutaReal)) {
+                abort(404);
+            }
+
+            $extension = strtolower(pathinfo($rutaReal, PATHINFO_EXTENSION));
+
+            return response()->file($rutaReal, [
+                'Content-Type' => self::DESCARGA_EXTENSIONES[$extension],
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
 
         }elseif($metodo == 'visualizacion')
         {
@@ -306,12 +335,42 @@ class DeudaController extends Controller
                 ]);
         
             }
-            $ruta = str_replace(';', '/', $ruta);
-            $urlImagen = $disk->temporaryUrl($ruta, now()->addHour());
+            try {
+                $urlImagen = $disk->temporaryUrl($ruta, now()->addHour());
+            } catch (Exception $e) {
+                Log::error('Deudas: no se pudo generar la URL temporal de la imagen', ['error' => $e->getMessage()]);
+                abort(404);
+            }
 
             return redirect($urlImagen);
 
         }
+
+        abort(404);
+    }
+
+    /**
+     * Ruta relativa segura a partir del parámetro de la URL, o null si no se permite.
+     * ";" representa "/" (así se arma el enlace en las vistas).
+     */
+    private function rutaDescargaSegura(string $ruta): ?string
+    {
+        $ruta = str_replace([';', '\\'], '/', rawurldecode($ruta));
+        $ruta = ltrim($ruta, '/');
+
+        if ($ruta === '' || preg_match('/[\x00-\x1F\x7F]/', $ruta) || str_contains($ruta, ':')) {
+            return null;
+        }
+        foreach (explode('/', $ruta) as $parte) {
+            // Sin "..", sin "." y sin archivos o carpetas ocultos (.env, .git, .htaccess).
+            if ($parte === '' || $parte === '.' || $parte === '..' || str_starts_with($parte, '.')) {
+                return null;
+            }
+        }
+
+        $extension = strtolower(pathinfo($ruta, PATHINFO_EXTENSION));
+
+        return array_key_exists($extension, self::DESCARGA_EXTENSIONES) ? $ruta : null;
     }
 
     public function exportar(int $id, Deuda $deuda)

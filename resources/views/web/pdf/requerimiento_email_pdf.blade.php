@@ -12,7 +12,9 @@
 </style>
 </head>
 <body>
-{!! $asunto !!}
-{!! $cuerpo !!}
+{{-- SEGURIDAD (H-02): asunto y cuerpo vienen de correos y mensajes externos. El asunto se escapa y
+     el cuerpo se limpia con HtmlSeguro (quita <script>, incluido type="text/php", iframes, eventos on*). --}}
+<p><strong>{{ $asunto }}</strong></p>
+{!! \App\Support\HtmlSeguro::limpiar($cuerpo) !!}
 </body>
 </html>

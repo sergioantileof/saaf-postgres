@@ -1214,6 +1214,9 @@ class RequerimientosListado extends Component
             $pdf->setOption('margin-top', 10);
             $pdf->setOption('margin-bottom', 10);
             $pdf->setOption('isHtml5ParserEnabled', true);
+            // SEGURIDAD (H-02): el cuerpo viene de correos externos: nunca ejecutar PHP ni JavaScript.
+            $pdf->setOption('isPhpEnabled', false);
+            $pdf->setOption('isJavascriptEnabled', false);
 
             return response()->streamDownload(function() use($pdf){
                 try{

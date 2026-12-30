@@ -5,6 +5,10 @@
 
     RewriteEngine On
 
+    # SEGURIDAD (H-01 y H-06): sólo se ejecuta index.php. Cualquier otro archivo PHP dentro de
+    # public (por ejemplo, subido a mediopago/imagen o images) responde 403 en vez de ejecutarse.
+    RewriteRule ^(?!index\.php$).*\.(php[0-9]?|phtml|phar|pht|phps|inc)$ - [F,NC,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

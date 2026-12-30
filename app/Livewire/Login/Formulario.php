@@ -12,7 +12,11 @@ use Livewire\Component;
 use Livewire\Attributes\Url;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use App\Support\LoginDobleFactor;
 use Livewire\Attributes\Locked;
+use Throwable;
 
 class Formulario extends Component
 {
@@ -47,11 +51,18 @@ class Formulario extends Component
 
     public $tiempoOTP = 3;
 
+    #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $redireccion = 'dashboard';
+    #[Locked]
     public $redireccion2FAGoogle = 'google2fa.2fa.form.validar';
+    #[Locked]
     public $redireccionCambioPassword = 'users.cambio.password';
 
-    public $codigo;
+    // SEGURIDAD (H-04): el código OTP ya no es una propiedad pública (viajaba al navegador en el
+    // estado de Livewire). Se genera, se envía y se verifica sólo en el servidor.
+
+    /** Intentos de contraseña por minuto (por email + IP), como el login de Fortify. */
+    private const MAX_INTENTOS_LOGIN = 5;
 
     #[Locked] // SEGURIDAD: no modificable desde el navegador
     public $templateId;
@@ -118,6 +129,7 @@ class Formulario extends Component
                 if($existeUser->id === $ide)
                 {
                     Auth::login($existeUser);
+                    session()->regenerate();
                     User::where("id", "=", $ide)->update(['codigo_acceso' => NULL]);
                     return redirect()->route('users.perfil');
                 }else
@@ -135,91 +147,113 @@ class Formulario extends Component
         
         $this->validate($this->reglas, $this->mensajes);
 
+        // SEGURIDAD (H-04/H-16): límite de intentos por email + IP.
+        $claveIntentos = 'login:'.Str::lower(trim((string) $this->email)).'|'.request()->ip();
+        if (RateLimiter::tooManyAttempts($claveIntentos, self::MAX_INTENTOS_LOGIN)) {
+            $segundos = RateLimiter::availableIn($claveIntentos);
+            $this->reset('password');
+            $this->mensajeError = "Demasiados intentos. Vuelve a intentarlo en {$segundos} segundos.";
+            return;
+        }
+
         $credentials = 
         [
             'email' => $this->email,
             'password' => $this->password,
         ];
 
-        if(Auth::attempt($credentials))
+        // SEGURIDAD (H-04): se validan las credenciales SIN iniciar sesión. Antes Auth::attempt()
+        // dejaba la sesión abierta antes del código y se podía ir directo a /dashboard.
+        $user = Auth::getProvider()->retrieveByCredentials(['email' => $this->email]);
+        $valido = $user instanceof User && Auth::getProvider()->validateCredentials($user, $credentials);
+
+        // La contraseña no queda en el estado del componente (H-17).
+        $this->reset('password');
+
+        if(! $valido)
         {
-            $user = Auth::user();
+            RateLimiter::hit($claveIntentos, 60);
+            $this->mensajeError = 'Credenciales inválidas, no se pudo iniciar sesión';
+            return;
+        }
 
-            $this->userId = $user->id;
-            $this->empresaId = $user->empresa_id;
-            $this->userRut = $user->rut;
-            $this->userCelular = $user->celular;
-            $this->forzarPassword = $user->forzar_password;
-            $dobleFactor = $user->doble_factor;
-            $metodoDobleFactor = $user->metodo_doble_factor;
+        RateLimiter::clear($claveIntentos);
 
-            $this->maskedEmail = Str::mask($this->email, '*', 2, 9);
-            $this->maskedEmail = Str::mask($this->maskedEmail, '*', -6, 4);
+        $this->userId = $user->id;
+        $this->empresaId = $user->empresa_id;
+        $this->userRut = $user->rut;
+        $this->userCelular = $user->celular;
+        $this->forzarPassword = $user->forzar_password;
+        $dobleFactor = (string) $user->doble_factor;
+        $metodoDobleFactor = $user->metodo_doble_factor;
 
-            $this->maskedCelular = Str::mask($this->userCelular, '*', 2, 5);
+        $this->maskedEmail = Str::mask((string) $user->email, '*', 2, 9);
+        $this->maskedEmail = Str::mask($this->maskedEmail, '*', -6, 4);
 
-            //Si no tiene habilitado el doble factor se redirecciona de inmediatamente
-            if($dobleFactor == '0')
+        $this->maskedCelular = Str::mask((string) $this->userCelular, '*', 2, 5);
+
+        //Si no tiene habilitado el doble factor se inicia sesión de inmediato
+        if($dobleFactor !== '1')
+        {
+            return redirect()->to(LoginDobleFactor::iniciarSesion($user, $this->redireccion, $this->redireccionCambioPassword));
+        }
+
+        // Con doble factor: el usuario queda "pendiente" en la sesión, sin sesión iniciada.
+        try
+        {
+            if(($metodoDobleFactor == 'sms') && (!empty($user->celular)))
             {
-                if($this->forzarPassword == '1')
-                {
-                    return redirect()->route($this->redireccionCambioPassword);
+                LoginDobleFactor::iniciar($user, 'sms');
+                $this->procesoOTPSMS();
 
-                }elseif(!empty(session('url.intended')))
-                {
-                    return redirect(session('url.intended'));                    
-                }else
-                {
-                    return redirect()->route($this->redireccion);
-                }
-
-            }elseif($dobleFactor == '1')
+            }elseif(($metodoDobleFactor == 'google') && (!empty($user->google2fa_secret)))
             {
+                LoginDobleFactor::iniciar($user, 'google');
+                return redirect()->route($this->redireccion2FAGoogle);
 
-                if(($metodoDobleFactor == 'email') && (!empty($this->email)))
-                {
-
-                    $this->procesoOTPEMAIL();
-
-                }elseif(($metodoDobleFactor == 'sms') && (!empty($this->userCelular)))
-                {
-
-                    $this->procesoOTPSMS();
-
-                }elseif(($metodoDobleFactor == 'google'))
-                {
-
-                    return redirect()->route($this->redireccion2FAGoogle);                   
-                
-                }else
-                {
-                    $this->procesoOTPEMAIL();
-                }
-                
-                $this->render();
-
+            }else
+            {
+                // email, o método sin datos (celular o secreto de Google vacíos)
+                LoginDobleFactor::iniciar($user, 'email');
+                $this->procesoOTPEMAIL();
             }
 
-        }else
+        }catch(Throwable $e)
         {
-            $this->mensajeError = 'Credenciales inválidas, no se pudo iniciar sesión';
+            LoginDobleFactor::limpiar();
+            Log::error('Login: no se pudo enviar el código de verificación', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+            $this->ciclo = '';
+            $this->mensajeError = 'No se pudo enviar el código de verificación. Inténtalo nuevamente.';
         }
+
+        $this->render();
     }
 
-    public function procesoOTPEMAIL()
+    /** Genera y envía el código por correo al usuario pendiente (privado: no se llama desde el navegador). */
+    private function procesoOTPEMAIL()
     {
+
+        $user = LoginDobleFactor::pendiente('email');
+        if (empty($user)) {
+            $this->ciclo = '';
+            $this->mensajeError = 'La verificación venció. Ingresa nuevamente tu correo y contraseña.';
+            return;
+        }
+        // Datos del usuario desde la base de datos, no desde el navegador.
+        $this->email = $user->email;
+        $this->empresaId = $user->empresa_id;
 
         $template = Template::where("proceso_id", "=", 7)->first();
         $this->templateId = $template->id;
 
-        //Generar código OTP de SMS
-        $this->codigo = rand($this->codigoMin, $this->codigoMax);
+        //Generar código OTP (random_int: generador criptográfico)
+        $codigo = random_int($this->codigoMin, $this->codigoMax);
         $canal = 'email';
         $valor = $this->email;
         $fechaInicio = NOW();
         $fechaExpiracion = NOW()->addMinutes($this->tiempoOTP);
 
-        $otp = OtpCodigo::createOtpCodigo($this->codigo, $canal, $valor, $fechaInicio, $fechaExpiracion, $this->empresaId);
+        $otp = OtpCodigo::createOtpCodigo($codigo, $canal, $valor, $fechaInicio, $fechaExpiracion, (int) $this->empresaId);
 
         //Enviar Código OTP EMAIL
         $mail = new BrevoComunicacion();
@@ -227,7 +261,7 @@ class Formulario extends Component
         $mail->setContenidoVariable(['{Cliente}', '{codigoOTP}', '{email}', '{UrlLogo}']);
         $mail->setTags(['OTP-EMAIL']);
         $mail->setAsunto('Código de verificación');
-        $mail->setContenidoValores([$this->appName, $this->codigo, $this->email, $this->urlLogo]);
+        $mail->setContenidoValores([$this->appName, $codigo, $this->email, $this->urlLogo]);
         $mail->setTo($this->email);
         $mail->enviarEmailBrevo();
 
@@ -278,21 +312,31 @@ class Formulario extends Component
         $this->mensajeOTP = true;
     }
 
-    public function procesoOTPSMS()
+    /** Genera y envía el código por SMS al usuario pendiente (privado: no se llama desde el navegador). */
+    private function procesoOTPSMS()
     {
-        
+
+        $user = LoginDobleFactor::pendiente('sms');
+        if (empty($user)) {
+            $this->ciclo = '';
+            $this->mensajeError = 'La verificación venció. Ingresa nuevamente tu correo y contraseña.';
+            return;
+        }
+        $this->userCelular = $user->celular;
+        $this->empresaId = $user->empresa_id;
+
         $template = Template::where("proceso_id", "=", 8)->first();
 
-        //Generar código OTP de SMS
-        $this->codigo = rand($this->codigoMin, $this->codigoMax);
+        //Generar código OTP de SMS (random_int: generador criptográfico)
+        $codigo = random_int($this->codigoMin, $this->codigoMax);
         $canal = 'sms';
         $valor = $this->userCelular;
         $fechaInicio = NOW();
         $fechaExpiracion = NOW()->addMinutes($this->tiempoOTP);
 
-        $otp = OtpCodigo::createOtpCodigo($this->codigo, $canal, $valor, $fechaInicio, $fechaExpiracion, $this->empresaId);
+        $otp = OtpCodigo::createOtpCodigo($codigo, $canal, $valor, $fechaInicio, $fechaExpiracion, (int) $this->empresaId);
 
-        $contenidoSMS = str_replace(["{codigoOTP}"], [$this->codigo], $template->texto);
+        $contenidoSMS = str_replace(["{codigoOTP}"], [$codigo], $template->texto);
 
         //Enviar Código OTP SMS
         $sms = new ComunicacionSMS($this->driverSMS);
@@ -356,96 +400,101 @@ class Formulario extends Component
 
         $this->validate($this->reglasCodigos, $this->mensajesCodigos);
 
-        $otp = NULL;
-        $estadoId = 28;
-        $this->codigoOTP;
-        $fechaExpiracion = NULL;
+        $estadoId = 28;//validado
         $fechaActual = NOW();
 
-        if($this->ciclo === 'otp-email')
-        {
-            $otp = OtpCodigo::where("codigo", "=", $this->codigoOTP)->where("valor", "=", $this->email)->where("estado_id", "=", 1)->orderBy("id", "desc")->first();
+        // SEGURIDAD (H-04): el usuario y el canal salen de la sesión (usuario pendiente), no de
+        // propiedades del navegador ($ciclo, $email o $userCelular se pueden modificar).
+        $metodo = LoginDobleFactor::metodo();
+        $user = in_array($metodo, ['email', 'sms'], true) ? LoginDobleFactor::pendiente($metodo) : null;
 
-        }elseif($this->ciclo === 'otp-sms')
-        {
-
-            $otp = OtpCodigo::where("codigo", "=", $this->codigoOTP)->where("valor", "=", $this->userCelular)->where("estado_id", "=", 1)->orderBy("id", "desc")->first();
-
-        }
-
-        if(!empty($otp))
-        {
-
-            $fechaExpiracion = $otp->fecha_expiracion;
-
-            if( $fechaActual > $fechaExpiracion)
-            {
-                
-                $this->mensajeError = "El código expiró, genera un nuevo código.";
-                $this->ciclo = $this->ciclo;
-
-            }elseif( $fechaActual <= $fechaExpiracion)
-            {
-
-                $this->mensajeError = "Código validado con éxito.";
-
-                OtpCodigo::validaOtpCodigo($this->codigoOTP, $this->email, $estadoId);
-
-                $this->reset(['codigoOTP']);
-                
-                return redirect()->route($this->redireccion);
-
-            }
-
-        }else{
-
-            $this->mensajeError = "Favor verifica el código ingresado, no coincide.";
+        if (empty($user)) {
             $this->reset(['codigoOTP']);
-            $this->ciclo = $this->ciclo;
-        
+            $this->ciclo = '';
+            $this->mensajeError = 'La verificación venció. Ingresa nuevamente tu correo y contraseña.';
+            return $this->render();
         }
 
-        return $this->render();
+        if (LoginDobleFactor::bloqueado($user)) {
+            LoginDobleFactor::limpiar();
+            $this->reset(['codigoOTP']);
+            $this->ciclo = '';
+            $this->mensajeError = 'Demasiados intentos. Ingresa nuevamente tu correo y contraseña.';
+            return $this->render();
+        }
+
+        $valor = $metodo === 'sms' ? (string) $user->celular : (string) $user->email;
+        $otp = OtpCodigo::where("codigo", "=", (int) $this->codigoOTP)
+            ->where("canal", "=", $metodo)
+            ->where("valor", "=", $valor)
+            ->where("estado_id", "=", 1)
+            ->orderBy("id", "desc")
+            ->first();
+
+        if(empty($otp))
+        {
+            $this->reset(['codigoOTP']);
+            if (LoginDobleFactor::intentoFallido($user)) {
+                $this->ciclo = '';
+                $this->mensajeError = 'Demasiados intentos. Ingresa nuevamente tu correo y contraseña.';
+            } else {
+                $this->mensajeError = "Favor verifica el código ingresado, no coincide.";
+                $this->ciclo = $metodo === 'sms' ? 'otp-sms' : 'otp-email';
+            }
+            return $this->render();
+        }
+
+        if($fechaActual > $otp->fecha_expiracion)
+        {
+            $this->reset(['codigoOTP']);
+            $this->mensajeError = "El código expiró, genera un nuevo código.";
+            $this->ciclo = $metodo === 'sms' ? 'otp-sms' : 'otp-email';
+            return $this->render();
+        }
+
+        OtpCodigo::validaOtpCodigo((int) $this->codigoOTP, $valor, $estadoId);
+
+        $this->reset(['codigoOTP']);
+
+        // Recién ahora se inicia la sesión.
+        return redirect()->to(LoginDobleFactor::completar($user, $this->redireccion, $this->redireccionCambioPassword));
 
     }
 
+    /**
+     * Reenvía un código NUEVO al usuario pendiente (antes reenviaba el mismo código, guardado en una
+     * propiedad pública del componente).
+     */
     public function reenviaCodigo()
     {
+        $this->mensajeError = NULL;
+        $metodo = LoginDobleFactor::metodo();
 
+        if (! in_array($metodo, ['email', 'sms'], true) || empty(LoginDobleFactor::pendiente($metodo))) {
+            $this->ciclo = '';
+            $this->mensajeError = 'La verificación venció. Ingresa nuevamente tu correo y contraseña.';
+            return $this->render();
+        }
 
-        if($this->ciclo == 'otp-sms')
-        {
+        // Máximo 3 reenvíos cada 10 minutos por usuario (evita el envío masivo de SMS o correos).
+        $claveReenvio = 'login-2fa-reenvio:'.LoginDobleFactor::pendiente($metodo)->id;
+        if (RateLimiter::tooManyAttempts($claveReenvio, 3)) {
+            $this->mensajeError = 'Ya se reenviaron varios códigos. Espera unos minutos antes de pedir otro.';
+            return $this->render();
+        }
+        RateLimiter::hit($claveReenvio, 600);
 
-            $template = Template::where("proceso_id", "=", 8)->first();
-            $contenidoSMS = str_replace(["{codigoOTP}"], [$this->codigo], $template->texto);
-
-            //Enviar Código OTP SMS
-            $sms = new ComunicacionSMS($this->driverSMS);
-            $sms->setSender('56961598728');
-            $sms->setReceptor("56" . $this->userCelular);
-            $sms->setTag('OTP-SMS');
-            $sms->setMensajeTexto($contenidoSMS);
-            $sms->enviarSMS();
-
-            $this->mensajeError = 'Código SMS reenviado.';
-
-        }elseif($this->ciclo == 'otp-email')
-        {
-            
-            $template = Template::where("proceso_id", "=", 7)->first();
-            $this->templateId = $template->id;
-            
-            //Enviar Código OTP EMAIL
-            $mail = new BrevoComunicacion();
-            $mail->setTemplateHTML($this->templateId);
-            $mail->setContenidoVariable(['{Cliente}', '{codigoOTP}', '{email}', '{UrlLogo}']);
-            $mail->setTags(['OTP-EMAIL']);
-            $mail->setAsunto('Código de verificación');
-            $mail->setContenidoValores([$this->appName, $this->codigo, $this->email, $this->urlLogo]);
-            $mail->setTo($this->email);
-            $mail->enviarEmailBrevo();
-
-            $this->mensajeError = 'Código Email reenviado.';
+        try {
+            if ($metodo === 'sms') {
+                $this->procesoOTPSMS();
+                $this->mensajeError = 'Código SMS reenviado.';
+            } else {
+                $this->procesoOTPEMAIL();
+                $this->mensajeError = 'Código Email reenviado.';
+            }
+        } catch (Throwable $e) {
+            Log::error('Login: no se pudo reenviar el código de verificación', ['error' => $e->getMessage()]);
+            $this->mensajeError = 'No se pudo reenviar el código. Inténtalo nuevamente.';
         }
 
         $this->render();

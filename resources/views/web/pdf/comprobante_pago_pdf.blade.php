@@ -155,7 +155,7 @@
                 <h6 style="font-size: 12px;">Observaciones:</h6>
                 <table style="width: 100%;">
                     <tr>
-                        <td style="width: 100%;">{!! nl2br($datos['texto']) !!}</td>
+                        <td style="width: 100%;">{!! nl2br(\App\Support\HtmlSeguro::limpiar($datos['texto'])) !!}{{-- H-02: plantilla con PHP habilitado: el texto configurable no puede traer <script> --}}</td>
                     </tr>
                 </table>
             </div>

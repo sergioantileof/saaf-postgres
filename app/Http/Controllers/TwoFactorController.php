@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\LoginDobleFactor;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -107,13 +110,56 @@ class TwoFactorController extends Controller
         return redirect()->route('users.perfil')->with('mensaje', '2FA ha sido deshabilitada.');
     }
 
-    public function validar()
+    /**
+     * Verifica el código de Google Authenticator del usuario pendiente e inicia la sesión.
+     *
+     * SEGURIDAD (H-04): antes no verificaba nada y sólo redirigía al dashboard (la sesión ya
+     * estaba iniciada desde el login). Ahora el usuario no tiene sesión hasta pasar este paso.
+     */
+    public function validar(Request $request)
     {
-         return redirect()->intended('/dashboard');
+        $request->validate(
+            ['one_time_password' => ['required', 'digits:6']],
+            ['one_time_password.required' => 'Ingresa el código.', 'one_time_password.digits' => 'El código debe tener 6 dígitos.']
+        );
+
+        $user = LoginDobleFactor::pendiente('google');
+        if (empty($user) || empty($user->google2fa_secret)) {
+            return redirect()->route('login')->withErrors(['one_time_password' => 'La verificación venció. Ingresa nuevamente.']);
+        }
+
+        if (LoginDobleFactor::bloqueado($user)) {
+            LoginDobleFactor::limpiar();
+            return redirect()->route('login')->withErrors(['one_time_password' => 'Demasiados intentos. Ingresa nuevamente.']);
+        }
+
+        try {
+            $valido = app('pragmarx.google2fa')->verifyKey($user->google2fa_secret, (string) $request->input('one_time_password'));
+        } catch (Throwable $e) {
+            Log::error('Login Google 2FA: error verificando el código', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+            $valido = false;
+        }
+
+        if (! $valido) {
+            if (LoginDobleFactor::intentoFallido($user)) {
+                return redirect()->route('login')->withErrors(['one_time_password' => 'Demasiados intentos. Ingresa nuevamente.']);
+            }
+
+            return back()->withErrors(['one_time_password' => 'Código no válido, inténtalo de nuevo.']);
+        }
+
+        session(['google2fa_passed' => true]);
+
+        return redirect()->to(LoginDobleFactor::completar($user));
     }
 
+    /** Formulario del código de Google Authenticator (sólo con un login pendiente). */
     public function formValidar()
     {
+        if (empty(LoginDobleFactor::pendiente('google'))) {
+            return redirect()->route('login');
+        }
+
         return view('web.login.2fa_google_verificar');
     }
 }

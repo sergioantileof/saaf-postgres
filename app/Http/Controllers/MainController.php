@@ -6,6 +6,11 @@ use App\Helpers\Procesos;
 use Illuminate\Http\Request;
 use App\Models\ProcesoSeleccionado;
 use Illuminate\Http\JsonResponse;
+use App\Support\ImagenSubida;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+use Throwable;
 
 
 class MainController extends Controller
@@ -61,36 +66,42 @@ class MainController extends Controller
     }
       
     /**
-     * Image Upload Code
+     * Carga de imágenes de la demostración de Dropzone (ruta desactivada, ver routes/web.php).
      *
-     * @return void
+     * SEGURIDAD (H-06): antes aceptaba cualquier archivo y lo dejaba en public/images con la
+     * extensión del navegador (un .php quedaba ejecutable). Ahora sólo acepta imágenes JPG, PNG o
+     * WEBP de hasta 10 MB, la extensión sale del contenido real y el nombre es aleatorio.
      */
     public function store(Request $request): JsonResponse
     {
-        // Initialize an array to store image information
+        $request->validate([
+            'files' => ['required', 'array', 'max:20'],
+            'files.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+        ]);
+
         $images = [];
-  
-        // Process each uploaded image
-        foreach($request->file('files') as $image) {
-            // Generate a unique name for the image
-            $imageName = time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
-              
-            // Move the image to the desired location
-            $image->move(public_path('images'), $imageName);
-  
-            // Add image information to the array
-            $images[] = [
-                'name' => $imageName,
-                'path' => asset('/images/'. $imageName),
-                'filesize' => filesize(public_path('images/'.$imageName))
-            ];
+
+        try {
+            foreach ($request->file('files') as $image) {
+                $extension = ImagenSubida::extensionDeArchivo($image);
+                $imageName = Str::random(40).'.'.$extension;
+
+                $image->move(public_path('images'), $imageName);
+
+                $images[] = [
+                    'name' => $imageName,
+                    'path' => asset('/images/'.$imageName),
+                    'filesize' => filesize(public_path('images/'.$imageName)),
+                ];
+            }
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        } catch (Throwable $e) {
+            Log::error('Dropzone: error guardando imágenes', ['error' => $e->getMessage()]);
+
+            return response()->json(['error' => 'No se pudieron guardar las imágenes.'], 500);
         }
-  
-        // Store images in the database using create method
-        //foreach ($images as $imageData) {
-        //    Image::create($imageData);
-        //}
-     
-        return response()->json(['success'=>$images]);
+
+        return response()->json(['success' => $images]);
     }
 }

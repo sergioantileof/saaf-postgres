@@ -7,6 +7,7 @@ use App\Models\SuscripcionesMediosPago;
 use App\Models\SuscripcionesToken;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Transbank\Webpay\Oneclick\MallInscription;
 
 class TransbankController extends Controller
@@ -83,7 +84,12 @@ class TransbankController extends Controller
         Flujo::where("id", "=", $flujoId)->update(['ciclo' => 5, 'updated_at' => NOW()]);
         SuscripcionesMediosPago::where("id", "=", $suscripcionId)->update(["estado_id" => 1]);
 
-        return redirect()->route('transbank.comprobante', [$userId, $suscripcionId, $suscripcionTokenId]);
+        // SEGURIDAD (H-05): enlace firmado y con vencimiento; la ruta exige la firma (middleware "signed").
+        return redirect()->to(URL::temporarySignedRoute(
+            'transbank.comprobante',
+            now()->addHours(2),
+            [$userId, $suscripcionId, $suscripcionTokenId]
+        ));
 
     }
 

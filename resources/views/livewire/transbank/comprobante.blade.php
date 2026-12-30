@@ -132,7 +132,7 @@
                             </div>
                         </div>
                         <div class="col-xl-12 my-2 d-flex justify-content-end">
-                            <a href="{{route('login', 'ide='.$userId.'&cod='.$codigoAcceso)}}" class="btn btn-primary m-2">Continúa La Configuración</a>
+                            <a href="{{ $enlaceContinuar }}" class="btn btn-primary m-2">Continúa La Configuración</a>
                         </div>
                     </div>
                 </div>                

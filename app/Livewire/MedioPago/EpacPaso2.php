@@ -6,6 +6,10 @@ use App\Models\Cliente;
 use App\Models\ClienteMedioPago;
 use App\Models\Suscripcion;
 use App\Models\SuscripcionesDocumento;
+use App\Support\ImagenSubida;
+use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
+use Throwable;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
@@ -46,12 +50,27 @@ class EpacPaso2 extends Component
     {
         $this->grabarImagenCapturada($urlImagen);
 
-        return $this->imagen2 = $urlImagen;
+        // Sólo se muestra la captura si se guardó (pasó la validación de imagen).
+        return $this->imagen2 = $this->getErrorBag()->has('imagen') ? '' : $urlImagen;
     }
 
     public function confirmarFoto($suscripcionesDocumentoId, $accion)
     {
-        
+        // SEGURIDAD (H-01/H-10): el id llega desde el navegador. Sólo se aceptan documentos de la
+        // suscripción de este medio de pago; antes se podía confirmar o borrar la foto de otro cliente.
+        $suscripcionesDocumentoId = (int) $suscripcionesDocumentoId;
+        $suscripcionDocumento = SuscripcionesDocumento::where("id", "=", $suscripcionesDocumentoId)
+            ->where("suscripcion_id", "=", $this->medioPagoCliente->suscripcion->id)
+            ->first();
+
+        if (empty($suscripcionDocumento)) {
+            Log::warning('ePAC: confirmarFoto con un documento que no corresponde a la suscripción', [
+                'medio_pago_cliente_id' => $this->medioPagoClienteId,
+                'documento_id' => $suscripcionesDocumentoId,
+            ]);
+            return;
+        }
+
         $disk = Storage::disk('raiz');
 
         if($accion == 1)
@@ -73,8 +92,6 @@ class EpacPaso2 extends Component
         }elseif($accion == 0)
         {
 
-            $suscripcionDocumento = SuscripcionesDocumento::find($suscripcionesDocumentoId);
-
             $ruta = $suscripcionDocumento->ruta;
             $titulo = $suscripcionDocumento->titulo;
             $delete = $disk->delete($ruta.$titulo);
@@ -93,20 +110,30 @@ class EpacPaso2 extends Component
         $this->render();
     }
 
-    public function grabarImagenCapturada($base64String)
+    /**
+     * Guarda la foto capturada con la cámara (data URL).
+     *
+     * SEGURIDAD (H-01): es privado (antes era público y se podía llamar desde el navegador con
+     * cualquier contenido) y la extensión sale del contenido real de la imagen, no del data URL:
+     * "data:image/php;base64,…" ya no deja un archivo .php en public/.
+     */
+    private function grabarImagenCapturada($base64String)
     {
 
         $suscripcionId = $this->medioPagoCliente->suscripcion->id;
         $estadoId = 4;
         $disk = Storage::disk('raiz');
 
-        // 1. Extraer el tipo de archivo y la data (ej: data:image/png;base64,...)
-        list($type, $data) = explode(';', $base64String);
-        list(, $data) = explode(',', $data); // Eliminar el prefijo
-        $data = base64_decode($data); // Decodificar la data binaria
-
-        // 2. Obtener la extensión (opcional, pero útil)
-        $extension = explode('/', $type)[1]; // 'png', 'jpeg', etc.
+        try {
+            [$data, $extension] = ImagenSubida::desdeDataUrl(is_string($base64String) ? $base64String : null);
+        } catch (InvalidArgumentException $e) {
+            $this->addError('imagen', $e->getMessage());
+            return;
+        } catch (Throwable $e) {
+            Log::error('ePAC: error validando la imagen capturada', ['medio_pago_cliente_id' => $this->medioPagoClienteId, 'error' => $e->getMessage()]);
+            $this->addError('imagen', 'No se pudo procesar la imagen. Inténtelo nuevamente.');
+            return;
+        }
         
         $rutaImagenes = 'mediopago/imagen/';
         $tituloImagen = 'imagen_'.$this->medioPagoClienteId.'_' . Str::random(40) . '.' . $extension;

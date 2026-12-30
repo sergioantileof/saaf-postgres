@@ -9,6 +9,9 @@
                 <video id="video" width="100%" autoplay></video>
                 <canvas id="canvas" width="550" height="700" style="display: none;"></canvas>
                 <button class="btn btn-success-light my-2 w-100" id="capturarBtn">Tomar Foto</button>
+                @error('imagen')
+                    <span class="error text-danger">{{$message}}</span>
+                @enderror
             </div>
 
 

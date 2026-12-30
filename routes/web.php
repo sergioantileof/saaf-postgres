@@ -58,8 +58,10 @@ Route::post('whatsappRecepcion', [App\Http\Controllers\WhatsappController::class
 // SEGURIDAD: se eliminó la ruta pública de prueba POST webhookRecepcion (no realizaba ninguna acción).
 
 Route::get('/', function(){ return view('web.login.index');})->name('login');
-Route::middleware(['auth:sanctum'])->get('dropzone', [App\Http\Controllers\MainController::class, 'index']);
-Route::middleware(['auth:sanctum'])->post('dropzone/store', [App\Http\Controllers\MainController::class, 'store'])->name('dropzone.store');
+// SEGURIDAD (H-06): rutas de demostración de Dropzone desactivadas. dropzone/store subía cualquier
+// archivo (incluido .php) a public/images. MainController::store() quedó validado por si se reactiva.
+// Route::middleware(['auth:sanctum'])->get('dropzone', [App\Http\Controllers\MainController::class, 'index']);
+// Route::middleware(['auth:sanctum'])->post('dropzone/store', [App\Http\Controllers\MainController::class, 'store'])->name('dropzone.store');
 // SEGURIDAD: se eliminaron las rutas públicas de prueba POST postTest y GET enviaEmailApi.
 // Webhooks de Brevo: validan el token compartido (?token=BREVO_WEBHOOK_TOKEN).
 Route::post('respuestaEmailBrevo', [App\Http\Controllers\EmailEnvioController::class, 'respuestaEmailBrevo'])->middleware('webhook.brevo')->name('respuestaEmailBrevo');
@@ -107,7 +109,8 @@ Route::prefix('productos')->group(function(){
 Route::prefix('transbank')->group(function(){
     Route::get('redireccionar/{userId}/{suscripcionId}', [App\Http\Controllers\TransbankController::class, 'redireccionar'])->name('transbank.redireccionar');
     Route::get('respuesta/{userId}/{suscripcionId}', [App\Http\Controllers\TransbankController::class, 'respuesta'])->name('transbank.respuesta');
-    Route::get('comprobante/{userId}/{suscripcionId}/{suscripcionTokenId}', [App\Http\Controllers\TransbankController::class, 'comprobante'])->name('transbank.comprobante');
+    // SEGURIDAD (H-05): sólo con el enlace firmado que genera TransbankController::respuesta().
+    Route::get('comprobante/{userId}/{suscripcionId}/{suscripcionTokenId}', [App\Http\Controllers\TransbankController::class, 'comprobante'])->middleware('signed')->name('transbank.comprobante');
 });
 
 Route::middleware(['auth:sanctum'])->prefix('unificador')->group(function(){
@@ -124,9 +127,15 @@ Route::middleware(['auth:sanctum'])->prefix('soporte')->group(function(){
 Route::middleware(['auth:sanctum'])->prefix('google2fa')->group(function(){
     Route::get('/setup', [\App\Http\Controllers\TwoFactorController::class, 'setup'])->name('google2fa.2fa.setup');
     Route::get('/disable', [\App\Http\Controllers\TwoFactorController::class, 'showDisableForm'])->name('google2fa.2fa.form.disabled');
-    Route::get('/validar/form', [\App\Http\Controllers\TwoFactorController::class, 'formValidar'])->name('google2fa.2fa.form.validar');
     Route::post('/enable', [\App\Http\Controllers\TwoFactorController::class, 'enable'])->name('google2fa.2fa.otp');
     Route::post('/disable', [\App\Http\Controllers\TwoFactorController::class, 'disable'])->name('google2fa.2fa.disabled');
+});
+
+// SEGURIDAD (H-04): verificación del código de Google en el login. Va fuera del grupo "auth"
+// porque el usuario todavía NO tiene sesión: queda pendiente en la sesión (LoginDobleFactor)
+// hasta validar el código. Límite de 10 envíos por minuto por IP.
+Route::middleware(['guest', 'throttle:10,1'])->prefix('google2fa')->group(function(){
+    Route::get('/validar/form', [\App\Http\Controllers\TwoFactorController::class, 'formValidar'])->name('google2fa.2fa.form.validar');
     Route::post('/validar', [\App\Http\Controllers\TwoFactorController::class, 'validar'])->name('google2fa.2fa.validar');
 });
 
